@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Ciolv
+#
+# SPDX-License-Identifier: CC0-1.0
+---
+default: true
+MD013:
+  line_length: 120
+  tables: false
+MD041: false
+MD060:
+  style: aligned

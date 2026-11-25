@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Ciolv
+#
+# SPDX-License-Identifier: CC0-1.0
+---
+extends: default
+rules:
+  line-length:
+    max: 120
+  # Keep these compatible with ansible-lint's yaml rule requirements.
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: false
+  braces:
+    max-spaces-inside: 1
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+  new-line-at-end-of-file: enable
+  empty-lines:
+    max-end: 1
+# Ansible Vault files have to be added here.
+# They are encrypted content, not YAML
+ignore: |
+  group_vars/all/vault.yml
