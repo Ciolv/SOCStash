@@ -27,11 +27,14 @@ For the reasoning behind these choices, see [Architecture](../explanation/archit
 
 ### State and storage
 
-| Component          | Version                           | Notes                                       |
-| ------------------ | --------------------------------- | ------------------------------------------- |
-| State management   | In-memory state container service | Application state, in-process               |
-| Persistence        | IndexedDB                         | Stashes, query templates, statistics        |
-| Extension settings | `storage.local`                   | User settings and active-stash pointer only |
+| Component          | Version                           | Notes                                                      |
+| ------------------ | --------------------------------- | ---------------------------------------------------------- |
+| State management   | In-memory state container service | Application state, in-process                              |
+| Persistence        | IndexedDB                         | Stashes, active-stash pointer, query templates, statistics |
+| Extension settings | `storage.local`                   | User settings only                                         |
+
+The active-stash pointer is stored in the same IndexedDB database as the stashes, so operations
+that change both can commit them in one transaction.
 
 ### Testing
 
