@@ -6,8 +6,7 @@ version = 1
 
 # Generated artifacts cannot carry SPDX headers themselves.
 # Every other file declares its licensing directly in a header.
-#[[annotations]]
-#path = ""
-#SPDX-FileCopyrightText = "NONE"
-#SPDX-License-Identifier = "CC0-1.0"
-
+[[annotations]]
+path = "artifacts/sbom/*"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"

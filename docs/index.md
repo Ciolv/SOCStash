@@ -6,6 +6,13 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Documentation
 
+### How-to guides
+
+- [Run architecture and mutation tests](how-to-guides/run-architecture-and-mutation-tests.md)
+  — check dependency boundaries and find gaps in Core tests.
+- [Run browser tests](how-to-guides/run-browser-tests.md) — run the Blazor smoke test and
+  prepare a dedicated Firefox extension test profile.
+
 ### Explanation
 
 - [Architecture](explanation/architecture.md) — application boundaries, feature slices, and the

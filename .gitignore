@@ -68,7 +68,6 @@ BenchmarkDotNet.Artifacts/
 # .NET Core
 project.lock.json
 project.fragment.lock.json
-artifacts/
 
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt
@@ -549,6 +548,12 @@ web_modules/
 # TypeScript cache
 *.tsbuildinfo
 
+# Generated Firefox scripts
+/src/SOCStash.Firefox/wwwroot/js/
+
+# Playwright test results and local Firefox test profile
+/.playwright/
+
 # Optional npm cache directory
 .npm
 
@@ -772,4 +777,6 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/csharp,visualstudiocode,visualstudio,rider,vim,linux,windows,macos,emacs,node
-
+StrykerOutput/
+artifacts/*
+!artifacts/sbom/

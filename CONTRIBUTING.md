@@ -104,9 +104,29 @@ From the projects root directory, the script can be executed with the following 
 dotnet run ./scripts/licensing.cs -- YOUR_HANDLE .
 ```
 
+In a Git checkout, the script uses Git to skip ignored files (including build output).
+Tracked files are still eligible for annotation, and `LICENSES/` is always skipped.
+
 #### Pre-commit Hook Setup
 
 This project uses pre-commit to enforce formatting and consistency checks before each commit.
-After cloning the repository, install the hooks once with `pre-commit install`.
+After cloning the repository, run `dotnet tool restore` and install the hooks with `pre-commit install`.
 The hooks then run automatically on every commit.
 CI expects a passing pre-commit run, so commits failing the checks will not be accepted.
+
+For TypeScript changes, use Node.js 24 LTS and run `npm ci` from the repository root before
+the first commit that triggers ESLint or Prettier and again after `package-lock.json` changes.
+Pre-commit checks lint and formatting for TypeScript changes. Run `npm run format` to fix
+formatting, or run `npm run format:check` and `npm run lint` to check without committing.
+
+The `cyclonedx-dotnet` hook uses `jq` to compare a temporary CycloneDX SBOM with the tracked
+`artifacts/sbom/socstash-dotnet.cdx.json`. It ignores the serial number and timestamp and never
+rewrites the tracked file. If the check reports a missing or stale SBOM, run
+`sh scripts/generate-dotnet-sbom.sh --update` from the repository root and stage the result.
+Run `dotnet tool restore` again after changes to `dotnet-tools.json`.
+
+See [Run architecture and mutation tests](docs/how-to-guides/run-architecture-and-mutation-tests.md)
+for architecture checks in the normal test suite and optional, on-demand mutation testing.
+
+Run TypeScript unit tests with `npm run test:unit` after `npm ci`. Add `*.test.ts` files under
+`tests/vitest/`. These tests run in Node.js and do not require Firefox.

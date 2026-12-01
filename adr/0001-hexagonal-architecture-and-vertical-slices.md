@@ -19,8 +19,8 @@ different capabilities and lifetimes. Those differences should not leak into sta
 Use ports and adapters at host and infrastructure boundaries. The shared C# application defines
 the use cases and the contracts for services such as persistence, time, and query formatting.
 Firefox, and later other hosts, implement the applicable contracts. Keep application logic in
-C# as far as possible; JavaScript bridges browser and DOM APIs where needed. Blazor handles
-sidebar rendering.
+C# as far as possible. Where needed, write browser and DOM API bridges in TypeScript and compile
+them to JavaScript for the browser. Blazor handles sidebar rendering.
 
 Organize the application into vertical slices by feature. Keep shared rules with the feature
 that owns them: for example, Capture hands a candidate pair to Stashes, and every successful
