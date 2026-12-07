@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "SOCStash Capture Foundation Fixture",
+  "description": "Fixture-only package for testing Firefox extension behavior.",
+  "version": "0.1.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "capture-foundation-fixture@socstash.test"
+    }
+  }
+}

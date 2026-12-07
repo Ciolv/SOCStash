@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 1. Packaged Firefox fixture
 
-- [ ] 1.1 Build a fixture-only Firefox package and reopen it in the dedicated test profile. Record the browser
+- [x] 1.1 Build a fixture-only Firefox package and reopen it in the dedicated test profile. Record the browser
   version, package identifier, profile smoke-test result, and which native operations require manual checks.
 
 ## 2. Document activation
@@ -21,7 +21,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 3. Background execution and recovery
 
-- [ ] 3.1 Drive fixture-only C# append and select commands with xUnit using seeded stashes and controlled adapters.
+- [x] 3.1 Drive fixture-only C# append and select commands with xUnit using seeded stashes and controlled adapters.
   Verify both command orderings route the synthetic pair exactly once and leave the other stash unchanged.
 - [ ] 3.2 Invoke the same shared C# rules from a cold Firefox background with the sidebar closed. Force overlap
   between append and selection in both orderings and compare the committed records with the xUnit expectations.
