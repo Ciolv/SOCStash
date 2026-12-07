@@ -1,0 +1,185 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, it, vi } from "vitest";
+import { createCoordinator } from "../../src/SOCStash.Firefox/scripts/activation/coordinator";
+import type {
+  FirefoxApi,
+  Registration,
+} from "../../src/SOCStash.Firefox/scripts/activation/firefox";
+import {
+  covers,
+  registrationId,
+} from "../../src/SOCStash.Firefox/scripts/activation/plan";
+
+function fixture() {
+  const grants = new Set<string>();
+  const registrations = new Map<string, Registration>();
+  const store: Record<string, unknown> = {};
+  const api = {
+    permissions: {
+      getAll: vi.fn(async () => ({ origins: [...grants] })),
+      contains: vi.fn(async ({ origins }) =>
+        origins.every((entry: string) =>
+          [...grants].some((grant) => covers(grant, entry)),
+        ),
+      ),
+      remove: vi.fn(async ({ origins }) => grants.delete(origins[0])),
+    },
+    scripting: {
+      getRegisteredContentScripts: vi.fn(async () => [
+        ...registrations.values(),
+      ]),
+      registerContentScripts: vi.fn(async (scripts) => {
+        for (const script of scripts) registrations.set(script.id, script);
+      }),
+      unregisterContentScripts: vi.fn(async ({ ids }) => {
+        for (const id of ids) registrations.delete(id);
+      }),
+      executeScript: vi.fn(async () => [{}]),
+    },
+    storage: {
+      local: {
+        get: vi.fn(async () => structuredClone(store)),
+        set: vi.fn(async (data) => Object.assign(store, structuredClone(data))),
+      },
+    },
+    tabs: { query: vi.fn(async () => [] as { id: number; url: string }[]) },
+    webNavigation: {
+      getFrame: vi.fn(async () => ({
+        documentId: "current",
+        url: "https://sub.example.test/other",
+      })),
+    },
+  } satisfies Partial<{ [K in keyof FirefoxApi]: Partial<FirefoxApi[K]> }>;
+  return {
+    api,
+    grants,
+    registrations,
+    coordinator: createCoordinator(api as unknown as FirefoxApi),
+  };
+}
+
+const wide = "https://*.example.test/*";
+const narrow = "https://sub.example.test/*";
+
+it("does not restore a removed entry when an older permission prompt resolves", async () => {
+  const { coordinator, grants, registrations } = fixture();
+  await coordinator.request({ type: "activation-save", pattern: narrow });
+  await coordinator.request({
+    type: "activation-begin",
+    pattern: narrow,
+    token: "old-prompt",
+  });
+  await coordinator.request({ type: "activation-remove", pattern: narrow });
+  grants.add(narrow);
+  expect(
+    await coordinator.request({
+      type: "activation-save",
+      pattern: narrow,
+      token: "old-prompt",
+      granted: true,
+    }),
+  ).toEqual([]);
+  expect(registrations.size).toBe(0);
+  expect(grants.size).toBe(0);
+});
+
+it("registers only exactly representable and granted entries, removing stale registrations", async () => {
+  const { coordinator, grants, registrations } = fixture();
+  grants.add(wide);
+  await coordinator.request({
+    type: "activation-save",
+    pattern: wide,
+    granted: true,
+  });
+  const constrained = "https://sub.example.test/alerts/*";
+  const views = await coordinator.request({
+    type: "activation-save",
+    pattern: constrained,
+  });
+  expect(views).toContainEqual(
+    expect.objectContaining({ pattern: constrained, status: "unsupported" }),
+  );
+  expect([...registrations.values()].map(({ matches }) => matches)).toEqual([
+    [wide],
+  ]);
+  grants.clear();
+  expect(await coordinator.request({ type: "activation-list" })).toContainEqual(
+    expect.objectContaining({ pattern: wide, status: "revoked" }),
+  );
+  expect(registrations.size).toBe(0);
+});
+
+it("serializes removal and keeps a grant until the last supported entry using it is removed", async () => {
+  const { api, coordinator, grants, registrations } = fixture();
+  grants.add(wide);
+  await coordinator.request({
+    type: "activation-save",
+    pattern: wide,
+    granted: true,
+  });
+  await Promise.all([
+    coordinator.request({ type: "activation-save", pattern: narrow }),
+    coordinator.request({ type: "activation-remove", pattern: wide }),
+  ]);
+  expect([...registrations.keys()]).toEqual([registrationId(narrow)]);
+  expect(api.permissions.remove).not.toHaveBeenCalled();
+  await coordinator.request({ type: "activation-remove", pattern: narrow });
+  expect(api.permissions.remove).toHaveBeenCalledExactlyOnceWith({
+    origins: [wide],
+  });
+});
+
+it("targets the currently matching document and tears down its connection on entry removal", async () => {
+  const { api, coordinator, grants } = fixture();
+  grants.add(narrow);
+  api.tabs.query.mockResolvedValue([
+    { id: 1, url: "https://other.example.test/" },
+    { id: 2, url: "https://sub.example.test/" },
+  ]);
+  await coordinator.request({
+    type: "activation-save",
+    pattern: narrow,
+  });
+  expect(api.scripting.executeScript).toHaveBeenCalledExactlyOnceWith({
+    target: { tabId: 2, documentIds: ["current"] },
+    files: ["js/activation/instrumentation.js"],
+  });
+  const stop = vi.fn();
+  const forget = coordinator.connect(
+    "https://sub.example.test/",
+    "current",
+    stop,
+  );
+  await coordinator.request({ type: "activation-remove", pattern: narrow });
+  expect(stop).toHaveBeenCalledOnce();
+  forget();
+});
+
+it("does not inject if the tab metadata becomes a different site before dispatch", async () => {
+  const { api, coordinator, grants } = fixture();
+  grants.add(narrow);
+  api.tabs.query.mockResolvedValue([
+    { id: 2, url: "https://sub.example.test/" },
+  ]);
+  api.webNavigation.getFrame.mockResolvedValue({
+    documentId: "replacement",
+    url: "https://other.example.test/",
+  });
+  await coordinator.request({ type: "activation-save", pattern: narrow });
+  expect(api.scripting.executeScript).not.toHaveBeenCalled();
+});
+
+it("surfaces and disarms a failed registration rather than reporting it active", async () => {
+  const { api, coordinator, grants } = fixture();
+  grants.add(narrow);
+  api.scripting.registerContentScripts.mockRejectedValueOnce(
+    new Error("Fixture failure"),
+  );
+  await coordinator.request({ type: "activation-save", pattern: narrow });
+  expect(await coordinator.request({ type: "activation-list" })).toContainEqual(
+    expect.objectContaining({ pattern: narrow, status: "failed" }),
+  );
+  expect(api.scripting.registerContentScripts).toHaveBeenCalledOnce();
+});

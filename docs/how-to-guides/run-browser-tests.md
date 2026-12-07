@@ -21,7 +21,18 @@ renders in a fresh Firefox session. CI runs this suite without an extension or a
 
 ### Reopen a Firefox profile with SOCStash installed
 
-This local check requires an installable SOCStash `.xpi`. The repository does not yet produce one.
+This local check requires an installable SOCStash `.xpi`. Build a development package from
+the repository root:
+
+```shell
+npm run build:firefox:scripts
+dotnet publish src/SOCStash.Firefox/SOCStash.Firefox.csproj -o .playwright/activation-publish
+(cd .playwright/activation-publish/wwwroot && zip -qr ../../socstash.xpi . -x '*.br' '*.gz')
+```
+
+The resulting package is unsigned. Use a dedicated test profile with a Firefox build that
+accepts it, or use a signed package for the Playwright profile smoke check below.
+
 Once you have a package that the Playwright Firefox build accepts:
 
 1. Run `npm run test:firefox:profile` from the repository root. This opens a headed browser with
@@ -36,3 +47,17 @@ Use the dedicated profile for this check. Playwright does not install the packag
 Firefox's signing requirements. This smoke check does not exercise permissions, injection, or
 the native sidebar. See [ADR 0005](../../adr/0005-separate-workflow-and-firefox-binding-tests.md)
 for the division between browser workflow tests and Firefox binding checks.
+
+### Check toolbar activation in Firefox ESR
+
+1. Install the package in a dedicated Firefox ESR test profile. Keep the sidebar closed.
+2. Open a synthetic HTTP or HTTPS site on the scheme's default port, then open SOCStash
+   from the Firefox toolbar. Confirm that the popup identifies the site without asking
+   for host access yet.
+3. Choose **Enable on this site** and respond to Firefox's permission prompt. Denying
+   access leaves an inactive entry. Allowing access activates the displayed host pattern.
+4. Choose **Manage sites** to open the sidebar. Remove the entry and check that the host
+   permission is released unless another entry still needs it.
+
+Path- and query-restricted entries can be retained in the sidebar but remain inactive
+until exact reload-free activation is verified.

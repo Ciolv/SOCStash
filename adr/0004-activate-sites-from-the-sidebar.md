@@ -4,9 +4,9 @@ SPDX-FileCopyrightText: 2026 Ciolv
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-## ADR 0004: Activate sites from the sidebar
+## ADR 0004: Activate sites from Firefox extension controls
 
-**Status:** Accepted for the activation surface; the exact-match injection mechanism is open.
+**Status:** Accepted for the activation surfaces and exact host-wide entries.
 
 ### Context
 
@@ -17,10 +17,11 @@ configured path, port, or query restrictions.
 
 ### Decision
 
-Put **Enable on this site** in the extension-owned sidebar. The analyst can request host access
-from that surface without executing extension code in the page. Do not add an in-page control
-or a dormant bootstrap to unconfigured documents. Apply the allowlist and the current grant
-before injecting instrumentation.
+Put **Enable on this site** in the Firefox toolbar popup and entry management in the sidebar.
+Opening the popup supplies temporary `activeTab` access to learn the current tab's site without
+the `tabs` permission. A separate confirmation requests optional persistent host access.
+Neither action executes extension code in the page to discover the site. Do not add an in-page
+control or a dormant bootstrap to unconfigured documents.
 
 ### Alternatives and consequences
 
@@ -29,9 +30,15 @@ before injecting instrumentation.
 - **A broad content script with an in-page match check:** makes browser registration easier,
   but the guard would itself run on a rejected document. It does not meet structural inertness.
 
-[`BIND-01`](../docs/reference/requirements.md#bind-01-firefox-binding) currently allows a wider
-registration where Firefox patterns cannot express the full match. That can conflict with
-`CAP-01 §1`; allowing broad host permission is not the same as allowing broad execution.
-Validate pre-injection checks in Firefox for new and already-open documents, including a
-document on a granted host that fails the path or query match. Reconcile the binding with the
-requirement before relying on a mechanism that cannot pass that test.
+[`BIND-01`](../docs/reference/requirements.md#bind-01-firefox-binding) now requires exact
+registration. On Firefox 153.8.0 ESR, the literal query and query-wildcard registration fixtures
+were exact in the tested cases. The broad fallback ran on rejected new documents and is excluded.
+
+The one-shot probe rejected a stale document ID after a full navigation and rejected injection
+after host access was removed. It did not reject a URL change made with `history.replaceState`
+because the document ID was unchanged. Do not activate path- or query-constrained entries through
+that mechanism until the URL and document can both be bound at execution. Keep unverified entries
+inactive rather than broadening execution or changing the allowlist grammar.
+
+The sidebar can request access for a known configured entry. It does not discover new sites from
+tabs because `BIND-03` does not grant sidebar interactions temporary access to the active tab.

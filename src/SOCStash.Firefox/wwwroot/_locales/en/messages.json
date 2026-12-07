@@ -1,0 +1,50 @@
+{
+  "extensionName": {
+    "message": "SOCStash"
+  },
+  "enableOnSite": {
+    "message": "Enable on this site"
+  },
+  "manageSites": {
+    "message": "Manage sites"
+  },
+  "siteUnavailable": {
+    "message": "The current site is unavailable."
+  },
+  "activationHint": {
+    "message": "To enable the current site, open SOCStash from the Firefox toolbar."
+  },
+  "sitePattern": {
+    "message": "Site pattern"
+  },
+  "addSite": {
+    "message": "Add site"
+  },
+  "removeSite": {
+    "message": "Remove"
+  },
+  "grantAccess": {
+    "message": "Grant access"
+  },
+  "active": {
+    "message": "Active"
+  },
+  "unsupported": {
+    "message": "Inactive: exact activation is unavailable for this pattern."
+  },
+  "denied": {
+    "message": "Inactive: access was denied."
+  },
+  "revoked": {
+    "message": "Inactive: site access is missing or was revoked."
+  },
+  "failed": {
+    "message": "Site activation failed."
+  },
+  "emptySites": {
+    "message": "No sites configured."
+  },
+  "invalidPattern": {
+    "message": "Enter an HTTP or HTTPS site pattern, such as https://example.com/*."
+  }
+}

@@ -1,0 +1,20 @@
+<!-- SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+     SPDX-License-Identifier: CC0-1.0 -->
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>Document entry probe</title>
+  <button id="run">Grant fixture access and run</button>
+  <button id="dispatch">Run document targeting probe</button>
+  <button id="background">Run background probe</button>
+  <button id="recover-before">Interrupt before commit</button>
+  <button id="recover-after">Interrupt after commit</button>
+  <button id="snapshot">Read persisted state</button>
+  <pre id="result" aria-live="polite"></pre>
+  <pre id="dispatch-result" aria-live="polite"></pre>
+  <pre id="background-result" aria-live="polite"></pre>
+  <pre id="recovery-result" aria-live="polite"></pre>
+  <script src="probe.js"></script>
+  <script src="dispatch-probe.js"></script>
+  <script src="background-probe.js"></script>
+</html>
