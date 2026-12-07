@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Ciolv
+#
+# SPDX-License-Identifier: CC0-1.0
+
+# Keep Prettier inputs on LF even when Git is configured for CRLF checkouts.
+*.json text eol=lf
+*.mjs text eol=lf
+*.mts text eol=lf
+*.ts text eol=lf
