@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+     SPDX-License-Identifier: CC0-1.0 -->
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishTrimmed>false</PublishTrimmed>
+    <WasmFingerprintDotnetJs>false</WasmFingerprintDotnetJs>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+    <Compile Include="../../../../SOCStash.Core.Tests/CaptureFoundation/FixtureStashCommands.cs" />
+  </ItemGroup>
+</Project>
