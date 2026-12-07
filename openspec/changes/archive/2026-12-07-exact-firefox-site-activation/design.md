@@ -8,10 +8,10 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Context
 
-The [spike](../validate-firefox-capture-foundation/findings.md) exercised a path-specific registration,
+The [spike](../../validate-firefox-capture-foundation/findings.md) exercised a path-specific registration,
 a host-wide query fallback, and one-shot dispatch to already-open fixtures. It did not establish
 query-pattern equivalence, document identity under navigation, or behavior on the minimum supported build.
-[ADR 0004](../../../adr/0004-activate-sites-from-the-sidebar.md) fixes the activation surface, not the mechanism.
+[ADR 0004](../../../../adr/0004-activate-sites-from-the-sidebar.md) fixes the activation surface, not the mechanism.
 
 ## Goals / Non-Goals
 

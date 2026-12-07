@@ -83,4 +83,4 @@ Automated Marionette checks:
 Controlled adapter tests cover invalidation when a removed entry's older permission prompt resolves.
 They also check that a grant is retained while a second supported entry depends on it.
 No manual observations were used to score these automated runs. To repeat the toolbar and visible
-state checks manually, follow [the browser test guide](../../../docs/how-to-guides/run-browser-tests.md).
+state checks manually, follow [the browser test guide](../../../../docs/how-to-guides/run-browser-tests.md).

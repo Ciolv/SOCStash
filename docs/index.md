@@ -24,4 +24,5 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 ### Reference
 
 - [Requirements](reference/requirements.md) — specified behavior and the future wishlist.
+- [Requirement coverage](reference/requirement-coverage.md) tracks delivered clauses and verification evidence.
 - [Tech stack](reference/tech-stack-reference.md) — technologies, versions, and tool roles.

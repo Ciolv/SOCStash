@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Why
 
-The [capture foundation spike](../validate-firefox-capture-foundation/findings.md) showed that
+The [capture foundation spike](../../validate-firefox-capture-foundation/findings.md) showed that
 host-wide registration can execute extension code on rejected new documents. Resolve the
 `BIND-01` conflict before the first capture workflow without weakening `CAP-01`.
 

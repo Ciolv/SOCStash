@@ -23,6 +23,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
   - Description + body
 - No ; and — in docs
 - Reference requirement IDs from @docs/reference/requirements.md in OpenSpec changes rather than copying them
+- Before an OpenSpec proposal, check [requirement coverage](docs/reference/requirement-coverage.md).
+  Verify relevant gaps against specs and evidence, then distinguish delivered behavior from proposed work.
+- On every OpenSpec archive, review and update [requirement coverage](docs/reference/requirement-coverage.md).
 - Ask clarification questions before making assumptions
 - Refer to @docs/explanation/vision-and-mission.md and @docs/reference/tech-stack-reference.md for guidance
 - Never commit! Ask for review with suggested commit message (description + body)
