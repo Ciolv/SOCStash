@@ -94,6 +94,7 @@ public static class LicenseCatalog
             ".gitignore", ".gitattributes", ".gitmodules", ".dockerignore", ".editorconfig",
             ".ini", ".cfg", ".conf", ".env", ".properties", ".lock", "dockerfile",
             ".sln", ".csproj", ".fsproj", ".vbproj", ".runsettings", ".nuspec", ".props", ".targets",
+            ".slnx", ".name", ".png"
         ]),
         new("code", "EUPL-1.2",
         [
@@ -119,16 +120,64 @@ public static class FileFinder
 {
     private const string LicenseDirectory = "LICENSES";
 
-
-    public static IEnumerable<string> Find(string root, IReadOnlyList<string> extensions)
+    public static IEnumerable<string> Find(string root)
     {
-        foreach (var path in EnumerateFiles(root))
-            if (extensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase)))
-                yield return path;
+        var target = Path.GetFullPath(root);
+        var isFile = File.Exists(target);
+        var directory = isFile ? Path.GetDirectoryName(target)! : target;
+        if (IsInLicenseDirectory(directory))
+            return [];
+
+        if (HasGitWorkTree(directory))
+            return EnumerateGitFiles(directory, isFile ? Path.GetFileName(target) : ".");
+
+        return isFile ? [target] : EnumerateSkippingLicenseDirectory(directory);
     }
 
-    private static IEnumerable<string> EnumerateFiles(string root) =>
-        File.Exists(root) ? [root] : EnumerateSkippingLicenseDirectory(root);
+    private static bool HasGitWorkTree(string directory)
+    {
+        // A linked worktree or submodule uses a .git file instead of a directory.
+        for (var parent = new DirectoryInfo(directory); parent is not null; parent = parent.Parent)
+        {
+            var marker = Path.Combine(parent.FullName, ".git");
+            if (Directory.Exists(marker) || File.Exists(marker))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static IEnumerable<string> EnumerateGitFiles(string directory, string pathspec)
+    {
+        var startInfo = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = directory,
+            RedirectStandardOutput = true,
+        };
+        // Ask Git for tracked files and non-ignored untracked files, scoped to the
+        // target. NUL delimiters preserve names containing whitespace or newlines.
+        string[] arguments =
+            ["--literal-pathspecs", "ls-files", "--cached", "--others", "--exclude-standard", "--deduplicate", "-z", "--", pathspec];
+        foreach (var argument in arguments)
+            startInfo.ArgumentList.Add(argument);
+
+        using var process = Process.Start(startInfo) ?? throw new IOException("Could not start Git.");
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        if (process.ExitCode != 0)
+            throw new IOException("Git could not list the files to annotate.");
+
+        foreach (var relativePath in output.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var path = Path.Combine(directory, relativePath);
+            if (File.Exists(path) && !IsInLicenseDirectory(Path.GetDirectoryName(path)!))
+                yield return path;
+        }
+    }
+
+    private static bool IsInLicenseDirectory(string directory) =>
+        directory.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Contains(LicenseDirectory, StringComparer.OrdinalIgnoreCase);
 
     // Directory.EnumerateFiles cannot prune a subtree, so the walk is manual.
     private static IEnumerable<string> EnumerateSkippingLicenseDirectory(string directory)
@@ -151,9 +200,6 @@ public interface IAnnotationWriter
 {
     /// <returns><see langword="null"/> on success, otherwise a user-facing error message.</returns>
     string? AnnotateFile(string path, string licenseIdentifier, string copyrightHolder, int year);
-
-    /// <returns><see langword="null"/> on success, otherwise a user-facing error message.</returns>
-    string? AnnotateDirectory(string path, string licenseIdentifier, string copyrightHolder, int year);
 }
 
 public sealed class ReuseAnnotationWriter : IAnnotationWriter
@@ -166,11 +212,6 @@ public sealed class ReuseAnnotationWriter : IAnnotationWriter
         Run(
             [.. BaseArguments(licenseIdentifier, copyrightHolder, year), .. CompanionFlag(path), path],
             $"Could not add license information to '{path}'. Check that the file is writable, then try again.");
-
-    public string? AnnotateDirectory(string path, string licenseIdentifier, string copyrightHolder, int year) =>
-        Run(
-            [.. BaseArguments(licenseIdentifier, copyrightHolder, year), "--recursive", "--fallback-dot-license", path],
-            $"Could not add license information to the files in '{path}'. Check that the folder is writable, then try again.");
 
     private static string[] BaseArguments(string licenseIdentifier, string copyrightHolder, int year) =>
     [
@@ -214,53 +255,45 @@ public sealed class Annotator(IAnnotationWriter writer, TextWriter errorOutput)
 {
     public bool Run(ToolOptions options, int year)
     {
-        var succeeded = true;
-
-        foreach (var category in LicenseCatalog.Categories)
-            if (!AnnotateCategory(category, options, year))
-                succeeded = false;
-
-        foreach (var directoryName in LicenseCatalog.ConfigurationDirectories)
-            if (!AnnotateConfigurationDirectory(directoryName, options, year))
-                succeeded = false;
-
-        return succeeded;
-    }
-
-    private bool AnnotateCategory(LicenseCategory category, ToolOptions options, int year)
-    {
-        if (category.Extensions.Count == 0)
-            return true;
-
         try
         {
+            var files = FileFinder.Find(options.TargetPath).ToArray();
             var succeeded = true;
-            foreach (var file in FileFinder.Find(options.TargetPath, category.Extensions))
-                if (!TryAnnotateFile(file, category.LicenseIdentifier, options, year))
+            foreach (var file in files)
+            {
+                var licenseIdentifier = GetLicenseIdentifier(file, options.TargetPath);
+                if (licenseIdentifier is not null && !TryAnnotateFile(file, licenseIdentifier, options, year))
                     succeeded = false;
+            }
 
             return succeeded;
+        }
+        catch (Win32Exception)
+        {
+            errorOutput.WriteLine("Git is required to respect ignore rules in a Git worktree. Check that Git is installed and can be started.");
+            return false;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             errorOutput.WriteLine(
-                $"Could not read '{options.TargetPath}' while looking for {category.Description} files. Check that the path exists and that you are allowed to read it.");
+                $"Could not list files in '{options.TargetPath}': {exception.Message}");
             return false;
         }
     }
 
-    private bool AnnotateConfigurationDirectory(string directoryName, ToolOptions options, int year)
+    private static string? GetLicenseIdentifier(string file, string targetPath)
     {
-        var directory = Path.Combine(options.TargetPath, directoryName);
-        if (!Directory.Exists(directory))
-            return true;
+        foreach (var category in LicenseCatalog.Categories)
+            if (category.Extensions.Any(extension => file.EndsWith(extension, StringComparison.OrdinalIgnoreCase)))
+                return category.LicenseIdentifier;
 
-        var error = writer.AnnotateDirectory(directory, LicenseCatalog.ConfigurationLicense, options.CopyrightHolder, year);
-        if (error is null)
-            return true;
+        var relativePath = Path.GetRelativePath(targetPath, file);
+        var separator = relativePath.IndexOf(Path.DirectorySeparatorChar);
+        if (separator >= 0 && LicenseCatalog.ConfigurationDirectories.Contains(relativePath[..separator],
+                OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal))
+            return LicenseCatalog.ConfigurationLicense;
 
-        errorOutput.WriteLine(error);
-        return false;
+        return null;
     }
 
     private bool TryAnnotateFile(string path, string licenseIdentifier, ToolOptions options, int year)
@@ -273,4 +306,3 @@ public sealed class Annotator(IAnnotationWriter writer, TextWriter errorOutput)
         return false;
     }
 }
-

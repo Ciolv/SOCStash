@@ -20,8 +20,8 @@ The [architecture decision records](../../adr/README.md) explain the choices and
 - **Keep investigations on-device.** Captured values and stash contents stay local. The extension
   does not send them to a remote service.
 - **Share the C# application across hosts.** Keep product rules out of browser scripts and UI
-  components. Use JavaScript where needed for DOM and browser API integration, not as a second
-  implementation of application logic.
+  components. Write DOM and browser API integration in TypeScript where needed and compile it
+  to JavaScript for the browser.
 - **Keep capture independent of the sidebar.** Closing the sidebar or restarting a background
   context must not by itself make a committed stash disappear or change the active stash.
 - **Respect the host page.** Instrument only eligible documents, read page content without
@@ -76,6 +76,11 @@ the unresolved Firefox injection mechanism.
 Group use cases that manage the same state or enforce the same rules. Keep them separate when
 they answer different product questions, even if they ship in the same increment.
 
+When adding a feature slice, define [slice-specific ArchUnitNET tests][slice-tests] in the
+same change so its dependency boundaries are checked alongside the implementation.
+
+[slice-tests]: ../how-to-guides/run-architecture-and-mutation-tests.md#add-rules-for-new-slices
+
 - **Site Activation (`CAP-01`):** owns the allowlist and the decision to instrument a document.
   Access can change without collecting anything, so site activation is separate from capture.
 - **Capture (`CAP-02`–`CAP-05`):** selection and highlighted-field capture are two ways to produce
@@ -120,6 +125,7 @@ state, not a replay log of raw captures that could outlive expiry or deletion. S
 
 - **xUnit** covers C# use cases and rules without a browser, using controlled time and test adapters.
 - **bUnit** covers Blazor rendering, component interactions, and validation.
+- **Vitest** covers TypeScript adapter logic in unit tests that run without Firefox.
 - **Playwright** covers browser-rendered workflows on deterministic fixture pages, including
   keyboard and pointer interaction and sidebar layout.
 - **ArchUnitNET** enforces dependency rules, including the absence of host dependencies in the core.

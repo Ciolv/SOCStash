@@ -1,0 +1,13 @@
+{
+  "stryker-config": {
+    "project": "SOCStash.Core.csproj",
+    "test-runner": "mtp",
+    "reporters": [
+      "html",
+      "progress"
+    ],
+    "thresholds": {
+      "break": 0
+    }
+  }
+}

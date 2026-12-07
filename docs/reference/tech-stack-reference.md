@@ -12,19 +12,23 @@ For the reasoning behind these choices, see [Architecture](../explanation/archit
 
 ### Runtime and language
 
-| Component | Version | Notes                    |
-| --------- | ------- | ------------------------ |
-| .NET SDK  | 11.x    | Build and test toolchain |
-| C#        | 15      |                          |
+| Component  | Version | Notes                                            |
+| ---------- | ------- | ------------------------------------------------ |
+| .NET SDK   | 11.x    | Build and test toolchain                         |
+| C#         | 15      |                                                  |
+| TypeScript | (tbd.)  | Browser and DOM adapters; compiled to JavaScript |
 
 ### Client
 
-| Component                       | Version                    | Notes                                |
-| ------------------------------- | -------------------------- | ------------------------------------ |
-| Blazor WebAssembly (standalone) | (tbd.)                     | UI rendered in the extension sidebar |
-| Browser extension platform      | Manifest V3                | Native `browser.*` API with Promises |
-| Browser                         | Firefox (min version tbd.) | Manifest V3                          |
-| UI styling                      | Hand-written CSS           | No component library                 |
+| Component                       | Version          | Notes                                |
+| ------------------------------- | ---------------- | ------------------------------------ |
+| Blazor WebAssembly (standalone) | (tbd.)           | UI rendered in the extension sidebar |
+| Browser extension platform      | Manifest V3      | Native `browser.*` API with Promises |
+| Browser                         | Firefox 153.8.0  | ESR release; minimum supported       |
+| UI styling                      | Hand-written CSS | No component library                 |
+
+The [Firefox TypeScript configuration](../../src/SOCStash.Firefox/tsconfig.json) targets
+ES2024 for this browser baseline.
 
 ### State and storage
 
@@ -44,13 +48,18 @@ that change both can commit them in one transaction. See
 | ----------- | ------- | --------------------------------- |
 | xUnit v3    | (tbd.)  | Unit and application tests        |
 | bUnit       | (tbd.)  | Blazor component tests            |
-| Playwright  | (tbd.)  | Browser workflow tests            |
-| ArchUnitNET | (tbd.)  | Architecture dependency tests     |
+| Vitest      | 5.1.2   | TypeScript adapter unit tests     |
+| Playwright  | 1.65.2  | Browser workflow tests            |
+| ArchUnitNET | 0.13.5  | Architecture dependency tests     |
+| Stryker.NET | 5.2.0   | On-demand Core mutation testing   |
+
+See [Run architecture and mutation tests](../how-to-guides/run-architecture-and-mutation-tests.md)
+for commands and how to interpret the results.
 
 Local packaged-extension tests use a dedicated persistent Firefox profile with SOCStash
-preinstalled. CI does not depend on the local profile. See
-[ADR 0005](../../adr/0005-separate-workflow-and-firefox-binding-tests.md) for Playwright's role and
-the native checks that remain to be validated.
+preinstalled. CI does not depend on the local profile.
+See [Run browser tests](../how-to-guides/run-browser-tests.md) for setup and commands, and
+[ADR 0005](../../adr/0005-separate-workflow-and-firefox-binding-tests.md) for test responsibilities.
 
 ### Target systems
 

@@ -6,7 +6,6 @@ extends: default
 rules:
   line-length:
     max: 120
-  # Keep these compatible with ansible-lint's yaml rule requirements.
   comments:
     min-spaces-from-content: 1
   comments-indentation: false
@@ -18,7 +17,3 @@ rules:
   new-line-at-end-of-file: enable
   empty-lines:
     max-end: 1
-# Ansible Vault files have to be added here.
-# They are encrypted content, not YAML
-ignore: |
-  group_vars/all/vault.yml

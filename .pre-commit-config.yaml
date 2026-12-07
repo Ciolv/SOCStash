@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 ---
-default_install_hook_types: [pre-commit, prepare-commit-msg]
+default_install_hook_types: [pre-commit, prepare-commit-msg, commit-msg]
 default_stages: [pre-commit, pre-merge-commit, pre-push, manual]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -21,6 +21,61 @@ repos:
       - id: destroyed-symlinks
       - id: end-of-file-fixer
       - id: mixed-line-ending
+  - repo: local
+    hooks:
+      - id: dotnet-format
+        name: Check .NET formatting
+        language: unsupported
+        entry: dotnet format SOCStash.slnx
+        pass_filenames: false
+        files: '(^|/)(\.editorconfig|global\.json)$|\.(cs|csproj|props|targets|slnx)$'
+        stages: [pre-commit]
+      - id: eslint
+        name: Lint TypeScript
+        language: unsupported
+        entry: npm run lint
+        pass_filenames: false
+        files: |-
+          (?x)^(
+            src/SOCStash\.Firefox/scripts/.*\.ts
+            |playwright(?:\.firefox)?\.config\.ts
+            |vitest\.config\.mts
+            |tests/(?:playwright|vitest)/.*\.ts
+            |eslint\.config\.mjs
+            |package(-lock)?\.json
+          )$
+        stages: [pre-commit]
+      - id: prettier
+        name: Check TypeScript formatting
+        language: unsupported
+        entry: npm run format:check
+        pass_filenames: false
+        files: |-
+          (?x)^(
+            src/SOCStash\.Firefox/(scripts/.*\.ts|tsconfig\.json)
+            |playwright(?:\.firefox)?\.config\.ts
+            |vitest\.config\.mts
+            |tests/(?:playwright|vitest)/.*\.ts
+            |\.editorconfig
+            |eslint\.config\.mjs
+            |package(-lock)?\.json
+          )$
+        stages: [pre-commit]
+      - id: cyclonedx-dotnet
+        name: Check .NET CycloneDX SBOM
+        language: unsupported
+        entry: sh scripts/generate-dotnet-sbom.sh --check
+        pass_filenames: false
+        files: |-
+          (?xi)^(
+            \.pre-commit-config\.yaml
+            |scripts/generate-dotnet-sbom\.sh
+            |artifacts/sbom/socstash-dotnet\.cdx\.json
+            |(?:.*/)?(?:global\.json|dotnet-tools\.json|nuget\.config|packages(?:\.[^/]+)?\.lock\.json)
+            |.*\.(?:props|targets)
+            |src/.*\.csproj
+          )$
+        stages: [pre-commit]
   - repo: https://codeberg.org/fsfe/reuse-tool
     rev: v6.3.0
     hooks:

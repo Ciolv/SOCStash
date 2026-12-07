@@ -1,0 +1,26 @@
+{
+  "name": "socstash",
+  "private": true,
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "format": "npm run prettier -- --write",
+    "format:check": "npm run prettier -- --check",
+    "prettier": "prettier --no-error-on-unmatched-pattern eslint.config.mjs package.json src/SOCStash.Firefox/tsconfig.json \"src/SOCStash.Firefox/scripts/**/*.ts\" \"playwright*.config.ts\" vitest.config.mts \"tests/{playwright,vitest}/**/*.ts\"",
+    "lint": "eslint \"src/SOCStash.Firefox/scripts/**/*.ts\" \"playwright*.config.ts\" vitest.config.mts \"tests/{playwright,vitest}/**/*.ts\" --no-error-on-unmatched-pattern --max-warnings 0",
+    "test:browser": "playwright test",
+    "test:firefox:extension": "playwright test --config playwright.firefox.config.ts",
+    "test:firefox:profile": "playwright open --browser firefox --user-data-dir .playwright/firefox-profile",
+    "test:unit": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "eslint": "10.16.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}
