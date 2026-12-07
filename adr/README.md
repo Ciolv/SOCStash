@@ -13,5 +13,5 @@ explains how the decisions fit together.
 1. [Use hexagonal architecture and vertical slices](0001-hexagonal-architecture-and-vertical-slices.md)
 2. [Coordinate commands in the background](0002-background-coordinates-commands.md)
 3. [Store the active-stash pointer with stashes](0003-store-active-stash-with-stashes.md)
-4. [Activate sites from the sidebar](0004-activate-sites-from-the-sidebar.md)
+4. [Activate sites from Firefox extension controls](0004-activate-sites-from-the-sidebar.md)
 5. [Separate browser workflow tests from Firefox binding tests](0005-separate-workflow-and-firefox-binding-tests.md)

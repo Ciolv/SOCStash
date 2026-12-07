@@ -18,17 +18,17 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 2. Implement the Firefox activation slice
 
-- [ ] 2.1 Implement the activation planner and grant-aware Firefox adapter. Unit tests cover exact supported
+- [x] 2.1 Implement the activation planner and grant-aware Firefox adapter. Unit tests cover exact supported
   entries, unverified entries, missing grants, and shared grants without creating broad registration.
-- [ ] 2.2 Implement startup, permission, and settings reconciliation with stale work invalidation and
+- [x] 2.2 Implement startup, permission, and settings reconciliation with stale work invalidation and
   teardown. Verify ordering, removal, and grant revocation with controlled adapters and packaged fixture cases.
-- [ ] 2.3 Add the sidebar activation control and visible entry states. Verify keyboard operation and localized
-  feedback for active, unsupported, denied, revoked, and failed states in component tests.
-- [ ] 2.4 Run the existing ArchUnitNET suite to verify that .NET dependencies still point inward.
+- [x] 2.3 Add the toolbar first-use activation control and sidebar entry management. Verify keyboard operation
+  and localized feedback for active, unsupported, denied, revoked, and failed states in component tests.
+- [x] 2.4 Run the existing ArchUnitNET suite to verify that .NET dependencies still point inward.
   Add a targeted rule only if this slice introduces a .NET boundary the suite does not already cover.
 
 ## 3. Verify the integrated binding
 
-- [ ] 3.1 Run the packaged workflow on the supported Firefox baseline, including the native prompt,
+- [x] 3.1 Run the packaged workflow on the supported Firefox baseline, including the native prompt,
   navigation races, removal, reload-free teardown, and startup reconciliation. Record the build and separate
   manual from automated checks. Verify matching documents run the probe and rejected documents never enter it.

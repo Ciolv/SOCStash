@@ -46,8 +46,8 @@ cases were not measured.
 The tested one-shot API binds to a document, not a URL. An extension-side recheck reduces the window
 but does not make the URL comparison atomic with execution. This leaves path- or query-constrained
 entries inactive for the combined reload-free and future-document workflow until an exact existing-
-document path is proven. Scheme-and-host-only entries are a narrower candidate because the tested
-same-document transition cannot change origin. The full lifecycle for that candidate is not yet verified.
+document path is proven. Scheme-and-host-only entries are a narrower option because a
+same-document transition cannot change origin. See the packaged lifecycle checks below.
 
 ## Reproduce
 
@@ -56,3 +56,31 @@ Install it in a disposable Firefox 153.8.0 ESR profile. Serve synthetic HTML on
 `127.0.0.1:8765` for all fixture URLs, using the fixture's `same-document.html` at
 `/same-document`. Open the options page and run **Grant fixture access and run**, then
 **Run document targeting probe**. The second probe releases the loopback IP host grant.
+
+## Packaged toolbar workflow
+
+The published activation slice was checked in a disposable Mozilla Firefox 153.8.0 ESR profile.
+A loopback-only synthetic HTTP fixture supplied two default-port origins. A test-only
+instrumentation observer recorded entry and disconnection without changing the production source.
+
+Automated Marionette checks:
+
+- The real toolbar popup found the active site's scheme and host without a prior host grant.
+- The native optional-permission prompt was shown. Denial left an inactive entry and produced no
+  probe entry. Allowing access ran the probe once in the already-open document.
+- **Manage sites** opened the Firefox sidebar, which showed the active entry. A matching new
+  document ran the probe and a rejected host produced no entry.
+- After Firefox shut down and reopened, a matching new document ran the probe with the persisted
+  entry and grant. The registration itself was configured not to persist across sessions.
+- Removing the entry in the sidebar disconnected the existing document without reloading it,
+  released the last host grant, and did not instrument the next document.
+- Revoking host access independently left the sidebar entry inactive, disconnected the existing
+  document without reloading it, and did not instrument the next document.
+- In a packaged race fixture, a navigation replaced the tab after target selection and before the
+  real Firefox execution call. Firefox rejected the old document ID. The replacement produced no
+  probe entry, the sidebar reported failure, and the registration was removed.
+
+Controlled adapter tests cover invalidation when a removed entry's older permission prompt resolves.
+They also check that a grant is retained while a second supported entry depends on it.
+No manual observations were used to score these automated runs. To repeat the toolbar and visible
+state checks manually, follow [the browser test guide](../../../docs/how-to-guides/run-browser-tests.md).

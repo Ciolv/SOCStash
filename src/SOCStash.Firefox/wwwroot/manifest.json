@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extensionName__",
+  "version": "0.1.0",
+  "default_locale": "en",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "socstash@ciolv",
+      "strict_min_version": "153.8.0"
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "webNavigation"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "action": {
+    "default_title": "__MSG_enableOnSite__",
+    "default_popup": "popup.html"
+  },
+  "sidebar_action": {
+    "default_title": "__MSG_manageSites__",
+    "default_panel": "index.html",
+    "default_icon": "icon-192.png",
+    "open_at_install": false
+  },
+  "background": {
+    "page": "activation-background.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"
+  }
+}

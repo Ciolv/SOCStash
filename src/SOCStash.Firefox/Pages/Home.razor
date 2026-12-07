@@ -1,7 +1,136 @@
 ﻿@page "/"
+@page "/index.html"
 
-<PageTitle>Home</PageTitle>
+@implements IAsyncDisposable
+@inject IJSRuntime Js
 
-<h1>Hello, world!</h1>
+<PageTitle>@Label("manageSites")</PageTitle>
 
-Welcome to your new app.
+<main class="activation">
+    <h1>@Label("manageSites")</h1>
+    <p>@Label("activationHint")</p>
+    <form @onsubmit="AddAsync" @onsubmit:preventDefault>
+        <label for="site-pattern">@Label("sitePattern")</label>
+        <input id="site-pattern" @bind="Pattern" @bind:event="oninput" required />
+        <button type="submit" disabled="@(!Ready || Busy)">@Label("addSite")</button>
+    </form>
+    <p role="status">@Error</p>
+    @if (Ready && Entries.Length == 0)
+    {
+        <p>@Label("emptySites")</p>
+    }
+    @foreach (var entry in Entries)
+    {
+        <article @key="entry.Pattern" aria-label="@entry.Pattern">
+            <h2>@entry.Pattern</h2>
+            <p>@Label(entry.Status)</p>
+            @if (entry.Status is "denied" or "revoked" or "failed")
+            {
+                <button type="button" disabled="@Busy"
+                        @onclick='() => ChangeAsync("requestAccess", entry.Pattern)'>
+                    @Label("grantAccess")
+                </button>
+            }
+            <button type="button" disabled="@Busy" @onclick='() => ChangeAsync("remove", entry.Pattern)'>
+                @Label("removeSite")
+            </button>
+        </article>
+    }
+</main>
+
+@code {
+    private static readonly string[] TextKeys =
+    [
+        "manageSites", "activationHint", "sitePattern", "addSite", "emptySites", "active", "unsupported",
+        "denied", "revoked", "failed", "grantAccess", "removeSite", "invalidPattern"
+    ];
+
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<Home>? _reference;
+    private Dictionary<string, string> _strings = [];
+    private EntryView[] Entries { get; set; } = [];
+    private string Pattern { get; set; } = "";
+    private string? Error { get; set; }
+    private bool Ready { get; set; }
+    private bool Busy { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/activation/sidebar.js");
+            _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
+            _reference = DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("observe", _reference);
+            Ready = true;
+            await RefreshActivation();
+        }
+        catch (JSException)
+        {
+            Error = _strings.GetValueOrDefault("failed", "Site activation failed.");
+        }
+    }
+
+    [JSInvokable]
+    public async Task RefreshActivation()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                Entries = await _module.InvokeAsync<EntryView[]>("list");
+            }
+            catch (JSException)
+            {
+                Error = Label("failed");
+            }
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private string Label(string key) => _strings.GetValueOrDefault(key, "");
+
+    private async Task AddAsync()
+    {
+        if (await ChangeAsync("save", Pattern))
+        {
+            Pattern = "";
+        }
+    }
+
+    private async Task<bool> ChangeAsync(string operation, string pattern)
+    {
+        if (_module is null || Busy)
+        {
+            return false;
+        }
+
+        Busy = true;
+        Error = null;
+        try
+        {
+            Entries = await _module.InvokeAsync<EntryView[]>(operation, pattern);
+            return true;
+        }
+        catch (JSException)
+        {
+            Error = Label(operation == "save" ? "invalidPattern" : "failed");
+            return false;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _reference?.Dispose();
+        if (_module is not null)
+        {
+            await _module.DisposeAsync();
+        }
+    }
+
+    public sealed record EntryView(string Pattern, string Status);
+}

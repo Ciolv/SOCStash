@@ -4,10 +4,10 @@
 
 import { expect, test } from "@playwright/test";
 
-test("the Blazor host renders its home page", async ({ page }) => {
+test("the Blazor host renders site management", async ({ page }) => {
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "Hello, world!", exact: true }),
+    page.getByRole("heading", { name: "Manage sites", exact: true }),
   ).toBeVisible();
 });

@@ -2206,6 +2206,9 @@ choice survives pool-default changes without affecting which templates the analy
    all requested origins or none, so one control interaction MUST request exactly the entries being
    activated. Storage MUST be written only after the request resolves, and only for the outcome
    actually granted.
+   First-use site discovery MUST occur in the toolbar popup via temporary `activeTab` access.
+   Request the persistent grant only on confirmation of the displayed site. The sidebar retains
+   management of explicit entries and MUST NOT read tab content to discover the site.
 4. **Grant granularity.** Host access can be broader than the entry. It MUST NOT authorize execution
    outside the entry's match under `CAP-01 §5`.
 5. **Pattern translation.** A Firefox registration MUST be equivalent to the applicable allowlist
@@ -2321,10 +2324,10 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 
 **Statement**
 
-1. **No `"tabs"` permission.** The manifest MUST NOT request `"tabs"`. `Tab.url` is available only with
-   that permission or a matching host permission, and sidebar interaction does not grant `activeTab` -
-   so recording a URL relies on host access the extension already holds, and the observation set stays
-   a subset of the allowlisted hosts.
+1. **No `"tabs"` permission.** The manifest MUST NOT request `"tabs"`. The toolbar popup's temporary
+   `activeTab` access is reserved for site discovery under `BIND-01 §3`. Sidebar interaction does not
+   grant `activeTab`. Recording an investigation URL and observing tabs for grouping MUST rely on
+   current host access instead, and MUST stay within the allowlisted hosts.
 2. **Consequence.** `STASH-10 §11` is realised as: `creationUrl` is recorded when the tab's host is
    covered by a current host grant (`BIND-01 §8`) and is `null` otherwise. `GRP-01` therefore cannot
    fire on a site where the extension is inert, and no exception to `CAP-01 §1` is needed. Where no
