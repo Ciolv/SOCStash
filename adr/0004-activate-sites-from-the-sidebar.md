@@ -29,9 +29,16 @@ before injecting instrumentation.
 - **A broad content script with an in-page match check:** makes browser registration easier,
   but the guard would itself run on a rejected document. It does not meet structural inertness.
 
-[`BIND-01`](../docs/reference/requirements.md#bind-01-firefox-binding) currently allows a wider
-registration where Firefox patterns cannot express the full match. That can conflict with
-`CAP-01 §1`; allowing broad host permission is not the same as allowing broad execution.
-Validate pre-injection checks in Firefox for new and already-open documents, including a
-document on a granted host that fails the path or query match. Reconcile the binding with the
-requirement before relying on a mechanism that cannot pass that test.
+[`BIND-01`](../docs/reference/requirements.md#bind-01-firefox-binding) now requires exact
+registration. On Firefox 153.8.0 ESR, the literal query and query-wildcard registration fixtures
+were exact in the tested cases. The broad fallback ran on rejected new documents and is excluded.
+
+The one-shot probe rejected a stale document ID after a full navigation and rejected injection
+after host access was removed. It did not reject a URL change made with `history.replaceState`
+because the document ID was unchanged. Do not activate path- or query-constrained entries through
+that mechanism until the URL and document can both be bound at execution. Keep unverified entries
+inactive rather than broadening execution or changing the allowlist grammar.
+
+The sidebar choice still needs a first-use Firefox binding decision. Under `BIND-03`, the sidebar
+cannot discover the active tab URL before the host grant. The spike supplied known fixture origins
+and did not exercise discovery of an ungranted current site.

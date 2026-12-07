@@ -3,6 +3,7 @@
 
 const origin = "http://127.0.0.1/*";
 const fixture = "http://127.0.0.1:8765";
+const localhost = "http://localhost:8765";
 const result = document.querySelector("#result");
 const observations = [];
 browser.runtime.onMessage.addListener((message, sender) => {
@@ -14,18 +15,25 @@ browser.runtime.onMessage.addListener((message, sender) => {
 async function openFixtures(paths, ids) {
   const tabs = [];
   for (const path of paths) {
-    const tab = await browser.tabs.create({ active: false });
+    const tab = await browser.tabs.create({
+      active: false,
+      url: "about:blank",
+    });
     ids.push(tab.id);
+    const url = new URL(path, fixture).href;
     const loaded = new Promise((resolve) => {
-      function onUpdate(tabId, change) {
-        if (tabId === tab.id && change.status === "complete") {
-          browser.tabs.onUpdated.removeListener(onUpdate);
+      function onCompleted(event) {
+        if (
+          event.tabId === tab.id &&
+          event.frameId === 0 &&
+          event.url.split("#")[0] === url.split("#")[0]
+        ) {
+          browser.webNavigation.onCompleted.removeListener(onCompleted);
           resolve();
         }
       }
-      browser.tabs.onUpdated.addListener(onUpdate);
+      browser.webNavigation.onCompleted.addListener(onCompleted);
     });
-    const url = fixture + path;
     await browser.tabs.update(tab.id, { url });
     await loaded;
     tabs.push({ id: tab.id, path, url });
@@ -72,13 +80,12 @@ async function runCase(id, pattern, paths, allowedPaths) {
       existing: counts(existing),
       fresh: counts(fresh),
     };
-    for (const path of allowedPaths) {
-      if (report.existing[path] !== 1 || report.fresh[path] !== 1) {
-        throw new Error(
-          `Missing or duplicated positive control: ${id} ${path}`,
-        );
-      }
-    }
+    report.exact = paths.every((path) => {
+      const expected = Number(allowedPaths.includes(path));
+      return (
+        report.existing[path] === expected && report.fresh[path] === expected
+      );
+    });
     return report;
   } finally {
     const registered = await browser.scripting.getRegisteredContentScripts({
@@ -87,18 +94,18 @@ async function runCase(id, pattern, paths, allowedPaths) {
     if (registered.length !== 0) {
       await browser.scripting.unregisterContentScripts({ ids: [id] });
     }
-    await browser.tabs.remove(ids);
+    if (ids.length > 0) {
+      await browser.tabs.remove(ids);
+    }
   }
 }
 
 document.querySelector("#run").addEventListener("click", async (event) => {
   event.currentTarget.disabled = true;
   try {
-    const granted = await browser.permissions.request({ origins: [origin] });
-    if (
-      !granted ||
-      !(await browser.permissions.contains({ origins: [origin] }))
-    ) {
+    const origins = [origin, "http://*.localhost/*"];
+    const granted = await browser.permissions.request({ origins });
+    if (!granted || !(await browser.permissions.contains({ origins }))) {
       throw new Error("Fixture host access was not granted.");
     }
     const path = await runCase(
@@ -113,7 +120,69 @@ document.querySelector("#run").addEventListener("click", async (event) => {
       ["/allowed?mode=allow", "/allowed?mode=deny", "/other"],
       ["/allowed?mode=allow"],
     );
-    result.textContent = JSON.stringify({ granted, path, query }, null, 2);
+    const cases = [
+      ["literal-case", "/Alpha", ["/Alpha", "/alpha", "/Alpha/"], ["/Alpha"]],
+      ["escaped-path", "/a%2Fb", ["/a%2Fb", "/a%2fb", "/a/b"], ["/a%2Fb"]],
+      [
+        "path-wildcards",
+        "/a*b*c*",
+        ["/axbyc", "/abc", "/axby"],
+        ["/axbyc", "/abc"],
+      ],
+      [
+        "exact-query",
+        "/allowed?mode=allow",
+        ["/allowed?mode=allow", "/allowed?mode=deny", "/allowed"],
+        ["/allowed?mode=allow"],
+      ],
+      [
+        "query-wildcard",
+        "/allowed?mode=*",
+        ["/allowed?mode=allow", "/allowed?Mode=allow", "/allowed"],
+        ["/allowed?mode=allow"],
+      ],
+      [
+        "fragment-ignored",
+        "/allowed",
+        ["/allowed#yes", "/allowed#no", "/other#yes"],
+        ["/allowed#yes", "/allowed#no"],
+      ],
+    ];
+    const matrix = [];
+    for (const [id, pattern, paths, allowed] of cases) {
+      matrix.push(
+        await runCase(id, "http://127.0.0.1" + pattern, paths, allowed),
+      );
+    }
+    matrix.push(
+      await runCase(
+        "host-exact",
+        "http://localhost/allowed",
+        [
+          localhost + "/allowed",
+          fixture + "/allowed",
+          "http://sub.localhost:8765/allowed",
+        ],
+        [localhost + "/allowed"],
+      ),
+    );
+    matrix.push(
+      await runCase(
+        "host-wildcard",
+        "http://*.localhost/allowed",
+        [
+          localhost + "/allowed",
+          fixture + "/allowed",
+          "http://sub.localhost:8765/allowed",
+        ],
+        [localhost + "/allowed", "http://sub.localhost:8765/allowed"],
+      ),
+    );
+    result.textContent = JSON.stringify(
+      { granted, path, query, matrix },
+      null,
+      2,
+    );
   } catch (error) {
     result.textContent = String(error);
   }

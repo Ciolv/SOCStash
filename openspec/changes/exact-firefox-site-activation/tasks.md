@@ -8,12 +8,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 1. Establish exact Firefox behavior
 
-- [ ] 1.1 Extend the packaged entry probe and record pass, fail, or unverified for each pattern class on
+- [x] 1.1 Extend the packaged entry probe and record pass, fail, or unverified for each pattern class on
   the minimum supported Firefox build. Include positive controls and same-grant nonmatches for already-open
   and new documents, plus case, escaping, wildcard, query, fragment, and host boundary cases.
-- [ ] 1.2 Evaluate a document-bound dispatch candidate, including timing, tab replacement, same-document
+- [x] 1.2 Evaluate a document-bound dispatch candidate, including timing, tab replacement, same-document
   URL changes, and grant loss. Record which classes are safe for both activation paths and which stay inactive.
-- [ ] 1.3 Reconcile the `BIND-01` reference and ADR 0004 with the measured dispatch rules. Verify no documented
+- [x] 1.3 Reconcile the `BIND-01` reference and ADR 0004 with the measured dispatch rules. Verify no documented
   path relies on broad execution or silently changes `CAP-01` entry validity.
 
 ## 2. Implement the Firefox activation slice

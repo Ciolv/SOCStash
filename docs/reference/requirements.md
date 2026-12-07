@@ -2206,23 +2206,15 @@ choice survives pool-default changes without affecting which templates the analy
    all requested origins or none, so one control interaction MUST request exactly the entries being
    activated. Storage MUST be written only after the request resolves, and only for the outcome
    actually granted.
-4. **Grant granularity.** Firefox host patterns cannot express ports, so each grant MUST be host-wide
-   even when the entry carries a port. Narrowing to the entry's port and path MUST be done by the
-   `CAP-01 §5` runtime check, never by the grant.
-5. **Pattern translation.** An allowlist entry MUST be translated to a Firefox match pattern as
-   follows, and the result MUST be a **superset** of the entry:
-    - scheme: copied literally;
-    - host: `*.`-prefix and `*` copied as-is; a bare host MUST become `*.<host>` to cover the
-      `CAP-01 §3` shorthand;
-    - path: translated character-for-character into the match-pattern path, which Firefox matches
-      against path **plus query string including `?`**, with the fragment ignored.
-      Where a translation would be narrower than the entry - in particular an entry whose path pins a
-      query string - the binding MUST translate to the host-wide pattern `/*` and leave discrimination
-      to the runtime check.
-6. **Registration.** Each entry MUST get one registration with a stable id derived from the entry,
-   `matches` = the translated pattern, `persistAcrossSessions: false`, `allFrames: false`, and `runAt`
-   per `CAP-03`'s viewport-scan timing. `persistAcrossSessions` MUST be `false` because registration
-   state is derived (`CAP-01 §14`).
+4. **Grant granularity.** Host access can be broader than the entry. It MUST NOT authorize execution
+   outside the entry's match under `CAP-01 §5`.
+5. **Pattern translation.** A Firefox registration MUST be equivalent to the applicable allowlist
+   match. The binding MUST NOT broaden a translation to cover an entry it cannot express exactly.
+   If exact activation cannot be guaranteed for both new and already-open documents, the entry MUST
+   remain visible and inactive with an explanation distinct from missing host access.
+6. **Registration.** An exact automatic registration MUST use a stable id derived from the entry,
+   `persistAcrossSessions: false`, `allFrames: false`, and `runAt` per `CAP-03`'s viewport-scan timing.
+   Registrations are derived state under `CAP-01 §14`.
 7. **Reconciliation.** On every startup, and on every allowlist or permission change, the extension
    MUST compute the desired registration set, diff it against
    `scripting.getRegisteredContentScripts()`, and converge by registering and unregistering. A
@@ -2230,37 +2222,35 @@ choice survives pool-default changes without affecting which templates the analy
 8. **Pre-registration check.** Before registering, the extension MUST confirm host access with
    `permissions.contains()`. Absence MUST route to `CAP-01 §13`; registration MUST NOT be attempted
    without the grant.
-9. **Existing documents.** After a successful grant and registration, the extension MUST inject its
-   instrumentation into already-open tabs whose URL matches the entry, using a one-shot injection that
-   requires the grant it already holds. Tabs where injection fails MUST be left alone and MUST NOT be
-   retried in a loop.
+9. **Existing documents.** Reload-free dispatch MUST authorize the document URL and bind execution
+   to the authorized document under the held grant. A tab ID alone does not bind to a document.
+   A document ID alone does not bind to a URL that can change without navigation. Failed dispatch
+   MUST NOT be retried in a loop.
 10. **Release on removal.** Removing an entry MUST unregister it and then release its host access,
     except where another remaining entry still needs the same host.
 11. **Failure surfacing.** A registration or injection failure MUST leave the entry visible and
     inactive with an error naming the entry. It MUST NOT be reported as success, and MUST NOT produce
     a bare console error only.
-12. **Known platform limits.** The binding MUST account for: no port support in host patterns, host
-    wildcard only at the start of the host, fragment ignored in matching, and any pattern containing
-    `#` never matching. Each MUST be reflected in input validation, so that an entry the runtime check
-    would accept can never be rejected by the platform layer.
+12. **Known platform limits.** Account for unsupported ports in host patterns, wildcard placement,
+    and fragment handling when verifying exact translation. A Firefox limit does not silently
+    change the validity of an entry under `CAP-01`.
 
-**Rationale:** `scripting.registerContentScripts` requires both the `scripting` permission and
-permission for the target page's URL, and runtime host requests are only honoured inside a user-action
-handler and are all-or-nothing - those three facts dictate the grant-then-register-then-inject order
-and the one-entry-per-interaction activation control.
+**Rationale:** Optional host grants are a prerequisite for instrumentation, not proof of an exact
+match. Check the grant and use a verified execution mechanism. Do not recover from a narrow or
+unavailable translation by executing a broader content script.
 
 **Parameters**
 
-| Parameter               | Default                                       | Reason                                                                      |
-| ----------------------- | --------------------------------------------- | --------------------------------------------------------------------------- |
-| Manifest version        | MV3                                           | The `scripting` registration model is the only inert-by-construction option |
-| Host access at install  | none                                          | Installation-time grants would make the allowlist advisory                  |
-| `persistAcrossSessions` | `false`                                       | Cross-session persistence would outlive the allowlist                       |
-| Registration ids        | one per entry, stable, derived from the entry | Makes the diff in §7 a set operation                                        |
-| `allFrames`             | `false` in MVP                                | Matches viewport-limited scanning; revisit with `CAP-03` open point 1       |
-| Grant scope             | host-wide                                     | Ports are not expressible; the runtime check narrows                        |
-| Translation direction   | always superset                               | A narrower platform pattern silently kills an allowed site                  |
-| Denied request          | entry inactive, re-grant offered              | Preserves the user's intent without pretending it works                     |
+| Parameter               | Default                    | Reason                                    |
+| ----------------------- | -------------------------- | ----------------------------------------- |
+| Manifest version        | MV3                        | Use the Firefox scripting API             |
+| Host access at install  | none                       | Require explicit activation               |
+| `persistAcrossSessions` | `false`                    | Register from current entries and grants  |
+| Registration ids        | stable, derived from entry | Reconcile by identity                     |
+| `allFrames`             | `false` in MVP             | Match the top-level viewport scope        |
+| Grant scope             | host-wide                  | Authorize access, not execution           |
+| Registration scope      | exact or inactive          | Preserve structural inertness             |
+| Denied request          | inactive, re-grant offered | Preserve entry intent                     |
 
 ### BIND-02: Firefox sidebar and clipboard binding
 
