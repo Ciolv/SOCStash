@@ -65,7 +65,10 @@ window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-
 - **THEN** the flat stash list shows distinct labels, pair counts, last activity, and a visible and accessible
   active indicator, ordered by most recent activity
 - **AND** one action, available by keyboard, selects any listed stash
-- **AND** the active stash shows either a clear empty state or numbered, selectable pairs in stored order
+- **AND** Stashes is the first sidebar section, with the creation control grouped with its heading
+- **AND** each stash's label and metadata are grouped in one row
+- **AND** the active stash's own row shows either a clear empty state or numbered, selectable pairs in stored order
+- **AND** inactive rows show neither pairs nor an empty-state message
 - **AND** the included controls remain operable at Firefox's narrowest sidebar width
 
 #### Scenario: Open and reopen views reflect the same state
@@ -74,3 +77,10 @@ window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-
 - **THEN** open views update without manual reload and a reopened view rehydrates from committed state
 - **AND** the extension neither opens a closed sidebar to show feedback nor writes to the host page
   in response to sidebar interaction
+
+#### Scenario: Switch between inline stash details
+
+- **WHEN** an analyst activates another stash from the sidebar
+- **THEN** the active indicator and inline contents reflect the newly active stash
+- **AND** the previous stash retains its summary but no longer shows its contents
+- **AND** the keyboard focus indicator remains distinct from the active indicator
