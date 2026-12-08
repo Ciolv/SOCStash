@@ -135,7 +135,7 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
   await previous.focus();
   await previous.press("Enter");
   await expect(
-    first.locator(".stash-row").first().getByRole("button"),
+    first.locator(".stash-row").first().getByRole("button").first(),
   ).toBeFocused();
   await expect(previous).toBeFocused();
   await expect(previous).toHaveAttribute("aria-current", "true");

@@ -483,7 +483,8 @@ item 6
 8. **Duplicates on edit.** Saving MUST be blocked if the resulting key and trimmed value equal those
    of another pair in the same stash. A prompt MUST explain the duplication and offer exactly two
    actions: **Discard change** (revert this field to its previous text; both pairs unchanged) or
-   **Delete this pair** (delete the pair being edited; the pre-existing pair remains). A duplicate
+   **Delete this pair** (delete the pair being edited; the pre-existing pair remains). This deletion
+   is final and MUST NOT offer undo. A duplicate
    MUST NOT be saveable by any route. Pairs in other stashes MUST NOT be considered.
 9. **Commit and cancel.** `Enter` MUST save the field and exit edit mode for it. `Esc` MUST revert the
    field to the text it had at the start of this field's edit and exit edit mode for it. `Tab`/
@@ -549,7 +550,8 @@ correcting a dozen fields bearable without leaving the keyboard.
 1. **Granularity.** Exactly two removal operations MUST exist in MVP: delete a single pair, and clear
    all pairs of one stash. There MUST NOT be a multi-select delete.
 2. **Single delete.** Deleting one pair MUST take effect immediately, with no confirmation dialogue,
-   and MUST show an undo toast for ~5 s (§6–§12).
+   and MUST show an undo toast for ~5 s (§6–§12), except duplicate-resolution deletion under
+   `CAP-06 §8`, which MUST NOT offer undo.
 3. **Undo of a single delete.** Undo MUST restore the pair with its original `seq`, its original
    `position`, and all original metadata. Each toast MUST undo only its own deletion; a later
    deletion MUST NOT displace or expire an earlier toast's undo.

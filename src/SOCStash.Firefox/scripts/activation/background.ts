@@ -36,7 +36,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
   } else if (
     message.type === "stash-read" ||
     message.type === "stash-create" ||
-    message.type === "stash-select"
+    message.type === "stash-select" ||
+    message.type === "stash-edit" ||
+    message.type === "stash-delete-duplicate"
   ) {
     if (sender.url?.startsWith(browser.runtime.getURL("/"))) {
       reply = dispatch(message).then(({ state, changed, status }) => {

@@ -106,5 +106,38 @@
   },
   "stashFailed": {
     "message": "Could not confirm the stash operation. Check the current stash state."
+  },
+  "editKey": {
+    "message": "Edit key"
+  },
+  "editValue": {
+    "message": "Edit value"
+  },
+  "editInvalidKey": {
+    "message": "Enter a field name of 1 to 128 characters without spaces."
+  },
+  "editEmptyValue": {
+    "message": "Enter a value."
+  },
+  "editValueTooLarge": {
+    "message": "The value exceeds 8 KiB."
+  },
+  "editDuplicate": {
+    "message": "This pair already exists in this stash."
+  },
+  "editDiscard": {
+    "message": "Discard change"
+  },
+  "editDelete": {
+    "message": "Delete this pair"
+  },
+  "editConflict": {
+    "message": "The pair changed or is no longer available. Your draft is retained."
+  },
+  "editReverted": {
+    "message": "Invalid edit was discarded."
+  },
+  "editFinishFirst": {
+    "message": "Finish or cancel the edit first."
   }
 }

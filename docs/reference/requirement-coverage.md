@@ -68,6 +68,21 @@ Firefox ESR check at its 196 px minimum sidebar width. This refines the delivere
 [USE-01][use-01], [STASH-01][stash-01], [STASH-03][stash-03], and [CAP-01][cap-01]
 without changing their partial coverage status. Domain-based grouping and clipboard behavior remain out of scope.
 
+## Captured pair editing
+
+Evidence: [pair editing spec][edit-spec], [archived findings][edit-findings], [edit rules tests][edit-core-tests],
+[sidebar tests][sidebar-tests], and [rendered editing workflows][edit-rendered-tests]. The spec is the intended
+contract, not evidence that every clause is satisfied.
+
+| Requirement      | Clauses | Status  | Coverage                                                       |
+| ---------------- | ------- | ------- | -------------------------------------------------------------- |
+| [CAP-06][cap-06] | §1–17   | Partial | Editing, validation, traversal, and persistence for this slice |
+| [CAP-07][cap-07] | §5      | Partial | Duplicate-resolution deletion preserves sequence and renumbers |
+
+Closing the native sidebar with a valid edit open can lose the draft without notice. This violates
+`CAP-06 §10` and is deferred until after MVP. Packaged competing-window editing was not verified. General
+deletion and undo, pin management, and templates remain outside this slice. No full coverage is claimed.
+
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
 [bind-02]: requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
@@ -77,6 +92,8 @@ without changing their partial coverage status. Domain-based grouping and clipbo
 [activation-evidence]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/findings.md
 
 [cap-02]: requirements.md#cap-02-selection-capture-with-field-name-prompt
+[cap-06]: requirements.md#cap-06-edit-a-key-or-value
+[cap-07]: requirements.md#cap-07-delete-pairs-clear-a-stash-and-deletion-toasts
 [stash-01]: requirements.md#stash-01-multiple-stashes-visible-at-once
 [stash-02]: requirements.md#stash-02-parallel-investigations-are-isolated
 [stash-03]: requirements.md#stash-03-selecting-the-active-stash
@@ -92,3 +109,8 @@ without changing their partial coverage status. Domain-based grouping and clipbo
 [layout-proposal]: ../../openspec/changes/archive/2026-12-08-refine-firefox-sidebar-layout/proposal.md
 [layout-tasks]: ../../openspec/changes/archive/2026-12-08-refine-firefox-sidebar-layout/tasks.md
 [layout-tests]: ../../tests/playwright/workflows/sidebar.spec.ts
+
+[edit-spec]: ../../openspec/specs/pair-editing/spec.md
+[edit-findings]: ../../openspec/changes/archive/2026-12-08-edit-captured-pairs/findings.md
+[edit-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/PairEditTests.cs
+[edit-rendered-tests]: ../../tests/playwright/workflows/pair-editing.spec.ts
