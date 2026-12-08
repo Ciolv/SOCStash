@@ -8,6 +8,15 @@
   "manageSites": {
     "message": "Manage sites"
   },
+  "managedSites": {
+    "message": "Managed sites"
+  },
+  "siteEnabled": {
+    "message": "Enabled"
+  },
+  "siteActionForPattern": {
+    "message": "{0}: {1}"
+  },
   "siteUnavailable": {
     "message": "The current site is unavailable."
   },

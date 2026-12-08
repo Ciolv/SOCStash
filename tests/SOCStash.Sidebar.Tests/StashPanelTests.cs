@@ -23,7 +23,7 @@ public sealed class StashPanelTests : BunitContext
         var panel = Render<StashPanel>();
 
         Assert.Contains("Stash 1", panel.Find("button[aria-current=true]").TextContent, StringComparison.Ordinal);
-        Assert.Equal("<saved value>", panel.Find(".stash-value").TextContent);
+        Assert.Equal("<saved value>", panel.Find(".stash-row:has([aria-current=true]) .stash-value").TextContent);
         Assert.DoesNotContain(module.Invocations, call => call.Identifier is "create" or "select");
     }
 
@@ -43,16 +43,18 @@ public sealed class StashPanelTests : BunitContext
 
         read.SetResult(created);
         create.SetResult(created);
-        panel.Find(".stash-panel > button").Click();
+        panel.Find(".stash-header > button").Click();
         Assert.Single(create.Invocations);
         Assert.Equal("Created and activated Stash 2", panel.Find("[role=status]").TextContent);
-        Assert.Contains("Empty stash", panel.Markup, StringComparison.Ordinal);
+        Assert.Equal("Empty stash", panel.Find(".stash-row:has([aria-current=true]) .stash-empty").TextContent);
+        Assert.Empty(panel.FindAll(".stash-value"));
 
         read.SetResult(switched);
         select.SetResult(switched);
         panel.Find(".stash-list li:nth-child(2) button").Click();
         Assert.Single(select.Invocations);
-        Assert.Equal("<saved value>", panel.Find(".stash-value").TextContent);
+        Assert.Empty(panel.FindAll(".stash-empty"));
+        Assert.Equal("<saved value>", panel.Find(".stash-row:has([aria-current=true]) .stash-value").TextContent);
     }
 
     [Fact]
@@ -64,11 +66,11 @@ public sealed class StashPanelTests : BunitContext
         create.SetException(new Microsoft.JSInterop.JSException("No reply"));
         var panel = Render<StashPanel>();
 
-        panel.Find(".stash-panel > button").Click();
+        panel.Find(".stash-header > button").Click();
 
         Assert.Equal("Could not confirm", panel.Find("[role=alert]").TextContent);
         Assert.Single(create.Invocations);
-        Assert.Equal("<saved value>", panel.Find(".stash-value").TextContent);
+        Assert.Equal("<saved value>", panel.Find(".stash-row:has([aria-current=true]) .stash-value").TextContent);
     }
 
     private BunitJSModuleInterop SetUpModule()

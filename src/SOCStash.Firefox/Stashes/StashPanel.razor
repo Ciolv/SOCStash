@@ -7,50 +7,58 @@
 @inject IJSRuntime Js
 
 <section class="stash-panel" aria-labelledby="stash-heading">
-    <h2 id="stash-heading">@Label("stashHeading")</h2>
+    <header class="stash-header">
+        <h1 id="stash-heading">@Label("stashHeading")</h1>
+        @if (_state is not null)
+        {
+            <button type="button" disabled="@_busy" @onclick="CreateAsync">@Label("stashNew")</button>
+        }
+    </header>
     <p role="status">@_notice</p>
     <p role="alert">@_error</p>
     @if (_state is { } state)
     {
-        <button type="button" disabled="@_busy" @onclick="CreateAsync">@Label("stashNew")</button>
         <ul class="stash-list" aria-label="@Label("stashHeading")">
             @foreach (var stash in state.Stashes.OrderByDescending(stash => stash.LastActivityAt)
                 .ThenByDescending(stash => stash.Number))
             {
                 var active = stash.Id == state.ActiveId;
-                <li @key="stash.Id">
-                    <button type="button" aria-current="@(active ? "true" : null)" disabled="@_busy"
+                <li class="stash-row" @key="stash.Id">
+                    <button type="button" aria-current="@(active ? "true" : null)"
+                            aria-disabled="@(_busy ? "true" : null)"
                             @onclick="() => SelectAsync(stash.Id)">
                         @Format("stashLabel", stash.Number)
                         @if (active)
                         {
-                            <strong>@Label("active")</strong>
+                            <strong>@(" ")@Label("active")</strong>
                         }
                     </button>
                     <span>@Format("stashPairCount", stash.Pairs.Count)</span>
                     <time datetime="@stash.LastActivityAt.ToString("O", CultureInfo.InvariantCulture)">
                         @stash.LastActivityAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
                     </time>
+                    @if (active)
+                    {
+                        if (stash.Pairs.Count == 0)
+                        {
+                            <p class="stash-empty">@Label("stashEmpty")</p>
+                        }
+                        else
+                        {
+                            <ol class="stash-pairs" aria-label="@Label("stashPairs")">
+                                @foreach (var pair in stash.Pairs.OrderBy(pair => pair.Position))
+                                {
+                                    <li @key="pair.Seq" tabindex="0">
+                                        <span class="stash-key">@pair.Key</span>
+                                        <span class="stash-value">@pair.Value</span>
+                                    </li>
+                                }
+                            </ol>
+                        }
+                    }
                 </li>
             }
         </ul>
-        var pairs = state.Stashes.Single(stash => stash.Id == state.ActiveId).Pairs;
-        @if (pairs.Count == 0)
-        {
-            <p>@Label("stashEmpty")</p>
-        }
-        else
-        {
-            <ol class="stash-pairs" aria-label="@Label("stashPairs")">
-                @foreach (var pair in pairs.OrderBy(pair => pair.Position))
-                {
-                    <li @key="pair.Seq" tabindex="0">
-                        <span class="stash-key">@pair.Key</span>
-                        <span class="stash-value">@pair.Value</span>
-                    </li>
-                }
-            </ol>
-        }
     }
 </section>
 

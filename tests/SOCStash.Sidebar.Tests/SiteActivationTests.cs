@@ -22,12 +22,17 @@ public sealed class SiteActivationTests : BunitContext
 
         foreach (var entry in entries)
         {
-            var article = sidebar.Find($"article[aria-label='{entry.Pattern}']");
-            Assert.Equal($"localized-{entry.Status}", article.QuerySelector("p")?.TextContent);
+            var article = sidebar.Find($".managed-sites article[aria-label='{entry.Pattern}']");
+            Assert.Empty(article.QuerySelectorAll("h1, h2, h3, h4, h5, h6"));
+            Assert.Equal(entry.Pattern, article.QuerySelector(".site-pattern")?.TextContent);
+            var stateLabel = entry.Status == "active" ? "siteEnabled" : entry.Status;
+            Assert.Equal($"localized-{stateLabel}", article.QuerySelector(".site-state")?.TextContent);
             var expected = entry.Status is "denied" or "revoked" or "failed"
                 ? new[] { "localized-grantAccess", "localized-removeSite" }
                 : new[] { "localized-removeSite" };
-            Assert.Equal(expected, article.QuerySelectorAll("button").Select(button => button.TextContent.Trim()));
+            var actions = article.QuerySelectorAll("button");
+            Assert.Equal(expected, actions.Select(button => button.TextContent.Trim()));
+            Assert.All(actions, action => Assert.Contains(entry.Pattern, action.GetAttribute("aria-label")));
         }
     }
 
@@ -41,7 +46,7 @@ public sealed class SiteActivationTests : BunitContext
         var sidebar = Render<Home>();
 
         sidebar.Find("input").Input(pattern);
-        sidebar.Find("form").Submit();
+        sidebar.Find(".managed-sites form").Submit();
         Assert.Contains("localized-unsupported", sidebar.Find("article").TextContent, StringComparison.Ordinal);
 
         sidebar.Find("article button").Click();
@@ -54,11 +59,12 @@ public sealed class SiteActivationTests : BunitContext
         var module = JSInterop.SetupModule("./js/activation/sidebar.js");
         var keys = new[]
         {
-            "manageSites", "activationHint", "sitePattern", "addSite", "emptySites", "active", "unsupported",
+            "managedSites", "activationHint", "sitePattern", "addSite", "emptySites", "siteEnabled", "unsupported",
             "denied", "revoked", "failed", "grantAccess", "removeSite", "invalidPattern"
         };
         module.Setup<Dictionary<string, string>>("translate", _ => true)
-            .SetResult(keys.ToDictionary(key => key, key => $"localized-{key}"));
+            .SetResult(keys.Concat(["siteActionForPattern"]).ToDictionary(key => key,
+                key => key == "siteActionForPattern" ? "{0}: {1}" : $"localized-{key}"));
         module.SetupVoid("observe", _ => true).SetVoidResult();
         module.Setup<Home.EntryView[]>("list").SetResult(entries);
         return module;
