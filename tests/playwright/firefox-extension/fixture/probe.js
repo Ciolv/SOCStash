@@ -165,8 +165,6 @@ document.querySelector("#run").addEventListener("click", async (event) => {
         ],
         [localhost + "/allowed"],
       ),
-    );
-    matrix.push(
       await runCase(
         "host-wildcard",
         "http://*.localhost/allowed",

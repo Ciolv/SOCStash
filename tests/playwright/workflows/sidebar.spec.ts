@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "@playwright/test";
+import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("the Blazor host renders site management", async ({ page }) => {
   await page.goto("/");
@@ -10,4 +11,89 @@ test("the Blazor host renders site management", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Manage sites", exact: true }),
   ).toBeVisible();
+});
+
+test("narrow sidebars converge on committed changes and rehydrate when reopened", async ({
+  context,
+}) => {
+  await context.addInitScript((strings) => {
+    const read = () =>
+      JSON.parse(localStorage.getItem("test-stashes") ?? "null") ?? {
+        activeId: "00000000-0000-0000-0000-000000000001",
+        stashes: [
+          {
+            id: "00000000-0000-0000-0000-000000000001",
+            number: 1,
+            lastActivityAt: "2026-01-01T00:00:00Z",
+            pairs: [
+              { key: "key", value: "x".repeat(200), position: 1, seq: 1 },
+            ],
+          },
+        ],
+      };
+    const notifications = new Set<(event: { type: string }) => void>();
+    const notify = () =>
+      notifications.forEach((listener) => listener({ type: "stash-changed" }));
+    addEventListener("storage", notify);
+    Reflect.set(globalThis, "browser", {
+      i18n: { getMessage: (key: keyof typeof strings) => strings[key].message },
+      storage: { onChanged: { addListener: () => undefined } },
+      permissions: {
+        onAdded: { addListener: () => undefined },
+        onRemoved: { addListener: () => undefined },
+      },
+      runtime: {
+        onMessage: {
+          addListener: (listener: (event: { type: string }) => void) =>
+            notifications.add(listener),
+          removeListener: (listener: (event: { type: string }) => void) =>
+            notifications.delete(listener),
+        },
+        sendMessage: ({ type }: { type: string }) => {
+          let reply: unknown = [];
+          if (type !== "activation-list") {
+            const state = read();
+            if (type === "stash-create") {
+              state.activeId = "00000000-0000-0000-0000-000000000002";
+              state.stashes.push({
+                id: state.activeId,
+                number: 2,
+                lastActivityAt: "2026-01-02T00:00:00Z",
+                pairs: [],
+              });
+              localStorage.setItem("test-stashes", JSON.stringify(state));
+              notify();
+            }
+            reply = { state };
+          }
+          return Promise.resolve(reply);
+        },
+      },
+    });
+  }, messages);
+  const first = await context.newPage();
+  const second = await context.newPage();
+  for (const page of [first, second]) {
+    await page.setViewportSize({ width: 220, height: 640 });
+    await page.goto("/");
+    await expect(page.locator(".stash-list [aria-current=true]")).toContainText(
+      "1",
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(220);
+  }
+  await first.locator(".stash-panel > button").press("Enter");
+  for (const page of [first, second]) {
+    await expect(page.locator(".stash-list [aria-current=true]")).toContainText(
+      "2",
+    );
+    await expect(page.locator(".stash-value")).toHaveCount(0);
+  }
+  await second.close();
+  const reopened = await context.newPage();
+  await reopened.goto("/");
+  await expect(
+    reopened.locator(".stash-list [aria-current=true]"),
+  ).toContainText("2");
 });

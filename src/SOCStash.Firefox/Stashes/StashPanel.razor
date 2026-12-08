@@ -1,0 +1,194 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+@using System.Globalization
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<section class="stash-panel" aria-labelledby="stash-heading">
+    <h2 id="stash-heading">@Label("stashHeading")</h2>
+    <p role="status">@_notice</p>
+    <p role="alert">@_error</p>
+    @if (_state is { } state)
+    {
+        <button type="button" disabled="@_busy" @onclick="CreateAsync">@Label("stashNew")</button>
+        <ul class="stash-list" aria-label="@Label("stashHeading")">
+            @foreach (var stash in state.Stashes.OrderByDescending(stash => stash.LastActivityAt)
+                .ThenByDescending(stash => stash.Number))
+            {
+                var active = stash.Id == state.ActiveId;
+                <li @key="stash.Id">
+                    <button type="button" aria-current="@(active ? "true" : null)" disabled="@_busy"
+                            @onclick="() => SelectAsync(stash.Id)">
+                        @Format("stashLabel", stash.Number)
+                        @if (active)
+                        {
+                            <strong>@Label("active")</strong>
+                        }
+                    </button>
+                    <span>@Format("stashPairCount", stash.Pairs.Count)</span>
+                    <time datetime="@stash.LastActivityAt.ToString("O", CultureInfo.InvariantCulture)">
+                        @stash.LastActivityAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
+                    </time>
+                </li>
+            }
+        </ul>
+        var pairs = state.Stashes.Single(stash => stash.Id == state.ActiveId).Pairs;
+        @if (pairs.Count == 0)
+        {
+            <p>@Label("stashEmpty")</p>
+        }
+        else
+        {
+            <ol class="stash-pairs" aria-label="@Label("stashPairs")">
+                @foreach (var pair in pairs.OrderBy(pair => pair.Position))
+                {
+                    <li @key="pair.Seq" tabindex="0">
+                        <span class="stash-key">@pair.Key</span>
+                        <span class="stash-value">@pair.Value</span>
+                    </li>
+                }
+            </ol>
+        }
+    }
+</section>
+
+@code {
+    private static readonly string[] TextKeys =
+    [
+        "stashHeading", "stashNew", "stashLabel", "stashPairCount", "stashEmpty",
+        "stashPairs", "stashCreated", "stashFailed", "active"
+    ];
+
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<StashPanel>? _reference;
+    private Dictionary<string, string> _strings = [];
+    private StashState? _state;
+    private int _revision;
+    private int _noticeVersion;
+    private bool _busy;
+    private string? _notice;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/stashes/sidebar.js");
+            _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
+            _reference = DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("observe", _reference);
+            await RefreshStashes();
+        }
+        catch (JSException)
+        {
+            _error = Label("stashFailed");
+        }
+    }
+
+    [JSInvokable]
+    public async Task RefreshStashes()
+    {
+        if (_module is { } module)
+        {
+            var revision = ++_revision;
+            try
+            {
+                var result = await module.InvokeAsync<Snapshot?>("read");
+                if (revision == _revision && result is not null)
+                {
+                    _state = result.State;
+                }
+
+                if (result?.Initialized == true)
+                {
+                    AnnounceCreation(result.State);
+                }
+            }
+            catch (JSException)
+            {
+                _error = Label("stashFailed");
+            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private Task CreateAsync() => SendAsync("create");
+    private Task SelectAsync(Guid id) => SendAsync("select", id.ToString());
+
+    private async Task SendAsync(string action, params object?[] parameters)
+    {
+        if (_module is { } module && !_busy)
+        {
+            _busy = true;
+            _error = null;
+            _notice = null;
+            _noticeVersion++;
+            try
+            {
+                var result = await module.InvokeAsync<Snapshot>(action, parameters);
+                if (action == "create")
+                {
+                    AnnounceCreation(result.State);
+                }
+
+                await RefreshStashes();
+            }
+            catch (JSException)
+            {
+                _error = Label("stashFailed");
+                await RefreshStashes();
+            }
+            finally
+            {
+                _busy = false;
+            }
+        }
+    }
+
+    private void AnnounceCreation(StashState state)
+    {
+        _notice = Format("stashCreated", state.Stashes.Single(stash => stash.Id == state.ActiveId).Number);
+        _ = ClearNoticeAsync(++_noticeVersion);
+    }
+
+    private async Task ClearNoticeAsync(int version)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        if (version == _noticeVersion && _module is not null)
+        {
+            await InvokeAsync(() =>
+            {
+                _notice = null;
+                StateHasChanged();
+            });
+        }
+    }
+
+    private string Label(string key) => _strings.GetValueOrDefault(key, "");
+    private string Format(string key, int number) =>
+        Label(key).Replace("{0}", number.ToString(CultureInfo.CurrentCulture), StringComparison.Ordinal);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is { } module)
+        {
+            _module = null;
+            try
+            {
+                await module.InvokeVoidAsync("unobserve");
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Firefox can tear down the sidebar before the unsubscribe call.
+            }
+        }
+
+        _reference?.Dispose();
+    }
+
+    public sealed record Snapshot(StashState State, bool Initialized);
+}

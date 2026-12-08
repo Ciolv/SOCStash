@@ -50,6 +50,7 @@ public sealed class SiteActivationTests : BunitContext
 
     private BunitJSModuleInterop SetUpModule(Home.EntryView[] entries)
     {
+        ComponentFactories.AddStub<SOCStash.Firefox.Stashes.StashPanel>();
         var module = JSInterop.SetupModule("./js/activation/sidebar.js");
         var keys = new[]
         {

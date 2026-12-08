@@ -11,6 +11,7 @@ SPDX-License-Identifier: CC0-1.0
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <WasmFingerprintDotnetJs>false</WasmFingerprintDotnetJs>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <StaticWebAssetSpaFallbackEnabled>true</StaticWebAssetSpaFallbackEnabled>
   </PropertyGroup>
 

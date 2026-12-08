@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+using System.Runtime.InteropServices.JavaScript;
+using System.Runtime.Versioning;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using SOCStash.Core.Stashes;
+
+namespace SOCStash.Firefox.Stashes;
+
+[SupportedOSPlatform("browser")]
+public static partial class StashDispatch
+{
+    private static readonly StashCommands Commands = new(TimeProvider.System);
+
+    [JSExport]
+    public static string Apply(string json, string commandJson)
+    {
+        var state = JsonSerializer.Deserialize(json, StashJson.Default.StashState);
+        var command = JsonSerializer.Deserialize(commandJson, StashJson.Default.StashRequest)
+            ?? throw new JsonException("Missing stash command.");
+
+        StashReply result = command.Type switch
+        {
+            "stash-read" => new(Commands.Read(state)),
+            "stash-create" => new(Commands.Create(state)),
+            "stash-select" => new(Commands.Select(state ?? throw new InvalidOperationException(), command.Id)),
+            "stash-append" => Append(state, command.Draft ?? throw new JsonException("Missing capture draft.")),
+            _ => throw new JsonException("Unknown stash command.")
+        };
+
+        return JsonSerializer.Serialize(result with { Changed = !ReferenceEquals(state, result.State) },
+            StashJson.Default.StashReply);
+    }
+
+    private static StashReply Append(StashState? state, CaptureDraft draft)
+    {
+        var result = Commands.Append(state, draft);
+        return new(result.State, result.Status.ToString(), result.StashNumber, result.Initialized);
+    }
+}
+
+internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft);
+
+internal sealed record StashReply(
+    StashState? State,
+    string? Status = null,
+    int? StashNumber = null,
+    bool Initialized = false,
+    bool Changed = false);
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(StashState))]
+[JsonSerializable(typeof(StashRequest))]
+[JsonSerializable(typeof(StashReply))]
+internal sealed partial class StashJson : JsonSerializerContext;

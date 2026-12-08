@@ -33,3 +33,34 @@
   margin-block-start: 0.75rem;
   padding-block-start: 0.75rem;
 }
+
+.stash-list {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.stash-list li {
+  border-block-start: 1px solid GrayText;
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.5rem;
+}
+
+.stash-list button {
+  text-align: start;
+  white-space: normal;
+}
+
+.stash-list strong {
+  display: block;
+}
+
+.stash-key {
+  font-weight: bold;
+}
+
+.stash-value {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

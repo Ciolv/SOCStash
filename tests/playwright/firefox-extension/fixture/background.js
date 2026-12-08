@@ -29,7 +29,12 @@ function openDatabase() {
     const request = indexedDB.open("capture-foundation-fixture", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("fixture");
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () =>
+      reject(
+        new Error("Could not open the fixture database.", {
+          cause: request.error,
+        }),
+      );
   });
 }
 

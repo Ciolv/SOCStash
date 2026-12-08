@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import type { StashRequest } from "../stashes/store.js";
 import type { Entry, EntryStatus } from "./plan.js";
 
 export type EntryView = Entry & { status: EntryStatus };
@@ -25,11 +26,23 @@ export type Registration = {
 };
 
 type Tab = { id?: number; url?: string };
-type Sender = { url?: string; documentId?: string; tab?: Tab };
+export type Sender = {
+  url?: string;
+  documentId?: string;
+  tab?: Tab;
+  frameId?: number;
+  id?: string;
+};
 type Port = {
   name: string;
   sender?: Sender;
   disconnect(): void;
+  postMessage(message: { type: "capture-ready" | "capture-stop" }): void;
+  onMessage: {
+    addListener(
+      listener: (message: { type: "capture-ready" | "capture-stop" }) => void,
+    ): void;
+  };
   onDisconnect: { addListener(listener: () => void): void };
 };
 
@@ -77,17 +90,24 @@ export interface FirefoxApi {
     onStartup: Signal;
     onInstalled: Signal;
     onConnect: { addListener(listener: (port: Port) => void): void };
+    id: string;
+    getURL(path: string): string;
     onMessage: {
       addListener(
         listener: (
-          message: ActivationRequest,
-        ) => Promise<EntryView[]> | undefined,
+          message: ActivationRequest | StashRequest | { type: "stash-changed" },
+          sender: Sender,
+        ) => Promise<unknown> | void,
       ): void;
+      removeListener(listener: (message: { type: string }) => void): void;
     };
     sendMessage(message: ActivationRequest): Promise<EntryView[]>;
+    sendMessage(
+      message: StashRequest | { type: "stash-changed" },
+    ): Promise<unknown>;
     connect(options: { name: string }): Port;
   };
-  i18n: { getMessage(key: string): string };
+  i18n: { getMessage(key: string, substitutions?: string): string };
   sidebarAction: { open(): Promise<void> };
 }
 

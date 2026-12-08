@@ -5,6 +5,7 @@ import type {
   ActivationRequest,
   EntryView,
   FirefoxApi,
+  Sender,
   Target,
 } from "./firefox.js";
 import {
@@ -262,12 +263,20 @@ export function createCoordinator(api: FirefoxApi) {
     return result;
   }
 
-  function connect(url: string, documentId: string, stop: () => void) {
+  function connect(
+    url: string,
+    documentId: string,
+    stop: () => void,
+    ready = () => {},
+  ) {
     const connection = { url, documentId, stop };
     connections.add(connection);
     instrumented.add(documentId);
     void request({ type: "activation-list" }).then(
-      () => disconnectUncovered(active),
+      () => {
+        disconnectUncovered(active);
+        if (connections.has(connection)) ready();
+      },
       () => stop(),
     );
     return () => {
@@ -277,5 +286,44 @@ export function createCoordinator(api: FirefoxApi) {
     };
   }
 
-  return { request, connect };
+  async function hasCaptureGrant(url: string) {
+    const { entries } = await load();
+    let authorized = false;
+    for (const { pattern } of entries) {
+      if (
+        parsePattern(pattern)?.exact &&
+        !failures.has(pattern) &&
+        matchesDocument(pattern, url) &&
+        (await granted(pattern))
+      ) {
+        authorized = true;
+        break;
+      }
+    }
+    return authorized;
+  }
+
+  function capture<T>(
+    sender: Sender,
+    operation: (authorize: () => Promise<boolean>) => Promise<T>,
+  ) {
+    const authorize = async () => {
+      const tabId = sender.tab?.id;
+      const documentId = sender.documentId;
+      const frame =
+        tabId !== undefined && sender.frameId === 0 && documentId && sender.url
+          ? await api.webNavigation.getFrame({ tabId, frameId: 0 })
+          : null;
+      return (
+        frame !== null &&
+        frame.documentId === documentId &&
+        (await hasCaptureGrant(frame.url))
+      );
+    };
+    const result = queue.then(() => operation(authorize));
+    queue = result.catch(() => undefined);
+    return result;
+  }
+
+  return { request, connect, capture };
 }

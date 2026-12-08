@@ -46,5 +46,56 @@
   },
   "invalidPattern": {
     "message": "Enter an HTTP or HTTPS site pattern, such as https://example.com/*."
+  },
+  "captureFieldName": {
+    "message": "Field name"
+  },
+  "captureSave": {
+    "message": "Save"
+  },
+  "captureCancel": {
+    "message": "Cancel"
+  },
+  "captureValueTooLarge": {
+    "message": "Selected text exceeds 8 KiB. Select less text to save it."
+  },
+  "captureInvalidKey": {
+    "message": "Enter a field name of 1 to 128 characters without spaces."
+  },
+  "captureDuplicate": {
+    "message": "This pair is already in Stash $1."
+  },
+  "captureSaved": {
+    "message": "Saved to Stash $1."
+  },
+  "captureSavedInitial": {
+    "message": "Created Stash $1, made it active, and saved the pair."
+  },
+  "captureFailed": {
+    "message": "Could not confirm the save. Check the stash before trying again."
+  },
+  "stashHeading": {
+    "message": "Stashes"
+  },
+  "stashNew": {
+    "message": "New stash"
+  },
+  "stashLabel": {
+    "message": "Stash {0}"
+  },
+  "stashPairCount": {
+    "message": "Pairs: {0}"
+  },
+  "stashEmpty": {
+    "message": "No captured pairs yet."
+  },
+  "stashPairs": {
+    "message": "Captured pairs"
+  },
+  "stashCreated": {
+    "message": "Created Stash {0} and made it active."
+  },
+  "stashFailed": {
+    "message": "Could not confirm the stash operation. Check the current stash state."
   }
 }
