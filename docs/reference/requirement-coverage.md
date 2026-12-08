@@ -26,7 +26,7 @@ and [Firefox ESR verification][activation-evidence]. No requirement below is ful
 | Requirement        | Clauses            | Status          | Coverage                                                 |
 | ------------------ | ------------------ | --------------- | -------------------------------------------------------- |
 | [CAP-01][cap-01]   | §1–2, §5–6, §13–14 | Partial         | Host-wide activation, persistence, removal, revocation   |
-| [CAP-01][cap-01]   | §3–4, §7–8         | Partial         | Toolbar first-use activation and sidebar management      |
+| [CAP-01][cap-01]   | §3–4, §7–8         | Partial         | Toolbar activation and grouped sidebar site controls     |
 | [CAP-01][cap-01]   | §9–12              | Not implemented | Allowlist import and export                              |
 | [BIND-01][bind-01] | §1–3               | Implemented     | Firefox MV3, optional grants, and native toolbar flow    |
 | [BIND-01][bind-01] | §4–12              | Partial         | Host-wide registration and reload-free lifecycle on ESR  |
@@ -52,12 +52,21 @@ These rows cover only this slice, not full requirements.
 | [STASH-02][stash-02] | §2–6         | Partial | Capture and switching preserve pair sets, expiry deferred             |
 | [STASH-03][stash-03] | §1–5, §7     | Partial | Initialization, manual selection, indicator, restart persistence      |
 | [STASH-04][stash-04] | §1–4, §6–7   | Partial | Sidebar creation, no URL ownership or shortcut creation               |
-| [USE-01][use-01]     | §1–9, §11–14 | Partial | Live native view for included actions, no full action set or groups   |
+| [USE-01][use-01]     | §1–9, §11–14 | Partial | Inline active stash details, no full action set or groups             |
 | [BIND-02][bind-02]   | §1–6, §9–10  | Partial | Sidebar and rehydration for this slice, no clipboard operations       |
 
 Full selection fidelity for form controls and widgets, automatic detection, clipboard actions, templates,
 grouping, expiry, and large-list performance remain outside this slice. No claim is made for those clauses.
 The evidence uses a dedicated Firefox 153.8.0 ESR test profile and does not establish disk-failure durability.
+
+## Firefox sidebar layout refinement
+
+The [archived layout change][layout-proposal] adds inline pairs or an empty state to the active stash row
+and groups each managed site's URL, status, and actions below Stashes. The [rendered sidebar tests][layout-tests]
+check narrow reflow and keyboard switching. The [completed verification tasks][layout-tasks] include a packaged
+Firefox ESR check at its 196 px minimum sidebar width. This refines the delivered portions of
+[USE-01][use-01], [STASH-01][stash-01], [STASH-03][stash-03], and [CAP-01][cap-01]
+without changing their partial coverage status. Domain-based grouping and clipboard behavior remain out of scope.
 
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
@@ -79,3 +88,7 @@ The evidence uses a dedicated Firefox 153.8.0 ESR test profile and does not esta
 [core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/StashCommandsTests.cs
 [sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelTests.cs
 [rendered-tests]: ../../tests/playwright/workflows/capture.spec.ts
+
+[layout-proposal]: ../../openspec/changes/archive/2026-12-08-refine-firefox-sidebar-layout/proposal.md
+[layout-tasks]: ../../openspec/changes/archive/2026-12-08-refine-firefox-sidebar-layout/tasks.md
+[layout-tests]: ../../tests/playwright/workflows/sidebar.spec.ts

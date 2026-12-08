@@ -33,7 +33,7 @@ None.
 
 The existing Firefox sidebar components, localized strings, styles, and sidebar tests are affected.
 The current sidebar already supports site management and persistent stash selection and capture.
-The [coverage record](../../../docs/reference/requirement-coverage.md) describes those delivered slices.
+The [coverage record](../../../../docs/reference/requirement-coverage.md) describes those delivered slices.
 This proposal addresses presentation only and does not complete their broader requirements.
 
 A separate settings page, domain-based stash grouping, inactive-stash previews, and changes to capture,
