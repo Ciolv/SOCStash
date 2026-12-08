@@ -49,8 +49,8 @@
                                 @foreach (var pair in stash.Pairs.OrderBy(pair => pair.Position))
                                 {
                                     <li @key="pair.Seq" tabindex="0">
-                                        <span class="stash-key">@pair.Key</span>
-                                        <span class="stash-value">@pair.Value</span>
+                                        @Field(stash, pair, true)
+                                        @Field(stash, pair, false)
                                     </li>
                                 }
                             </ol>
@@ -66,7 +66,9 @@
     private static readonly string[] TextKeys =
     [
         "stashHeading", "stashNew", "stashLabel", "stashPairCount", "stashEmpty",
-        "stashPairs", "stashCreated", "stashFailed", "active"
+        "stashPairs", "stashCreated", "stashFailed", "active", "editKey", "editValue", "editInvalidKey",
+        "editEmptyValue", "editValueTooLarge", "editDuplicate", "editDiscard", "editDelete", "editConflict",
+        "editReverted", "editFinishFirst"
     ];
 
     private IJSObjectReference? _module;
@@ -78,6 +80,140 @@
     private bool _busy;
     private string? _notice;
     private string? _error;
+    private EditSession? _edit;
+
+    private RenderFragment Field(Stash stash, CapturedPair pair, bool key) => @<span class="pair-field">
+        @if (_edit is { } edit && edit.StashId == stash.Id && edit.Pair.Seq == pair.Seq && edit.Key == key)
+        {
+            @if (key)
+            {
+                <input class="edit-field" aria-label="@Label("editKey")" @bind="edit.Text" @bind:event="oninput"
+                       @onkeydown="EditKeyDown" />
+            }
+            else
+            {
+                <textarea class="edit-field" aria-label="@Label("editValue")" @bind="edit.Text"
+                          @bind:event="oninput" @onkeydown="EditKeyDown"></textarea>
+            }
+            @if (edit.Error is not null)
+            {
+                <span role="alert">@edit.Error</span>
+            }
+            @if (edit.Duplicate)
+            {
+                <div role="group" aria-label="@Label("editDuplicate")">
+                    <button type="button" @onclick="CancelEditAsync">@Label("editDiscard")</button>
+                    <button type="button" @onclick="DeleteDuplicateAsync">@Label("editDelete")</button>
+                </div>
+            }
+        }
+        else
+        {
+            <span class="@(key ? "stash-key" : "stash-value")"
+                  @ondblclick="() => BeginEdit(stash, pair, key)">@(key ? pair.Key : pair.Value)</span>
+            <button type="button" class="@(key ? "edit-key" : "edit-value")"
+                    aria-label="@Label(key ? "editKey" : "editValue")"
+                    @onclick="() => BeginEdit(stash, pair, key)">@Label(key ? "editKey" : "editValue")</button>
+        }
+    </span>;
+
+    private void BeginEdit(Stash stash, CapturedPair pair, bool key)
+    {
+        if (_edit is null && !_busy)
+        {
+            _edit = new(stash.Id, pair, key, key ? pair.Key : pair.Value);
+        }
+    }
+
+    private async Task CancelEditAsync()
+    {
+        _edit = null;
+        await RefreshStashes();
+    }
+
+    private async Task EditKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") await CancelEditAsync();
+        if (args.Key == "Enter") await SaveEditAsync();
+        if (args.Key == "Tab" && _edit is { } edit && _state is { } state)
+        {
+            var pairs = state.Stashes.Single(stash => stash.Id == edit.StashId).Pairs.OrderBy(pair => pair.Position)
+                .ToArray();
+            var index = Array.FindIndex(pairs, pair => pair.Seq == edit.Pair.Seq) * 2 + (edit.Key ? 0 : 1);
+            var target = (index + (args.ShiftKey ? -1 : 1) + pairs.Length * 2) % (pairs.Length * 2);
+            await SaveEditAsync();
+            if (_edit is null && _state is { } refreshed)
+            {
+                var stash = refreshed.Stashes.Single(item => item.Id == edit.StashId);
+                var pair = stash.Pairs.Single(item => item.Seq == pairs[target / 2].Seq);
+                BeginEdit(stash, pair, target % 2 == 0);
+            }
+        }
+    }
+
+    [JSInvokable]
+    public async Task EditorBlurred()
+    {
+        if (_edit is null || _busy) return;
+        await SaveEditAsync();
+        if (_edit is { Error: not null, Duplicate: false } edit &&
+            edit.Error != Label("stashFailed") && edit.Error != Label("editConflict"))
+        {
+            _notice = Label("editReverted");
+            _edit = null;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private Task DeleteDuplicateAsync() => SaveEditAsync(true);
+
+    private async Task SaveEditAsync(bool delete = false)
+    {
+        if (_edit is not { } edit || _module is not { } module || _busy) return;
+        _busy = true;
+        try
+        {
+            var draft = new
+            {
+                seq = edit.Pair.Seq, expectedKey = edit.Pair.Key, expectedValue = edit.Pair.Value,
+                key = edit.Key ? edit.Text : edit.Pair.Key, value = edit.Key ? edit.Pair.Value : edit.Text
+            };
+            var result = await module.InvokeAsync<Snapshot>(delete ? "deleteDuplicate" : "edit",
+                edit.StashId.ToString(), draft);
+            if (result.Status == "Saved")
+            {
+                _edit = null;
+                await RefreshStashes();
+            }
+            else
+            {
+                edit.Duplicate = result.Status == "Duplicate";
+                edit.Error = Label(result.Status switch
+                {
+                    "InvalidKey" => "editInvalidKey", "EmptyValue" => "editEmptyValue",
+                    "ValueTooLarge" => "editValueTooLarge", "Duplicate" => "editDuplicate", _ => "editConflict"
+                });
+            }
+        }
+        catch (JSException)
+        {
+            edit.Error = Label("stashFailed");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private sealed class EditSession(Guid stashId, CapturedPair pair, bool key, string text)
+    {
+        public Guid StashId { get; } = stashId;
+        public CapturedPair Pair { get; } = pair;
+        public bool Key { get; } = key;
+        public string Text { get; set; } = text;
+        public string? Error { get; set; }
+        public bool Duplicate { get; set; }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -95,6 +231,21 @@
         }
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_edit is not null && _module is { } module && _reference is { } reference)
+        {
+            try
+            {
+                await module.InvokeVoidAsync("prepareEditor", reference);
+            }
+            catch (JSException)
+            {
+                _error = Label("stashFailed");
+            }
+        }
+    }
+
     [JSInvokable]
     public async Task RefreshStashes()
     {
@@ -104,7 +255,7 @@
             try
             {
                 var result = await module.InvokeAsync<Snapshot?>("read");
-                if (revision == _revision && result is not null)
+                if (revision == _revision && result is not null && _edit is null)
                 {
                     _state = result.State;
                 }
@@ -128,6 +279,15 @@
 
     private async Task SendAsync(string action, params object?[] parameters)
     {
+        if (_edit is not null)
+        {
+            await SaveEditAsync();
+            if (_edit is not null)
+            {
+                _error = Label("editFinishFirst");
+                return;
+            }
+        }
         if (_module is { } module && !_busy)
         {
             _busy = true;
@@ -198,5 +358,5 @@
         _reference?.Dispose();
     }
 
-    public sealed record Snapshot(StashState State, bool Initialized);
+    public sealed record Snapshot(StashState State, bool Initialized, string? Status = null);
 }

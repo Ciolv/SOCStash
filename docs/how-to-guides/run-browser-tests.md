@@ -71,3 +71,12 @@ until exact reload-free activation is verified.
 4. Open **Manage sites** from the toolbar and verify that the value appears in the active stash.
 
 Repeat either gesture with the sidebar closed to verify that capture does not depend on it.
+
+### Edit a captured pair
+
+Open the active stash in the sidebar and double-click a key or value, or use its Edit button.
+Press Enter to save or Escape to cancel. Tab and Shift+Tab save and move between fields.
+Duplicate edits offer Discard change or Delete this pair. Deletion in this prompt cannot be undone.
+
+Save with Enter before closing the sidebar. A valid edit left open when the sidebar closes can be
+lost without notice. This known issue is deferred until after the MVP.

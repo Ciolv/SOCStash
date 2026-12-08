@@ -16,6 +16,142 @@ public sealed class StashPanelTests : BunitContext
     private static readonly Stash Second = new(Guid.NewGuid(), 2, DateTimeOffset.UnixEpoch.AddMinutes(1), []);
 
     [Fact]
+    public void KeyboardAccessibleEditCanBeCancelled()
+    {
+        var module = SetUpModule();
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(First.Id, [First]), false));
+        var panel = Render<StashPanel>();
+        panel.Find("button.edit-key").Click();
+        var input = panel.Find("input.edit-field");
+        input.Input("changed");
+        input.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(panel.FindAll("input.edit-field"));
+        Assert.Equal("field", panel.Find(".stash-key").TextContent);
+    }
+
+    [Fact]
+    public void InvalidEditStaysOpenAndDuplicateOffersTwoActions()
+    {
+        var module = SetUpModule();
+        var state = new StashState(First.Id, [First]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var save = module.Setup<StashPanel.Snapshot>("edit", _ => true);
+        save.SetResult(new(state, false, "InvalidKey"));
+        var panel = Render<StashPanel>();
+        panel.Find("button.edit-key").Click();
+        panel.Find("input.edit-field").Input("bad key");
+        panel.Find("input.edit-field").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal("Invalid key", panel.Find(".pair-field [role=alert]").TextContent);
+        Assert.NotEmpty(panel.FindAll("input.edit-field"));
+
+        save.SetResult(new(state, false, "Duplicate"));
+        panel.Find("input.edit-field").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal(2, panel.FindAll(".pair-field [role=group] button").Count);
+        Assert.Contains("Discard", panel.Find(".pair-field [role=group]").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SuccessfulEditRefreshesAndDuplicateDeletionDoesNotOfferUndo()
+    {
+        var module = SetUpModule();
+        var state = new StashState(First.Id, [First]);
+        var read = module.Setup<StashPanel.Snapshot>("read");
+        read.SetResult(new(state, false));
+        var save = module.Setup<StashPanel.Snapshot>("edit", _ => true);
+        save.SetResult(new(state, false, "Duplicate"));
+        var delete = module.Setup<StashPanel.Snapshot>("deleteDuplicate", _ => true);
+        var empty = First with { Pairs = [] };
+        delete.SetResult(new(new(First.Id, [empty]), false, "Saved"));
+        var panel = Render<StashPanel>();
+        panel.Find("button.edit-key").Click();
+        panel.Find("input.edit-field").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        read.SetResult(new(new(First.Id, [empty]), false));
+        panel.Find(".pair-field [role=group] button:last-child").Click();
+        Assert.Single(delete.Invocations);
+        Assert.Empty(panel.FindAll(".stash-key"));
+        Assert.DoesNotContain("Undo", panel.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void TabSavesAndTraversesWhileFailureRetainsDraftAndBlocksStashAction()
+    {
+        var module = SetUpModule();
+        var state = new StashState(First.Id, [First]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
+        edit.SetResult(new(state, false, "Saved"));
+        var create = module.Setup<StashPanel.Snapshot>("create");
+        var panel = Render<StashPanel>();
+        panel.Find("button.edit-key").Click();
+        panel.Find("input.edit-field").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Tab" });
+        Assert.NotEmpty(panel.FindAll("textarea.edit-field"));
+        panel.Find("textarea.edit-field").Input("draft");
+        edit.SetException(new Microsoft.JSInterop.JSException("failure"));
+        panel.Find(".stash-header > button").Click();
+        Assert.Empty(create.Invocations);
+        Assert.Equal("draft", panel.Find("textarea.edit-field").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task BlurRevertsInvalidEditsAndKeepsUnconfirmedEdits()
+    {
+        var module = SetUpModule();
+        var state = new StashState(First.Id, [First]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
+        edit.SetResult(new(state, false, "InvalidKey"));
+        var panel = Render<StashPanel>();
+        panel.Find("button.edit-key").Click();
+        panel.Find("input.edit-field").Input("bad key");
+        await panel.InvokeAsync(() => panel.Instance.EditorBlurred());
+        Assert.Empty(panel.FindAll("input.edit-field"));
+        Assert.Equal("field", panel.Find(".stash-key").TextContent);
+
+        panel.Find("button.edit-key").Click();
+        panel.Find("input.edit-field").Input("draft");
+        edit.SetException(new Microsoft.JSInterop.JSException("failure"));
+        await panel.InvokeAsync(() => panel.Instance.EditorBlurred());
+        Assert.Equal("draft", panel.Find("input.edit-field").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task PendingEditBlocksCreateUntilTheWriteFinishes()
+    {
+        var module = SetUpModule();
+        var state = new StashState(First.Id, [First]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
+        var create = module.Setup<StashPanel.Snapshot>("create");
+        var panel = Render<StashPanel>();
+        panel.Find("button.edit-key").Click();
+        var pending = panel.Find("input.edit-field").KeyDownAsync(
+            new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        panel.Find(".stash-header > button").Click();
+        Assert.Empty(create.Invocations);
+        edit.SetResult(new(state, false, "Saved"));
+        await pending;
+        Assert.Empty(panel.FindAll("input.edit-field"));
+    }
+
+    [Fact]
+    public void InvalidTraversalIsBlockedAndReverseTraversalWraps()
+    {
+        var module = SetUpModule();
+        var state = new StashState(First.Id, [First]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
+        edit.SetResult(new(state, false, "InvalidKey"));
+        var panel = Render<StashPanel>();
+        panel.Find("button.edit-key").Click();
+        var reverseTab = new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Tab", ShiftKey = true };
+        panel.Find("input.edit-field").KeyDown(reverseTab);
+        Assert.NotEmpty(panel.FindAll("input.edit-field"));
+        edit.SetResult(new(state, false, "Saved"));
+        panel.Find("input.edit-field").KeyDown(reverseTab);
+        Assert.NotEmpty(panel.FindAll("textarea.edit-field"));
+    }
+
+    [Fact]
     public void ReadsWithoutWritingAndRendersOnlyTheActivePairs()
     {
         var module = SetUpModule();
@@ -82,9 +218,15 @@ public sealed class StashPanelTests : BunitContext
             ["stashCreated"] = "Created and activated Stash {0}",
             ["stashEmpty"] = "Empty stash",
             ["stashFailed"] = "Could not confirm"
+            ,
+            ["editInvalidKey"] = "Invalid key",
+            ["editDuplicate"] = "Duplicate",
+            ["editDiscard"] = "Discard",
+            ["editDelete"] = "Delete"
         });
         module.SetupVoid("observe", _ => true).SetVoidResult();
         module.SetupVoid("unobserve").SetVoidResult();
+        module.SetupVoid("prepareEditor", _ => true).SetVoidResult();
         return module;
     }
 }

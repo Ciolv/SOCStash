@@ -5,6 +5,17 @@ export type StashRequest =
   | { type: "stash-read" | "stash-create" }
   | { type: "stash-select"; id: string }
   | {
+      type: "stash-edit" | "stash-delete-duplicate";
+      id: string;
+      edit: {
+        seq: number;
+        expectedKey: string;
+        expectedValue: string;
+        key: string;
+        value: string;
+      };
+    }
+  | {
       type: "stash-append";
       draft: {
         key: string;
@@ -50,7 +61,7 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-function transact(db: IDBDatabase, apply: Apply, command: StashRequest) {
+export function transact(db: IDBDatabase, apply: Apply, command: StashRequest) {
   return new Promise<Reply>((resolve, reject) => {
     const transaction = db.transaction("stashState", "readwrite");
     const store = transaction.objectStore("stashState");

@@ -40,6 +40,60 @@ public sealed class StashCommands(TimeProvider clock)
         return AppendValidated(Read(state), normalized, state is null);
     }
 
+    public EditResult Edit(StashState state, Guid stashId, int seq, string expectedKey, string expectedValue,
+        string key, string value)
+    {
+        var stash = state.Stashes.FirstOrDefault(item => item.Id == stashId);
+        var pair = stash?.Pairs.FirstOrDefault(item => item.Seq == seq);
+        if (pair is null || pair.Key != expectedKey || pair.Value != expectedValue)
+        {
+            return new(EditStatus.Conflict, state);
+        }
+
+        var draft = new CaptureDraft(key.Trim(), value.Trim(), pair.SourceUrl, pair.PageTitle);
+        var error = Validate(draft);
+        if (error is not null)
+        {
+            return new(error switch
+            {
+                CaptureStatus.InvalidKey => EditStatus.InvalidKey,
+                CaptureStatus.EmptyValue => EditStatus.EmptyValue,
+                _ => EditStatus.ValueTooLarge
+            }, state);
+        }
+
+        if (stash!.Pairs.Any(item => item.Seq != seq && item.Key == draft.Key && item.Value == draft.Value))
+        {
+            return new(EditStatus.Duplicate, state);
+        }
+
+        var now = clock.GetUtcNow();
+        var edited = pair with { Key = draft.Key, Value = draft.Value, ModifiedAt = now };
+        var updated = stash with
+        {
+            LastActivityAt = now,
+            Pairs = stash.Pairs.Select(item => item.Seq == seq ? edited : item).ToArray()
+        };
+        return new(EditStatus.Saved, Replace(state, updated));
+    }
+
+    public EditResult DeleteDuplicate(StashState state, Guid stashId, int seq, string expectedKey,
+        string expectedValue, string proposedKey, string proposedValue)
+    {
+        var stash = state.Stashes.FirstOrDefault(item => item.Id == stashId);
+        var pair = stash?.Pairs.FirstOrDefault(item => item.Seq == seq);
+        if (pair is null || pair.Key != expectedKey || pair.Value != expectedValue ||
+            !stash!.Pairs.Any(item => item.Seq != seq && item.Key == proposedKey.Trim() &&
+                item.Value == proposedValue.Trim()))
+        {
+            return new(EditStatus.Conflict, state);
+        }
+
+        var pairs = stash.Pairs.Where(item => item.Seq != seq).OrderBy(item => item.Position)
+            .Select((item, index) => item with { Position = index + 1 }).ToArray();
+        return new(EditStatus.Saved, Replace(state, stash with { Pairs = pairs, LastActivityAt = clock.GetUtcNow() }));
+    }
+
     private static CaptureStatus? Validate(CaptureDraft draft) => draft switch
     {
         { Value.Length: 0 } => CaptureStatus.EmptyValue,

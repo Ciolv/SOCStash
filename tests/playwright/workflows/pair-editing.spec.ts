@@ -1,0 +1,173 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, test } from "@playwright/test";
+import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+
+test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async ({
+  page,
+}) => {
+  await page.addInitScript((strings) => {
+    const state = {
+      activeId: "00000000-0000-0000-0000-000000000001",
+      stashes: [
+        {
+          id: "00000000-0000-0000-0000-000000000001",
+          number: 1,
+          lastActivityAt: "2026-01-01T00:00:00Z",
+          captureCount: 1,
+          pairs: [
+            {
+              key: "field",
+              value: "value",
+              seq: 1,
+              position: 1,
+              captureTimestamp: "2026-01-01T00:00:00Z",
+              sourceUrl: "",
+              pageTitle: "",
+              captureMethod: "selection",
+            },
+          ],
+        },
+      ],
+    };
+    Reflect.set(globalThis, "browser", {
+      i18n: {
+        getMessage: (key: keyof typeof strings) => strings[key]?.message ?? "",
+      },
+      storage: { onChanged: { addListener() {} } },
+      permissions: {
+        onAdded: { addListener() {} },
+        onRemoved: { addListener() {} },
+      },
+      runtime: {
+        onMessage: { addListener() {}, removeListener() {} },
+        sendMessage: (request: {
+          type: string;
+          edit?: { key: string; value: string };
+        }) => {
+          if (request.type === "activation-list") return Promise.resolve([]);
+          if (request.type === "stash-edit" && request.edit) {
+            Object.assign(state.stashes[0].pairs[0], request.edit);
+            return Promise.resolve({ state, status: "Saved" });
+          }
+          return Promise.resolve({ state });
+        },
+      },
+    });
+  }, messages);
+  await page.setViewportSize({ width: 196, height: 640 });
+  await page.goto("/");
+  expect(
+    await page
+      .locator(".stash-value")
+      .evaluate((element) => getComputedStyle(element).userSelect),
+  ).not.toBe("none");
+  await page.getByRole("button", { name: "Edit key" }).click();
+  const key = page.getByRole("textbox", { name: "Edit key" });
+  await expect(key).toBeFocused();
+  expect(
+    await key.evaluate((element) => getComputedStyle(element).outlineStyle),
+  ).not.toBe("none");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+  await key.fill("changed");
+  await key.press("Tab");
+  const value = page.getByRole("textbox", { name: "Edit value" });
+  await expect(value).toBeFocused();
+  await value.fill("new value");
+  await value.press("Enter");
+  await expect(page.locator(".stash-key")).toHaveText("changed");
+  await expect(page.locator(".stash-value")).toHaveText("new value");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+});
+
+test("views preserve a draft on failure and converge after a successful edit", async ({
+  context,
+}) => {
+  await context.addInitScript((strings) => {
+    const initial = {
+      activeId: "00000000-0000-0000-0000-000000000001",
+      stashes: [
+        {
+          id: "00000000-0000-0000-0000-000000000001",
+          number: 1,
+          lastActivityAt: "2026-01-01T00:00:00Z",
+          captureCount: 1,
+          pairs: [
+            {
+              key: "field",
+              value: "value",
+              seq: 1,
+              position: 1,
+              captureTimestamp: "2026-01-01T00:00:00Z",
+              sourceUrl: "",
+              pageTitle: "",
+              captureMethod: "selection",
+            },
+          ],
+        },
+      ],
+    };
+    const listeners = new Set<(message: { type: string }) => void>();
+    const notify = () =>
+      listeners.forEach((listener) => listener({ type: "stash-changed" }));
+    addEventListener("storage", notify);
+    Reflect.set(globalThis, "browser", {
+      i18n: {
+        getMessage: (key: keyof typeof strings) => strings[key]?.message ?? "",
+      },
+      storage: { onChanged: { addListener() {} } },
+      permissions: {
+        onAdded: { addListener() {} },
+        onRemoved: { addListener() {} },
+      },
+      runtime: {
+        onMessage: {
+          addListener: (listener: (message: { type: string }) => void) =>
+            listeners.add(listener),
+          removeListener: (listener: (message: { type: string }) => void) =>
+            listeners.delete(listener),
+        },
+        sendMessage: (request: {
+          type: string;
+          edit?: { key: string; value: string };
+        }) => {
+          if (request.type === "activation-list") return Promise.resolve([]);
+          const state =
+            JSON.parse(localStorage.getItem("editing-test-state") ?? "null") ??
+            initial;
+          if (request.type === "stash-edit" && request.edit) {
+            if (sessionStorage.getItem("fail-edit") === "yes")
+              return Promise.reject(new Error("fixture failure"));
+            Object.assign(state.stashes[0].pairs[0], request.edit);
+            localStorage.setItem("editing-test-state", JSON.stringify(state));
+            notify();
+            return Promise.resolve({ state, status: "Saved" });
+          }
+          return Promise.resolve({ state });
+        },
+      },
+    });
+  }, messages);
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await Promise.all([first.goto("/"), second.goto("/")]);
+  await first.evaluate(() => sessionStorage.setItem("fail-edit", "yes"));
+  await first.getByRole("button", { name: "Edit key" }).click();
+  const input = first.getByRole("textbox", { name: "Edit key" });
+  await input.fill("changed");
+  await input.press("Enter");
+  await expect(
+    first.getByRole("alert").filter({ hasText: "Could not confirm" }),
+  ).toBeVisible();
+  await expect(input).toHaveValue("changed");
+  await first.evaluate(() => sessionStorage.removeItem("fail-edit"));
+  await input.press("Enter");
+  await expect(first.locator(".stash-key")).toHaveText("changed");
+  await expect(second.locator(".stash-key")).toHaveText("changed");
+});
