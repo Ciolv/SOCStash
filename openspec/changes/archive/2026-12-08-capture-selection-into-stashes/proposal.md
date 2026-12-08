@@ -65,8 +65,8 @@ Shared C# application rules, Firefox content and background adapters, IndexedDB,
 Verification spans application tests, rendered tests, and packaged Firefox ESR in a dedicated persistent profile.
 No new host scope, clipboard permission, tab permission, or runtime dependency is proposed.
 
-[coverage]: ../../../docs/reference/requirement-coverage.md
-[requirements]: ../../../docs/reference/requirements.md
-[activation]: ../../specs/firefox-site-activation/spec.md
-[esr]: ../archive/2026-12-07-exact-firefox-site-activation/findings.md
-[spike]: ../validate-firefox-capture-foundation/findings.md
+[coverage]: ../../../../docs/reference/requirement-coverage.md
+[requirements]: ../../../../docs/reference/requirements.md
+[activation]: ../../../specs/firefox-site-activation/spec.md
+[esr]: ../2026-12-07-exact-firefox-site-activation/findings.md
+[spike]: ../../validate-firefox-capture-foundation/findings.md

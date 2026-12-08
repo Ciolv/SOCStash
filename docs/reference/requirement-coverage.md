@@ -23,20 +23,41 @@ If the change is feasibility work only or covers no requirement, leave the cover
 Evidence: [main activation spec][activation-spec], [archived scope][activation-proposal],
 and [Firefox ESR verification][activation-evidence]. No requirement below is fully implemented as a whole.
 
-| Requirement        | Clauses            | Status          | Coverage                                                                |
-| ------------------ | ------------------ | --------------- | ----------------------------------------------------------------------- |
-| [CAP-01][cap-01]   | §1–2, §5–6, §13–14 | Partial         | Exact host-wide activation, persistence, removal, and revocation        |
-| [CAP-01][cap-01]   | §3–4, §7–8         | Partial         | Toolbar first-use activation and sidebar entry management               |
-| [CAP-01][cap-01]   | §9–12              | Not implemented | Allowlist import and export                                             |
-| [BIND-01][bind-01] | §1–3               | Implemented     | Firefox MV3, no install-time host grants, and native toolbar grant flow |
-| [BIND-01][bind-01] | §4–12              | Partial         | Exact host-wide registration and reload-free lifecycle on Firefox ESR   |
-| [BIND-02][bind-02] | §1–3, §5–6         | Partial         | Native sidebar and persisted state for site management only             |
-| [BIND-02][bind-02] | §7–8               | Not implemented | Clipboard binding                                                       |
-| [USE-01][use-01]   | §1–14              | Not implemented | The existing site-management panel is not the stash view                |
+| Requirement        | Clauses            | Status          | Coverage                                                 |
+| ------------------ | ------------------ | --------------- | -------------------------------------------------------- |
+| [CAP-01][cap-01]   | §1–2, §5–6, §13–14 | Partial         | Host-wide activation, persistence, removal, revocation   |
+| [CAP-01][cap-01]   | §3–4, §7–8         | Partial         | Toolbar first-use activation and sidebar management      |
+| [CAP-01][cap-01]   | §9–12              | Not implemented | Allowlist import and export                              |
+| [BIND-01][bind-01] | §1–3               | Implemented     | Firefox MV3, optional grants, and native toolbar flow    |
+| [BIND-01][bind-01] | §4–12              | Partial         | Host-wide registration and reload-free lifecycle on ESR  |
+| [BIND-02][bind-02] | §1–3, §5–6         | Partial         | Native sidebar and persisted state for included actions  |
+| [BIND-02][bind-02] | §7–8               | Not implemented | Clipboard binding                                        |
+| [USE-01][use-01]   | §1–14              | Partial         | Minimal stash view, with the limitations described below |
 
 Path- and query-constrained entries can be saved but remain inactive. Registration alone does not
 prove exact reload-free activation of already-open documents. Capture and stash workflows were out of
 scope for the activation slice.
+
+## Selection capture and analyst stashes
+
+Evidence: [selection capture spec][capture-spec], [analyst stashes spec][stashes-spec],
+[archived slice][capture-proposal], [Firefox ESR and interruption checks][capture-evidence],
+[shared rules tests][core-tests], [sidebar tests][sidebar-tests], and [rendered workflow tests][rendered-tests].
+These rows cover only this slice, not full requirements.
+
+| Requirement          | Clauses      | Status  | Coverage                                                              |
+| -------------------- | ------------ | ------- | --------------------------------------------------------------------- |
+| [CAP-02][cap-02]     | §1–12        | Partial | Manual ordinary-text capture, validation, stash-local duplicates      |
+| [STASH-01][stash-01] | §1–7         | Partial | Isolated persistent stashes, flat list, no grouping or pin management |
+| [STASH-02][stash-02] | §2–6         | Partial | Capture and switching preserve pair sets, expiry deferred             |
+| [STASH-03][stash-03] | §1–5, §7     | Partial | Initialization, manual selection, indicator, restart persistence      |
+| [STASH-04][stash-04] | §1–4, §6–7   | Partial | Sidebar creation, no URL ownership or shortcut creation               |
+| [USE-01][use-01]     | §1–9, §11–14 | Partial | Live native view for included actions, no full action set or groups   |
+| [BIND-02][bind-02]   | §1–6, §9–10  | Partial | Sidebar and rehydration for this slice, no clipboard operations       |
+
+Full selection fidelity for form controls and widgets, automatic detection, clipboard actions, templates,
+grouping, expiry, and large-list performance remain outside this slice. No claim is made for those clauses.
+The evidence uses a dedicated Firefox 153.8.0 ESR test profile and does not establish disk-failure durability.
 
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
@@ -45,3 +66,16 @@ scope for the activation slice.
 [activation-spec]: ../../openspec/specs/firefox-site-activation/spec.md
 [activation-proposal]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/proposal.md
 [activation-evidence]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/findings.md
+
+[cap-02]: requirements.md#cap-02-selection-capture-with-field-name-prompt
+[stash-01]: requirements.md#stash-01-multiple-stashes-visible-at-once
+[stash-02]: requirements.md#stash-02-parallel-investigations-are-isolated
+[stash-03]: requirements.md#stash-03-selecting-the-active-stash
+[stash-04]: requirements.md#stash-04-creating-a-stash
+[capture-spec]: ../../openspec/specs/selection-capture/spec.md
+[stashes-spec]: ../../openspec/specs/analyst-stashes/spec.md
+[capture-proposal]: ../../openspec/changes/archive/2026-12-08-capture-selection-into-stashes/proposal.md
+[capture-evidence]: ../../openspec/changes/archive/2026-12-08-capture-selection-into-stashes/findings.md
+[core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/StashCommandsTests.cs
+[sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelTests.cs
+[rendered-tests]: ../../tests/playwright/workflows/capture.spec.ts

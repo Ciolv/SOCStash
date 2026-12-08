@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 The [proposal](proposal.md) builds on the shipped toolbar permission flow and the activation coordinator's
 document-scoped instrumentation connection. That connection currently has no capture handlers. The Blazor
 sidebar manages site entries, and the shared Core has no shipped stash commands. The
-[spike findings](../validate-firefox-capture-foundation/findings.md) exercised fixture C# rules and IndexedDB
+[spike findings](../../validate-firefox-capture-foundation/findings.md) exercised fixture C# rules and IndexedDB
 in a Developer Edition event page, not the product extension or ESR.
 
 ## Goals / Non-Goals
@@ -31,14 +31,14 @@ stash editing or lifecycle infrastructure beyond the workflow in the deltas.
    only resume against fresh authorization, never automatically resend a save after a disconnect.
    A host-wide fallback for a narrower entry would violate the existing contract.
 2. **Use one logical writer per profile.** Following
-   [ADR 0002](../../../adr/0002-background-coordinates-commands.md), register browser message listeners
+   [ADR 0002](../../../../adr/0002-background-coordinates-commands.md), register browser message listeners
    at event-page load and route commands to shared C# rules via a Firefox adapter. Qualify an on-demand
    C# WebAssembly host in the actual packaged extension on the configured ESR baseline before relying
    on it. If that path fails, record the failure and revisit hosting under ADR 0002 rather than moving
    writes into the sidebar or duplicating the rules in TypeScript. Keep runtime startup outside IndexedDB
    write transactions. The sidebar can send commands and observe snapshots, but never owns durable state.
 3. **Order application operations at the transaction boundary.** Following
-   [ADR 0003](../../../adr/0003-store-active-stash-with-stashes.md), keep the stash records and active
+   [ADR 0003](../../../../adr/0003-store-active-stash-with-stashes.md), keep the stash records and active
    pointer in the same IndexedDB database. Within one read-write transaction, read the current state,
    apply the shared C# transition, and write its result. Do not await runtime startup or unrelated I/O
    between the transaction read and write. Store only current state. Initialize lazily when the sidebar
