@@ -225,16 +225,17 @@ trustworthy without review.
 
 **Parameters**
 
-| Parameter                | Default                                                 | Reason                                                                    |
-| ------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Modifier latching        | latched at gesture start; early release still completes | Releasing mid-gesture is the commonest fumble                             |
-| Keyboard alternate       | `Alt+Shift+C` on the live selection                     | Only workable path on some trackpads; required by keyboard-only operation |
-| Value cap                | 8 KiB, hard abort                                       | Covers stack traces; stops an accidental select-all bloating storage      |
-| Oversize UX              | prompt stays open, error shown, saving blocked          | Closing would read as a successful capture                                |
-| Key max length           | 128 characters                                          | Bounds UI width and query insertion size                                  |
-| Key whitespace           | rejected                                                | Whitespace breaks `key: value` tokenisation                               |
-| Exact duplicate          | no-op + notice, same stash only                         | Consistency with the click path                                           |
-| Dismiss on click-outside | discard, same as explicit dismissal                     | Consistent transient UI                                                   |
+| Parameter                | Default                                                 | Reason                                                               |
+| ------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------- |
+| Selection modifier       | `Ctrl`                                                  | Hold when starting a selection gesture                               |
+| Modifier latching        | latched at gesture start; early release still completes | Releasing mid-gesture is the commonest fumble                        |
+| Keyboard alternate       | `Ctrl+Shift+X` on the live selection                    | Keyboard-only alternative to modifier drag                           |
+| Value cap                | 8 KiB, hard abort                                       | Covers stack traces; stops an accidental select-all bloating storage |
+| Oversize UX              | prompt stays open, error shown, saving blocked          | Closing would read as a successful capture                           |
+| Key max length           | 128 characters                                          | Bounds UI width and query insertion size                             |
+| Key whitespace           | rejected                                                | Whitespace breaks `key: value` tokenisation                          |
+| Exact duplicate          | no-op + notice, same stash only                         | Consistency with the click path                                      |
+| Dismiss on click-outside | discard, same as explicit dismissal                     | Consistent transient UI                                              |
 
 **Open points**
 
@@ -2244,16 +2245,16 @@ unavailable translation by executing a broader content script.
 
 **Parameters**
 
-| Parameter               | Default                    | Reason                                    |
-| ----------------------- | -------------------------- | ----------------------------------------- |
-| Manifest version        | MV3                        | Use the Firefox scripting API             |
-| Host access at install  | none                       | Require explicit activation               |
-| `persistAcrossSessions` | `false`                    | Register from current entries and grants  |
-| Registration ids        | stable, derived from entry | Reconcile by identity                     |
-| `allFrames`             | `false` in MVP             | Match the top-level viewport scope        |
-| Grant scope             | host-wide                  | Authorize access, not execution           |
-| Registration scope      | exact or inactive          | Preserve structural inertness             |
-| Denied request          | inactive, re-grant offered | Preserve entry intent                     |
+| Parameter               | Default                    | Reason                                   |
+| ----------------------- | -------------------------- | ---------------------------------------- |
+| Manifest version        | MV3                        | Use the Firefox scripting API            |
+| Host access at install  | none                       | Require explicit activation              |
+| `persistAcrossSessions` | `false`                    | Register from current entries and grants |
+| Registration ids        | stable, derived from entry | Reconcile by identity                    |
+| `allFrames`             | `false` in MVP             | Match the top-level viewport scope       |
+| Grant scope             | host-wide                  | Authorize access, not execution          |
+| Registration scope      | exact or inactive          | Preserve structural inertness            |
+| Denied request          | inactive, re-grant offered | Preserve entry intent                    |
 
 ### BIND-02: Firefox sidebar and clipboard binding
 

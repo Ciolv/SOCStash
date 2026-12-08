@@ -183,3 +183,57 @@ it("surfaces and disarms a failed registration rather than reporting it active",
   );
   expect(api.scripting.registerContentScripts).toHaveBeenCalledOnce();
 });
+
+it("authorizes a capture only for the current top-level document and live grant", async () => {
+  const { coordinator, grants } = fixture();
+  const sender = {
+    tab: { id: 17 },
+    frameId: 0,
+    documentId: "current",
+    url: "https://sub.example.test/other",
+  };
+  grants.add(narrow);
+  const check = () => coordinator.capture(sender, (authorize) => authorize());
+
+  await expect(check()).resolves.toBe(false);
+  await coordinator.request({
+    type: "activation-save",
+    pattern: narrow,
+    granted: true,
+  });
+  await expect(check()).resolves.toBe(true);
+  await expect(
+    coordinator.capture({ ...sender, documentId: "replaced" }, (authorize) =>
+      authorize(),
+    ),
+  ).resolves.toBe(false);
+  await expect(
+    coordinator.capture({ ...sender, frameId: 1 }, (authorize) => authorize()),
+  ).resolves.toBe(false);
+  grants.clear();
+  await expect(check()).resolves.toBe(false);
+});
+
+it("checks authorization again after startup work while a capture waits", async () => {
+  const { coordinator, grants } = fixture();
+  grants.add(narrow);
+  await coordinator.request({
+    type: "activation-save",
+    pattern: narrow,
+    granted: true,
+  });
+  const result = await coordinator.capture(
+    {
+      tab: { id: 17 },
+      frameId: 0,
+      documentId: "current",
+      url: "https://sub.example.test/other",
+    },
+    async (authorize) => {
+      expect(await authorize()).toBe(true);
+      grants.clear();
+      return authorize();
+    },
+  );
+  expect(result).toBe(false);
+});

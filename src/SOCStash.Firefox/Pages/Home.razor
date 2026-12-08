@@ -4,45 +4,54 @@
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 
-<PageTitle>@Label("manageSites")</PageTitle>
+<PageTitle>@Label("extensionName")</PageTitle>
 
 <main class="activation">
-    <h1>@Label("manageSites")</h1>
-    <p>@Label("activationHint")</p>
-    <form @onsubmit="AddAsync" @onsubmit:preventDefault>
-        <label for="site-pattern">@Label("sitePattern")</label>
-        <input id="site-pattern" @bind="Pattern" @bind:event="oninput" required />
-        <button type="submit" disabled="@(!Ready || Busy)">@Label("addSite")</button>
-    </form>
-    <p role="status">@Error</p>
-    @if (Ready && Entries.Length == 0)
-    {
-        <p>@Label("emptySites")</p>
-    }
-    @foreach (var entry in Entries)
-    {
-        <article @key="entry.Pattern" aria-label="@entry.Pattern">
-            <h2>@entry.Pattern</h2>
-            <p>@Label(entry.Status)</p>
-            @if (entry.Status is "denied" or "revoked" or "failed")
-            {
-                <button type="button" disabled="@Busy"
-                        @onclick='() => ChangeAsync("requestAccess", entry.Pattern)'>
-                    @Label("grantAccess")
-                </button>
-            }
-            <button type="button" disabled="@Busy" @onclick='() => ChangeAsync("remove", entry.Pattern)'>
-                @Label("removeSite")
-            </button>
-        </article>
-    }
+    <SOCStash.Firefox.Stashes.StashPanel />
+    <section class="managed-sites" aria-labelledby="managed-sites-heading">
+        <h2 id="managed-sites-heading">@Label("managedSites")</h2>
+        <p>@Label("activationHint")</p>
+        <form @onsubmit="AddAsync" @onsubmit:preventDefault>
+            <label for="site-pattern">@Label("sitePattern")</label>
+            <input id="site-pattern" @bind="Pattern" @bind:event="oninput" required />
+            <button type="submit" disabled="@(!Ready || Busy)">@Label("addSite")</button>
+        </form>
+        <p role="status">@Error</p>
+        @if (Ready && Entries.Length == 0)
+        {
+            <p>@Label("emptySites")</p>
+        }
+        @foreach (var entry in Entries)
+        {
+            <article @key="entry.Pattern" aria-label="@entry.Pattern">
+                <p class="site-pattern">@entry.Pattern</p>
+                <p class="site-state">@Label(entry.Status == "active" ? "siteEnabled" : entry.Status)</p>
+                <div class="site-actions">
+                    @if (entry.Status is "denied" or "revoked" or "failed")
+                    {
+                        <button type="button" disabled="@Busy"
+                                aria-label='@SiteActionLabel("grantAccess", entry.Pattern)'
+                                @onclick='() => ChangeAsync("requestAccess", entry.Pattern)'>
+                            @Label("grantAccess")
+                        </button>
+                    }
+                    <button type="button" disabled="@Busy"
+                            aria-label='@SiteActionLabel("removeSite", entry.Pattern)'
+                            @onclick='() => ChangeAsync("remove", entry.Pattern)'>
+                        @Label("removeSite")
+                    </button>
+                </div>
+            </article>
+        }
+    </section>
 </main>
 
 @code {
     private static readonly string[] TextKeys =
     [
-        "manageSites", "activationHint", "sitePattern", "addSite", "emptySites", "active", "unsupported",
-        "denied", "revoked", "failed", "grantAccess", "removeSite", "invalidPattern"
+        "extensionName", "managedSites", "activationHint", "sitePattern", "addSite", "emptySites",
+        "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite",
+        "siteActionForPattern", "invalidPattern"
     ];
 
     private IJSObjectReference? _module;
@@ -89,6 +98,10 @@
     }
 
     private string Label(string key) => _strings.GetValueOrDefault(key, "");
+
+    private string SiteActionLabel(string action, string pattern) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, Label("siteActionForPattern"),
+            Label(action), pattern);
 
     private async Task AddAsync()
     {

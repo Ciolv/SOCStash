@@ -1,36 +1,93 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { dispatch } from "../stashes/store.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
 
 const coordinator = createCoordinator(browser);
+
+function notifyStashes() {
+  void browser.runtime
+    .sendMessage({ type: "stash-changed" })
+    .catch(() => undefined);
+}
 
 function reconcile() {
   void coordinator.request({ type: "activation-list" }).catch(console.error);
 }
 
-browser.runtime.onMessage.addListener((message) => {
-  if (
+browser.runtime.onMessage.addListener((message, sender) => {
+  let reply: Promise<unknown> | undefined;
+  if (message.type === "stash-append") {
+    reply = coordinator.capture(sender, async (authorize) => {
+      if (!(await authorize()) || !sender.url)
+        throw new Error("Capture is not authorized.");
+      const command = {
+        ...message,
+        draft: { ...message.draft, sourceUrl: sender.url },
+      };
+      const { changed, status, stashNumber, initialized } = await dispatch(
+        command,
+        authorize,
+      );
+      if (changed) notifyStashes();
+      return { status, stashNumber, initialized };
+    });
+  } else if (
+    message.type === "stash-read" ||
+    message.type === "stash-create" ||
+    message.type === "stash-select"
+  ) {
+    if (sender.url?.startsWith(browser.runtime.getURL("/"))) {
+      reply = dispatch(message).then(({ state, changed, status }) => {
+        if (changed) notifyStashes();
+        return {
+          state,
+          initialized: message.type === "stash-read" && changed,
+          status,
+        };
+      });
+    }
+  } else if (
     message.type === "activation-list" ||
     message.type === "activation-begin" ||
     message.type === "activation-save" ||
     message.type === "activation-remove"
-  )
-    return coordinator.request(message);
+  ) {
+    reply = coordinator.request(message);
+  }
+  return reply;
 });
 
 browser.runtime.onConnect.addListener((port) => {
-  if (port.name !== instrumentationPort) return;
-  const { url, documentId } = port.sender ?? {};
-  if (!url || !documentId) {
-    port.disconnect();
-    return;
+  if (port.name === instrumentationPort) {
+    const { url, documentId, frameId, tab } = port.sender ?? {};
+    if (!url || !documentId || frameId !== 0 || tab?.id === undefined) {
+      port.disconnect();
+    } else {
+      const forget = coordinator.connect(
+        url,
+        documentId,
+        () => {
+          forget();
+          try {
+            port.postMessage({ type: "capture-stop" });
+          } catch {
+            // The document may have closed while its authorization was being reconciled.
+          }
+          port.disconnect();
+        },
+        () => {
+          try {
+            port.postMessage({ type: "capture-ready" });
+          } catch {
+            forget();
+          }
+        },
+      );
+      port.onDisconnect.addListener(forget);
+    }
   }
-  const forget = coordinator.connect(url, documentId, () => {
-    forget();
-    port.disconnect();
-  });
-  port.onDisconnect.addListener(forget);
 });
 
 browser.runtime.onStartup.addListener(() => {

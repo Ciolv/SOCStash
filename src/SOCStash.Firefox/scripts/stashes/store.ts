@@ -1,0 +1,91 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+export type StashRequest =
+  | { type: "stash-read" | "stash-create" }
+  | { type: "stash-select"; id: string }
+  | {
+      type: "stash-append";
+      draft: {
+        key: string;
+        value: string;
+        sourceUrl: string;
+        pageTitle: string;
+      };
+    };
+
+type Reply = {
+  state: unknown;
+  changed: boolean;
+  status?: string;
+  stashNumber?: number;
+  initialized: boolean;
+};
+
+type Apply = (state: string, command: string) => string;
+
+let runtime: Promise<Apply> | undefined;
+function loadDispatch() {
+  const url = browser.runtime.getURL("_framework/dotnet.js");
+  runtime ??= import(url)
+    .then(async ({ dotnet }) => {
+      const host = await dotnet.withDiagnosticTracing(false).create();
+      const exports = await host.getAssemblyExports("SOCStash.Firefox");
+      return exports.SOCStash.Firefox.Stashes.StashDispatch.Apply as Apply;
+    })
+    .catch((error: unknown) => {
+      runtime = undefined;
+      throw error;
+    });
+  return runtime;
+}
+
+function openDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("socstash-stashes", 1);
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore("stashState");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error); //NOSONAR S6671
+  });
+}
+
+function transact(db: IDBDatabase, apply: Apply, command: StashRequest) {
+  return new Promise<Reply>((resolve, reject) => {
+    const transaction = db.transaction("stashState", "readwrite");
+    const store = transaction.objectStore("stashState");
+    const read = store.get("current");
+    let reply: Reply;
+    read.onsuccess = () => {
+      try {
+        reply = JSON.parse(
+          apply(read.result ?? "null", JSON.stringify(command)),
+        );
+        if (reply.changed) store.put(JSON.stringify(reply.state), "current");
+      } catch (error) {
+        transaction.abort();
+        reject(error);
+      }
+    };
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("Stash transaction aborted."));
+    transaction.oncomplete = () => resolve(reply);
+  });
+}
+
+export async function dispatch(
+  command: StashRequest,
+  authorize?: () => Promise<boolean>,
+) {
+  const apply = await loadDispatch();
+  const db = await openDatabase();
+  let reply: Reply;
+  try {
+    if (authorize && !(await authorize()))
+      throw new Error("Capture is not authorized.");
+    reply = await transact(db, apply, command);
+  } finally {
+    db.close();
+  }
+  return reply;
+}

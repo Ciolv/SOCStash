@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+namespace SOCStash.Core.Stashes;
+
+public sealed record StashState(Guid ActiveId, IReadOnlyList<Stash> Stashes);
+
+public sealed record Stash(
+    Guid Id,
+    int Number,
+    DateTimeOffset LastActivityAt,
+    IReadOnlyList<CapturedPair> Pairs,
+    int CaptureCount = 0);
+
+public sealed record CapturedPair(
+    string Key,
+    string Value,
+    int Seq,
+    int Position,
+    DateTimeOffset CaptureTimestamp,
+    string SourceUrl,
+    string PageTitle,
+    string CaptureMethod);
