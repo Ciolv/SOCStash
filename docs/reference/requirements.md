@@ -205,8 +205,8 @@ live registration outliving the entry that justified it.
 6. **Prompt.** An extension-owned overlay input MUST be anchored to the selection and MUST show a
    truncated single-line preview of the value. `Enter` saves, dismissal discards the capture
    entirely. The prompt MUST NOT pre-fill or guess a key.
-7. **Key rules.** Trimmed at both ends; ≤128 characters; no whitespace (internal whitespace rejected
-   inline, saving blocked); empty MUST NOT be saved. Duplicate keys MUST be permitted.
+7. **Key rules.** Trimmed at both ends; ≤128 characters; internal spaces are permitted, while other
+   whitespace is rejected inline with saving blocked. Empty MUST NOT be saved. Duplicate keys MUST be permitted.
 8. **No key inference.** The key MUST come only from user input in this path. The extension MUST NOT
    derive it from surrounding labels, `name`, or `id` attributes - that is `CAP-04`'s path.
 9. **Ordering.** Each pair MUST receive the next `seq` and the last `position` (`CAP-07 §5`).
@@ -219,8 +219,8 @@ live registration outliving the entry that justified it.
     MUST be a no-op with a brief notice, matching `CAP-04 §6`. Pairs in other stashes MUST NOT be
     consulted (`STASH-02 §4`).
 
-**Rationale:** The prompt exists only because the key is unknown; whitespace-free keys keep
-`key: value` output parsable, and capturing everything the user selected is what makes a capture
+**Rationale:** The prompt exists only because the key is unknown; preserving spaces allows recognizable
+field labels, and capturing everything the user selected is what makes a capture
 trustworthy without review.
 
 **Parameters**
@@ -233,7 +233,7 @@ trustworthy without review.
 | Value cap                | 8 KiB, hard abort                                       | Covers stack traces; stops an accidental select-all bloating storage |
 | Oversize UX              | prompt stays open, error shown, saving blocked          | Closing would read as a successful capture                           |
 | Key max length           | 128 characters                                          | Bounds UI width and query insertion size                             |
-| Key whitespace           | rejected                                                | Whitespace breaks `key: value` tokenisation                          |
+| Key whitespace           | spaces allowed internally, other whitespace rejected    | Preserve labels while keeping keys on one line                       |
 | Exact duplicate          | no-op + notice, same stash only                         | Consistency with the click path                                      |
 | Dismiss on click-outside | discard, same as explicit dismissal                     | Consistent transient UI                                              |
 
@@ -475,7 +475,8 @@ item 6
 5. **Exit.** Edit mode MUST be exitable without traversal, by `Enter` or `Esc` (§9), and MUST NOT trap
    focus in the stash view.
 6. **Key rules.** An edited key MUST satisfy `CAP-02 §7` in full: trimmed at both ends, ≤128
-   characters, no whitespace, and non-empty. A violation MUST be reported inline, MUST block saving,
+   characters, internal spaces allowed, other whitespace rejected, and non-empty. A violation MUST be reported
+   inline, MUST block saving,
    and MUST NOT discard the user's text silently.
 7. **Value rules.** An edited value MUST be trimmed at both ends only (no internal collapsing,
    `CAP-02 §4`), MUST be non-empty after trimming, and MUST be subject to the 8 KiB cap. Exceeding
