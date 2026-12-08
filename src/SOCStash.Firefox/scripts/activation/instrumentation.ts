@@ -219,7 +219,7 @@
       "pointerdown",
       (event) => {
         modifierLatched =
-          event.isTrusted && event.button === 0 && event.altKey && !dismiss;
+          event.isTrusted && event.button === 0 && event.ctrlKey && !dismiss;
       },
       options,
     );
@@ -243,9 +243,9 @@
       (event) => {
         if (
           event.isTrusted &&
-          event.altKey &&
+          event.ctrlKey &&
           event.shiftKey &&
-          event.code === "KeyC" &&
+          event.code === "KeyX" &&
           !event.repeat &&
           !dismiss
         ) {

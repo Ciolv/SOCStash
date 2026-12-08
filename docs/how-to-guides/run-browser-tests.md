@@ -61,3 +61,13 @@ for the division between browser workflow tests and Firefox binding checks.
 
 Path- and query-restricted entries can be retained in the sidebar but remain inactive
 until exact reload-free activation is verified.
+
+### Check selection capture in Firefox ESR
+
+1. Enable the synthetic site using the toolbar flow above and accept the host permission prompt.
+2. Hold **Ctrl** when you start selecting ordinary page text. You can release Ctrl after the
+   selection gesture starts. Alternatively, select text normally and press **Ctrl+Shift+X**.
+3. Enter a field name in the prompt and press **Enter** or choose **Save**.
+4. Open **Manage sites** from the toolbar and verify that the value appears in the active stash.
+
+Repeat either gesture with the sidebar closed to verify that capture does not depend on it.

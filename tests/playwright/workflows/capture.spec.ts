@@ -52,14 +52,14 @@ async function selectText(page: Page) {
   });
 }
 
-test("modifier latches across a cross-element selection and drafts are discardable", async ({
+test("Ctrl latches across a cross-element selection and drafts are discardable", async ({
   page,
 }) => {
   await prepare(page);
   await page.mouse.move(20, 20);
-  await page.keyboard.down("Alt");
+  await page.keyboard.down("Control");
   await page.mouse.down();
-  await page.keyboard.up("Alt");
+  await page.keyboard.up("Control");
   await selectText(page);
   await page.mouse.up();
   const input = page.getByRole("textbox", { name: "Field name" });
@@ -78,6 +78,8 @@ test("keyboard capture reports validation, duplicate, and unconfirmed results", 
   const input = page.getByRole("textbox", { name: "Field name" });
   await selectText(page);
   await page.keyboard.press("Alt+Shift+c");
+  await expect(input).toHaveCount(0);
+  await page.keyboard.press("Control+Shift+x");
   await input.fill("bad key");
   await input.press("Enter");
   await expect(page.getByRole("alert")).toContainText("without spaces");
@@ -94,7 +96,7 @@ test("keyboard capture reports validation, duplicate, and unconfirmed results", 
     Reflect.get(globalThis, "captureFixture").status = "Fail";
   });
   await selectText(page);
-  await page.keyboard.press("Alt+Shift+c");
+  await page.keyboard.press("Control+Shift+x");
   await input.fill("event.id");
   await input.press("Enter");
   await expect(page.getByRole("status")).toContainText(
@@ -113,7 +115,7 @@ test("oversized selections stay dismissible without sending a write", async ({
     element.textContent = "é".repeat(4097);
   });
   await selectText(page);
-  await page.keyboard.press("Alt+Shift+c");
+  await page.keyboard.press("Control+Shift+x");
   const input = page.getByRole("textbox", { name: "Field name" });
   await expect(page.getByRole("alert")).toContainText("exceeds 8 KiB");
   await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -130,14 +132,14 @@ test("scripted gestures and saves do not submit a capture", async ({
   await prepare(page);
   await selectText(page);
   await page.locator("#value").dispatchEvent("keydown", {
-    altKey: true,
+    ctrlKey: true,
     shiftKey: true,
-    code: "KeyC",
+    code: "KeyX",
   });
   const input = page.getByRole("textbox", { name: "Field name" });
   await expect(input).toHaveCount(0);
 
-  await page.keyboard.press("Alt+Shift+c");
+  await page.keyboard.press("Control+Shift+x");
   await input.fill("field");
   await input.dispatchEvent("keydown", { key: "Enter" });
   await page.getByRole("button", { name: "Save" }).dispatchEvent("click");
