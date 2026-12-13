@@ -144,7 +144,7 @@ it("targets the currently matching document and tears down its connection on ent
   });
   expect(api.scripting.executeScript).toHaveBeenCalledExactlyOnceWith({
     target: { tabId: 2, documentIds: ["current"] },
-    files: ["js/activation/instrumentation.js"],
+    files: ["js/capture/detection.js", "js/activation/instrumentation.js"],
   });
   const stop = vi.fn();
   const forget = coordinator.connect(

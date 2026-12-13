@@ -16,6 +16,23 @@ public sealed class StashPanelTests : BunitContext
     private static readonly Stash Second = new(Guid.NewGuid(), 2, DateTimeOffset.UnixEpoch.AddMinutes(1), []);
 
     [Fact]
+    public void KeyEditorAcceptsSpacedKeyOnSuccessfulSave()
+    {
+        var module = SetUpModule();
+        var state = new StashState(First.Id, [First]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var save = module.Setup<StashPanel.Snapshot>("edit", _ => true);
+        save.SetResult(new(state, false, "Saved"));
+        var panel = Render<StashPanel>();
+        panel.Find("button.edit-key").Click();
+        panel.Find("input.edit-field").Input("Source IP");
+        panel.Find("input.edit-field").KeyDown(
+            new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        Assert.Single(save.Invocations);
+        Assert.Empty(panel.FindAll("input.edit-field"));
+    }
+
+    [Fact]
     public void KeyboardAccessibleEditCanBeCancelled()
     {
         var module = SetUpModule();
@@ -40,12 +57,14 @@ public sealed class StashPanelTests : BunitContext
         var panel = Render<StashPanel>();
         panel.Find("button.edit-key").Click();
         panel.Find("input.edit-field").Input("bad key");
-        panel.Find("input.edit-field").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        panel.Find("input.edit-field").KeyDown(
+            new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
         Assert.Equal("Invalid key", panel.Find(".pair-field [role=alert]").TextContent);
         Assert.NotEmpty(panel.FindAll("input.edit-field"));
 
         save.SetResult(new(state, false, "Duplicate"));
-        panel.Find("input.edit-field").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        panel.Find("input.edit-field").KeyDown(
+            new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
         Assert.Equal(2, panel.FindAll(".pair-field [role=group] button").Count);
         Assert.Contains("Discard", panel.Find(".pair-field [role=group]").TextContent, StringComparison.Ordinal);
     }
@@ -64,7 +83,8 @@ public sealed class StashPanelTests : BunitContext
         delete.SetResult(new(new(First.Id, [empty]), false, "Saved"));
         var panel = Render<StashPanel>();
         panel.Find("button.edit-key").Click();
-        panel.Find("input.edit-field").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        panel.Find("input.edit-field").KeyDown(
+            new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
         read.SetResult(new(new(First.Id, [empty]), false));
         panel.Find(".pair-field [role=group] button:last-child").Click();
         Assert.Single(delete.Invocations);
@@ -83,7 +103,8 @@ public sealed class StashPanelTests : BunitContext
         var create = module.Setup<StashPanel.Snapshot>("create");
         var panel = Render<StashPanel>();
         panel.Find("button.edit-key").Click();
-        panel.Find("input.edit-field").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Tab" });
+        panel.Find("input.edit-field").KeyDown(
+            new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Tab" });
         Assert.NotEmpty(panel.FindAll("textarea.edit-field"));
         panel.Find("textarea.edit-field").Input("draft");
         edit.SetException(new Microsoft.JSInterop.JSException("failure"));

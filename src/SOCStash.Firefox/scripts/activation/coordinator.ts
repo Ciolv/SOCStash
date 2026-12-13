@@ -20,7 +20,7 @@ import {
 type Settings = { entries: Entry[]; pending: Record<string, string> };
 type Connection = { url: string; documentId: string; stop: () => void };
 const settingsKey = "siteActivation";
-const script = "js/activation/instrumentation.js";
+const scripts = ["js/capture/detection.js", "js/activation/instrumentation.js"];
 export const instrumentationPort = "site-instrumentation";
 
 export function createCoordinator(api: FirefoxApi) {
@@ -86,7 +86,7 @@ export function createCoordinator(api: FirefoxApi) {
           {
             id,
             matches: [pattern],
-            js: [script],
+            js: scripts,
             persistAcrossSessions: false,
             allFrames: false,
           },
@@ -165,7 +165,7 @@ export function createCoordinator(api: FirefoxApi) {
       // prettier-ignore
       const results = await api.scripting.executeScript({ //NOSONAR(S9382)
         target,
-        files: [script],
+        files: scripts,
       });
       if (results.length !== 1 || results[0].error)
         throw new Error("Instrumentation did not start.");

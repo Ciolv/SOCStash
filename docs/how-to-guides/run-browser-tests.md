@@ -72,6 +72,30 @@ until exact reload-free activation is verified.
 
 Repeat either gesture with the sidebar closed to verify that capture does not depend on it.
 
+### Capture an explicitly labeled field
+
+For a local manual test, serve the [capture demo](../../tests/manual/capture-demo.html) from the
+repository root on the HTTP default port:
+
+```shell
+python3 -m http.server 80 --bind 127.0.0.1 --directory tests/manual
+```
+
+Open `http://127.0.0.1/capture-demo.html` in Firefox, then enable that site through the SOCStash
+toolbar. Keep the server running while testing and stop it with Ctrl+C afterward. Port 80 binding may
+require local permission or be unavailable if another service is using it. Other ports are not supported
+by the current site activation slice.
+
+On an enabled site, hold **Ctrl** to highlight visible fields with an explicit label association.
+Click a highlighted label or value while holding Ctrl to save the pair to the active stash. To use the
+keyboard, press **Ctrl+Shift+Y**, move through the candidate buttons with Tab, and press Enter to capture.
+Escape closes the chooser. A selection drag still opens the manual capture prompt instead.
+
+This slice recognizes explicit labels and `aria-labelledby` associations in the top-level document.
+Fields without a usable association, including candidates requiring proximity guessing, are not highlighted.
+Password, hidden, checkbox, radio, and file inputs are excluded from this slice. Manual selection remains
+available for other content. Captured labels can contain internal spaces.
+
 ### Edit a captured pair
 
 Open the active stash in the sidebar and double-click a key or value, or use its Edit button.

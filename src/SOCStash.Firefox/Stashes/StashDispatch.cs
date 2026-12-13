@@ -28,6 +28,8 @@ public static partial class StashDispatch
             "stash-create" => new(Commands.Create(state)),
             "stash-select" => new(Commands.Select(state ?? throw new InvalidOperationException(), command.Id)),
             "stash-append" => Append(state, command.Draft ?? throw new JsonException("Missing capture draft.")),
+            "stash-append-detected" => AppendDetected(state,
+                command.DetectedDraft ?? throw new JsonException("Missing detected capture draft.")),
             "stash-edit" or "stash-delete-duplicate" => Edit(state, command),
             _ => throw new JsonException("Unknown stash command.")
         };
@@ -39,6 +41,12 @@ public static partial class StashDispatch
     private static StashReply Append(StashState? state, CaptureDraft draft)
     {
         var result = Commands.Append(state, draft);
+        return new(result.State, result.Status.ToString(), result.StashNumber, result.Initialized);
+    }
+
+    private static StashReply AppendDetected(StashState? state, DetectedCaptureDraft draft)
+    {
+        var result = Commands.AppendDetected(state, draft);
         return new(result.State, result.Status.ToString(), result.StashNumber, result.Initialized);
     }
 
@@ -55,7 +63,8 @@ public static partial class StashDispatch
 }
 
 internal sealed record EditDraft(int Seq, string ExpectedKey, string ExpectedValue, string Key, string Value);
-internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft, EditDraft? Edit);
+internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft, EditDraft? Edit,
+    DetectedCaptureDraft? DetectedDraft);
 
 internal sealed record StashReply(
     StashState? State,

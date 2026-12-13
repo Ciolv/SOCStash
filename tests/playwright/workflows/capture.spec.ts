@@ -80,12 +80,17 @@ test("keyboard capture reports validation, duplicate, and unconfirmed results", 
   await page.keyboard.press("Alt+Shift+c");
   await expect(input).toHaveCount(0);
   await page.keyboard.press("Control+Shift+x");
-  await input.fill("bad key");
+  await input.fill("bad\tkey");
   await input.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("without spaces");
-  await input.fill("event.id");
+  await expect(page.getByRole("alert")).toContainText("without tabs");
+  await input.fill("Source IP");
   await input.press("Enter");
   await expect(page.getByRole("status")).toContainText("already in Stash 1");
+  expect(
+    await page.evaluate(
+      () => Reflect.get(globalThis, "captureFixture").request.draft.key,
+    ),
+  ).toBe("Source IP");
   expect(
     await page.evaluate(
       () => Reflect.get(globalThis, "captureFixture").request.draft.value,

@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SOCStash capture demo</title>
+    <style>
+      body { font: 1rem/1.5 system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+      label, .field-label { display: block; font-weight: 600; }
+      input, textarea { box-sizing: border-box; width: min(100%, 28rem); padding: 0.5rem; font: inherit; }
+      .field { margin: 1.25rem 0; }
+      .hint { color: #333; }
+      code { overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>SOCStash capture demo</h1>
+      <p>These are synthetic values. This page does not submit or transmit them.</p>
+      <ol>
+        <li>Enable this site with the SOCStash toolbar button and grant access.</li>
+        <li>Hold <kbd>Ctrl</kbd> to highlight supported fields, then Ctrl-click one to capture it.</li>
+        <li>Alternatively, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> to choose a field.</li>
+        <li>Open the SOCStash sidebar to inspect the saved pair.</li>
+      </ol>
+      <section>
+        <h2>Example alert fields</h2>
+        <div class="field">
+          <label for="source-ip">Source IP:</label>
+          <input id="source-ip" type="text" value="192.0.2.42">
+          <p class="hint">Explicit label association. Expected key: <code>Source IP</code>.</p>
+        </div>
+        <div class="field">
+          <label>Event ID: <input type="text" value="evt-2026-001"></label>
+          <p class="hint">Input nested inside its label. Expected key: <code>Event ID</code>.</p>
+        </div>
+        <div class="field">
+          <span id="host-label" class="field-label">Host name:</span>
+          <input aria-labelledby="host-label" type="text" value="workstation-07">
+          <p class="hint">ARIA label association. Expected key: <code>Host name</code>.</p>
+        </div>
+        <div class="field">
+          <label for="empty-field">Empty value:</label>
+          <input id="empty-field" type="text" value="">
+          <p class="hint">An empty field should not be highlighted until it has a value.</p>
+        </div>
+      </section>
+      <section>
+        <h2>Manual selection</h2>
+        <p>Hold Ctrl and drag across <strong>this synthetic alert description</strong>, or select it and press
+          <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>, then enter a field name.</p>
+      </section>
+    </main>
+  </body>
+</html>

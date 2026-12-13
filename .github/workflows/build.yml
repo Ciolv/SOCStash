@@ -33,8 +33,32 @@ jobs:
         run: npm run format:check
       - name: Lint TypeScript
         run: npm run lint
-      - name: Run TypeScript unit tests
-        run: npm run test:unit
+      - name: Run TypeScript unit tests with coverage
+        run: npm run test:coverage
+      - name: Normalize LCOV source paths
+        shell: pwsh
+        run: |
+          $reportPath = 'coverage/lcov.info'
+          $workspacePath = (Resolve-Path '.').Path
+          $lines = [System.IO.File]::ReadAllLines((Resolve-Path $reportPath).Path)
+          $sourceCount = 0
+          $normalized = foreach ($line in $lines) {
+            if ($line.StartsWith('SF:')) {
+              $sourcePath = $line.Substring(3)
+              if (-not [System.IO.Path]::IsPathRooted($sourcePath)) {
+                $sourcePath = Join-Path $workspacePath $sourcePath
+              }
+              if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
+                throw "LCOV source file not found: $sourcePath"
+              }
+              $sourceCount++
+              'SF:' + (Resolve-Path -LiteralPath $sourcePath).Path.Replace('\', '/')
+            } else {
+              $line
+            }
+          }
+          if ($sourceCount -eq 0) { throw 'LCOV report has no source files.' }
+          [System.IO.File]::WriteAllLines((Resolve-Path $reportPath).Path, [string[]]$normalized)
       - name: Install Playwright Firefox
         run: npx playwright install firefox
       - name: Cache SonarQube Cloud packages
@@ -62,8 +86,22 @@ jobs:
         shell: powershell
         run: |
           ${{ runner.temp }}\scanner\dotnet-sonarscanner begin /k:"Ciolv_SOCStash" `
-            /o:"ciolv" /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
+            /o:"ciolv" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" `
+            /d:sonar.cs.vscoveragexml.reportsPaths="TestResults/*.coverage.xml" `
+            /d:sonar.javascript.lcov.reportPaths="coverage/lcov.info"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($project in @("SOCStash.Core.Tests", "SOCStash.Sidebar.Tests", "SOCStash.Architecture.Tests")) {
+            dotnet test --project "tests/$project/$project.csproj" --no-build --results-directory TestResults `
+              --coverage --coverage-output-format xml --coverage-output "$project.coverage.xml"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Test-Path "TestResults/$project.coverage.xml")) {
+              throw "Coverage report missing for $project."
+            }
+          }
+          if (-not (Test-Path coverage/lcov.info)) { throw "TypeScript coverage report is missing." }
           ${{ runner.temp }}\scanner\dotnet-sonarscanner end /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Run browser smoke test
         run: npm run test:browser
