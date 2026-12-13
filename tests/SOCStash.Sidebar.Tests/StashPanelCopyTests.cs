@@ -1,0 +1,119 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+using Bunit;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
+using SOCStash.Core.Stashes;
+using SOCStash.Firefox.Stashes;
+
+namespace SOCStash.Sidebar.Tests;
+
+public sealed partial class StashPanelTests
+{
+    [Fact]
+    public async Task CopyTargetsOneCommittedPairWithoutWritingStashState()
+    {
+        var module = SetUpModule();
+        const string value = "007\t{field}\nsecond line";
+        var committed = First.Pairs[0] with { Value = value };
+        var other = committed with { Seq = 2, Position = 2, Value = "another value" };
+        var state = new StashState(First.Id, [First with { Pairs = [committed, other] }, Second]);
+        var read = module.Setup<StashPanel.Snapshot>("read");
+        read.SetResult(new(state, false));
+        var write = module.SetupVoid("writePairText", $"field: {value}");
+        write.SetVoidResult();
+        var anotherWrite = module.SetupVoid("writePairText", "field: another value");
+        anotherWrite.SetVoidResult();
+        var panel = Render<StashPanel>();
+        panel.Find(".edit-key").Click();
+        panel.Find(".edit-field").Input("unsaved key");
+
+        await panel.InvokeAsync(() => panel.Instance.CopyPair(First.Id, committed.Seq));
+        await panel.InvokeAsync(() => panel.Instance.CopyPair(First.Id, other.Seq));
+        await panel.InvokeAsync(() => panel.Instance.CopyPair(First.Id, 999));
+        await panel.InvokeAsync(() => panel.Instance.CopyPair(Second.Id, 1));
+
+        Assert.Single(write.Invocations);
+        Assert.Single(anotherWrite.Invocations);
+        Assert.Single(read.Invocations);
+        Assert.Equal("unsaved key", panel.Find(".edit-field").GetAttribute("value"));
+        Assert.Equal(First.LastActivityAt,
+            DateTimeOffset.Parse(panel.Find($"#select-{First.Id} + span + time").GetAttribute("datetime")!,
+                System.Globalization.CultureInfo.InvariantCulture));
+
+        var saved = committed with { Key = "unsaved key" };
+        var updated = state with { Stashes = [First with { Pairs = [saved, other] }, Second] };
+        module.Setup<StashPanel.Snapshot>("edit", _ => true).SetResult(new(updated, false, "Saved"));
+        read.SetResult(new(updated, false));
+        var savedWrite = module.SetupVoid("writePairText", $"unsaved key: {value}");
+        savedWrite.SetVoidResult();
+        await panel.Find(".edit-field").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        await panel.InvokeAsync(() => panel.Instance.CopyPair(First.Id, saved.Seq));
+        Assert.Single(savedWrite.Invocations);
+    }
+
+    [Fact]
+    public async Task DeferredCopyRejectsAChangedPairSnapshot()
+    {
+        var module = SetUpModule();
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(First.Id, [First]), false));
+        var write = module.SetupVoid("writePairText", _ => true);
+        write.SetVoidResult();
+        var panel = Render<StashPanel>();
+
+        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "old key", "<saved value>"));
+        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "old value"));
+        Assert.Empty(write.Invocations);
+        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "<saved value>"));
+        Assert.Single(write.Invocations);
+    }
+
+    [Fact]
+    public async Task CopySuccessExpiresWithoutDismissingUndoOrMovingFocus()
+    {
+        var clock = new UndoClock();
+        var module = SetUpModule(clock);
+        var (panel, delete) = ArrangeDeletions(module, 2);
+        await delete();
+        var pair = UndoStash(2).Pairs[1];
+        var write = module.SetupVoid("writePairText", $"{pair.Key}: {pair.Value}");
+        write.SetVoidResult();
+        var focusCalls = module.Invocations.Count(item => item.Identifier == "focusStashControl");
+
+        await panel.InvokeAsync(() => panel.Instance.CopyPair(First.Id, pair.Seq));
+
+        Assert.Equal($"Copied {pair.Key}: {pair.Value}.", panel.Find(".pair-copy-status").TextContent);
+        Assert.Single(panel.FindAll(".undo-toast"));
+        Assert.Equal(focusCalls, module.Invocations.Count(item => item.Identifier == "focusStashControl"));
+        await panel.InvokeAsync(() => clock.Advance(1));
+        Assert.NotEmpty(panel.Find(".pair-copy-status").TextContent);
+        await panel.InvokeAsync(() => clock.Advance(1));
+        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.Find(".pair-copy-status").TextContent));
+        Assert.Single(panel.FindAll(".undo-toast"));
+    }
+
+    [Fact]
+    public async Task RejectedWriteDoesNotRetryOrAllowAnOlderResultToReplaceTheError()
+    {
+        var module = SetUpModule(new UndoClock());
+        var stash = UndoStash(2);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(stash.Id, [stash]), false));
+        var older = module.SetupVoid("writePairText", "key1: <saved value>");
+        var rejected = module.SetupVoid("writePairText", "key2: <saved value>");
+        rejected.SetException(new JSException("Denied"));
+        var panel = Render<StashPanel>();
+
+        var olderCopy = panel.InvokeAsync(() => panel.Instance.CopyPair(stash.Id, 1));
+        await panel.WaitForAssertionAsync(() => Assert.Single(older.Invocations));
+        await panel.InvokeAsync(() => panel.Instance.CopyPair(stash.Id, 2));
+        older.SetVoidResult();
+        await olderCopy;
+
+        Assert.Single(rejected.Invocations);
+        Assert.Empty(panel.Find(".pair-copy-status").TextContent);
+        Assert.Equal("Could not copy the pair.", panel.Find(".pair-copy-error").TextContent);
+        Assert.Equal(2, panel.FindAll(".stash-value").Count);
+    }
+}

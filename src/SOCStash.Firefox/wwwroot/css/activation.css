@@ -118,11 +118,18 @@
 }
 
 .stash-key {
+  display: block;
   font-weight: bold;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }
 
 .stash-value {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

@@ -18,7 +18,8 @@ query templates, language pools, grouping, or expiry.
 - Copy one visible pair as plain text using its committed key and value. Verify the [CAP-05] non-interpretation
   behavior needed by this slice without expanding it into capture fidelity or declared-type backfill.
 - Preserve the existing [CAP-06] edit gesture, native selection and copy, and [CAP-07] removal controls.
-  Verify whether Firefox can honor the system double-click interval before enabling pointer copy.
+  Keep click-to-copy on the key and value with a fixed delay, without adding a copy button.
+  Document the system timing mismatch in the [Firefox findings](findings.md).
 - Exclude whole-stash copy, query formatting, templates, and unrelated stash lifecycle work.
 
 ## Capabilities
@@ -33,11 +34,11 @@ query templates, language pools, grouping, or expiry.
 
 ## Impact
 
-The [coverage index] records sidebar, capture, editing, and removal as delivered in slices and marks the Firefox
-clipboard binding as not implemented. The [stash commands] already keep distinct captures as ordered string pairs
+The [coverage index] records sidebar, capture, editing, and removal as delivered in slices and marks the original
+Firefox clipboard binding as not implemented. The [stash commands] keep distinct captures as ordered string pairs
 and suppress exact duplicates per stash. The [shared tests] verify internal tabs and newlines and stash-local
-duplicate handling. The [existing sidebar] handles focus and editing but has no pair-copy action, and the
-[Firefox manifest] lacks the clipboard write permission. None of that evidence establishes the proposed behavior.
+duplicate handling. Before this change, the [sidebar] handled focus and editing but lacked pair copy, and the
+[Firefox manifest] did not request clipboard write permission.
 
 The change affects the Blazor stash panel, its browser adapter, localized messages, and the Firefox manifest.
 No storage migration or new runtime dependency is expected.
@@ -51,5 +52,5 @@ No storage migration or new runtime dependency is expected.
 [coverage index]: ../../../docs/reference/requirement-coverage.md
 [stash commands]: ../../../src/SOCStash.Core/Stashes/StashCommands.cs
 [shared tests]: ../../../tests/SOCStash.Core.Tests/Stashes/StashCommandsTests.cs
-[existing sidebar]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
+[sidebar]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
 [Firefox manifest]: ../../../src/SOCStash.Firefox/wwwroot/manifest.json

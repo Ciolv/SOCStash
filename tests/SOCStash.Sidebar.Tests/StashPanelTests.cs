@@ -324,10 +324,12 @@ public sealed partial class StashPanelTests : BunitContext
             ["stashClearConfirm"] = "Clear {0} pairs from Stash {1}?",
             ["stashCleared"] = "Cleared Stash {0}",
             ["pairDeleted"] = "Deleted {0}: {1} from Stash {2}",
+            ["pairCopied"] = "Copied {0}: {1}.",
+            ["pairCopyFailed"] = "Could not copy the pair.",
             ["pairRestored"] = "Restored a pair to Stash {0}",
             ["stashRemovalConflict"] = "The stash changed"
         });
-        module.SetupVoid("observe", _ => true).SetVoidResult();
+        module.Setup<string>("observe", _ => true).SetResult("Delete Control+C");
         module.SetupVoid("unobserve").SetVoidResult();
         module.SetupVoid("prepareEditor", _ => true).SetVoidResult();
         module.SetupVoid("focusStashControl", _ => true).SetVoidResult();

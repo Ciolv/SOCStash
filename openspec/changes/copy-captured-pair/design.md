@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 See [the proposal](proposal.md) for scope and current evidence. The [stash panel] already renders
 focusable rows keyed by capture sequence inside each stash, with interactive controls and selectable
 key and value text. Its existing [sidebar module] handles DOM interactions and committed-state notifications.
-The [manifest] does not currently request clipboard access.
+The [manifest] declares clipboard write permission for the sidebar.
 
 ## Goals / Non-Goals
 
@@ -34,12 +34,11 @@ action through stash mutation dispatch.
    qualified click. Leave native copy handling in place for actual selections and editors. Cancel pending
    pointer copy on a qualifying second press before the double-click edit handler runs, and on invalidation
    or disposal. Waiting for the double-click event alone is too late if a timer has already fired.
-3. **Keep the system-interval clause intact.** Start by verifying whether a supported Firefox ESR sidebar
-   API can determine the system interval or establish equivalent single-click confirmation. Verify against
-   a non-default system setting as well. DOM click count and double-click events report gestures, not the
-   configured interval before a second press. If binding cannot be verified, record the evidence and propose
-   a separately reviewed revision of `USE-02 §6` before shipping pointer copy. Do not silently substitute
-   a fixed timeout or claim full `USE-02` coverage from the keyboard path.
+3. **Use a fixed 500 ms copy delay.** Firefox reports a native double-click but does not expose the
+   system interval to the sidebar. A half-second delay allows cancellation by a second primary press
+   on the same field without making ordinary copies wait for an unknown system interval. Only a
+   browser-reported first click schedules a write. Let the existing native double-click handler open
+   the editor. No copy button is needed, and no fixed delay can match every system configuration.
 4. **Write only in the Firefox panel.** Call the browser clipboard API through a narrow sidebar adapter
    and request the write-only capability specified by `BIND-02 §7`. Avoid a content-script bridge,
    background clipboard writes, and clipboard read permission. Keep Firefox dependencies outside Core.
@@ -50,8 +49,10 @@ action through stash mutation dispatch.
 
 ## Risks / Trade-offs
 
-- The system interval may not be observable by a Firefox extension. The first verification task determines
-  whether the pointer contract can be implemented as written. Keyboard copy can be verified independently.
+- Identical click sequences can be classified differently depending on system settings. A slower native
+  double-click can open the editor after the first click has copied. A second press inside the application
+  window can cancel the first copy even if Firefox classifies the clicks separately. See the
+  [Firefox findings](findings.md). Keyboard copy does not use this delay.
 - A rendered workflow with an injected writer verifies intent and payload, not manifest permission or an
   operating-system paste. Check delayed writes and pasted output in a packaged Firefox ESR sidebar.
 - Keys and values can contain long text. Preserve the existing selectable text and focus at the 196 px

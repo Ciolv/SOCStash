@@ -19,7 +19,7 @@ The sidebar SHALL copy one pair using the plain-text output of `USE-02 §2–5, 
 
 #### Scenario: Key and value target the same pair
 
-- **WHEN** an analyst clicks a key or value once and the gesture is confirmed as a single click
+- **WHEN** an analyst clicks a key or value once and the delay in `USE-02 §6` expires without cancellation
 - **THEN** either field copies the same complete committed pair, even when the displayed text is truncated
 - **AND** embedded tabs, newlines, and leading zeros in the stored value are preserved
 - **AND** the clipboard receives no metadata, template substitutions, or other pairs
@@ -30,11 +30,21 @@ The sidebar SHALL copy one pair using the plain-text output of `USE-02 §2–5, 
 The sidebar SHALL distinguish pointer copy from editing, controls, and text selection under
 `USE-02 §1, §6–8`, `USE-01 §12`, and `CAP-06 §1`.
 
-#### Scenario: Double-click edits without an app clipboard write
+#### Scenario: A second press cancels pending copy
 
-- **WHEN** a second click starts within the system double-click interval and completes a double-click on a field
-- **THEN** that field enters edit mode
-- **AND** neither click writes the pair to the clipboard
+- **WHEN** a second primary press on the same field occurs while the copy is pending
+- **THEN** the pending write is cancelled, even before the second press is released
+- **AND** if Firefox reports a double-click, the field enters edit mode without scheduling a new write
+
+#### Scenario: Native double-click outlasts the copy delay
+
+- **WHEN** Firefox reports a double-click after the first click's copy has already been dispatched
+- **THEN** the native editor still opens and the repeat click does not schedule another write
+
+#### Scenario: Target changes before the delay expires
+
+- **WHEN** the pair becomes hidden, removed, or edited, or the view closes while its copy is pending
+- **THEN** the sidebar does not copy the old pair or retarget to another pair
 
 #### Scenario: Drag to select text or operate a row control
 

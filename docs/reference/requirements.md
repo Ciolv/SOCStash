@@ -1557,10 +1557,12 @@ item 17
    occurs only in the explicit template-copy flow (`CAP-06 §15`, `TPL-01`).
 5. **No metadata.** `declaredType`, timestamps, `position`, and provenance MUST NOT appear in the
    copied text.
-6. **Single-click disambiguation.** Because double-click enters edit mode (`CAP-06 §1`), the copy MUST
-   be dispatched only once the gesture is confirmed as a single click: dispatch MUST be deferred by
-   the system double-click interval and MUST be cancelled if a second click begins within it. A
-   double-click MUST result in edit mode and MUST NOT write to the clipboard.
+6. **Single-click disambiguation.** A browser-reported first click on a field MUST defer copying by
+   500 ms. A second primary press on the same field before the delay ends MUST cancel the pending
+   copy. A browser-reported repeat click MUST NOT schedule another copy. Native double-click MUST
+   enter edit mode (`CAP-06 §1`). The fixed delay does not track the system setting. Firefox can
+   classify the same click sequence differently depending on system settings, and a double-click
+   recognized after the delay can open the editor after the first click has already copied.
 7. **Control clicks excluded.** A click on any control inside a pair row - delete, pin, or any copy
    affordance - MUST NOT trigger the pair copy of §1.
 8. **Drags excluded.** A press-and-release that produced a text selection MUST NOT copy (`USE-01 §12`).
@@ -1580,18 +1582,17 @@ item 17
 
 **Rationale:** The pair is the unit the analyst actually needs, and `key: value` is what a query field
 accepts - copying it should cost one click on the thing itself, not a trip through a context menu.
-Deferring the dispatch is what keeps that gesture from colliding with the edit gesture, and keeps the
-clipboard from being overwritten under a user who was about to paste.
+Deferring dispatch gives a second press time to cancel the copy while keeping the wait bounded.
 
 **Parameters**
 
 | Parameter            | Default                                                            | Reason                                            |
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------------------- |
-| Copy target          | key, value, or the row's text                                      | Item 17 names key and value symmetrically         |
+| Copy target          | key or value                                                       | Item 17 names key and value symmetrically         |
 | Output               | `key: value`, no trailing newline                                  | Pastes into a query field unchanged               |
 | Space after colon    | exactly one                                                        | Consistent with the `key: value` output rationale |
 | Value transformation | none                                                               | `CAP-05 §5` forbids interpretation                |
-| Dispatch             | deferred by the double-click interval, cancelled by a second click | The only collision-free way to keep both gestures |
+| Dispatch             | 500 ms after the first click, cancelled by a second press          | Bounded delay without relying on system settings  |
 | Feedback             | ~1.5 s in-view confirmation                                        | Confirms the right pair without interrupting      |
 | Keyboard path        | `Ctrl`/`Cmd`+`C`, no deferral                                      | No gesture ambiguity to resolve                   |
 | Failure              | error + manually selectable text                                   | A failed copy must not look like a success        |
@@ -2296,7 +2297,7 @@ binding for `USE-01`, `USE-02`
    from the action that owns them, never from a rendering pass.
 7. **Clipboard.** `navigator.clipboard.writeText()` MUST be called from the panel document. The
    manifest MUST request `clipboardWrite`, because without it the call requires transient activation
-   and `USE-02 §6` deliberately dispatches after the double-click interval.
+   and `USE-02 §6` deliberately dispatches after a fixed delay.
 8. **Clipboard failure.** A rejected write MUST follow the failure behaviour of the initiating
    copy action (`USE-02 §10`, `USE-03 §5`, or `TPL-01 §8`); it MUST NOT be retried automatically
    and MUST NOT be reported as success.
