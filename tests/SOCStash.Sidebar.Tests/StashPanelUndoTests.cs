@@ -12,74 +12,76 @@ namespace SOCStash.Sidebar.Tests;
 public sealed partial class StashPanelTests
 {
     [Fact]
-    public void UndoExpiresIndependentlyAndHoverResetsEveryDeadline()
+    public async Task UndoExpiresIndependentlyAndHoverResetsEveryDeadline()
     {
         var clock = new UndoClock();
         var (panel, delete) = ArrangeDeletions(clock, 3);
-        delete();
-        clock.Advance(3);
-        delete();
-        clock.Advance(2);
-        panel.WaitForAssertion(() =>
+        await delete();
+        await panel.InvokeAsync(() => clock.Advance(3));
+        await delete();
+        await panel.InvokeAsync(() => clock.Advance(2));
+        await panel.WaitForAssertionAsync(() =>
         {
             var toast = Assert.Single(panel.FindAll(".undo-toast"));
             Assert.Contains("key2", toast.TextContent, StringComparison.Ordinal);
         });
 
-        clock.Advance(2);
-        delete();
-        panel.Find(".undo-stack").MouseEnter();
-        clock.Advance(10);
+        await panel.InvokeAsync(() => clock.Advance(2));
+        await delete();
+        await panel.Find(".undo-stack").MouseEnterAsync();
+        await panel.InvokeAsync(() => clock.Advance(10));
         Assert.Equal(2, panel.FindAll(".undo-toast").Count);
-        panel.Find(".undo-stack").MouseLeave();
-        clock.Advance(4);
+        await panel.Find(".undo-stack").MouseLeaveAsync();
+        await panel.InvokeAsync(() => clock.Advance(4));
         Assert.Equal(2, panel.FindAll(".undo-toast").Count);
-        clock.Advance(1);
-        panel.WaitForAssertion(() => Assert.Empty(panel.FindAll(".undo-toast")));
+        await panel.InvokeAsync(() => clock.Advance(1));
+        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(".undo-toast")));
     }
 
     [Fact]
-    public void OverflowIsNewestFirstAndExpansionPausesUntilCollapsed()
+    public async Task OverflowIsNewestFirstAndExpansionPausesUntilCollapsed()
     {
         var clock = new UndoClock();
         var (panel, delete) = ArrangeDeletions(clock, 7);
-        for (var index = 0; index < 7; index++) delete();
+        for (var index = 0; index < 7; index++) await delete();
         Assert.Equal(5, panel.FindAll(".undo-toast").Count);
         Assert.Contains("key7", panel.Find(".undo-toast").TextContent, StringComparison.Ordinal);
 
-        panel.Find("#undo-expand").Click();
-        Assert.Equal(7, panel.FindAll(".undo-items-expanded .undo-toast").Count);
-        clock.Advance(10);
+        await panel.Find("#undo-expand").ClickAsync();
+        await panel.WaitForAssertionAsync(() =>
+            Assert.Equal(7, panel.FindAll(".undo-items-expanded .undo-toast").Count));
+        await panel.InvokeAsync(() => clock.Advance(10));
         Assert.Equal(7, panel.FindAll(".undo-toast").Count);
 
-        panel.Find(".undo-toast button:last-child").Click();
-        Assert.Equal(6, panel.FindAll(".undo-toast").Count);
-        panel.Find("#undo-collapse").Click();
+        await panel.Find(".undo-toast button:last-child").ClickAsync();
+        await panel.WaitForAssertionAsync(() =>
+            Assert.Equal(6, panel.FindAll(".undo-items-expanded .undo-toast").Count));
+        await panel.Find("#undo-collapse").ClickAsync();
+        await panel.WaitForAssertionAsync(() => Assert.Equal(5, panel.FindAll(".undo-toast").Count));
+        await panel.InvokeAsync(() => clock.Advance(4));
         Assert.Equal(5, panel.FindAll(".undo-toast").Count);
-        clock.Advance(4);
-        Assert.Equal(5, panel.FindAll(".undo-toast").Count);
-        clock.Advance(1);
-        panel.WaitForAssertion(() => Assert.Empty(panel.FindAll(".undo-toast")));
+        await panel.InvokeAsync(() => clock.Advance(1));
+        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(".undo-toast")));
     }
 
     [Fact]
-    public void DismissingOneOrAllNeverRestoresAndUndoTargetsOnlyItsSnapshot()
+    public async Task DismissingOneOrAllNeverRestoresAndUndoTargetsOnlyItsSnapshot()
     {
         var module = SetUpModule(new UndoClock());
         var (panel, delete) = ArrangeDeletions(module, 3);
-        delete();
-        delete();
-        delete();
+        await delete();
+        await delete();
+        await delete();
 
         var original = UndoStash(3).Pairs[1] with { Position = 1 };
         var restore = module.Setup<StashPanel.Snapshot>("restorePair", First.Id.ToString(), original);
         restore.SetResult(new(new(First.Id, [First]), false, "Saved"));
-        panel.Find(".undo-toast button:last-child").Click();
+        await panel.Find(".undo-toast button:last-child").ClickAsync();
         Assert.Empty(restore.Invocations);
-        panel.Find(".undo-toast button:first-child").Click();
+        await panel.Find(".undo-toast button:first-child").ClickAsync();
         Assert.Single(restore.Invocations);
         Assert.Single(panel.FindAll(".undo-toast"));
-        panel.Find(".undo-stack > .site-actions button").Click();
+        await panel.Find(".undo-stack > .site-actions button").ClickAsync();
         Assert.Empty(panel.FindAll(".undo-toast"));
         Assert.Single(restore.Invocations);
     }
@@ -135,7 +137,7 @@ public sealed partial class StashPanelTests
         var module = SetUpModule(clock);
         var (initiating, delete) = ArrangeDeletions(module, 2);
         var observing = Render<StashPanel>();
-        delete();
+        await delete();
         await observing.InvokeAsync(observing.Instance.RefreshStashes);
         Assert.Single(observing.FindAll(".stash-pairs li"));
         Assert.Empty(observing.FindAll(".undo-toast"));
@@ -170,24 +172,24 @@ public sealed partial class StashPanelTests
     }
 
     [Fact]
-    public void FailedUndoReportsConflictWithoutClaimingRestoration()
+    public async Task FailedUndoReportsConflictWithoutClaimingRestoration()
     {
         var module = SetUpModule(new UndoClock());
         var (panel, delete) = ArrangeDeletions(module, 1);
-        delete();
+        await delete();
         var restore = module.Setup<StashPanel.Snapshot>("restorePair", _ => true);
         restore.SetResult(new(new(First.Id, [UndoStash(0)]), false, "Conflict"));
-        panel.Find(".undo-toast button:first-child").Click();
+        await panel.Find(".undo-toast button:first-child").ClickAsync();
         Assert.Equal("The stash changed", panel.Find("[role=alert]").TextContent);
         Assert.Empty(panel.Find("[role=status]").TextContent);
         Assert.Empty(panel.FindAll(".undo-toast"));
         Assert.Empty(panel.FindAll(".stash-pairs li"));
     }
 
-    private (IRenderedComponent<StashPanel> Panel, Action Delete) ArrangeDeletions(UndoClock clock, int count) =>
+    private (IRenderedComponent<StashPanel> Panel, Func<Task> Delete) ArrangeDeletions(UndoClock clock, int count) =>
         ArrangeDeletions(SetUpModule(clock), count);
 
-    private (IRenderedComponent<StashPanel> Panel, Action Delete) ArrangeDeletions(
+    private (IRenderedComponent<StashPanel> Panel, Func<Task> Delete) ArrangeDeletions(
         BunitJSModuleInterop module, int count)
     {
         var state = new StashState(First.Id, [UndoStash(count)]);
@@ -195,13 +197,13 @@ public sealed partial class StashPanelTests
         var delete = module.Setup<StashPanel.Snapshot>("deletePair", _ => true);
         var panel = Render<StashPanel>();
         var commands = new StashCommands(TimeProvider.System);
-        return (panel, () =>
+        return (panel, async () =>
         {
             var result = commands.DeletePair(state, First.Id, state.Stashes[0].Pairs[0]);
             state = result.State;
             read.SetResult(new(state, false));
             delete.SetResult(new(state, false, "Saved", result.RemovedPair));
-            panel.Find(".pair-delete").Click();
+            await panel.Find(".pair-delete").ClickAsync();
         }
         );
     }
