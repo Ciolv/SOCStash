@@ -121,7 +121,9 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
   await expect(pairs.first().locator(".pair-delete")).toHaveText("Delete pair");
 
   for (const count of [3, 2, 1]) {
-    await pairs.first().press("Delete");
+    const pair = pairs.first();
+    await expect(pair.locator(".pair-delete")).toBeEnabled();
+    await pair.press("Delete");
     await expect(pairs).toHaveCount(count);
   }
   await expect(observedPairs).toHaveCount(1);
@@ -143,6 +145,8 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
       .filter({ hasText: `Deleted ${key}:` });
     const undo = toast.getByRole("button", { name: "Undo", exact: true });
     await expect(undo).toHaveText("Undo");
+    // Replacing a recaptured pair does not change the count, but its write still has to finish.
+    await expect(undo).toBeEnabled();
     await undo.press("Enter");
     await expect(toast).toHaveCount(0);
     await expect(pairs).toHaveCount(count);
@@ -168,7 +172,9 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
     "tail",
   ]);
 
-  await primary.locator(".stash-clear").press("Enter");
+  const clear = primary.locator(".stash-clear");
+  await expect(clear).toBeEnabled();
+  await clear.press("Enter");
   const confirm = primary.getByRole("group", {
     name: "Clear 4 pairs from Stash 1? This cannot be undone.",
   });
@@ -177,7 +183,7 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
   await cancel.press("Escape");
   await expect(confirm).toHaveCount(0);
   await expect(pairs).toHaveCount(4);
-  await primary.locator(".stash-clear").press("Enter");
+  await clear.press("Enter");
   await confirm.getByRole("button", { name: "Clear all pairs" }).press("Enter");
   await expect(primary.locator(".stash-empty")).toBeVisible();
   await expect(observing.locator(".stash-empty")).toBeVisible();
@@ -203,7 +209,9 @@ test("inactive stash deletion and toast overflow stay usable without activation 
     .press("Enter");
   await expect(pairs).toHaveCount(7);
   for (let count = 6; count >= 0; count--) {
-    await pairs.first().press("Delete");
+    const pair = pairs.first();
+    await expect(pair.locator(".pair-delete")).toBeEnabled();
+    await pair.press("Delete");
     await expect(pairs).toHaveCount(count);
   }
   await expect(primary.locator(".undo-toast")).toHaveCount(5);
