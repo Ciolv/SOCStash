@@ -1,0 +1,42 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Analyst stashes delta
+
+## MODIFIED Requirements
+
+### Requirement: Native sidebar reflects committed state
+
+The Firefox sidebar SHALL allow inspection, creation, activation, and removal without reading the current page or
+owning stash state. It SHALL remain user-controlled and reflect the same committed stash state in every
+window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-02 §1–6, §9–10` within this slice).
+
+#### Scenario: Inspect and switch stashes without host access
+
+- **WHEN** an analyst opens the sidebar on a site without access or with an empty allowlist
+- **THEN** the flat stash list shows distinct labels, pair counts, last activity, and a visible and accessible
+  active indicator, ordered by most recent activity
+- **AND** one action, available by keyboard, selects any listed stash
+- **AND** Stashes is the first sidebar section, with the creation control grouped with its heading
+- **AND** each stash's label and metadata are grouped in one row
+- **AND** the active stash's own row shows either a clear empty state or numbered, selectable pairs in stored order
+- **AND** inactive rows allow access to their pairs and removal actions without changing the active stash
+- **AND** the included controls remain operable at Firefox's narrowest sidebar width
+
+#### Scenario: Open and reopen views reflect the same state
+
+- **WHEN** a capture, creation, switch, deletion, clear, or undo commits while multiple sidebars are open,
+  or while one is closed
+- **THEN** open views update without manual reload and a reopened view rehydrates from committed state
+- **AND** the extension neither opens a closed sidebar to show feedback nor writes to the host page
+  in response to sidebar interaction
+
+#### Scenario: Switch between inline stash details
+
+- **WHEN** an analyst activates another stash from the sidebar
+- **THEN** the active indicator and inline contents reflect the newly active stash
+- **AND** the previous stash retains its summary but no longer shows its contents
+- **AND** the keyboard focus indicator remains distinct from the active indicator

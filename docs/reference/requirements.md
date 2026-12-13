@@ -555,9 +555,11 @@ correcting a dozen fields bearable without leaving the keyboard.
 2. **Single delete.** Deleting one pair MUST take effect immediately, with no confirmation dialogue,
    and MUST show an undo toast for ~5 s (§6–§12), except duplicate-resolution deletion under
    `CAP-06 §8`, which MUST NOT offer undo.
-3. **Undo of a single delete.** Undo MUST restore the pair with its original `seq`, its original
-   `position`, and all original metadata. Each toast MUST undo only its own deletion; a later
-   deletion MUST NOT displace or expire an earlier toast's undo.
+3. **Undo of a single delete.** Undo MUST restore the pair with its original `seq` and all original
+   metadata, ordering pairs by `seq` and recomputing contiguous positions. If an identical pair exists
+   in the same stash, undo MUST atomically replace it with the original pair, even if it is older.
+   Each toast MUST undo only its own deletion, except for that replacement. A later deletion MUST NOT
+   displace or expire an earlier toast's undo.
 4. **Clear all.** Clearing MUST require an explicit confirmation naming the stash and the pair count
    ("Clear N pairs from \<stash>?") with a destructively styled confirm action. Clearing MUST NOT be
    undoable and MUST NOT produce a toast.
@@ -570,8 +572,8 @@ correcting a dozen fields bearable without leaving the keyboard.
       On deletion, `position` MUST be recomputed so remaining pairs stay contiguous with their
       relative order preserved. `seq` values and the stash's capture counter MUST remain unchanged,
       so the next capture receives counter + 1. A deleted `seq` MUST NOT be reissued to any later
-      capture. Undo (§3) MUST restore the deleted pair's exact `seq` and re-insert it at its original
-      `position`, shifting later positions by one.
+      capture. Undo (§3) MUST restore the deleted pair's exact `seq`, order pairs by `seq`, and
+      recompute their positions. Replacing a recaptured duplicate MUST NOT decrease the counter.
 6. **Toast stacking.** Undo toasts MUST NOT visually overlap. They MUST stack vertically (Y-axis),
    newest first, and MUST NOT cover the stash view's primary actions.
 7. **Stack overflow.** At most 5 toasts MUST be fully visible. Beyond that, additional toasts MUST

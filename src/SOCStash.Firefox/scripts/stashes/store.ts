@@ -4,6 +4,8 @@
 export type StashRequest =
   | { type: "stash-read" | "stash-create" }
   | { type: "stash-select"; id: string }
+  | { type: "stash-delete" | "stash-restore"; id: string; pair: CapturedPair }
+  | { type: "stash-clear"; id: string; pairs: CapturedPair[] }
   | {
       type: "stash-append-detected";
       detectedDraft: {
@@ -36,10 +38,24 @@ export type StashRequest =
       };
     };
 
+export type CapturedPair = {
+  key: string;
+  value: string;
+  seq: number;
+  position: number;
+  captureTimestamp: string;
+  sourceUrl: string;
+  pageTitle: string;
+  captureMethod: string;
+  modifiedAt?: string | null;
+  declaredType?: { rawType: string | null; category: string } | null;
+};
+
 type Reply = {
   state: unknown;
   changed: boolean;
   status?: string;
+  removedPair?: CapturedPair | null;
   stashNumber?: number;
   initialized: boolean;
 };

@@ -31,6 +31,7 @@ public static partial class StashDispatch
             "stash-append-detected" => AppendDetected(state,
                 command.DetectedDraft ?? throw new JsonException("Missing detected capture draft.")),
             "stash-edit" or "stash-delete-duplicate" => Edit(state, command),
+            "stash-delete" or "stash-restore" or "stash-clear" => Remove(state, command),
             _ => throw new JsonException("Unknown stash command.")
         };
 
@@ -60,18 +61,34 @@ public static partial class StashDispatch
                 edit.Key, edit.Value);
         return new(result.State, result.Status.ToString());
     }
+
+    private static StashReply Remove(StashState? state, StashRequest command)
+    {
+        var current = state ?? throw new InvalidOperationException("Missing stash state.");
+        var result = command.Type switch
+        {
+            "stash-delete" => Commands.DeletePair(current, command.Id,
+                command.Pair ?? throw new JsonException("Missing pair.")),
+            "stash-restore" => Commands.RestorePair(current, command.Id,
+                command.Pair ?? throw new JsonException("Missing pair.")),
+            _ => Commands.ClearPairs(current, command.Id,
+                command.Pairs ?? throw new JsonException("Missing pairs."))
+        };
+        return new(result.State, result.Status.ToString(), RemovedPair: result.RemovedPair);
+    }
 }
 
 internal sealed record EditDraft(int Seq, string ExpectedKey, string ExpectedValue, string Key, string Value);
 internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft, EditDraft? Edit,
-    DetectedCaptureDraft? DetectedDraft);
+    DetectedCaptureDraft? DetectedDraft, CapturedPair? Pair, IReadOnlyList<CapturedPair>? Pairs);
 
 internal sealed record StashReply(
     StashState? State,
     string? Status = null,
     int? StashNumber = null,
     bool Initialized = false,
-    bool Changed = false);
+    bool Changed = false,
+    CapturedPair? RemovedPair = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(StashState))]

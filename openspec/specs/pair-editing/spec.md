@@ -46,6 +46,11 @@ The application SHALL enforce `CAP-06 §6–8` for edited fields and SHALL NOT p
 - **AND** duplicate-resolution deletion is final and offers no undo
 - **AND** an identical pair in another stash does not block saving
 
+#### Scenario: Edited key with internal spaces
+
+- **WHEN** an analyst saves a valid edited key with internal spaces
+- **THEN** the key is saved with its internal spaces preserved after trimming
+
 ### Requirement: Traverse editable fields
 
 The editor SHALL implement `CAP-06 §3–5` for ordered, wrapping keyboard traversal without trapping focus.

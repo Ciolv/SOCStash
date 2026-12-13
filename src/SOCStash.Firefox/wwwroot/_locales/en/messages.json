@@ -140,6 +140,63 @@
   "editFinishFirst": {
     "message": "Finish or cancel the edit first."
   },
+  "editDraft": {
+    "message": "Unfinished pair edit"
+  },
+  "stashShowPairs": {
+    "message": "Show pairs in Stash {0}"
+  },
+  "stashHidePairs": {
+    "message": "Hide pairs in Stash {0}"
+  },
+  "stashClear": {
+    "message": "Clear all pairs"
+  },
+  "stashClearName": {
+    "message": "Clear all pairs in Stash {0}"
+  },
+  "stashClearConfirm": {
+    "message": "Clear {0} pairs from Stash {1}? This cannot be undone."
+  },
+  "stashCancel": {
+    "message": "Cancel"
+  },
+  "pairDelete": {
+    "message": "Delete pair"
+  },
+  "pairDeleteNumber": {
+    "message": "Delete pair {0} in Stash {1}"
+  },
+  "stashRemovalConflict": {
+    "message": "The stash contents changed. Check the current pairs before trying again."
+  },
+  "stashCleared": {
+    "message": "Cleared all pairs from Stash {0}."
+  },
+  "pairDeleted": {
+    "message": "Deleted {0}: {1} from Stash {2}."
+  },
+  "pairUndoStack": {
+    "message": "Recent deletions"
+  },
+  "pairUndo": {
+    "message": "Undo"
+  },
+  "pairUndoDismiss": {
+    "message": "Dismiss"
+  },
+  "pairUndoDismissAll": {
+    "message": "Dismiss all"
+  },
+  "pairUndoExpand": {
+    "message": "Show more ({0})"
+  },
+  "pairUndoCollapse": {
+    "message": "Collapse recent deletions"
+  },
+  "pairRestored": {
+    "message": "Restored a pair to Stash {0}."
+  },
   "detectedChoose": {
     "message": "Choose a field to capture"
   },

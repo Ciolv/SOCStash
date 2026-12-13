@@ -1,0 +1,73 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Detected Pair Capture Specification
+
+## Purpose
+
+Let analysts capture explicitly associated visible fields without retyping their labels.
+
+## Requirements
+
+### Requirement: Detect explicitly associated visible pairs
+
+On authorized top-level documents the extension SHALL discover eligible explicit associations under
+`CAP-03 §3–5, §7, §10–12` within this slice, without inferring keys from attributes or proximity.
+
+#### Scenario: Explicit page association
+
+- **WHEN** a visible nonempty value has a uniquely resolved `label[for]`, enclosing label, or `aria-labelledby`
+- **THEN** the candidate uses the associated visible label and current displayed value
+- **AND** association precedence follows `CAP-03 §4` and one candidate represents one pair
+- **AND** internal spaces in the visible label are preserved for detected capture
+
+#### Scenario: Ambiguous or unsupported association
+
+- **WHEN** an association is ambiguous, has no usable visible label, or is outside this slice
+- **THEN** no candidate is offered for that association and the page remains usable
+
+### Requirement: Present bounded read-only highlights
+
+The extension SHALL provide extension-owned highlights under `CAP-03 §1–2, §6, §9, §13, §15` for this slice.
+
+#### Scenario: Modifier and changing viewport
+
+- **WHEN** the analyst holds the capture modifier without starting a selection
+- **THEN** eligible pairs in the viewport are highlighted and the page is not mutated or scrolled
+- **AND** updates and geometry follow the referenced limits, and releasing the modifier removes highlights
+
+#### Scenario: Authorization ends
+
+- **WHEN** access is absent, revoked, or the document is no longer authorized
+- **THEN** detection, overlays, and pending capture are stopped without requiring a reload
+
+### Requirement: Capture one selected candidate
+
+The application SHALL capture the selected pair under `CAP-04 §1–10` for this slice and provide a keyboard
+alternative that does not require pointer use or change the host page.
+
+#### Scenario: Pointer or keyboard capture
+
+- **WHEN** an analyst chooses an eligible candidate with the modifier held, or uses the keyboard alternative
+- **THEN** exactly that pair is saved to the stash active at the ordered commit point without a key prompt
+- **AND** feedback identifies the key, value, and committed stash without moving focus into the sidebar
+- **AND** the capture is recorded as a click capture with applicable provenance and declared type metadata
+
+#### Scenario: Selection takes precedence
+
+- **WHEN** an analyst makes a selection gesture over a candidate
+- **THEN** the existing manual selection path remains available and no candidate click capture is performed
+
+#### Scenario: Duplicate, invalid, oversized, or unconfirmed capture
+
+- **WHEN** the candidate is a duplicate, cannot be validly saved, exceeds the value limit, or its write fails
+- **THEN** nothing is silently truncated or falsely reported as saved
+- **AND** feedback distinguishes the result and duplicates are scoped to the destination stash
+
+#### Scenario: Page interaction remains intact
+
+- **WHEN** the modifier is not held or an ordinary page gesture occurs
+- **THEN** the extension does not capture, navigate, click, scroll, or change page-owned content

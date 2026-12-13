@@ -101,10 +101,50 @@ public sealed class StashCommands(TimeProvider clock)
             return new(EditStatus.Conflict, state);
         }
 
-        var pairs = stash.Pairs.Where(item => item.Seq != seq).OrderBy(item => item.Position)
-            .Select((item, index) => item with { Position = index + 1 }).ToArray();
-        return new(EditStatus.Saved, Replace(state, stash with { Pairs = pairs, LastActivityAt = clock.GetUtcNow() }));
+        return UpdatePairs(state, stash, stash.Pairs.Where(item => item.Seq != seq).OrderBy(item => item.Position));
     }
+
+    public EditResult DeletePair(StashState state, Guid stashId, CapturedPair expected)
+    {
+        var stash = state.Stashes.FirstOrDefault(item => item.Id == stashId);
+        var current = stash?.Pairs.FirstOrDefault(pair => pair.Seq == expected.Seq);
+        // A concurrent deletion can move this pair without changing what the analyst chose to remove.
+        if (stash is null || current is null || current != (expected with { Position = current.Position }))
+            return new(EditStatus.Conflict, state);
+        var remaining = stash.Pairs.Where(pair => pair.Seq != expected.Seq).OrderBy(pair => pair.Position);
+        return UpdatePairs(state, stash, remaining)
+            with
+        { RemovedPair = current };
+    }
+
+    public EditResult ClearPairs(StashState state, Guid stashId, IReadOnlyList<CapturedPair> expected)
+    {
+        var stash = state.Stashes.FirstOrDefault(item => item.Id == stashId);
+        if (stash is null || expected.Count == 0 || !stash.Pairs.SequenceEqual(expected))
+            return new(EditStatus.Conflict, state);
+        return UpdatePairs(state, stash, []);
+    }
+
+    public EditResult RestorePair(StashState state, Guid stashId, CapturedPair original)
+    {
+        var stash = state.Stashes.FirstOrDefault(item => item.Id == stashId);
+        if (stash is null || original.Seq < 1 || original.Seq > stash.CaptureCount ||
+            stash.Pairs.Any(pair => pair.Seq == original.Seq))
+            return new(EditStatus.Conflict, state);
+        var pairs = stash.Pairs.Where(pair => pair.Key != original.Key || pair.Value != original.Value)
+            .Append(original);
+        return UpdatePairs(state, stash, pairs.OrderBy(pair => pair.Seq));
+    }
+
+    private EditResult UpdatePairs(StashState state, Stash stash, IEnumerable<CapturedPair> pairs) =>
+        new(EditStatus.Saved, Replace(state, stash with
+        {
+            Pairs = Renumber(pairs),
+            LastActivityAt = clock.GetUtcNow()
+        }));
+
+    private static CapturedPair[] Renumber(IEnumerable<CapturedPair> pairs) =>
+        pairs.Select((pair, index) => pair with { Position = index + 1 }).ToArray();
 
     private static CaptureStatus? Validate(CaptureDraft draft) => draft switch
     {
