@@ -5,10 +5,15 @@ import type { EntryView } from "./firefox.js";
 import { parsePattern } from "./plan.js";
 
 export async function translate(keys: string[]) {
-  if (typeof browser !== "undefined") {
-    return Object.fromEntries(
-      keys.map((key) => [key, browser.i18n.getMessage(key)]),
-    );
+  const entries = keys.map(
+    (key) =>
+      [
+        key,
+        typeof browser === "undefined" ? "" : browser.i18n.getMessage(key),
+      ] as const,
+  );
+  if (entries.every(([, message]) => message.trim())) {
+    return Object.fromEntries(entries);
   }
   const response = await fetch(
     new URL("../../_locales/en/messages.json", import.meta.url),
@@ -18,7 +23,10 @@ export async function translate(keys: string[]) {
     { message: string }
   >;
   return Object.fromEntries(
-    keys.map((key) => [key, messages[key]?.message ?? key]),
+    entries.map(([key, message]) => [
+      key,
+      message.trim() ? message : (messages[key]?.message ?? key),
+    ]),
   );
 }
 

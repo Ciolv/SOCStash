@@ -47,17 +47,23 @@ browser.runtime.onMessage.addListener((message, sender) => {
     message.type === "stash-create" ||
     message.type === "stash-select" ||
     message.type === "stash-edit" ||
-    message.type === "stash-delete-duplicate"
+    message.type === "stash-delete-duplicate" ||
+    message.type === "stash-delete" ||
+    message.type === "stash-restore" ||
+    message.type === "stash-clear"
   ) {
     if (sender.url?.startsWith(browser.runtime.getURL("/"))) {
-      reply = dispatch(message).then(({ state, changed, status }) => {
-        if (changed) notifyStashes();
-        return {
-          state,
-          initialized: message.type === "stash-read" && changed,
-          status,
-        };
-      });
+      reply = dispatch(message).then(
+        ({ state, changed, status, removedPair }) => {
+          if (changed) notifyStashes();
+          return {
+            state,
+            initialized: message.type === "stash-read" && changed,
+            status,
+            removedPair,
+          };
+        },
+      );
     }
   } else if (
     message.type === "activation-list" ||

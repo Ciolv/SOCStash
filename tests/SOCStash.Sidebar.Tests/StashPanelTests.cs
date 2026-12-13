@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using SOCStash.Core.Stashes;
 using SOCStash.Firefox.Stashes;
 
 namespace SOCStash.Sidebar.Tests;
 
-public sealed class StashPanelTests : BunitContext
+public sealed partial class StashPanelTests : BunitContext
 {
     private static readonly Stash First = new(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch,
         [new("field", "<saved value>", 1, 1, DateTimeOffset.UnixEpoch, "", "", "selection")]);
@@ -230,8 +231,82 @@ public sealed class StashPanelTests : BunitContext
         Assert.Equal("<saved value>", panel.Find(".stash-row:has([aria-current=true]) .stash-value").TextContent);
     }
 
-    private BunitJSModuleInterop SetUpModule()
+    [Fact]
+    public void InactiveStashOffersKeyboardDeletionWithoutActivation()
     {
+        var module = SetUpModule();
+        var pair = First.Pairs[0];
+        var read = module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(Second.Id, [First, Second]), false));
+        var delete = module.Setup<StashPanel.Snapshot>("deletePair", First.Id.ToString(), pair);
+        var panel = Render<StashPanel>();
+
+        Assert.Empty(panel.FindAll(".pair-delete"));
+        panel.Find("[aria-expanded=false]").Click();
+        read.SetResult(new(new(Second.Id, [First with { Pairs = [] }, Second]), false));
+        delete.SetResult(new(new(Second.Id, [First with { Pairs = [] }, Second]), false, "Saved", pair));
+        panel.Find(".stash-pairs li").KeyDown("Delete");
+
+        Assert.Single(delete.Invocations);
+        Assert.Empty(panel.FindAll(".pair-delete"));
+        Assert.Contains("Stash 2", panel.Find("[aria-current=true]").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(module.Invocations, call => call.Identifier == "select");
+    }
+
+    [Fact]
+    public void ClearConfirmsExactStashAndCountAndCanBeCancelled()
+    {
+        var module = SetUpModule();
+        var state = new StashState(Second.Id, [First, Second]);
+        var read = module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var clear = module.Setup<StashPanel.Snapshot>("clearPairs", _ => true);
+        var panel = Render<StashPanel>();
+        panel.Find("[aria-expanded=false]").Click();
+        panel.Find(".stash-clear").Click();
+        Assert.Equal("Clear 1 pairs from Stash 1?", panel.Find("#clear-message").TextContent);
+        panel.Find("#cancel-clear").KeyDown("Escape");
+        Assert.Empty(clear.Invocations);
+        Assert.Empty(panel.FindAll(".clear-confirmation"));
+
+        var cleared = new StashState(Second.Id, [First with { Pairs = [] }, Second]);
+        clear.SetResult(new(cleared, false, "Saved"));
+        read.SetResult(new(cleared, false));
+        panel.Find(".stash-clear").Click();
+        panel.Find(".clear-confirmation .destructive-action").Click();
+
+        var command = Assert.Single(clear.Invocations);
+        Assert.Equal(First.Id.ToString(), command.Arguments[0]);
+        Assert.Equal(First.Pairs, command.Arguments[1]);
+        Assert.Empty(panel.FindAll(".stash-pairs"));
+        Assert.Equal("Cleared Stash 1", panel.Find("[role=status]").TextContent);
+    }
+
+    [Fact]
+    public void DeleteBlocksInvalidEditAndUsesTheCommittedPairAfterSaving()
+    {
+        var module = SetUpModule();
+        var state = new StashState(First.Id, [First]);
+        var read = module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true).SetResult(new(state, false, "InvalidKey"));
+        var updated = First.Pairs[0] with { Key = "updated" };
+        var delete = module.Setup<StashPanel.Snapshot>("deletePair", First.Id.ToString(), updated);
+        var panel = Render<StashPanel>();
+        panel.Find(".edit-key").Click();
+        panel.Find(".pair-delete").Click();
+        Assert.Empty(delete.Invocations);
+        Assert.NotEmpty(panel.FindAll(".edit-field"));
+        Assert.Contains("Finish the edit", panel.Markup, StringComparison.Ordinal);
+
+        var edited = new StashState(First.Id, [First with { Pairs = [updated] }]);
+        edit.SetResult(new(edited, false, "Saved"));
+        read.SetResult(new(edited, false));
+        delete.SetResult(new(edited, false, "Saved", updated));
+        panel.Find(".pair-delete").Click();
+        Assert.Single(delete.Invocations);
+    }
+
+    private BunitJSModuleInterop SetUpModule(TimeProvider? clock = null)
+    {
+        Services.AddSingleton(clock ?? TimeProvider.System);
         var module = JSInterop.SetupModule("./js/stashes/sidebar.js");
         module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult(new()
         {
@@ -243,11 +318,19 @@ public sealed class StashPanelTests : BunitContext
             ["editInvalidKey"] = "Invalid key",
             ["editDuplicate"] = "Duplicate",
             ["editDiscard"] = "Discard",
-            ["editDelete"] = "Delete"
+            ["editDelete"] = "Delete",
+            ["editConflict"] = "The pair changed",
+            ["editFinishFirst"] = "Finish the edit",
+            ["stashClearConfirm"] = "Clear {0} pairs from Stash {1}?",
+            ["stashCleared"] = "Cleared Stash {0}",
+            ["pairDeleted"] = "Deleted {0}: {1} from Stash {2}",
+            ["pairRestored"] = "Restored a pair to Stash {0}",
+            ["stashRemovalConflict"] = "The stash changed"
         });
         module.SetupVoid("observe", _ => true).SetVoidResult();
         module.SetupVoid("unobserve").SetVoidResult();
         module.SetupVoid("prepareEditor", _ => true).SetVoidResult();
+        module.SetupVoid("focusStashControl", _ => true).SetVoidResult();
         return module;
     }
 }

@@ -53,6 +53,13 @@ The chosen restoration order is capture sequence, with displayed positions recom
 - **THEN** the original pair replaces the newer duplicate atomically, retaining its original sequence and metadata
 - **AND** positions are recomputed by sequence and the capture counter remains unchanged
 
+#### Scenario: An older pair was edited to match
+
+- **WHEN** an older pair in the same stash has been edited to match the deleted pair
+- **AND** the analyst undoes the deletion
+- **THEN** the original deleted pair replaces the older duplicate atomically
+- **AND** positions are recomputed by sequence and the capture counter remains unchanged
+
 #### Scenario: Undo expires or the view closes
 
 - **WHEN** the toast expires, is dismissed, or its sidebar is closed, reloaded, or navigated away

@@ -14,4 +14,7 @@ public enum EditStatus
     Conflict
 }
 
-public sealed record EditResult(EditStatus Status, StashState State);
+public sealed record EditResult(EditStatus Status, StashState State)
+{
+    public CapturedPair? RemovedPair { get; init; }
+}

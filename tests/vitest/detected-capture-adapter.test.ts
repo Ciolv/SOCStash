@@ -96,3 +96,43 @@ it("does not write when authorization is absent or retry an interrupted write", 
   ).rejects.toThrow("interrupted");
   expect(mocks.dispatch).toHaveBeenCalledOnce();
 });
+
+it.each(["stash-delete", "stash-restore", "stash-clear"])(
+  "%s only notifies other views after a committed change",
+  async (type) => {
+    const listener = await handler();
+    const sender = { url: "moz-extension://fixture/index.html" };
+    const command = { type, id: "stash" };
+    const notify = browser.runtime.sendMessage;
+    const committed = Promise.withResolvers<unknown>();
+    mocks.dispatch.mockReturnValueOnce(committed.promise);
+    expect(listener(command, { url: "https://example.test/" })).toBeUndefined();
+    expect(mocks.dispatch).not.toHaveBeenCalled();
+
+    const pending = listener(command, sender);
+    expect(notify).not.toHaveBeenCalled();
+    const removedPair = type === "stash-delete" ? { seq: 1 } : undefined;
+    committed.resolve({
+      changed: true,
+      state: {},
+      status: "Saved",
+      removedPair,
+    });
+    await expect(pending).resolves.toMatchObject({
+      status: "Saved",
+      removedPair,
+    });
+    expect(notify).toHaveBeenCalledExactlyOnceWith({ type: "stash-changed" });
+
+    mocks.dispatch.mockResolvedValueOnce({
+      changed: false,
+      status: "Conflict",
+    });
+    await expect(listener(command, sender)).resolves.toMatchObject({
+      status: "Conflict",
+    });
+    mocks.dispatch.mockRejectedValueOnce(new Error("aborted"));
+    await expect(listener(command, sender)).rejects.toThrow("aborted");
+    expect(notify).toHaveBeenCalledOnce();
+  },
+);

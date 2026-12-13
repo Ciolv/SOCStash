@@ -69,3 +69,78 @@ test("stash transactions serialize stale edits and abort failed writes", async (
   expect(result.statuses).toEqual(["Saved", "Conflict"]);
   expect(result.saved).toEqual({ value: "first" });
 });
+
+test("removal commits the deleted snapshot and confirmed clear rechecks and rolls back", async ({
+  page,
+}) => {
+  await page.route("**/stash-transaction-fixture", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Transaction fixture</title>",
+    }),
+  );
+  await page.goto("/stash-transaction-fixture");
+  const result = await page.evaluate(async () => {
+    Reflect.set(globalThis, "browser", {
+      runtime: {
+        getURL: (path: string) => new URL(path, location.origin).href,
+      },
+    });
+    const { dispatch } = await import("/js/stashes/store.js");
+    const { state: initial } = await dispatch({ type: "stash-read" });
+    const id = initial.activeId;
+    const append = (key: string) =>
+      dispatch({
+        type: "stash-append",
+        draft: { key, value: "value", sourceUrl: "fixture", pageTitle: "" },
+      });
+    const { state: captured } = await append("first");
+    const [pair] = captured.stashes[0].pairs;
+    const deletion = await dispatch({ type: "stash-delete", id, pair });
+    const stale = await dispatch({ type: "stash-delete", id, pair });
+    await dispatch({ type: "stash-restore", id, pair: deletion.removedPair });
+
+    // The confirmation holds [pair] while a second view commits a capture.
+    await append("second");
+    const conflict = await dispatch({ type: "stash-clear", id, pairs: [pair] });
+    const { state: current } = await dispatch({ type: "stash-read" });
+    const clear = { type: "stash-clear", id, pairs: current.stashes[0].pairs };
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const write = put.call(this, value, key);
+      write.addEventListener("success", () => this.transaction.abort());
+      return write;
+    };
+    let failed = false;
+    try {
+      await dispatch(clear);
+    } catch {
+      failed = true;
+    } finally {
+      IDBObjectStore.prototype.put = put;
+    }
+    const { state: rolledBack } = await dispatch({ type: "stash-read" });
+    const cleared = await dispatch(clear);
+    return { deletion, stale, conflict, failed, current, rolledBack, cleared };
+  });
+  expect(result.deletion).toMatchObject({
+    status: "Saved",
+    changed: true,
+    removedPair: { seq: 1, sourceUrl: "fixture" },
+    state: { stashes: [{ pairs: [] }] },
+  });
+  expect(result.stale).toMatchObject({
+    status: "Conflict",
+    changed: false,
+    removedPair: null,
+  });
+  expect(result.conflict).toMatchObject({ status: "Conflict", changed: false });
+  expect(result.failed).toBe(true);
+  expect(result.rolledBack).toEqual(result.current);
+  expect(result.cleared).toMatchObject({
+    status: "Saved",
+    changed: true,
+    removedPair: null,
+    state: { stashes: [{ pairs: [], captureCount: 2 }] },
+  });
+});

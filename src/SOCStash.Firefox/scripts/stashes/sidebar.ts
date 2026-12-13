@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 export { translate } from "../activation/controls.js";
-import type { StashRequest } from "./store.js";
+import type { CapturedPair, StashRequest } from "./store.js";
 
 type EditDraft = Extract<
   StashRequest,
@@ -41,19 +41,34 @@ export function prepareEditor(listener: Subscriber) {
   if (!editor || preparedEditors.has(editor)) return;
   preparedEditors.add(editor);
   editor.addEventListener("keydown", (event) => {
-    if (event.key === "Tab" || event.key === "Enter") event.preventDefault();
+    if (
+      event.key === "Enter" ||
+      (event.key === "Tab" && !editor.closest(".detached-edit"))
+    )
+      event.preventDefault();
   });
-  editor.addEventListener("blur", () => {
+  editor.addEventListener("blur", (event) => {
+    if (
+      event.relatedTarget instanceof Element &&
+      event.relatedTarget.closest("[data-edit-interruption]")
+    )
+      return;
     setTimeout(() => {
       if (
         !editor.isConnected ||
-        editor.parentElement?.contains(document.activeElement)
+        editor
+          .closest(".detached-edit, .pair-editor")
+          ?.contains(document.activeElement)
       )
         return;
       void listener.invokeMethodAsync("EditorBlurred").catch(() => undefined);
     }, 0);
   });
   editor.focus();
+}
+
+export function focusStashControl(id: string) {
+  document.getElementById(id)?.focus();
 }
 
 export function read() {
@@ -82,4 +97,16 @@ export function deleteDuplicate(id: string, draft: EditDraft) {
     id,
     edit: draft,
   });
+}
+
+export function deletePair(id: string, pair: CapturedPair) {
+  return browser.runtime.sendMessage({ type: "stash-delete", id, pair });
+}
+
+export function restorePair(id: string, pair: CapturedPair) {
+  return browser.runtime.sendMessage({ type: "stash-restore", id, pair });
+}
+
+export function clearPairs(id: string, pairs: CapturedPair[]) {
+  return browser.runtime.sendMessage({ type: "stash-clear", id, pairs });
 }

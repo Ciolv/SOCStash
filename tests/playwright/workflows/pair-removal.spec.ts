@@ -1,0 +1,231 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, test, type BrowserContext } from "@playwright/test";
+import type {
+  CapturedPair,
+  StashRequest,
+} from "../../../src/SOCStash.Firefox/scripts/stashes/store.js";
+import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+
+const sidebarWidth = 196;
+
+type Snapshot = {
+  activeId: string;
+  stashes: {
+    id: string;
+    number: number;
+    captureCount: number;
+    pairs: CapturedPair[];
+  }[];
+};
+
+async function sidebarFixture(
+  context: BrowserContext,
+  missingLabels: (keyof typeof messages)[] = [],
+) {
+  // Give the real background dispatch its own Wasm runtime and IndexedDB, separate from the Blazor views.
+  const background = await context.newPage();
+  await background.route("**/pair-removal-adapter", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Removal adapter fixture</title>",
+    }),
+  );
+  await background.goto("/pair-removal-adapter");
+  await background.evaluate(() => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          getURL: (path: string) => new URL(path, location.origin).href,
+        },
+      },
+      changedChannel: new BroadcastChannel("pair-removal"),
+    });
+  });
+  const send = (request: StashRequest) =>
+    background.evaluate(async (command) => {
+      const { dispatch } = await import("/js/stashes/store.js");
+      const reply = await dispatch(command);
+      if (reply.changed)
+        Reflect.get(globalThis, "changedChannel").postMessage({
+          type: "stash-changed",
+        });
+      return reply as { state: Snapshot; status?: string };
+    }, request);
+
+  await context.exposeBinding(
+    "sendStashCommand",
+    (_source, request: StashRequest | { type: "activation-list" }) =>
+      request.type === "activation-list" ? [] : send(request),
+  );
+  await context.addInitScript(
+    ({ strings, missingLabels }) => {
+      const listeners = new Set<(message: { type: string }) => void>();
+      const channel = new BroadcastChannel("pair-removal");
+      channel.onmessage = ({ data }) =>
+        listeners.forEach((listener) => listener(data));
+      Object.assign(globalThis, {
+        browser: {
+          i18n: {
+            getMessage: (key: keyof typeof strings) =>
+              missingLabels.includes(key) ? "" : (strings[key]?.message ?? ""),
+          },
+          storage: { onChanged: { addListener() {} } },
+          permissions: {
+            onAdded: { addListener() {} },
+            onRemoved: { addListener() {} },
+          },
+          runtime: {
+            onMessage: {
+              addListener: (listener: (message: { type: string }) => void) =>
+                listeners.add(listener),
+              removeListener: (listener: (message: { type: string }) => void) =>
+                listeners.delete(listener),
+            },
+            sendMessage: Reflect.get(globalThis, "sendStashCommand"),
+          },
+        },
+      });
+    },
+    { strings: messages, missingLabels },
+  );
+
+  return {
+    send,
+    capture: (key: string, sourceUrl = "original") =>
+      send({
+        type: "stash-append",
+        draft: { key, value: "fixture-value", sourceUrl, pageTitle: "Fixture" },
+      }),
+    open: async () => {
+      const page = await context.newPage();
+      await page.setViewportSize({ width: sidebarWidth, height: 640 });
+      await page.goto("/");
+      return page;
+    },
+  };
+}
+
+test("keyboard delete, reordered undo and recapture replacement persist across narrow sidebar views", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context, ["pairDelete", "pairUndo"]);
+  for (const key of ["one", "two", "three", "tail"]) await fixture.capture(key);
+  const primary = await fixture.open();
+  const observing = await fixture.open();
+  const pairs = primary.locator(".stash-pairs li");
+  const observedPairs = observing.locator(".stash-pairs li");
+  await expect(pairs).toHaveCount(4);
+  await expect(pairs.first().locator(".pair-delete")).toHaveText("Delete pair");
+
+  for (const count of [3, 2, 1]) {
+    await pairs.first().press("Delete");
+    await expect(pairs).toHaveCount(count);
+  }
+  await expect(observedPairs).toHaveCount(1);
+  await expect(observing.locator(".undo-toast")).toHaveCount(0);
+  await expect(primary.locator(".undo-toast")).toHaveCount(3);
+  expect(
+    await primary.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(sidebarWidth);
+
+  await fixture.capture("two", "recaptured");
+  await expect(pairs).toHaveCount(2);
+  for (const [key, count] of [
+    ["two", 2],
+    ["one", 3],
+    ["three", 4],
+  ] as const) {
+    const toast = primary
+      .locator(".undo-toast")
+      .filter({ hasText: `Deleted ${key}:` });
+    const undo = toast.getByRole("button", { name: "Undo", exact: true });
+    await expect(undo).toHaveText("Undo");
+    await undo.press("Enter");
+    await expect(toast).toHaveCount(0);
+    await expect(pairs).toHaveCount(count);
+  }
+  const { state } = await fixture.send({ type: "stash-read" });
+  expect(state.stashes[0].captureCount).toBe(5);
+  expect(
+    state.stashes[0].pairs.map(({ seq, position, sourceUrl }) => [
+      seq,
+      position,
+      sourceUrl,
+    ]),
+  ).toEqual([
+    [1, 1, "original"],
+    [2, 2, "original"],
+    [3, 3, "original"],
+    [4, 4, "original"],
+  ]);
+  await expect(observing.locator(".stash-key")).toHaveText([
+    "one",
+    "two",
+    "three",
+    "tail",
+  ]);
+
+  await primary.locator(".stash-clear").press("Enter");
+  const confirm = primary.getByRole("group", {
+    name: "Clear 4 pairs from Stash 1? This cannot be undone.",
+  });
+  const cancel = confirm.getByRole("button", { name: "Cancel" });
+  await expect(cancel).toBeFocused();
+  await cancel.press("Escape");
+  await expect(confirm).toHaveCount(0);
+  await expect(pairs).toHaveCount(4);
+  await primary.locator(".stash-clear").press("Enter");
+  await confirm.getByRole("button", { name: "Clear all pairs" }).press("Enter");
+  await expect(primary.locator(".stash-empty")).toBeVisible();
+  await expect(observing.locator(".stash-empty")).toBeVisible();
+  await expect(primary.locator(".undo-toast")).toHaveCount(0);
+  const { state: cleared } = await fixture.send({ type: "stash-read" });
+  expect(cleared.stashes[0]).toMatchObject({
+    id: state.activeId,
+    captureCount: 5,
+    pairs: [],
+  });
+});
+
+test("inactive stash deletion and toast overflow stay usable without activation or horizontal overflow", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  for (let index = 1; index <= 7; index++) await fixture.capture(`key${index}`);
+  const { state } = await fixture.send({ type: "stash-create" });
+  const primary = await fixture.open();
+  const pairs = primary.locator(".stash-pairs li");
+  await primary
+    .getByRole("button", { name: "Show pairs in Stash 1" })
+    .press("Enter");
+  await expect(pairs).toHaveCount(7);
+  for (let count = 6; count >= 0; count--) {
+    await pairs.first().press("Delete");
+    await expect(pairs).toHaveCount(count);
+  }
+  await expect(primary.locator(".undo-toast")).toHaveCount(5);
+  await primary.getByRole("button", { name: "Show more (2)" }).press("Enter");
+  const expanded = primary.locator(".undo-items-expanded");
+  await expect(expanded.locator(".undo-toast")).toHaveCount(7);
+  expect(
+    await expanded.evaluate((list) => list.scrollHeight > list.clientHeight),
+  ).toBe(true);
+  expect(
+    await primary.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(sidebarWidth);
+  await expect(primary.locator("[aria-current=true]")).toContainText("Stash 2");
+
+  await primary.reload();
+  await expect(primary.locator("[aria-current=true]")).toContainText("Stash 2");
+  await primary
+    .getByRole("button", { name: "Show pairs in Stash 1" })
+    .press("Enter");
+  await expect(pairs).toHaveCount(0);
+  await expect(primary.locator(".undo-toast")).toHaveCount(0);
+  expect((await fixture.send({ type: "stash-read" })).state.activeId).toBe(
+    state.activeId,
+  );
+});
