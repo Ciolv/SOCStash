@@ -55,7 +55,7 @@ It SHALL persist the stash data and active selection together without partial st
 
 ### Requirement: Native sidebar reflects committed state
 
-The Firefox sidebar SHALL allow inspection, creation, and activation without reading the current page or
+The Firefox sidebar SHALL allow inspection, creation, activation, and removal without reading the current page or
 owning stash state. It SHALL remain user-controlled and reflect the same committed stash state in every
 window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-02 §1–6, §9–10` within this slice).
 
@@ -68,12 +68,13 @@ window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-
 - **AND** Stashes is the first sidebar section, with the creation control grouped with its heading
 - **AND** each stash's label and metadata are grouped in one row
 - **AND** the active stash's own row shows either a clear empty state or numbered, selectable pairs in stored order
-- **AND** inactive rows show neither pairs nor an empty-state message
+- **AND** inactive rows allow access to their pairs and removal actions without changing the active stash
 - **AND** the included controls remain operable at Firefox's narrowest sidebar width
 
 #### Scenario: Open and reopen views reflect the same state
 
-- **WHEN** a capture, creation, or switch commits while multiple sidebars are open, or while one is closed
+- **WHEN** a capture, creation, switch, deletion, clear, or undo commits while multiple sidebars are open,
+  or while one is closed
 - **THEN** open views update without manual reload and a reopened view rehydrates from committed state
 - **AND** the extension neither opens a closed sidebar to show feedback nor writes to the host page
   in response to sidebar interaction

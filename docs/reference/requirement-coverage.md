@@ -80,8 +80,9 @@ contract, not evidence that every clause is satisfied.
 | [CAP-07][cap-07] | §5      | Partial | Duplicate-resolution deletion preserves sequence and renumbers |
 
 Closing the native sidebar with a valid edit open can lose the draft without notice. This violates
-`CAP-06 §10` and is deferred until after MVP. Packaged competing-window editing was not verified. General
-deletion and undo, pin management, and templates remain outside this slice. No full coverage is claimed.
+`CAP-06 §10` and is deferred until after MVP. Packaged competing-window editing was not verified.
+See [captured pair removal](#captured-pair-removal) for general deletion and undo. Pin management
+and templates remain outside the editing slice. No full coverage is claimed.
 
 ## Detected pair capture
 
@@ -103,6 +104,28 @@ The [packaged Firefox ESR checks][detected-findings] verified keyboard capture, 
 and blocked capture on unauthorized or revoked hosts. They also recorded prompt loss with a shortened
 background idle timeout. See the [rendered manual capture test][rendered-tests] and
 [edit rules tests][edit-core-tests] for key spacing coverage.
+
+## Captured pair removal
+
+Evidence: [pair removal spec][removal-spec], [analyst stashes spec][stashes-spec],
+[archived verification][removal-verification], [shared rules tests][removal-core-tests],
+[sidebar tests][removal-sidebar-tests], [rendered workflows][removal-workflows],
+and [IndexedDB transaction tests][removal-transactions].
+
+| Requirement        | Clauses         | Status          | Coverage                                                                  |
+| ------------------ | --------------- | --------------- | ------------------------------------------------------------------------- |
+| [CAP-07][cap-07]   | §1–5, §13       | Implemented     | Delete, undo, and confirmed clear in active and inactive stashes          |
+| [CAP-07][cap-07]   | §6–11           | Implemented     | Toast stacking, overflow, pause and reset, dismissal, and view-local undo |
+| [CAP-07][cap-07]   | §12             | Partial         | Clear empties the stash and retains its identity and capture counter      |
+| [CAP-07][cap-07]   | §14, §16        | Implemented     | Activity updates and durable removal without host page writes             |
+| [CAP-07][cap-07]   | §15             | Not implemented | Pin management is outside this slice                                      |
+| [CAP-06][cap-06]   | §8, §17         | Partial         | Duplicate resolution is final and unresolved edits block removal          |
+| [USE-01][use-01]   | §3, §7, §9, §11 | Partial         | Keyboard operation at 196 px and refresh across open views                |
+| [BIND-02][bind-02] | §5–6, §9        | Partial         | The sidebar reads committed state and reconstructs it when reopened       |
+
+Rendered Firefox workflows verified cross-view updates and narrow sidebar operation. The native Firefox ESR
+smoke used a temporary unsigned package and verified delete, undo, close and reopen, and confirmed clear.
+Signed installation, a full browser restart, and competing native windows were not verified for this slice.
 
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
@@ -144,3 +167,10 @@ background idle timeout. See the [rendered manual capture test][rendered-tests] 
 [detection-tests]: ../../tests/vitest/detection.test.ts
 [detected-workflows]: ../../tests/playwright/workflows/detected-capture.spec.ts
 [detected-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/DetectedCaptureTests.cs
+
+[removal-spec]: ../../openspec/specs/pair-removal/spec.md
+[removal-verification]: ../../openspec/changes/archive/2026-12-13-delete-and-restore-pairs/tasks.md
+[removal-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/PairRemovalTests.cs
+[removal-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelUndoTests.cs
+[removal-workflows]: ../../tests/playwright/workflows/pair-removal.spec.ts
+[removal-transactions]: ../../tests/playwright/workflows/stash-transactions.spec.ts
