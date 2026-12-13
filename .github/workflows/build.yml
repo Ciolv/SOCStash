@@ -35,6 +35,30 @@ jobs:
         run: npm run lint
       - name: Run TypeScript unit tests with coverage
         run: npm run test:coverage
+      - name: Normalize LCOV source paths
+        shell: pwsh
+        run: |
+          $reportPath = 'coverage/lcov.info'
+          $workspacePath = (Resolve-Path '.').Path
+          $lines = [System.IO.File]::ReadAllLines((Resolve-Path $reportPath).Path)
+          $sourceCount = 0
+          $normalized = foreach ($line in $lines) {
+            if ($line.StartsWith('SF:')) {
+              $sourcePath = $line.Substring(3)
+              if (-not [System.IO.Path]::IsPathRooted($sourcePath)) {
+                $sourcePath = Join-Path $workspacePath $sourcePath
+              }
+              if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
+                throw "LCOV source file not found: $sourcePath"
+              }
+              $sourceCount++
+              'SF:' + (Resolve-Path -LiteralPath $sourcePath).Path.Replace('\', '/')
+            } else {
+              $line
+            }
+          }
+          if ($sourceCount -eq 0) { throw 'LCOV report has no source files.' }
+          [System.IO.File]::WriteAllLines((Resolve-Path $reportPath).Path, [string[]]$normalized)
       - name: Install Playwright Firefox
         run: npx playwright install firefox
       - name: Cache SonarQube Cloud packages
