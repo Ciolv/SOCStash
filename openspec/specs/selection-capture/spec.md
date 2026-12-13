@@ -48,6 +48,11 @@ rendered text under `CAP-02 §1–8, §11` and the keyboard alternate in `CAP-02
 - **THEN** the prompt stays open with inline feedback and saving is blocked without truncating the value
 - **AND** Escape or outside dismissal discards the draft with no write and returns focus appropriately
 
+#### Scenario: Key with internal spaces
+
+- **WHEN** an analyst enters a valid field name with internal spaces
+- **THEN** the name is accepted and saved with internal spaces preserved after trimming
+
 ### Requirement: Save targets the active stash at action time
 
 On Enter with valid input, the application SHALL append at most one pair to the stash active at the save

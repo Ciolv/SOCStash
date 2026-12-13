@@ -55,7 +55,7 @@ These rows cover only this slice, not full requirements.
 | [USE-01][use-01]     | §1–9, §11–14 | Partial | Inline active stash details, no full action set or groups             |
 | [BIND-02][bind-02]   | §1–6, §9–10  | Partial | Sidebar and rehydration for this slice, no clipboard operations       |
 
-Full selection fidelity for form controls and widgets, automatic detection, clipboard actions, templates,
+Full selection fidelity for form controls and widgets, clipboard actions, templates,
 grouping, expiry, and large-list performance remain outside this slice. No claim is made for those clauses.
 The evidence uses a dedicated Firefox 153.8.0 ESR test profile and does not establish disk-failure durability.
 
@@ -83,6 +83,27 @@ Closing the native sidebar with a valid edit open can lose the draft without not
 `CAP-06 §10` and is deferred until after MVP. Packaged competing-window editing was not verified. General
 deletion and undo, pin management, and templates remain outside this slice. No full coverage is claimed.
 
+## Detected pair capture
+
+Evidence: [detected pair capture spec][detected-spec], [archived scope][detected-proposal],
+[Firefox ESR findings][detected-findings], [detection tests][detection-tests],
+[rendered capture workflows][detected-workflows], and [shared capture tests][detected-core-tests].
+
+| Requirement      | Clauses          | Status  | Coverage                                                        |
+| ---------------- | ---------------- | ------- | --------------------------------------------------------------- |
+| [CAP-03][cap-03] | §1–7, §9–13, §15 | Partial | Explicit visible pairs and read-only, viewport-bound highlights |
+| [CAP-04][cap-04] | §1–10            | Partial | Pointer and keyboard capture of one pair into the active stash  |
+| [CAP-02][cap-02] | §7               | Partial | Manual capture preserves internal spaces after trimming         |
+| [CAP-06][cap-06] | §6               | Partial | Pair editing preserves internal spaces after trimming           |
+
+Detection covers explicit associations in authorized top-level documents. Proximity heuristics, site
+profiles, frames, shadow roots, and broad table detection remain out of scope. The rendered Firefox
+fixture recorded 7 ms for settled discovery and 46 ms for browser layout in one run.
+The [packaged Firefox ESR checks][detected-findings] verified keyboard capture, restart persistence,
+and blocked capture on unauthorized or revoked hosts. They also recorded prompt loss with a shortened
+background idle timeout. See the [rendered manual capture test][rendered-tests] and
+[edit rules tests][edit-core-tests] for key spacing coverage.
+
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
 [bind-02]: requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
@@ -92,6 +113,8 @@ deletion and undo, pin management, and templates remain outside this slice. No f
 [activation-evidence]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/findings.md
 
 [cap-02]: requirements.md#cap-02-selection-capture-with-field-name-prompt
+[cap-03]: requirements.md#cap-03-field-detection-and-highlighting
+[cap-04]: requirements.md#cap-04-click-capture-of-a-detected-key-value-pair
 [cap-06]: requirements.md#cap-06-edit-a-key-or-value
 [cap-07]: requirements.md#cap-07-delete-pairs-clear-a-stash-and-deletion-toasts
 [stash-01]: requirements.md#stash-01-multiple-stashes-visible-at-once
@@ -114,3 +137,10 @@ deletion and undo, pin management, and templates remain outside this slice. No f
 [edit-findings]: ../../openspec/changes/archive/2026-12-08-edit-captured-pairs/findings.md
 [edit-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/PairEditTests.cs
 [edit-rendered-tests]: ../../tests/playwright/workflows/pair-editing.spec.ts
+
+[detected-spec]: ../../openspec/specs/detected-pair-capture/spec.md
+[detected-proposal]: ../../openspec/changes/archive/2026-12-13-detected-pair-capture/proposal.md
+[detected-findings]: ../../openspec/changes/archive/2026-12-13-detected-pair-capture/findings.md
+[detection-tests]: ../../tests/vitest/detection.test.ts
+[detected-workflows]: ../../tests/playwright/workflows/detected-capture.spec.ts
+[detected-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/DetectedCaptureTests.cs
