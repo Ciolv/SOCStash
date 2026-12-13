@@ -63,16 +63,16 @@ jobs:
         run: |
           ${{ runner.temp }}\scanner\dotnet-sonarscanner begin /k:"Ciolv_SOCStash" `
             /o:"ciolv" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" `
-            /d:sonar.cs.opencover.reportsPaths="TestResults/*.coverage.opencover.*.xml" `
+            /d:sonar.cs.vscoveragexml.reportsPaths="TestResults/*.coverage.xml" `
             /d:sonar.javascript.lcov.reportPaths="coverage/lcov.info"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($project in @("SOCStash.Core.Tests", "SOCStash.Sidebar.Tests", "SOCStash.Architecture.Tests")) {
-            dotnet test --project "tests/$project/$project.csproj" --no-build --coverlet `
-              --coverlet-output-format opencover --coverlet-file-prefix "$project" --results-directory TestResults
+            dotnet test --project "tests/$project/$project.csproj" --no-build --results-directory TestResults `
+              --coverage --coverage-output-format xml --coverage-output "$project.coverage.xml"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            if (-not (Get-ChildItem "TestResults/$project.coverage.opencover.*.xml")) {
+            if (-not (Test-Path "TestResults/$project.coverage.xml")) {
               throw "Coverage report missing for $project."
             }
           }
