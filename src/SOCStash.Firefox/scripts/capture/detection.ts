@@ -79,8 +79,7 @@
     return element.innerText;
   }
 
-  function detectCandidates(root: Document = document): Candidate[] {
-    const started = performance.now();
+  function collectAssociations(root: Document, started: number) {
     const walker = root.createTreeWalker(
       root.documentElement,
       NodeFilter.SHOW_ELEMENT,
@@ -102,12 +101,12 @@
     );
     const relations: Association<HTMLElement>[] = [];
     let visited = 0;
-    let node: Node | null;
-    while (
-      (node = walker.nextNode()) &&
-      performance.now() - started < 45 &&
-      visited++ < 10_000
+    for (
+      let node = walker.nextNode();
+      node && performance.now() - started < 45 && visited < 10_000;
+      node = walker.nextNode()
     ) {
+      visited++;
       const element = node as HTMLElement;
       if (
         element instanceof HTMLLabelElement &&
@@ -127,6 +126,12 @@
           relations.push({ label, value: element, priority: 2 });
       }
     }
+    return relations;
+  }
+
+  function detectCandidates(root: Document = document): Candidate[] {
+    const started = performance.now();
+    const relations = collectAssociations(root, started);
     const result: Candidate[] = [];
     for (const relation of resolveAssociations(relations)) {
       if (performance.now() - started >= 50 || result.length >= 500) break;

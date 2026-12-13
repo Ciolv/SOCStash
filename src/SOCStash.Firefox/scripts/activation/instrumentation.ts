@@ -140,16 +140,28 @@
   function typeFor(value: HTMLElement) {
     const raw = value.getAttribute("type");
     if (!raw) return { rawType: null, typeCategory: null };
-    const type = raw.toLowerCase();
-    const category =
-      type === "number" || type === "range"
-        ? "number"
-        : ["date", "datetime-local", "time", "month", "week"].includes(type)
-          ? "date"
-          : ["text", "search", "email", "url", "tel"].includes(type)
-            ? "text"
-            : "unknown";
-    return { rawType: raw, typeCategory: category };
+    return { rawType: raw, typeCategory: categoryFor(raw.toLowerCase()) };
+  }
+
+  function categoryFor(type: string) {
+    if (type === "number" || type === "range") return "number";
+    if (["date", "datetime-local", "time", "month", "week"].includes(type))
+      return "date";
+    if (["text", "search", "email", "url", "tel"].includes(type)) return "text";
+    return "unknown";
+  }
+
+  function detectedMessageKey(status: string) {
+    switch (status) {
+      case "Saved":
+        return "detectedSaved";
+      case "Duplicate":
+        return "detectedDuplicate";
+      case "ValueTooLarge":
+        return "detectedTooLarge";
+      default:
+        return "detectedFailed";
+    }
   }
 
   function captureCandidate(candidate: Candidate) {
@@ -180,15 +192,7 @@
       .then((response) => {
         if (activeGeneration !== generation) return;
         const result = response as { status: string; stashNumber?: number };
-        const message =
-          result.status === "Saved"
-            ? "detectedSaved"
-            : result.status === "Duplicate"
-              ? "detectedDuplicate"
-              : result.status === "ValueTooLarge"
-                ? "detectedTooLarge"
-                : "detectedFailed";
-        const text = label(message)
+        const text = label(detectedMessageKey(result.status))
           .replace("{0}", key)
           .replace("{1}", current.text)
           .replace("{2}", String(result.stashNumber ?? ""));
