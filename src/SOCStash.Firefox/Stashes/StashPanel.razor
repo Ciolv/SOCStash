@@ -181,20 +181,24 @@
     private string? _error;
     private EditSession? _edit;
 
-    private RenderFragment Field(Stash stash, CapturedPair pair, bool key) => @<div class="pair-field">
-        @if (_edit is { } edit && edit.StashId == stash.Id && edit.Pair.Seq == pair.Seq && edit.Key == key)
-        {
-            @Editor(edit)
-        }
-        else
-        {
-            <span class="@(key ? "stash-key" : "stash-value")"
-                  @ondblclick="() => BeginEdit(stash, pair, key)">@(key ? pair.Key : pair.Value)</span>
-            <button type="button" class="@(key ? "edit-key" : "edit-value")"
-                    aria-label="@Label(key ? "editKey" : "editValue")"
-                    @onclick="() => BeginEdit(stash, pair, key)">@Label(key ? "editKey" : "editValue")</button>
-        }
-    </div>;
+    private RenderFragment Field(Stash stash, CapturedPair pair, bool key)
+    {
+        var field = key ? "key" : "value";
+        var label = Label(key ? "editKey" : "editValue");
+        var value = key ? pair.Key : pair.Value;
+        return @<div class="pair-field">
+            @if (_edit is { } edit && edit.StashId == stash.Id && edit.Pair.Seq == pair.Seq && edit.Key == key)
+            {
+                @Editor(edit)
+            }
+            else
+            {
+                <span class="@($"stash-{field}")" @ondblclick="() => BeginEdit(stash, pair, key)">@value</span>
+                <button type="button" class="@($"edit-{field}")" aria-label="@label"
+                        @onclick="() => BeginEdit(stash, pair, key)">@label</button>
+            }
+        </div>;
+    }
 
     private RenderFragment Editor(EditSession edit) => @<div class="pair-editor">
         @if (edit.Key)
@@ -363,36 +367,32 @@
     [JSInvokable]
     public async Task RefreshStashes()
     {
-        if (_module is { } module)
+        if (_module is not { } module) return;
+
+        var revision = ++_revision;
+        try
         {
-            var revision = ++_revision;
-            try
-            {
-                var result = await module.InvokeAsync<Snapshot?>("read");
-                if (_module != module) return;
-                if (revision == _revision && result is not null)
-                {
-                    if (_state?.ActiveId != result.State.ActiveId) _inspectedStash = null;
-                    _state = result.State;
-                    if (_edit is { } edit &&
-                        FindStash(edit.StashId)?.Pairs.Any(pair => pair.Seq == edit.Pair.Seq) != true)
-                    {
-                        edit.Error = Label("editConflict");
-                        edit.Duplicate = false;
-                    }
-                }
+            var result = await module.InvokeAsync<Snapshot?>("read");
+            if (_module != module) return;
+            if (revision == _revision && result is not null) ApplySnapshot(result.State);
+            if (result?.Initialized == true) AnnounceCreation(result.State);
+        }
+        catch (JSException)
+        {
+            _error = Label("stashFailed");
+        }
 
-                if (result?.Initialized == true)
-                {
-                    AnnounceCreation(result.State);
-                }
-            }
-            catch (JSException)
-            {
-                _error = Label("stashFailed");
-            }
+        await InvokeAsync(StateHasChanged);
+    }
 
-            await InvokeAsync(StateHasChanged);
+    private void ApplySnapshot(StashState state)
+    {
+        if (_state?.ActiveId != state.ActiveId) _inspectedStash = null;
+        _state = state;
+        if (_edit is { } edit && FindStash(edit.StashId)?.Pairs.Any(pair => pair.Seq == edit.Pair.Seq) != true)
+        {
+            edit.Error = Label("editConflict");
+            edit.Duplicate = false;
         }
     }
 
