@@ -84,7 +84,7 @@ public sealed class StashCommandsTests
 
     [Theory]
     [InlineData("key", "  ", CaptureStatus.EmptyValue)]
-    [InlineData("a b", "value", CaptureStatus.InvalidKey)]
+    [InlineData("a\tb", "value", CaptureStatus.InvalidKey)]
     [InlineData("", "value", CaptureStatus.InvalidKey)]
     public void InvalidInputDoesNotInitializeState(string key, string value, CaptureStatus expected)
     {
@@ -92,6 +92,15 @@ public sealed class StashCommandsTests
         var result = commands.Append(null, new(key, value, "", ""));
         Assert.Equal(expected, result.Status);
         Assert.Null(result.State);
+    }
+
+    [Fact]
+    public void ManualCaptureAllowsInternalSpacesInKeys()
+    {
+        var commands = new StashCommands(new TestClock());
+        var result = commands.Append(null, new(" Source IP ", "value", "", ""));
+        Assert.Equal(CaptureStatus.Saved, result.Status);
+        Assert.Equal("Source IP", Assert.Single(result.State!.Stashes[0].Pairs).Key);
     }
 
     [Fact]

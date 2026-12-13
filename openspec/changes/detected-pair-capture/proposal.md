@@ -35,5 +35,5 @@ trustworthy key for a narrower, faster capture path while retaining the existing
 ## Impact
 
 Firefox instrumentation, authorization, page overlays, shared capture commands, stored capture metadata,
-localized feedback, and tests are affected. Existing persisted stashes must remain readable. Coverage is updated
+localized feedback, and tests are affected. Compatibility with earlier data is not required. Coverage is updated
 only after implementation is verified and the change is archived.

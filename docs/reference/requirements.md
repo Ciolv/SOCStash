@@ -293,9 +293,11 @@ item 3
 11. **No candidates.** No candidate → no UI, no message.
 12. **No splitting.** A value containing delimiters (`4, 5, 6`) MUST be treated as one value and MUST
     NOT be decomposed into further candidates.
-13. **Budget.** One scan MUST complete within 50 ms and yield ≤500 candidates; traversal depth ≤12,
-    label search ≤2 sibling levels. Exceeding the cap MUST truncate the candidate set, not degrade
-    scan time.
+13. **Budget.** Extension discovery MUST complete within 50 ms on a layout-settled fixture and yield
+    ≤500 candidates; traversal depth ≤12, label search ≤2 sibling levels. Browser style and layout
+    work caused by a dirty page MUST be measured separately and is excluded from that discovery budget.
+    The budget does not guarantee end-to-end latency on a page requiring layout. Exceeding the cap
+    MUST truncate the candidate set, not degrade scan time.
 14. **Profiles are data.** Profiles MUST be declarative (URL pattern → structural selectors) and MUST
     NOT contain executable logic. MVP MUST ship zero profiles.
 15. **Re-anchoring.** Highlights MUST re-anchor on scroll and resize, throttled to one animation
@@ -314,7 +316,7 @@ identical to what the user reads.
 | Split-outline threshold | 32 px                                                          | Below this one box reads as a unit; above, a union box would cover half the page |
 | Scan scope              | viewport only                                                  | Off-screen content is not capturable                                             |
 | Re-scan debounce        | 100 ms                                                         | Tables re-render in bursts                                                       |
-| Scan budget             | ≤50 ms, ≤500 candidates                                        | Keeps modifier press instantaneous                                               |
+| Scan budget             | ≤50 ms after layout settles, ≤500 candidates                   | Bounds extension work without claiming browser layout latency                    |
 | Traversal depth         | ≤12                                                            | Deep wrapper chains add cost without pairs                                       |
 | Overlap resolution      | smallest candidate wins                                        | Most specific pairing is intended                                                |
 | Layering                | top of the extension's own stacking context, fixed positioning | Above page content without touching it                                           |

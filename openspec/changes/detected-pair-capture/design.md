@@ -26,7 +26,9 @@ manual selection gesture.
 
 Resolve `label[for]`, nested labels, then `aria-labelledby` in the top-level document. Discard ambiguous,
 invisible, or unusable associations. No proximity guessing is included. This limits false positives, while
-leaving broader heuristics for a later slice. Enforce the scan budgets and dynamic geometry of `CAP-03`.
+leaving broader heuristics for a later slice. Enforce the discovery budget and dynamic geometry of `CAP-03`.
+Measure discovery after layout has settled and record cold browser layout separately, without treating that
+separation as a guarantee of total response time.
 
 ### Isolated, accessible presentation
 
@@ -50,11 +52,10 @@ colon, and apply the remaining applicable limits. Manual entry and editing also 
 rejecting other whitespace, as specified by the revised `CAP-02` and `CAP-06`. Test both paths and existing
 record edits. The alternative of silently rewriting labels would lose fidelity.
 
-### Preserve old records
+### Capture metadata
 
-Extend capture metadata additively and read existing serialized pairs unchanged. Preserve `captureMethod` and
-any exposed declared type on subsequent edits. Avoid an IndexedDB schema migration unless compatibility tests
-show it is necessary.
+Store `captureMethod` and any exposed declared type and preserve both on subsequent edits. Compatibility with
+older application versions or existing data is not required at this pre-use stage.
 
 ## Risks / Trade-offs
 
@@ -69,5 +70,4 @@ show it is necessary.
 
 ## Migration Plan
 
-Existing records deserialize without changes. Additive metadata defaults must preserve old data on read and write.
-Verify a pre-change fixture and a downgrade round-trip before claiming compatibility.
+No upgrade or downgrade compatibility is required because the application is not yet in use.

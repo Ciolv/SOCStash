@@ -22,4 +22,5 @@ public sealed record CapturedPair(
     string SourceUrl,
     string PageTitle,
     string CaptureMethod,
-    DateTimeOffset? ModifiedAt = null);
+    DateTimeOffset? ModifiedAt = null,
+    DeclaredType? DeclaredType = null);

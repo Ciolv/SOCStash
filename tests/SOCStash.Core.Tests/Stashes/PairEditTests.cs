@@ -31,7 +31,7 @@ public sealed class PairEditTests
     }
 
     [Theory]
-    [InlineData("bad key", "value", EditStatus.InvalidKey)]
+    [InlineData("bad\tkey", "value", EditStatus.InvalidKey)]
     [InlineData("", "value", EditStatus.InvalidKey)]
     [InlineData("key", " ", EditStatus.EmptyValue)]
     public void InvalidEditDoesNotChangeState(string key, string value, EditStatus status)
@@ -49,14 +49,16 @@ public sealed class PairEditTests
         var commands = new StashCommands(_clock);
         var first = commands.Append(null, new("one", "value", "", "")).State!;
         var state = commands.Append(first, new("two", "value", "", "")).State!;
-        Assert.Equal(EditStatus.Duplicate, commands.Edit(state, state.ActiveId, 2, "two", "value", "one", "value").Status);
+        Assert.Equal(EditStatus.Duplicate,
+            commands.Edit(state, state.ActiveId, 2, "two", "value", "one", "value").Status);
         Assert.Equal(EditStatus.InvalidKey, commands.Edit(state, state.ActiveId, 2, "two", "value",
             new string('x', 129), "value").Status);
         Assert.Equal(EditStatus.ValueTooLarge, commands.Edit(state, state.ActiveId, 2, "two", "value",
             "two", new string('é', 4097)).Status);
         var other = commands.Create(state);
         other = commands.Append(other, new("three", "value", "", "")).State!;
-        Assert.Equal(EditStatus.Saved, commands.Edit(other, other.ActiveId, 1, "three", "value", "one", "value").Status);
+        Assert.Equal(EditStatus.Saved,
+            commands.Edit(other, other.ActiveId, 1, "three", "value", "one", "value").Status);
     }
 
     [Fact]
@@ -92,6 +94,20 @@ public sealed class PairEditTests
         Assert.Equal(state.Stashes[0].Pairs[0], restored.Stashes[0].Pairs[0]);
         var roundTrip = JsonSerializer.Deserialize<StashState>(JsonSerializer.Serialize(restored))!;
         Assert.Equal(restored.Stashes[0].Pairs[0], roundTrip.Stashes[0].Pairs[0]);
+    }
+
+    [Fact]
+    public void EditsAllowSpacedKeysAndPreserveDetectedProvenance()
+    {
+        var commands = new StashCommands(_clock);
+        var original = commands.AppendDetected(null, new("Source IP", "one", "url", "page", "keyword", "text"));
+        var state = original.State!;
+        var result = commands.Edit(state, state.ActiveId, 1, "Source IP", "one", "Client IP", "two");
+        Assert.Equal(EditStatus.Saved, result.Status);
+        var pair = Assert.Single(result.State.Stashes[0].Pairs);
+        Assert.Equal("Client IP", pair.Key);
+        Assert.Equal("click", pair.CaptureMethod);
+        Assert.Equal(new("keyword", "text"), pair.DeclaredType);
     }
 
     private sealed class Clock : TimeProvider

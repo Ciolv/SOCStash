@@ -1,0 +1,262 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, test, type Page } from "@playwright/test";
+import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+
+async function prepare(page: Page) {
+  await page.setContent(
+    '<label for="ip">Source IP:</label><input id="ip" value="10.0.0.1">',
+  );
+  await page.evaluate((strings) => {
+    Reflect.set(globalThis, "captured", []);
+    Reflect.set(globalThis, "browser", {
+      i18n: {
+        getMessage: (key: keyof typeof strings) => strings[key]?.message ?? "",
+      },
+      runtime: {
+        connect: () => ({
+          onMessage: {
+            addListener: (listener: (message: { type: string }) => void) => {
+              Reflect.set(globalThis, "captureControl", listener);
+              listener({ type: "capture-ready" });
+            },
+          },
+          onDisconnect: { addListener() {} },
+        }),
+        sendMessage: (request: unknown) => {
+          Reflect.get(globalThis, "captured").push(request);
+          if (Reflect.get(globalThis, "captureFailure"))
+            return Promise.reject(new Error("fixture failure"));
+          return Promise.resolve({
+            status: Reflect.get(globalThis, "captureStatus") ?? "Saved",
+            stashNumber: 1,
+          });
+        },
+      },
+    });
+  }, messages);
+  await page.addScriptTag({
+    path: "src/SOCStash.Firefox/wwwroot/js/capture/detection.js",
+  });
+  await page.addScriptTag({
+    path: "src/SOCStash.Firefox/wwwroot/js/activation/instrumentation.js",
+  });
+}
+
+test("modifier highlights and captures an explicitly labeled value", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.keyboard.down("Control");
+  const outlines = page.locator("div >> css=div[style*='border: 2px solid']");
+  await expect(outlines.first()).toBeVisible();
+  await page.locator("label").click();
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(globalThis, "captured").length))
+    .toBe(1);
+  const request = await page.evaluate(
+    () => Reflect.get(globalThis, "captured")[0],
+  );
+  expect(request.type).toBe("stash-append-detected");
+  expect(request.detectedDraft.key).toBe("Source IP:");
+  expect(request.detectedDraft.value).toBe("10.0.0.1");
+  await page.keyboard.up("Control");
+});
+
+test("dragging a selection over a candidate opens manual capture instead of capturing the pair", async ({
+  page,
+}) => {
+  await prepare(page);
+  const box = await page.locator("label").boundingBox();
+  if (!box) throw new Error("Missing label geometry");
+  await page.keyboard.down("Control");
+  await page.mouse.move(box.x + 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  await page.keyboard.up("Control");
+  await expect(page.getByRole("textbox", { name: "Field name" })).toBeVisible();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured").length),
+  ).toBe(0);
+  await page.getByRole("textbox", { name: "Field name" }).press("Escape");
+});
+
+test("chooser cancellation restores focus and scripted events do not capture", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.locator("input").focus();
+  await page.keyboard.press("Control+Shift+Y");
+  const candidate = page.getByRole("button", { name: "Source IP: 10.0.0.1" });
+  await expect(candidate).toBeFocused();
+  await candidate.press("Escape");
+  await expect(page.locator("input")).toBeFocused();
+  await page
+    .locator("label")
+    .dispatchEvent("pointerdown", { button: 0, ctrlKey: true });
+  await page
+    .locator("label")
+    .dispatchEvent("pointerup", { button: 0, ctrlKey: true });
+  await page
+    .locator("label")
+    .dispatchEvent("click", { button: 0, ctrlKey: true });
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured").length),
+  ).toBe(0);
+});
+
+test("a failed capture does not claim success", async ({ page }) => {
+  await prepare(page);
+  await page.evaluate(() => Reflect.set(globalThis, "captureFailure", true));
+  await page.keyboard.down("Control");
+  await page.locator("label").click();
+  await page.keyboard.up("Control");
+  await expect(page.getByRole("status")).toContainText("Could not confirm");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured").length),
+  ).toBe(1);
+});
+
+test("duplicate and oversized outcomes are reported without success", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() =>
+    Reflect.set(globalThis, "captureStatus", "Duplicate"),
+  );
+  await page.keyboard.down("Control");
+  await page.locator("label").click();
+  await page.keyboard.up("Control");
+  await expect(page.getByRole("status")).toContainText("already in Stash 1");
+  await page.evaluate(() =>
+    Reflect.set(globalThis, "captureStatus", "ValueTooLarge"),
+  );
+  await page.keyboard.down("Control");
+  await page.locator("label").click();
+  await page.keyboard.up("Control");
+  await expect(page.getByRole("status")).toContainText("exceeds 8 KiB");
+});
+
+test("keyboard chooser captures a pair and plain clicks do not capture", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.locator("input").click();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured").length),
+  ).toBe(0);
+  await page.keyboard.press("Control+Shift+Y");
+  const candidate = page.getByRole("button", { name: "Source IP: 10.0.0.1" });
+  await expect(candidate).toBeFocused();
+  await candidate.press("Enter");
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(globalThis, "captured").length))
+    .toBe(1);
+});
+
+test("highlights follow DOM changes and disappear on revocation", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.keyboard.down("Control");
+  const outlines = page.locator("div >> css=div[style*='border: 2px solid']");
+  await expect(outlines.first()).toBeVisible();
+  await page.locator("input").evaluate((element: HTMLInputElement) => {
+    element.value = "";
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(outlines).toHaveCount(0);
+  await page.locator("input").evaluate((element: HTMLInputElement) => {
+    element.value = "changed";
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(outlines.first()).toBeVisible();
+  await page.locator("label").evaluate((element) => {
+    element.textContent = "";
+  });
+  await expect(outlines).toHaveCount(0);
+  await page.locator("label").evaluate((element) => {
+    element.textContent = "Source IP:";
+  });
+  await expect(outlines.first()).toBeVisible();
+  await page.evaluate(() =>
+    Reflect.get(globalThis, "captureControl")({ type: "capture-stop" }),
+  );
+  await expect(outlines).toHaveCount(0);
+  await page.locator("label").click();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured").length),
+  ).toBe(0);
+  await page.keyboard.up("Control");
+});
+
+test("bounded discovery truncates a large candidate set", async ({ page }) => {
+  await prepare(page);
+  const measurement = await page.evaluate(() => {
+    const root = document.createElement("div");
+    for (let index = 0; index < 600; index++) {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.value = "value";
+      label.textContent = `Field ${index}`;
+      label.append(input);
+      root.append(label);
+    }
+    document.body.append(root);
+    const detector = Reflect.get(globalThis, "socstashDetection");
+    const layoutStart = performance.now();
+    root.getBoundingClientRect();
+    const layout = performance.now() - layoutStart;
+    const start = performance.now();
+    const count = detector.detectCandidates().length;
+    return { count, elapsed: performance.now() - start, layout };
+  });
+  console.log("Browser layout and settled discovery (ms)", measurement);
+  expect(measurement.count).toBeLessThanOrEqual(500);
+  expect(measurement.elapsed).toBeLessThanOrEqual(50);
+});
+
+test("highlights re-anchor on scroll and resize without modifying page elements", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    document.body.style.height = "2000px";
+    document.querySelector("label")!.style.marginTop = "200px";
+    document.querySelector("label")!.style.display = "inline-block";
+  });
+  const before = await page
+    .locator("label")
+    .evaluate((element) => element.outerHTML);
+  await page.keyboard.down("Control");
+  const outlines = page.locator("div >> css=div[style*='border: 2px solid']");
+  await expect(outlines.first()).toBeVisible();
+  const first = await outlines.first().boundingBox();
+  await page.evaluate(() => scrollTo(0, 100));
+  await expect
+    .poll(async () => (await outlines.first().boundingBox())?.y)
+    .not.toBe(first?.y);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await expect(outlines.first()).toBeVisible();
+  expect(
+    await page.locator("label").evaluate((element) => element.outerHTML),
+  ).toBe(before);
+  await page.keyboard.up("Control");
+  await expect(outlines).toHaveCount(0);
+});
+
+test("separated label and value use separate outlines", async ({ page }) => {
+  await prepare(page);
+  await page.locator("input").evaluate((element: HTMLElement) => {
+    element.style.marginLeft = "100px";
+  });
+  await page.keyboard.down("Control");
+  const outlines = page.locator("div >> css=div[style*='border: 2px solid']");
+  await expect(outlines).toHaveCount(2);
+  await page.keyboard.up("Control");
+  await expect(outlines).toHaveCount(0);
+});

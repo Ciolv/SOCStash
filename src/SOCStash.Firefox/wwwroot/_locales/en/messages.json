@@ -69,7 +69,7 @@
     "message": "Selected text exceeds 8 KiB. Select less text to save it."
   },
   "captureInvalidKey": {
-    "message": "Enter a field name of 1 to 128 characters without spaces."
+    "message": "Enter a field name of 1 to 128 characters without tabs or line breaks."
   },
   "captureDuplicate": {
     "message": "This pair is already in Stash $1."
@@ -114,7 +114,7 @@
     "message": "Edit value"
   },
   "editInvalidKey": {
-    "message": "Enter a field name of 1 to 128 characters without spaces."
+    "message": "Enter a field name of 1 to 128 characters without tabs or line breaks."
   },
   "editEmptyValue": {
     "message": "Enter a value."
@@ -139,5 +139,23 @@
   },
   "editFinishFirst": {
     "message": "Finish or cancel the edit first."
+  },
+  "detectedChoose": {
+    "message": "Choose a field to capture"
+  },
+  "detectedSaved": {
+    "message": "Saved {0}: {1} to Stash {2}."
+  },
+  "detectedDuplicate": {
+    "message": "{0}: {1} is already in Stash {2}."
+  },
+  "detectedTooLarge": {
+    "message": "This value exceeds 8 KiB and was not saved."
+  },
+  "detectedUnavailable": {
+    "message": "This field is no longer available."
+  },
+  "detectedFailed": {
+    "message": "Could not confirm the capture. Check the stash before trying again."
   }
 }

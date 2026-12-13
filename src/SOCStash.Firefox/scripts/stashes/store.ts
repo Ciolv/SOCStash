@@ -5,6 +5,17 @@ export type StashRequest =
   | { type: "stash-read" | "stash-create" }
   | { type: "stash-select"; id: string }
   | {
+      type: "stash-append-detected";
+      detectedDraft: {
+        key: string;
+        value: string;
+        sourceUrl: string;
+        pageTitle: string;
+        rawType: string | null;
+        typeCategory: string | null;
+      };
+    }
+  | {
       type: "stash-edit" | "stash-delete-duplicate";
       id: string;
       edit: {

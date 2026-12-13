@@ -18,14 +18,23 @@ function reconcile() {
 
 browser.runtime.onMessage.addListener((message, sender) => {
   let reply: Promise<unknown> | undefined;
-  if (message.type === "stash-append") {
+  if (
+    message.type === "stash-append" ||
+    message.type === "stash-append-detected"
+  ) {
     reply = coordinator.capture(sender, async (authorize) => {
       if (!(await authorize()) || !sender.url)
         throw new Error("Capture is not authorized.");
-      const command = {
-        ...message,
-        draft: { ...message.draft, sourceUrl: sender.url },
-      };
+      const command =
+        message.type === "stash-append"
+          ? { ...message, draft: { ...message.draft, sourceUrl: sender.url } }
+          : {
+              ...message,
+              detectedDraft: {
+                ...message.detectedDraft,
+                sourceUrl: sender.url,
+              },
+            };
       const { changed, status, stashNumber, initialized } = await dispatch(
         command,
         authorize,

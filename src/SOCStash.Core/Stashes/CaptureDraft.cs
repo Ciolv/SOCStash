@@ -6,6 +6,11 @@ namespace SOCStash.Core.Stashes;
 
 public sealed record CaptureDraft(string Key, string Value, string SourceUrl, string PageTitle);
 
+public sealed record DetectedCaptureDraft(
+    string Key, string Value, string SourceUrl, string PageTitle, string? RawType, string? TypeCategory);
+
+public sealed record DeclaredType(string? Raw, string Category);
+
 public enum CaptureStatus
 {
     Saved,

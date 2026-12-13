@@ -33,8 +33,8 @@ jobs:
         run: npm run format:check
       - name: Lint TypeScript
         run: npm run lint
-      - name: Run TypeScript unit tests
-        run: npm run test:unit
+      - name: Run TypeScript unit tests with coverage
+        run: npm run test:coverage
       - name: Install Playwright Firefox
         run: npx playwright install firefox
       - name: Cache SonarQube Cloud packages
@@ -62,8 +62,22 @@ jobs:
         shell: powershell
         run: |
           ${{ runner.temp }}\scanner\dotnet-sonarscanner begin /k:"Ciolv_SOCStash" `
-            /o:"ciolv" /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
+            /o:"ciolv" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" `
+            /d:sonar.cs.opencover.reportsPaths="TestResults/*.coverage.opencover.*.xml" `
+            /d:sonar.javascript.lcov.reportPaths="coverage/lcov.info"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($project in @("SOCStash.Core.Tests", "SOCStash.Sidebar.Tests", "SOCStash.Architecture.Tests")) {
+            dotnet test --project "tests/$project/$project.csproj" --no-build --coverlet `
+              --coverlet-output-format opencover --coverlet-file-prefix "$project" --results-directory TestResults
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Get-ChildItem "TestResults/$project.coverage.opencover.*.xml")) {
+              throw "Coverage report missing for $project."
+            }
+          }
+          if (-not (Test-Path coverage/lcov.info)) { throw "TypeScript coverage report is missing." }
           ${{ runner.temp }}\scanner\dotnet-sonarscanner end /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Run browser smoke test
         run: npm run test:browser

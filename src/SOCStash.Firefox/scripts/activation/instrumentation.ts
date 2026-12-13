@@ -10,6 +10,22 @@
   let dismiss: (() => void) | undefined;
   let status: HTMLElement | undefined;
   let listeners: AbortController | undefined;
+  type Candidate = {
+    label: HTMLElement;
+    value: HTMLElement;
+    key: string;
+    text: string;
+  };
+  type Detector = { detectCandidates(): Candidate[] };
+  let candidates: Candidate[] = [];
+  let overlay: HTMLElement | undefined;
+  let observer: MutationObserver | undefined;
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  let geometryFrame: number | undefined;
+  let chooser: HTMLElement | undefined;
+  let generation = 0;
+  let pointerStart: { x: number; y: number; selection: string } | undefined;
+  let pendingCandidate: Candidate | undefined;
 
   function surface(rect: DOMRect) {
     const host = document.createElement("div");
@@ -26,7 +42,7 @@
     return { host, panel };
   }
 
-  function showStatus(rect: DOMRect, message: string) {
+  function showStatus(rect: DOMRect, message: string, duration = 3500) {
     status?.remove();
     const { host, panel } = surface(rect);
     status = host;
@@ -34,7 +50,195 @@
     requestAnimationFrame(() => {
       panel.textContent = message;
     });
-    setTimeout(() => host.remove(), 3500);
+    setTimeout(() => host.remove(), duration);
+  }
+
+  function renderHighlights() {
+    if (!overlay) return;
+    const root = overlay.shadowRoot!;
+    root.replaceChildren();
+    for (const candidate of candidates) {
+      const a = candidate.label.getBoundingClientRect();
+      const b = candidate.value.getBoundingClientRect();
+      const gapX = Math.max(
+        0,
+        Math.max(a.left, b.left) - Math.min(a.right, b.right),
+      );
+      const gapY = Math.max(
+        0,
+        Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom),
+      );
+      const rects =
+        Math.hypot(gapX, gapY) > 32
+          ? [a, b]
+          : [
+              {
+                left: Math.min(a.left, b.left),
+                top: Math.min(a.top, b.top),
+                right: Math.max(a.right, b.right),
+                bottom: Math.max(a.bottom, b.bottom),
+              },
+            ];
+      for (const rect of rects) {
+        const outline = document.createElement("div");
+        outline.style.cssText =
+          `position:fixed;pointer-events:none;box-sizing:border-box;` +
+          `border:2px solid #0064c8;left:${rect.left}px;top:${rect.top}px;` +
+          `width:${rect.right - rect.left}px;height:${rect.bottom - rect.top}px`;
+        root.append(outline);
+      }
+    }
+  }
+
+  function scan() {
+    const detector = scope.socstashDetection as Detector | undefined;
+    candidates = detector?.detectCandidates() ?? [];
+    renderHighlights();
+  }
+
+  function showHighlights() {
+    if (overlay || dismiss) return;
+    overlay = document.createElement("div");
+    overlay.style.cssText =
+      "all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646";
+    overlay.attachShadow({ mode: "open" });
+    document.documentElement.append(overlay);
+    scan();
+    observer = new MutationObserver(() => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(scan, 100);
+    });
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
+  }
+
+  function hideHighlights() {
+    observer?.disconnect();
+    observer = undefined;
+    if (refreshTimer) clearTimeout(refreshTimer);
+    if (geometryFrame !== undefined) cancelAnimationFrame(geometryFrame);
+    refreshTimer = undefined;
+    geometryFrame = undefined;
+    overlay?.remove();
+    overlay = undefined;
+    candidates = [];
+    pendingCandidate = undefined;
+  }
+
+  function moveHighlights() {
+    if (!overlay || geometryFrame !== undefined) return;
+    geometryFrame = requestAnimationFrame(() => {
+      geometryFrame = undefined;
+      scan();
+    });
+  }
+
+  function typeFor(value: HTMLElement) {
+    const raw = value.getAttribute("type");
+    if (!raw) return { rawType: null, typeCategory: null };
+    const type = raw.toLowerCase();
+    const category =
+      type === "number" || type === "range"
+        ? "number"
+        : ["date", "datetime-local", "time", "month", "week"].includes(type)
+          ? "date"
+          : ["text", "search", "email", "url", "tel"].includes(type)
+            ? "text"
+            : "unknown";
+    return { rawType: raw, typeCategory: category };
+  }
+
+  function captureCandidate(candidate: Candidate) {
+    const activeGeneration = generation;
+    const detector = scope.socstashDetection as Detector | undefined;
+    const current = detector
+      ?.detectCandidates()
+      .find(
+        (item) =>
+          item.label === candidate.label && item.value === candidate.value,
+      );
+    const rect = candidate.value.getBoundingClientRect();
+    if (!current) {
+      showStatus(rect, label("detectedUnavailable"), 2000);
+      return;
+    }
+    const key = current.key.trim().replace(/:$/u, "").trimEnd();
+    const draft = {
+      key: current.key,
+      value: current.text,
+      sourceUrl: location.href,
+      pageTitle: document.title,
+      ...typeFor(current.value),
+    };
+    hideHighlights();
+    void browser.runtime
+      .sendMessage({ type: "stash-append-detected", detectedDraft: draft })
+      .then((response) => {
+        if (activeGeneration !== generation) return;
+        const result = response as { status: string; stashNumber?: number };
+        const message =
+          result.status === "Saved"
+            ? "detectedSaved"
+            : result.status === "Duplicate"
+              ? "detectedDuplicate"
+              : result.status === "ValueTooLarge"
+                ? "detectedTooLarge"
+                : "detectedFailed";
+        const text = label(message)
+          .replace("{0}", key)
+          .replace("{1}", current.text)
+          .replace("{2}", String(result.stashNumber ?? ""));
+        showStatus(rect, text, 2000);
+      })
+      .catch(() => {
+        if (activeGeneration === generation)
+          showStatus(rect, label("detectedFailed"), 2000);
+      });
+  }
+
+  function closeChooser() {
+    chooser?.remove();
+    chooser = undefined;
+  }
+
+  function openChooser() {
+    if (chooser || dismiss) return;
+    scan();
+    if (candidates.length === 0) return;
+    const previous = document.activeElement;
+    const { host, panel } = surface(new DOMRect(8, 8, 0, 0));
+    chooser = host;
+    panel.setAttribute("role", "group");
+    panel.setAttribute("aria-label", label("detectedChoose"));
+    panel.style.cssText += ";max-height:60vh;overflow:auto";
+    for (const candidate of candidates) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = `${candidate.key.replace(/:$/u, "").trimEnd()}: ${candidate.text}`;
+      button.style.cssText =
+        "display:block;max-width:100%;overflow-wrap:anywhere";
+      button.addEventListener("click", (event) => {
+        if (!event.isTrusted) return;
+        closeChooser();
+        if (previous instanceof HTMLElement)
+          previous.focus({ preventScroll: true });
+        captureCandidate(candidate);
+      });
+      panel.append(button);
+    }
+    panel.addEventListener("keydown", (event) => {
+      event.stopPropagation();
+      if (event.isTrusted && event.key === "Escape") {
+        closeChooser();
+        if (previous instanceof HTMLElement)
+          previous.focus({ preventScroll: true });
+      }
+    });
+    panel.querySelector("button")?.focus({ preventScroll: true });
   }
 
   function openPrompt() {
@@ -140,7 +344,11 @@
     function submit() {
       if (!pending && !tooLarge) {
         const trimmedKey = enteredKey.trim();
-        if (!trimmedKey || trimmedKey.length > 128 || /\s/u.test(trimmedKey)) {
+        if (
+          !trimmedKey ||
+          trimmedKey.length > 128 ||
+          /[^\S ]/u.test(trimmedKey)
+        ) {
           error.textContent = label("captureInvalidKey");
         } else {
           sendCapture(trimmedKey);
@@ -220,14 +428,52 @@
       (event) => {
         modifierLatched =
           event.isTrusted && event.button === 0 && event.ctrlKey && !dismiss;
+        pointerStart = modifierLatched
+          ? {
+              x: event.clientX,
+              y: event.clientY,
+              selection: document.getSelection()?.toString() ?? "",
+            }
+          : undefined;
+        pendingCandidate = undefined;
       },
       options,
     );
     document.addEventListener(
       "pointerup",
       (event) => {
-        if (event.isTrusted && modifierLatched) openPrompt();
+        if (event.isTrusted && modifierLatched && pointerStart) {
+          const selection = document.getSelection()?.toString() ?? "";
+          const moved =
+            Math.hypot(
+              event.clientX - pointerStart.x,
+              event.clientY - pointerStart.y,
+            ) > 4;
+          if (selection && (moved || selection !== pointerStart.selection)) {
+            openPrompt();
+          } else if (event.ctrlKey && !moved) {
+            const within = (rect: DOMRect) =>
+              event.clientX >= rect.left &&
+              event.clientX <= rect.right &&
+              event.clientY >= rect.top &&
+              event.clientY <= rect.bottom;
+            pendingCandidate = candidates
+              .filter(
+                (candidate) =>
+                  within(candidate.label.getBoundingClientRect()) ||
+                  within(candidate.value.getBoundingClientRect()),
+              )
+              .sort((a, b) => {
+                const first = a.value.getBoundingClientRect();
+                const second = b.value.getBoundingClientRect();
+                return (
+                  first.width * first.height - second.width * second.height
+                );
+              })[0];
+          }
+        }
         modifierLatched = false;
+        pointerStart = undefined;
       },
       options,
     );
@@ -235,12 +481,26 @@
       "pointercancel",
       () => {
         modifierLatched = false;
+        pointerStart = undefined;
+        pendingCandidate = undefined;
       },
       options,
     );
     document.addEventListener(
       "keydown",
       (event) => {
+        if (event.isTrusted && event.key === "Control" && !event.repeat)
+          showHighlights();
+        if (
+          event.isTrusted &&
+          event.ctrlKey &&
+          event.shiftKey &&
+          event.code === "KeyY" &&
+          !event.repeat
+        ) {
+          openChooser();
+          if (chooser) event.preventDefault();
+        }
         if (
           event.isTrusted &&
           event.ctrlKey &&
@@ -255,12 +515,44 @@
       },
       options,
     );
+    document.addEventListener(
+      "keyup",
+      (event) => {
+        if (event.isTrusted && event.key === "Control") hideHighlights();
+      },
+      options,
+    );
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (event.isTrusted && event.ctrlKey && pendingCandidate) {
+          const selected = pendingCandidate;
+          pendingCandidate = undefined;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          captureCandidate(selected);
+        }
+      },
+      { signal, capture: true },
+    );
+    window.addEventListener("scroll", moveHighlights, {
+      signal,
+      capture: true,
+    });
+    window.addEventListener("resize", moveHighlights, options);
+    window.addEventListener("blur", hideHighlights, options);
+    document.addEventListener("input", moveHighlights, options);
+    document.addEventListener("change", moveHighlights, options);
   }
 
   function stop() {
+    generation++;
     listeners?.abort();
     listeners = undefined;
     modifierLatched = false;
+    pointerStart = undefined;
+    hideHighlights();
+    closeChooser();
     dismiss?.();
     status?.remove();
   }
