@@ -77,7 +77,7 @@ transaction. No IndexedDB version upgrade is needed for these fields in the stor
 build does not understand the fields and can drop them on a write. Retain the current-format data if a
 rollback must preserve custom names and the high-water mark through a downgrade.
 
-[StashCommands]: ../../../src/SOCStash.Core/Stashes/StashCommands.cs
-[StashPanel]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
-[the store]: ../../../src/SOCStash.Firefox/scripts/stashes/store.ts
-[pair-editing findings]: ../archive/2026-12-08-edit-captured-pairs/findings.md
+[StashCommands]: ../../../../src/SOCStash.Core/Stashes/StashCommands.cs
+[StashPanel]: ../../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
+[the store]: ../../../../src/SOCStash.Firefox/scripts/stashes/store.ts
+[pair-editing findings]: ../2026-12-08-edit-captured-pairs/findings.md

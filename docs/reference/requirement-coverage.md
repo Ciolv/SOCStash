@@ -162,6 +162,34 @@ Packaged Firefox ESR verification confirmed keyboard copy and exact paste withou
 to the host selection. Controlled adapter tests exercised clipboard rejection. The package check did not
 cover signed installation or other operating systems.
 
+## Optional stash naming
+
+Evidence: [analyst stashes spec][stashes-spec], [archived Firefox ESR findings][naming-findings],
+[Core rename tests][naming-core-tests], [dispatcher tests][naming-dispatch-tests],
+[sidebar tests][sidebar-tests], [rename lifecycle tests][naming-lifecycle-tests],
+and [rendered naming workflows][naming-workflows].
+
+| Requirement          | Clauses  | Status      | Coverage                                                 |
+| -------------------- | -------- | ----------- | -------------------------------------------------------- |
+| [STASH-06][stash-06] | §1, §3–5 | Implemented | Optional inline names, validation, and editor lifecycle  |
+| [STASH-06][stash-06] | §2       | Partial     | Durable, non-reusing fallback numbers and legacy labels  |
+| [STASH-06][stash-06] | §6       | Partial     | Resolves a draft before creation or switching            |
+| [STASH-06][stash-06] | §7       | Partial     | Durable rename that preserves captured pairs and order   |
+| [STASH-06][stash-06] | §8–9     | Implemented | Committed labels in existing UI and rename activity      |
+| [STASH-01][stash-01] | §3, §7   | Partial     | Visible names that survive reopening and restarting      |
+| [STASH-07][stash-07] | §3       | Partial     | A changed name updates the stash activity timestamp      |
+| [CAP-06][cap-06]     | §10, §17 | Partial     | Rename teardown and open pair edits when starting rename |
+
+Derived numbers are unique, but a custom name can match another stash's fallback text.
+Rename preserves pair order and records activity, so the existing recency sort can move a stash row.
+Whole-stash deletion, pinning, and expiry enforcement are outside this slice. The known pair editor
+teardown gap remains unchanged.
+
+Packaged Firefox ESR verification covered the native sidebar closing immediately after valid or invalid
+input, cancellation followed by close, browser restart, and named feedback in both capture flows.
+Rendered Firefox workflows verified the 196 px layout, focus, and competing views. The native run used
+an unsigned package and did not verify competing native windows or abrupt shutdown.
+
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
 [bind-02]: requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
@@ -182,6 +210,8 @@ cover signed installation or other operating systems.
 [stash-02]: requirements.md#stash-02-parallel-investigations-are-isolated
 [stash-03]: requirements.md#stash-03-selecting-the-active-stash
 [stash-04]: requirements.md#stash-04-creating-a-stash
+[stash-06]: requirements.md#stash-06-naming-a-stash
+[stash-07]: requirements.md#stash-07-automatic-removal-of-temporary-stashes
 [capture-spec]: ../../openspec/specs/selection-capture/spec.md
 [stashes-spec]: ../../openspec/specs/analyst-stashes/spec.md
 [capture-proposal]: ../../openspec/changes/archive/2026-12-08-capture-selection-into-stashes/proposal.md
@@ -221,3 +251,9 @@ cover signed installation or other operating systems.
 [bulk-copy-findings]: ../../openspec/changes/archive/2026-12-14-copy-active-stash-pairs/findings.md
 [bulk-copy-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/PairClipboardTextTests.cs
 [bulk-copy-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelBulkCopyTests.cs
+
+[naming-findings]: ../../openspec/changes/archive/2026-12-14-name-analyst-stashes/findings.md
+[naming-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/StashRenameTests.cs
+[naming-dispatch-tests]: ../../tests/SOCStash.Sidebar.Tests/StashDispatchTests.cs
+[naming-lifecycle-tests]: ../../tests/vitest/stash-rename-session.test.ts
+[naming-workflows]: ../../tests/playwright/workflows/stash-naming.spec.ts

@@ -42,13 +42,13 @@ The change touches Core stash rules, the Firefox IndexedDB command path, the Bla
 and localized messages. It reads existing profiles without renumbering. No new permission or runtime dependency
 is planned. [STASH-07] is relevant only to recording activity, not enforcing expiry.
 
-[STASH-01]: ../../../docs/reference/requirements.md#stash-01-multiple-stashes-visible-at-once
-[STASH-03]: ../../../docs/reference/requirements.md#stash-03-selecting-the-active-stash
-[STASH-04]: ../../../docs/reference/requirements.md#stash-04-creating-a-stash
-[STASH-06]: ../../../docs/reference/requirements.md#stash-06-naming-a-stash
-[STASH-07]: ../../../docs/reference/requirements.md#stash-07-automatic-removal-of-temporary-stashes
-[coverage index]: ../../../docs/reference/requirement-coverage.md#selection-capture-and-analyst-stashes
-[stash spec]: ../../specs/analyst-stashes/spec.md
-[existing workflow]: ../../../tests/playwright/workflows/sidebar.spec.ts
-[stash model]: ../../../src/SOCStash.Core/Stashes/StashState.cs
-[creation]: ../../../src/SOCStash.Core/Stashes/StashCommands.cs
+[STASH-01]: ../../../../docs/reference/requirements.md#stash-01-multiple-stashes-visible-at-once
+[STASH-03]: ../../../../docs/reference/requirements.md#stash-03-selecting-the-active-stash
+[STASH-04]: ../../../../docs/reference/requirements.md#stash-04-creating-a-stash
+[STASH-06]: ../../../../docs/reference/requirements.md#stash-06-naming-a-stash
+[STASH-07]: ../../../../docs/reference/requirements.md#stash-07-automatic-removal-of-temporary-stashes
+[coverage index]: ../../../../docs/reference/requirement-coverage.md#selection-capture-and-analyst-stashes
+[stash spec]: ../../../specs/analyst-stashes/spec.md
+[existing workflow]: ../../../../tests/playwright/workflows/sidebar.spec.ts
+[stash model]: ../../../../src/SOCStash.Core/Stashes/StashState.cs
+[creation]: ../../../../src/SOCStash.Core/Stashes/StashCommands.cs
