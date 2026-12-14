@@ -180,7 +180,7 @@ public sealed partial class StashPanelTests : BunitContext
         module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(First.Id, [First, Second]), false));
         var panel = Render<StashPanel>();
 
-        Assert.Contains("Stash 1", panel.Find("button[aria-current=true]").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Stash 1", panel.Find(".stash-row:has([aria-current=true]) .stash-display-name").TextContent);
         Assert.Equal("<saved value>", panel.Find(".stash-row:has([aria-current=true]) .stash-value").TextContent);
         Assert.DoesNotContain(module.Invocations, call => call.Identifier is "create" or "select");
     }
@@ -248,7 +248,7 @@ public sealed partial class StashPanelTests : BunitContext
 
         Assert.Single(delete.Invocations);
         Assert.Empty(panel.FindAll(".pair-delete"));
-        Assert.Contains("Stash 2", panel.Find("[aria-current=true]").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Stash 2", panel.Find(".stash-row:has([aria-current=true]) .stash-display-name").TextContent);
         Assert.DoesNotContain(module.Invocations, call => call.Identifier == "select");
     }
 
@@ -304,6 +304,131 @@ public sealed partial class StashPanelTests : BunitContext
         Assert.Single(delete.Invocations);
     }
 
+    [Fact]
+    public void RenamingInactiveStashUsesItsIdAndReturnsFocusAfterSave()
+    {
+        var module = SetUpModule();
+        var second = First with { Id = Guid.NewGuid(), Number = 2, Pairs = [] };
+        var current = new StashState(First.Id, [First, second]);
+        var read = module.Setup<StashPanel.Snapshot>("read").SetResult(new(current, false));
+        var save = module.Setup<string>("saveRename", "<Incident>");
+        var panel = Render<StashPanel>();
+
+        panel.Find($"#rename-{second.Id}").Click();
+        panel.Find(".rename-stash-input").Input("<Incident>");
+        read.SetResult(new(current with { Stashes = [First, second with { Name = "<Incident>" }] }, false));
+        save.SetResult("Saved");
+        panel.Find(".rename-stash-input").KeyDown("Enter");
+
+        Assert.Contains(module.Invocations, call => call.Identifier == "prepareRename" &&
+            Equals(call.Arguments[1], second.Id.ToString()));
+        Assert.Contains(module.Invocations, call => call.Identifier == "focusStashControl" &&
+            Equals(call.Arguments[0], $"rename-{second.Id}"));
+        Assert.Equal($"select-{First.Id}", panel.Find("[aria-current=true]").Id);
+        Assert.Contains(panel.FindAll(".stash-display-name"), label => label.TextContent == "<Incident>");
+        Assert.Empty(panel.FindAll("incident"));
+    }
+
+    [Fact]
+    public async Task InvalidRenameBlocksCreationButOrdinaryBlurRevertsIt()
+    {
+        var module = SetUpModule();
+        var current = new StashState(First.Id, [First]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(current, false));
+        var create = module.Setup<StashPanel.Snapshot>("create").SetResult(new(current, false));
+        module.Setup<string>("saveRename", "bad").SetResult("InvalidName");
+        var panel = Render<StashPanel>();
+
+        panel.Find(".stash-display-name").DoubleClick();
+        panel.Find(".rename-stash-input").Input("bad");
+        panel.Find(".stash-header button").Click();
+        Assert.Empty(create.Invocations);
+        Assert.Equal("Invalid stash name", panel.Find("#stash-rename-error").TextContent);
+
+        await panel.InvokeAsync(() => panel.Instance.RenameBlurred());
+        Assert.Empty(panel.FindAll(".rename-stash-input"));
+        Assert.Contains("Invalid stash name was discarded", panel.Markup, StringComparison.Ordinal);
+        panel.Find(".stash-header button").Click();
+        Assert.Single(create.Invocations);
+    }
+
+    [Fact]
+    public void ValidRenameIsSavedBeforeCreatingAnotherStash()
+    {
+        var module = SetUpModule();
+        var current = new StashState(First.Id, [First]);
+        var read = module.Setup<StashPanel.Snapshot>("read").SetResult(new(current, false));
+        var renamed = current with { Stashes = [First with { Name = "Named" }] };
+        var created = new StashState(Guid.NewGuid(), renamed.Stashes);
+        created = created with { Stashes = [.. renamed.Stashes, First with { Id = created.ActiveId, Number = 2 }] };
+        module.Setup<StashPanel.Snapshot>("create").SetResult(new(created, false));
+        module.Setup<string>("saveRename", "Named").SetResult("Saved");
+        var panel = Render<StashPanel>();
+        panel.Find(".stash-rename").Click();
+        panel.Find(".rename-stash-input").Input("Named");
+        read.SetResult(new(created, false));
+        panel.Find(".stash-header button").Click();
+        var calls = module.Invocations.Select(call => call.Identifier).ToList();
+        Assert.True(calls.IndexOf("saveRename") >= 0);
+        Assert.True(calls.IndexOf("saveRename") < calls.IndexOf("create"));
+        Assert.Empty(panel.FindAll(".rename-stash-input"));
+    }
+
+    [Theory]
+    [InlineData("Conflict", "Stash name changed")]
+    [InlineData("Failed", "Could not confirm")]
+    public void FailedRenameRetainsDraftAndEscapeRestoresFocus(string status, string message)
+    {
+        var module = SetUpModule();
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(new StashState(First.Id, [First]), false));
+        var save = module.Setup<string>("saveRename", "draft").SetResult(status);
+        var panel = Render<StashPanel>();
+        panel.Find(".stash-rename").Click();
+        panel.Find(".rename-stash-input").Input("draft");
+        panel.Find(".rename-stash-input").KeyDown("Enter");
+        panel.Find(".rename-stash-input").KeyDown("Enter");
+        Assert.Equal(2, save.Invocations.Count);
+        Assert.Equal(message, panel.Find("#stash-rename-error").TextContent);
+
+        panel.Find(".rename-stash-input").KeyDown("Escape");
+        Assert.Empty(panel.FindAll(".rename-stash-input"));
+        Assert.Equal("Stash 1", panel.Find(".stash-display-name").TextContent);
+        Assert.Contains(module.Invocations, call => call.Identifier == "focusStashControl" &&
+            Equals(call.Arguments[0], $"rename-{First.Id}"));
+    }
+
+    [Fact]
+    public void PairEditMustCommitBeforeRenameCanOpen()
+    {
+        var module = SetUpModule();
+        var current = new StashState(First.Id, [First]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(current, false));
+        var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
+        edit.SetResult(new(current, false, "InvalidKey"));
+        var panel = Render<StashPanel>();
+        panel.Find(".edit-key").Click();
+        panel.Find(".stash-rename").Click();
+        Assert.Empty(panel.FindAll(".rename-stash-input"));
+        Assert.Single(panel.FindAll(".edit-field"));
+
+        edit.SetResult(new(current, false, "Saved"));
+        panel.Find(".stash-rename").Click();
+        Assert.Single(panel.FindAll(".rename-stash-input"));
+        Assert.Empty(panel.FindAll(".edit-field"));
+    }
+
+    [Fact]
+    public void ClearConfirmationUsesTheCommittedNameAsText()
+    {
+        var module = SetUpModule();
+        var named = First with { Name = "<Incident>" };
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(new StashState(named.Id, [named]), false));
+        var panel = Render<StashPanel>();
+        panel.Find(".stash-clear").Click();
+        Assert.Equal("Clear 1 pairs from <Incident>?", panel.Find("#clear-message").TextContent);
+        Assert.Empty(panel.FindAll("incident"));
+    }
+
     private BunitJSModuleInterop SetUpModule(TimeProvider? clock = null)
     {
         Services.AddSingleton(clock ?? TimeProvider.System);
@@ -311,7 +436,11 @@ public sealed partial class StashPanelTests : BunitContext
         module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult(new()
         {
             ["stashLabel"] = "Stash {0}",
-            ["stashCreated"] = "Created and activated Stash {0}",
+            ["stashSelectName"] = "{0}: {1}",
+            ["stashRenameInvalid"] = "Invalid stash name",
+            ["stashRenameReverted"] = "Invalid stash name was discarded",
+            ["stashRenameConflict"] = "Stash name changed",
+            ["stashCreated"] = "Created and activated {0}",
             ["stashEmpty"] = "Empty stash",
             ["stashFailed"] = "Could not confirm"
             ,
@@ -321,9 +450,9 @@ public sealed partial class StashPanelTests : BunitContext
             ["editDelete"] = "Delete",
             ["editConflict"] = "The pair changed",
             ["editFinishFirst"] = "Finish the edit",
-            ["stashClearConfirm"] = "Clear {0} pairs from Stash {1}?",
-            ["stashCleared"] = "Cleared Stash {0}",
-            ["pairDeleted"] = "Deleted {0}: {1} from Stash {2}",
+            ["stashClearConfirm"] = "Clear {0} pairs from {1}?",
+            ["stashCleared"] = "Cleared {0}",
+            ["pairDeleted"] = "Deleted {0}: {1} from {2}",
             ["pairCopied"] = "Copied {0}: {1}.",
             ["pairCopyFailed"] = "Could not copy the pair.",
             ["stashCopyAll"] = "Copy all pairs",
@@ -331,12 +460,15 @@ public sealed partial class StashPanelTests : BunitContext
             ["stashCopiedMany"] = "Copied {0} pairs.",
             ["stashCopyFailedOne"] = "Could not copy {0} pair.",
             ["stashCopyFailedMany"] = "Could not copy {0} pairs.",
-            ["pairRestored"] = "Restored a pair to Stash {0}",
+            ["pairRestored"] = "Restored a pair to {0}",
             ["stashRemovalConflict"] = "The stash changed"
         });
         module.Setup<string>("observe", _ => true).SetResult("Delete Control+C");
+        module.Setup<StashPanel.RenameRecovery?>("takeRenameRecovery").SetResult(null);
         module.SetupVoid("unobserve").SetVoidResult();
         module.SetupVoid("prepareEditor", _ => true).SetVoidResult();
+        module.SetupVoid("prepareRename", _ => true).SetVoidResult();
+        module.SetupVoid("cancelRename").SetVoidResult();
         module.SetupVoid("focusStashControl", _ => true).SetVoidResult();
         return module;
     }

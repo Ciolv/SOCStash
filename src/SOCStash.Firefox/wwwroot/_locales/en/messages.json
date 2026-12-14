@@ -72,13 +72,13 @@
     "message": "Enter a field name of 1 to 128 characters without tabs or line breaks."
   },
   "captureDuplicate": {
-    "message": "This pair is already in Stash $1."
+    "message": "This pair is already in $1."
   },
   "captureSaved": {
-    "message": "Saved to Stash $1."
+    "message": "Saved to $1."
   },
   "captureSavedInitial": {
-    "message": "Created Stash $1, made it active, and saved the pair."
+    "message": "Created $1, made it active, and saved the pair."
   },
   "captureFailed": {
     "message": "Could not confirm the save. Check the stash before trying again."
@@ -92,6 +92,30 @@
   "stashLabel": {
     "message": "Stash {0}"
   },
+  "stashActivate": {
+    "message": "Activate"
+  },
+  "stashSelectName": {
+    "message": "{0}: {1}"
+  },
+  "stashRename": {
+    "message": "Rename"
+  },
+  "stashRenameFor": {
+    "message": "Rename {0}"
+  },
+  "stashName": {
+    "message": "Stash name"
+  },
+  "stashRenameInvalid": {
+    "message": "Use up to 64 characters without line breaks, or leave the name blank."
+  },
+  "stashRenameReverted": {
+    "message": "Invalid stash name was discarded."
+  },
+  "stashRenameConflict": {
+    "message": "The stash name changed or the stash is no longer available. Your draft is retained."
+  },
   "stashPairCount": {
     "message": "Pairs: {0}"
   },
@@ -102,7 +126,7 @@
     "message": "Captured pairs"
   },
   "stashCreated": {
-    "message": "Created Stash {0} and made it active."
+    "message": "Created {0} and made it active."
   },
   "stashFailed": {
     "message": "Could not confirm the stash operation. Check the current stash state."
@@ -144,19 +168,19 @@
     "message": "Unfinished pair edit"
   },
   "stashShowPairs": {
-    "message": "Show pairs in Stash {0}"
+    "message": "Show pairs in {0}"
   },
   "stashHidePairs": {
-    "message": "Hide pairs in Stash {0}"
+    "message": "Hide pairs in {0}"
   },
   "stashClear": {
     "message": "Clear all pairs"
   },
   "stashClearName": {
-    "message": "Clear all pairs in Stash {0}"
+    "message": "Clear all pairs in {0}"
   },
   "stashClearConfirm": {
-    "message": "Clear {0} pairs from Stash {1}? This cannot be undone."
+    "message": "Clear {0} pairs from {1}? This cannot be undone."
   },
   "stashCancel": {
     "message": "Cancel"
@@ -165,16 +189,16 @@
     "message": "Delete pair"
   },
   "pairDeleteNumber": {
-    "message": "Delete pair {0} in Stash {1}"
+    "message": "Delete pair {0} in {1}"
   },
   "stashRemovalConflict": {
     "message": "The stash contents changed. Check the current pairs before trying again."
   },
   "stashCleared": {
-    "message": "Cleared all pairs from Stash {0}."
+    "message": "Cleared all pairs from {0}."
   },
   "pairDeleted": {
-    "message": "Deleted {0}: {1} from Stash {2}."
+    "message": "Deleted {0}: {1} from {2}."
   },
   "pairCopied": {
     "message": "Copied {0}: {1}."
@@ -216,16 +240,16 @@
     "message": "Collapse recent deletions"
   },
   "pairRestored": {
-    "message": "Restored a pair to Stash {0}."
+    "message": "Restored a pair to {0}."
   },
   "detectedChoose": {
     "message": "Choose a field to capture"
   },
   "detectedSaved": {
-    "message": "Saved {0}: {1} to Stash {2}."
+    "message": "Saved {0}: {1} to {2}."
   },
   "detectedDuplicate": {
-    "message": "{0}: {1} is already in Stash {2}."
+    "message": "{0}: {1} is already in {2}."
   },
   "detectedTooLarge": {
     "message": "This value exceeds 8 KiB and was not saved."

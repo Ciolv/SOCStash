@@ -1,10 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { createRenameSessions, renamePort } from "../stashes/rename-session.js";
 import { dispatch } from "../stashes/store.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
 
 const coordinator = createCoordinator(browser);
+const renameSessions = createRenameSessions(async (command) => {
+  const result = await dispatch(command);
+  if (result.changed) notifyStashes();
+  return result;
+}, browser.storage.session);
+
+function isSidebar(url: string | undefined) {
+  return url === browser.runtime.getURL("index.html");
+}
 
 function notifyStashes() {
   void browser.runtime
@@ -35,12 +45,10 @@ browser.runtime.onMessage.addListener((message, sender) => {
                 sourceUrl: sender.url,
               },
             };
-      const { changed, status, stashNumber, initialized } = await dispatch(
-        command,
-        authorize,
-      );
+      const { changed, status, stashNumber, stashName, initialized } =
+        await dispatch(command, authorize);
       if (changed) notifyStashes();
-      return { status, stashNumber, initialized };
+      return { status, stashNumber, stashName, initialized };
     });
   } else if (
     message.type === "stash-read" ||
@@ -65,6 +73,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
         },
       );
     }
+  } else if (message.type === "take-rename-recovery") {
+    if (isSidebar(sender.url))
+      reply = renameSessions.takeRecovery(message.windowId);
   } else if (
     message.type === "activation-list" ||
     message.type === "activation-begin" ||
@@ -77,7 +88,10 @@ browser.runtime.onMessage.addListener((message, sender) => {
 });
 
 browser.runtime.onConnect.addListener((port) => {
-  if (port.name === instrumentationPort) {
+  if (port.name === renamePort) {
+    if (isSidebar(port.sender?.url)) renameSessions.connect(port);
+    else port.disconnect();
+  } else if (port.name === instrumentationPort) {
     const { url, documentId, frameId, tab } = port.sender ?? {};
     if (!url || !documentId || frameId !== 0 || tab?.id === undefined) {
       port.disconnect();

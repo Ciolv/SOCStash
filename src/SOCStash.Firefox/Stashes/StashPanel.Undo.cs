@@ -22,10 +22,10 @@ public partial class StashPanel
 
     private bool UndoPaused => _undoExpanded || _undoHovered || _undoFocused;
 
-    private void AddUndo(Guid id, int stashNumber, CapturedPair pair)
+    private void AddUndo(Stash stash, CapturedPair pair)
     {
         if (_module is null) return;
-        var entry = new UndoEntry(++_nextUndoId, id, stashNumber, pair);
+        var entry = new UndoEntry(++_nextUndoId, stash.Id, DisplayLabel(stash), pair);
         _undo.Insert(0, entry);
         if (!UndoPaused) StartUndoTimer(entry);
     }
@@ -135,13 +135,16 @@ public partial class StashPanel
 
     private async Task UndoAsync(UndoEntry entry)
     {
-        if (!_undo.Contains(entry) || !await FinishRemovalEditAsync() || !RemoveUndo(entry)) return;
+        if (!_undo.Contains(entry) || !await FinishInterruptionAsync() || !RemoveUndo(entry)) return;
         var result = await RemoveAsync("restorePair", entry.StashId, entry.Pair);
-        if (result is not null) _notice = Format("pairRestored", entry.StashNumber);
+        if (result is not null) _notice = Format("pairRestored", UndoStashLabel(entry));
         FocusAfterUndo(entry.StashId);
     }
 
-    private sealed record UndoEntry(long Id, Guid StashId, int StashNumber, CapturedPair Pair)
+    private string UndoStashLabel(UndoEntry entry) =>
+        FindStash(entry.StashId) is { } stash ? DisplayLabel(stash) : entry.DisplayLabel;
+
+    private sealed record UndoEntry(long Id, Guid StashId, string DisplayLabel, CapturedPair Pair)
     {
         public CancellationTokenSource? Lifetime { get; set; }
 

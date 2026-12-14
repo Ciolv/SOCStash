@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 export { translate } from "../activation/controls.js";
+import type { Port } from "../activation/firefox.js";
+import { renamePort, type RenameMessage } from "./rename-session.js";
 import type { CapturedPair, StashRequest } from "./store.js";
 
 type EditDraft = Extract<
@@ -14,6 +16,10 @@ type Subscriber = {
 };
 
 let refresh: ((message: { type: string }) => void) | undefined;
+let pointerAction: Element | null = null;
+const pointerInterrupts = (target: EventTarget | null) =>
+  pointerAction !== null &&
+  (!(target instanceof Element) || pointerAction.contains(target));
 let copyEvents: AbortController | undefined;
 const pointerCopyDelay = 500;
 
@@ -55,6 +61,38 @@ export function observe(listener: Subscriber) {
     { signal: copyEvents.signal },
   );
   observePairClicks(listener, copyEvents.signal);
+  const options = { signal: copyEvents.signal, capture: true };
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      const { target } = event;
+      pointerAction =
+        target instanceof Element
+          ? target.closest("[data-edit-interruption]")
+          : null;
+      if (
+        target instanceof Element &&
+        target.closest("[data-edit-label]") &&
+        document.activeElement?.matches(".rename-stash-input, .edit-field")
+      )
+        event.preventDefault();
+    },
+    options,
+  );
+  document.addEventListener(
+    "pointerup",
+    () => {
+      pointerAction = null;
+    },
+    options,
+  );
+  document.addEventListener(
+    "pointercancel",
+    () => {
+      pointerAction = null;
+    },
+    options,
+  );
   if (typeof browser !== "undefined") {
     refresh = (message) => {
       if (message.type === "stash-changed") {
@@ -72,6 +110,7 @@ export function observe(listener: Subscriber) {
 export function unobserve() {
   copyEvents?.abort();
   copyEvents = undefined;
+  pointerAction = null;
   if (refresh) {
     browser.runtime.onMessage.removeListener(refresh);
     refresh = undefined;
@@ -237,4 +276,111 @@ export function restorePair(id: string, pair: CapturedPair) {
 
 export function clearPairs(id: string, pairs: CapturedPair[]) {
   return browser.runtime.sendMessage({ type: "stash-clear", id, pairs });
+}
+
+let renameConnection: ReturnType<typeof connectRename> | undefined;
+
+function connectRename(port: Port, editor: HTMLTextAreaElement) {
+  let pending:
+    { resolve(status: string): void; reject(error: Error): void } | undefined;
+  let disconnected = false;
+
+  port.onMessage.addListener((message) => {
+    if (message.type !== "rename-result") return;
+    pending?.resolve(message.status);
+    pending = undefined;
+  });
+  port.onDisconnect.addListener(() => {
+    disconnected = true;
+    pending?.reject(new Error("Rename connection closed."));
+    pending = undefined;
+  });
+  editor.addEventListener("input", () => {
+    if (!disconnected)
+      port.postMessage({ type: "rename-input", name: editor.value });
+  });
+
+  return {
+    request(message: RenameMessage) {
+      return new Promise<string>((resolve, reject) => {
+        if (disconnected || pending) {
+          reject(new Error("Rename connection is unavailable."));
+          return;
+        }
+        pending = { resolve, reject };
+        try {
+          port.postMessage(message);
+        } catch (error) {
+          pending = undefined;
+          reject(error);
+        }
+      });
+    },
+    close: () => port.disconnect(),
+    get name() {
+      return editor.value;
+    },
+  };
+}
+
+export async function prepareRename(
+  listener: Subscriber,
+  id: string,
+  expectedName: string | null,
+  name: string,
+) {
+  const editor = document.querySelector<HTMLTextAreaElement>(
+    ".rename-stash-input",
+  );
+  if (!editor) return;
+  const { id: windowId } = await browser.windows.getCurrent();
+  if (windowId === undefined || !editor.isConnected) return;
+
+  const port = browser.runtime.connect({ name: renamePort });
+  renameConnection = connectRename(port, editor);
+  port.postMessage({ type: "begin-rename", windowId, id, expectedName, name });
+
+  editor.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) event.preventDefault();
+  });
+  editor.addEventListener("blur", (event) => {
+    // Let pointer actions resolve the draft before proceeding, rather than reverting it on blur.
+    if (pointerInterrupts(event.relatedTarget)) return;
+    void listener.invokeMethodAsync("RenameBlurred").catch(() => undefined);
+  });
+  editor.focus();
+}
+
+export async function saveRename(name: string) {
+  const connection = renameConnection;
+  if (!connection) throw new Error("Rename editor is unavailable.");
+  const status = await connection.request({
+    type: "save-rename",
+    name: connection.name ?? name,
+  });
+  if (status === "Saved") closeRenameConnection(connection);
+  return status;
+}
+
+export async function cancelRename() {
+  const connection = renameConnection;
+  if (!connection) return;
+  await connection.request({ type: "cancel-rename" });
+  closeRenameConnection(connection);
+}
+
+function closeRenameConnection(connection: ReturnType<typeof connectRename>) {
+  connection.close();
+  if (renameConnection === connection) renameConnection = undefined;
+}
+
+export async function takeRenameRecovery() {
+  if (typeof browser === "undefined" || !browser.windows) return null;
+  const { id: windowId } = await browser.windows.getCurrent();
+  return windowId === undefined
+    ? null
+    : ((await browser.runtime.sendMessage({
+        type: "take-rename-recovery",
+        windowId,
+      })) ?? null);
 }

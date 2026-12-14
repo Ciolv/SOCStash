@@ -102,7 +102,14 @@ async function sidebarFixture(
     open: async () => {
       const page = await context.newPage();
       await page.setViewportSize({ width: sidebarWidth, height: 640 });
+      await page.bringToFront();
       await page.goto("/");
+      // Navigation can finish before Blazor has read and rendered the persisted stash.
+      // Wait here while this tab is foregrounded, before a second sidebar can take focus.
+      await expect(
+        page.locator('.stash-list [aria-current="true"]'),
+        "sidebar should render its active stash after loading",
+      ).toBeVisible({ timeout: 15_000 });
       return page;
     },
   };
@@ -156,6 +163,10 @@ test("bulk copy follows the active stash without changing committed state", asyn
   const { state: beforeCopy } = await fixture.send({ type: "stash-read" });
   const active = sidebar.locator(".stash-row button[aria-current=true]");
   await active.focus();
+  await sidebar.keyboard.press("Tab");
+  await expect(
+    sidebar.getByRole("button", { name: "Rename Stash 1" }),
+  ).toBeFocused();
   await sidebar.keyboard.press("Tab");
   await expect(bulk).toBeFocused();
   await sidebar.keyboard.press("Space");
@@ -424,20 +435,34 @@ test("pointer gestures copy either field without consuming editing, selection, o
 test("keyboard delete, reordered undo and recapture replacement persist across narrow sidebar views", async ({
   context,
 }) => {
+  // Allow for startup of the background Wasm runtime and both sidebar documents.
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context, ["pairDelete", "pairUndo"]);
-  for (const key of ["one", "two", "three", "tail"]) await fixture.capture(key);
-  const primary = await fixture.open();
+  const keys = ["one", "two", "three", "tail"];
+  for (const key of keys) {
+    const capture = await fixture.capture(key);
+    expect(capture.status, `seed capture: ${key}`).toBe("Saved");
+  }
   const observing = await fixture.open();
+  await expect(observing.locator(".stash-key")).toHaveText(keys);
+  const primary = await fixture.open();
   const pairs = primary.locator(".stash-pairs li");
   const observedPairs = observing.locator(".stash-pairs li");
-  await expect(pairs).toHaveCount(4);
+  await expect(primary.locator(".stash-key")).toHaveText(keys);
   await expect(pairs.first().locator(".pair-delete")).toHaveText("Delete pair");
 
-  for (const count of [3, 2, 1]) {
+  await pairs.first().focus();
+  for (const [index, key] of ["one", "two", "three"].entries()) {
     const pair = pairs.first();
+    await expect(pair.locator(".stash-key")).toHaveText(key);
     await expect(pair.locator(".pair-delete")).toBeEnabled();
-    await pair.press("Delete");
-    await expect(pairs).toHaveCount(count);
+    await expect(pair).toBeFocused();
+    await primary.keyboard.press("Delete");
+    // The pair list can refresh before the delete handler adds its undo and moves focus.
+    await expect(
+      primary.locator(".undo-toast").filter({ hasText: `Deleted ${key}:` }),
+    ).toBeVisible();
+    await expect(pairs).toHaveCount(3 - index);
   }
   await expect(observedPairs).toHaveCount(1);
   await expect(observing.locator(".undo-toast")).toHaveCount(0);
@@ -537,10 +562,14 @@ test("inactive stash deletion and toast overflow stay usable without activation 
   expect(
     await primary.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(sidebarWidth);
-  await expect(primary.locator("[aria-current=true]")).toContainText("Stash 2");
+  await expect(
+    primary.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
+  ).toContainText("Stash 2");
 
   await primary.reload();
-  await expect(primary.locator("[aria-current=true]")).toContainText("Stash 2");
+  await expect(
+    primary.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
+  ).toContainText("Stash 2");
   await primary
     .getByRole("button", { name: "Show pairs in Stash 1" })
     .press("Enter");

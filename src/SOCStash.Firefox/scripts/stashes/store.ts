@@ -4,6 +4,11 @@
 export type StashRequest =
   | { type: "stash-read" | "stash-create" }
   | { type: "stash-select"; id: string }
+  | {
+      type: "stash-rename";
+      id: string;
+      rename: { expectedName: string | null; name: string };
+    }
   | { type: "stash-delete" | "stash-restore"; id: string; pair: CapturedPair }
   | { type: "stash-clear"; id: string; pairs: CapturedPair[] }
   | {
@@ -57,6 +62,7 @@ type Reply = {
   status?: string;
   removedPair?: CapturedPair | null;
   stashNumber?: number;
+  stashName?: string | null;
   initialized: boolean;
 };
 

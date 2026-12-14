@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import type { RenameMessage, RenameReply } from "../stashes/rename-session.js";
 import type { StashRequest } from "../stashes/store.js";
 import type { Entry, EntryStatus } from "./plan.js";
 
@@ -33,15 +34,15 @@ export type Sender = {
   frameId?: number;
   id?: string;
 };
-type Port = {
+type PortMessage =
+  { type: "capture-ready" | "capture-stop" } | RenameMessage | RenameReply;
+export type Port = {
   name: string;
   sender?: Sender;
   disconnect(): void;
-  postMessage(message: { type: "capture-ready" | "capture-stop" }): void;
+  postMessage(message: PortMessage): void;
   onMessage: {
-    addListener(
-      listener: (message: { type: "capture-ready" | "capture-stop" }) => void,
-    ): void;
+    addListener(listener: (message: PortMessage) => void): void;
   };
   onDisconnect: { addListener(listener: () => void): void };
 };
@@ -71,12 +72,16 @@ export interface FirefoxApi {
       get(key: string): Promise<Record<string, unknown>>;
       set(data: Record<string, unknown>): Promise<void>;
     };
+    session: FirefoxApi["storage"]["local"] & {
+      remove(key: string): Promise<void>;
+    };
     onChanged: {
       addListener(
         listener: (changes: Record<string, unknown>, area: string) => void,
       ): void;
     };
   };
+  windows: { getCurrent(): Promise<{ id?: number }> };
   tabs: {
     query(query: { active?: boolean; currentWindow?: boolean }): Promise<Tab[]>;
   };
@@ -95,7 +100,11 @@ export interface FirefoxApi {
     onMessage: {
       addListener(
         listener: (
-          message: ActivationRequest | StashRequest | { type: "stash-changed" },
+          message:
+            | ActivationRequest
+            | StashRequest
+            | { type: "stash-changed" }
+            | { type: "take-rename-recovery"; windowId: number },
           sender: Sender,
         ) => Promise<unknown> | void,
       ): void;
@@ -103,7 +112,10 @@ export interface FirefoxApi {
     };
     sendMessage(message: ActivationRequest): Promise<EntryView[]>;
     sendMessage(
-      message: StashRequest | { type: "stash-changed" },
+      message:
+        | StashRequest
+        | { type: "stash-changed" }
+        | { type: "take-rename-recovery"; windowId: number },
     ): Promise<unknown>;
     connect(options: { name: string }): Port;
   };

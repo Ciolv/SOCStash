@@ -13,9 +13,12 @@ public sealed class StashCommands(TimeProvider clock)
     public StashState Create(StashState? state)
     {
         var existing = state?.Stashes ?? [];
-        var number = existing.Count == 0 ? 1 : existing.Max(stash => stash.Number) + 1;
+        var lastIssued = state is { LastIssuedNumber: > 0 }
+            ? state.LastIssuedNumber
+            : existing.Select(stash => stash.Number).DefaultIfEmpty().Max();
+        var number = checked(lastIssued + 1);
         var stash = new Stash(Guid.NewGuid(), number, clock.GetUtcNow(), []);
-        return new StashState(stash.Id, [.. existing, stash]);
+        return new StashState(stash.Id, [.. existing, stash], number);
     }
 
     public StashState Select(StashState state, Guid id)
@@ -27,6 +30,25 @@ public sealed class StashCommands(TimeProvider clock)
         }
 
         return state;
+    }
+
+    public RenameResult Rename(StashState? state, Guid id, string? expectedName, string proposedName)
+    {
+        var stash = state?.Stashes.FirstOrDefault(item => item.Id == id);
+        if (state is null || stash is null || stash.Name != expectedName)
+            return new(RenameStatus.Conflict, state);
+
+        var name = proposedName.Trim();
+        if (name.EnumerateRunes().Count() > 64 || name.IndexOfAny(['\r', '\n', '\v', '\f', '\u0085',
+            '\u2028', '\u2029']) >= 0)
+            return new(RenameStatus.InvalidName, state);
+
+        var normalized = name.Length == 0 ? null : name;
+        if (normalized == stash.Name)
+            return new(RenameStatus.Saved, state);
+
+        var updated = stash with { Name = normalized, LastActivityAt = clock.GetUtcNow() };
+        return new(RenameStatus.Saved, Replace(state, updated));
     }
 
     public CaptureResult Append(StashState? state, CaptureDraft draft)

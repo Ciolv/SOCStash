@@ -31,7 +31,11 @@ async function prepare(page: Page) {
             fixture.request = request;
             return fixture.status === "Fail"
               ? Promise.reject(new Error("No response"))
-              : Promise.resolve({ status: fixture.status, stashNumber: 1 });
+              : Promise.resolve({
+                  status: fixture.status,
+                  stashNumber: 1,
+                  stashName: fixture.stashName,
+                });
           },
         },
       },
@@ -152,4 +156,22 @@ test("scripted gestures and saves do not submit a capture", async ({
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captureFixture").count),
   ).toBe(0);
+});
+
+test("manual capture feedback renders a literal committed stash name", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    Object.assign(Reflect.get(globalThis, "captureFixture"), {
+      status: "Saved",
+      stashName: "<Incident {2}>",
+    });
+  });
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await input.fill("field");
+  await input.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Saved to <Incident {2}>.");
 });

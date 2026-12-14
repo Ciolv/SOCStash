@@ -10,6 +10,74 @@ namespace SOCStash.Sidebar.Tests;
 public sealed class StashDispatchTests
 {
     [Fact]
+    public void LegacySnapshotKeepsItsNumbersAndNewCommandsPreserveTheHighWaterMark()
+    {
+#pragma warning disable CA1416
+        const string id = "4ac6718c-3161-4429-871b-707498727acb";
+        const string legacy = $$"""
+            {"activeId":"{{id}}","stashes":[{"id":"{{id}}","number":7,
+            "lastActivityAt":"2026-12-01T00:00:00Z","pairs":[],"captureCount":0}]}
+            """;
+        using var created = JsonDocument.Parse(StashDispatch.Apply(legacy, """{"type":"stash-create"}"""));
+        var state = created.RootElement.GetProperty("state");
+        var stashes = state.GetProperty("stashes");
+        Assert.Equal(7, stashes[0].GetProperty("number").GetInt32());
+        Assert.Equal(JsonValueKind.Null, stashes[0].GetProperty("name").ValueKind);
+        Assert.Equal(8, stashes[1].GetProperty("number").GetInt32());
+
+        var surviving = JsonSerializer.Serialize(new
+        {
+            activeId = id,
+            stashes = new[] { stashes[0] },
+            lastIssuedNumber = state.GetProperty("lastIssuedNumber").GetInt32()
+        });
+        using var captured = JsonDocument.Parse(StashDispatch.Apply(surviving, """
+            {"type":"stash-append","draft":{"key":"a","value":"b","sourceUrl":"","pageTitle":""}}
+            """));
+        var afterCapture = captured.RootElement.GetProperty("state");
+        Assert.Equal(8, afterCapture.GetProperty("lastIssuedNumber").GetInt32());
+        using var next = JsonDocument.Parse(StashDispatch.Apply(afterCapture.GetRawText(), """
+            {"type":"stash-create"}
+            """));
+        Assert.Equal(9, next.RootElement.GetProperty("state").GetProperty("stashes")[1].GetProperty("number")
+            .GetInt32());
+#pragma warning restore CA1416
+    }
+
+    [Theory]
+    [InlineData("stash-append", "draft")]
+    [InlineData("stash-append-detected", "detectedDraft")]
+    public void CaptureRepliesIdentifyTheCommittedNameFromTheReceivingStash(string type, string draft)
+    {
+#pragma warning disable CA1416
+        using var created = JsonDocument.Parse(StashDispatch.Apply("null", """{"type":"stash-read"}"""));
+        var state = created.RootElement.GetProperty("state");
+        var id = state.GetProperty("activeId").GetString();
+        var rename = JsonSerializer.Serialize(new
+        {
+            type = "stash-rename",
+            id,
+            rename = new { name = "<Investigation>" }
+        });
+        using var renamed = JsonDocument.Parse(StashDispatch.Apply(state.GetRawText(), rename));
+        Assert.Equal("Saved", renamed.RootElement.GetProperty("status").GetString());
+        var capture = JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["type"] = type,
+            [draft] = new { key = "field", value = "literal", sourceUrl = "", pageTitle = "" }
+        });
+        using var saved = JsonDocument.Parse(StashDispatch.Apply(
+            renamed.RootElement.GetProperty("state").GetRawText(), capture));
+        Assert.Equal("Saved", saved.RootElement.GetProperty("status").GetString());
+        Assert.Equal("<Investigation>", saved.RootElement.GetProperty("stashName").GetString());
+        using var duplicate = JsonDocument.Parse(StashDispatch.Apply(
+            saved.RootElement.GetProperty("state").GetRawText(), capture));
+        Assert.Equal("Duplicate", duplicate.RootElement.GetProperty("status").GetString());
+        Assert.Equal("<Investigation>", duplicate.RootElement.GetProperty("stashName").GetString());
+#pragma warning restore CA1416
+    }
+
+    [Fact]
     public void DetectedDispatchTargetsCurrentActiveStashAndPreservesMetadata()
     {
 #pragma warning disable CA1416

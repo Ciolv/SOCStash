@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { afterEach, expect, it, vi } from "vitest";
+import type { Port } from "../../src/SOCStash.Firefox/scripts/activation/firefox.js";
+import { renamePort } from "../../src/SOCStash.Firefox/scripts/stashes/rename-session.js";
 
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
@@ -31,6 +33,7 @@ async function handler() {
     sender: unknown,
   ) => Promise<unknown> | undefined = () => undefined;
   const event = { addListener: vi.fn() };
+  const recoveries = new Map<string, unknown>();
   vi.stubGlobal("browser", {
     runtime: {
       onMessage: {
@@ -38,14 +41,27 @@ async function handler() {
           listener = value;
         },
       },
-      onConnect: event,
+      onConnect: { addListener: vi.fn() },
       onStartup: event,
       onInstalled: event,
-      getURL: (path: string) => `moz-extension://fixture${path}`,
+      getURL: (path: string) =>
+        `moz-extension://fixture/${path.replace(/^\//u, "")}`,
       sendMessage: vi.fn().mockResolvedValue(undefined),
     },
     permissions: { onAdded: event, onRemoved: event },
-    storage: { onChanged: event },
+    storage: {
+      onChanged: event,
+      session: {
+        get: async (key: string) => ({ [key]: recoveries.get(key) }),
+        set: async (entries: Record<string, unknown>) => {
+          for (const [key, value] of Object.entries(entries))
+            recoveries.set(key, value);
+        },
+        remove: async (key: string) => {
+          recoveries.delete(key);
+        },
+      },
+    },
   });
   await import("../../src/SOCStash.Firefox/scripts/activation/background.js");
   return listener;
@@ -136,3 +152,119 @@ it.each(["stash-delete", "stash-restore", "stash-clear"])(
     expect(notify).toHaveBeenCalledOnce();
   },
 );
+
+it.each(["stash-append", "stash-append-detected"] as const)(
+  "%s only returns the captured stash label and not other investigation state",
+  async (type) => {
+    const listener = await handler();
+    mocks.capture.mockImplementation((_sender, action) =>
+      action(() => Promise.resolve(true)),
+    );
+    mocks.dispatch.mockResolvedValue({
+      state: { activeId: "do not forward" },
+      changed: false,
+      status: "Duplicate",
+      stashNumber: 2,
+      stashName: "<Literal {2}>",
+      initialized: false,
+    });
+    await expect(
+      listener({ ...request, type }, { url: "https://example.test/" }),
+    ).resolves.toEqual({
+      status: "Duplicate",
+      stashNumber: 2,
+      stashName: "<Literal {2}>",
+      initialized: false,
+    });
+  },
+);
+
+it("only accepts sidebar rename ports and notifies other views after a committed rename", async () => {
+  await handler();
+  const connect = vi.mocked(browser.runtime.onConnect.addListener).mock
+    .calls[0][0];
+  const port = {
+    name: renamePort,
+    sender: { url: "https://example.test/" },
+    disconnect: vi.fn(),
+    postMessage: vi.fn(),
+    onMessage: { addListener: vi.fn<Port["onMessage"]["addListener"]>() },
+    onDisconnect: { addListener: vi.fn<Port["onDisconnect"]["addListener"]>() },
+  };
+  connect(port);
+  expect(port.disconnect).toHaveBeenCalledOnce();
+  expect(port.onMessage.addListener).not.toHaveBeenCalled();
+
+  connect({ ...port, sender: { url: browser.runtime.getURL("index.html") } });
+  const send = port.onMessage.addListener.mock.calls[0][0];
+  send({
+    type: "begin-rename",
+    id: "stash",
+    windowId: 7,
+    name: "original",
+    expectedName: "original",
+  });
+  mocks.dispatch.mockResolvedValueOnce({ changed: false, status: "Conflict" });
+  send({ type: "save-rename", name: "stale" });
+  await vi.waitFor(() =>
+    expect(port.postMessage).toHaveBeenLastCalledWith({
+      type: "rename-result",
+      status: "Conflict",
+    }),
+  );
+  expect(browser.runtime.sendMessage).not.toHaveBeenCalled();
+
+  mocks.dispatch.mockResolvedValueOnce({ changed: true, status: "Saved" });
+  send({ type: "save-rename", name: "latest" });
+  await vi.waitFor(() =>
+    expect(port.postMessage).toHaveBeenLastCalledWith({
+      type: "rename-result",
+      status: "Saved",
+    }),
+  );
+  expect(mocks.dispatch).toHaveBeenLastCalledWith({
+    type: "stash-rename",
+    id: "stash",
+    rename: { expectedName: "original", name: "latest" },
+  });
+  expect(browser.runtime.sendMessage).toHaveBeenCalledExactlyOnceWith({
+    type: "stash-changed",
+  });
+});
+
+it("only returns a close-time recovery to the sidebar for the editing window", async () => {
+  const receive = await handler();
+  const connect = vi.mocked(browser.runtime.onConnect.addListener).mock
+    .calls[0][0];
+  const sender = { url: browser.runtime.getURL("index.html") };
+  const port = {
+    name: renamePort,
+    sender,
+    disconnect: vi.fn(),
+    postMessage: vi.fn(),
+    onMessage: { addListener: vi.fn<Port["onMessage"]["addListener"]>() },
+    onDisconnect: { addListener: vi.fn<Port["onDisconnect"]["addListener"]>() },
+  };
+  connect(port);
+  port.onMessage.addListener.mock.calls[0][0]({
+    type: "begin-rename",
+    id: "stash",
+    windowId: 7,
+    name: "draft",
+    expectedName: "original",
+  });
+  mocks.dispatch.mockResolvedValueOnce({ changed: false, status: "Conflict" });
+  port.onDisconnect.addListener.mock.calls[0][0]();
+  const request = { type: "take-rename-recovery", windowId: 7 };
+  expect(receive(request, { url: "https://example.test/" })).toBeUndefined();
+  await expect(
+    receive({ ...request, windowId: 8 }, sender),
+  ).resolves.toBeUndefined();
+  await expect(receive(request, sender)).resolves.toEqual({
+    stashId: "stash",
+    expectedName: "original",
+    name: "draft",
+    status: "Conflict",
+  });
+  await expect(receive(request, sender)).resolves.toBeUndefined();
+});

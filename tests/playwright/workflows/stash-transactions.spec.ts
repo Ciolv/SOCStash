@@ -144,3 +144,29 @@ test("removal commits the deleted snapshot and confirmed clear rechecks and roll
     state: { stashes: [{ pairs: [], captureCount: 2 }] },
   });
 });
+
+test("concurrent stash creations issue distinct numbers", async ({ page }) => {
+  await page.route("**/stash-number-fixture", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>Numbers</title>" }),
+  );
+  await page.goto("/stash-number-fixture");
+  const snapshot = await page.evaluate(async () => {
+    Reflect.set(globalThis, "browser", {
+      runtime: {
+        getURL: (path: string) => new URL(path, location.origin).href,
+      },
+    });
+    const { dispatch } = await import("/js/stashes/store.js");
+    await dispatch({ type: "stash-read" });
+    await Promise.all([
+      dispatch({ type: "stash-create" }),
+      dispatch({ type: "stash-create" }),
+    ]);
+    const { state } = await dispatch({ type: "stash-read" });
+    return state;
+  });
+  expect(snapshot).toMatchObject({
+    lastIssuedNumber: 3,
+    stashes: [{ number: 1 }, { number: 2 }, { number: 3 }],
+  });
+});

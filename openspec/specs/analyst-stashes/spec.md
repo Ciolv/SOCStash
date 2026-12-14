@@ -55,14 +55,15 @@ It SHALL persist the stash data and active selection together without partial st
 
 ### Requirement: Native sidebar reflects committed state
 
-The Firefox sidebar SHALL allow inspection, creation, activation, removal, and pair copy without reading the
-current page or owning stash state. It SHALL remain user-controlled and reflect the same committed stash state in every
-window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-02 §1–6, §9–10` within this slice).
+The Firefox sidebar SHALL allow inspection, creation, activation, renaming, removal, and pair copy without
+reading the current page or owning stash state. It SHALL remain user-controlled and reflect the same committed
+stash state in every window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-02 §1–6, §9–10`
+within this slice).
 
 #### Scenario: Inspect and switch stashes without host access
 
 - **WHEN** an analyst opens the sidebar on a site without access or with an empty allowlist
-- **THEN** the flat stash list shows distinct labels, pair counts, last activity, and a visible and accessible
+- **THEN** the flat stash list shows each stash's display label, pair count, last activity, and a visible and accessible
   active indicator, ordered by most recent activity
 - **AND** one action, available by keyboard, selects any listed stash
 - **AND** Stashes is the first sidebar section, with the creation control grouped with its heading
@@ -73,7 +74,7 @@ window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-
 
 #### Scenario: Open and reopen views reflect the same state
 
-- **WHEN** a capture, creation, switch, deletion, clear, or undo commits while multiple sidebars are open,
+- **WHEN** a capture, creation, switch, rename, deletion, clear, or undo commits while multiple sidebars are open,
   or while one is closed
 - **THEN** open views update without manual reload and a reopened view rehydrates from committed state
 - **AND** the extension neither opens a closed sidebar to show feedback nor writes to the host page
@@ -90,3 +91,76 @@ window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-
 
 - **WHEN** an analyst copies a visible pair while inspecting an active or inactive stash with an empty allowlist
 - **THEN** the sidebar supports pair copy without requesting host access or changing the active stash
+
+### Requirement: Distinguish stashes by optional names
+
+The application SHALL use an optional name or a stable localized fallback label according to `STASH-06 §1–2, §8`.
+
+#### Scenario: Preserve fallback labels for existing and newly created stashes
+
+- **GIVEN** a profile saved before stash names were supported
+- **WHEN** the profile reopens and the analyst creates a stash
+- **THEN** existing stashes keep their original numbers and display labels
+- **AND** the new stash receives the next unused number and remains usable without a name or naming prompt
+- **AND** once assigned, a number is never reused even when the highest numbered stash is no longer present
+
+#### Scenario: Reference a named stash consistently
+
+- **WHEN** a rename is saved
+- **THEN** the list, any visible stash header, and subsequent stash actions and confirmations use the committed name
+- **AND** manual and detected capture feedback use the label of the stash that received or already contained the pair
+- **AND** removing the name restores the stash's own fallback label in all those places
+
+### Requirement: Rename a stash inline without changing its identity
+
+The application SHALL support inline naming of any listed stash according to `STASH-06 §3–5, §7, §9`.
+
+#### Scenario: Open and save the editor without activating the stash
+
+- **WHEN** the analyst double-clicks an inactive stash's label or activates its explicit Rename control
+- **THEN** focus moves to an inline editor for that stash without changing the active stash
+- **AND** Enter saves a valid name, closes the editor, and returns focus to the same stash's controls
+- **AND** the commit updates activity and leaves the stash number, pairs, capture counter, and pair order intact
+- **AND** the new name is visible in other open sidebars and after restarting Firefox
+
+#### Scenario: Validate a rename or restore the fallback label
+
+- **WHEN** the analyst submits a rename
+- **THEN** the application trims the name and allows it to match the name of another stash
+- **AND** a blank result clears the name without changing the stash number
+- **AND** an overlong name or one with an embedded line break is not saved and produces an inline error
+
+#### Scenario: Cancel a rename
+
+- **WHEN** the analyst presses Escape in the rename editor
+- **THEN** the editor closes without committing its draft or recording activity
+- **AND** focus returns to the same stash's controls and the committed label is shown
+
+### Requirement: Resolve an interrupted rename safely
+
+The application SHALL apply `STASH-06 §4, §6` and `CAP-06 §10, §17` when an editor loses focus
+or another stash action interrupts it.
+
+#### Scenario: Focus leaves the rename editor or the native sidebar closes
+
+- **WHEN** the analyst leaves the rename editor without starting an interrupting stash action or closes the sidebar
+- **THEN** the valid name is saved or the invalid text is reverted with a notice
+- **AND** if the view was closed, it shows the result or any notice on reopening without opening automatically
+
+#### Scenario: Another stash action interrupts a rename
+
+- **WHEN** the analyst starts to create or switch stashes with a rename open
+- **THEN** the action proceeds only after a valid rename commits
+- **AND** an invalid rename remains editable and blocks the action with an error
+
+#### Scenario: A pair edit is open when renaming begins
+
+- **WHEN** the analyst starts a rename with a pair edit open
+- **THEN** the pair draft is saved first if valid
+- **AND** an unresolved draft blocks renaming without silently discarding the pair text
+
+#### Scenario: A rename cannot commit
+
+- **WHEN** storage rejects the rename or another view has already changed the target name
+- **THEN** the extension does not report success or overwrite the newer label silently
+- **AND** the analyst receives a notice and can recover the draft
