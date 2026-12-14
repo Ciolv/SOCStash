@@ -85,10 +85,12 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         shell: powershell
         run: |
+          # Sonar resolves relative coverage report paths from each analyzed .NET module.
+          $lcovReport = (Resolve-Path -LiteralPath 'coverage/lcov.info' -ErrorAction Stop).Path.Replace('\', '/')
           ${{ runner.temp }}\scanner\dotnet-sonarscanner begin /k:"Ciolv_SOCStash" `
             /o:"ciolv" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" `
             /d:sonar.cs.vscoveragexml.reportsPaths="TestResults/*.coverage.xml" `
-            /d:sonar.javascript.lcov.reportPaths="coverage/lcov.info"
+            "/d:sonar.javascript.lcov.reportPaths=$lcovReport"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
