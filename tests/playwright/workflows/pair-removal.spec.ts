@@ -102,7 +102,14 @@ async function sidebarFixture(
     open: async () => {
       const page = await context.newPage();
       await page.setViewportSize({ width: sidebarWidth, height: 640 });
+      await page.bringToFront();
       await page.goto("/");
+      // Navigation can finish before Blazor has read and rendered the persisted stash.
+      // Wait here while this tab is foregrounded, before a second sidebar can take focus.
+      await expect(
+        page.locator('.stash-list [aria-current="true"]'),
+        "sidebar should render its active stash after loading",
+      ).toBeVisible({ timeout: 15_000 });
       return page;
     },
   };
@@ -428,16 +435,22 @@ test("pointer gestures copy either field without consuming editing, selection, o
 test("keyboard delete, reordered undo and recapture replacement persist across narrow sidebar views", async ({
   context,
 }) => {
+  // Allow for startup of the background Wasm runtime and both sidebar documents.
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context, ["pairDelete", "pairUndo"]);
-  for (const key of ["one", "two", "three", "tail"]) await fixture.capture(key);
-  const primary = await fixture.open();
+  const keys = ["one", "two", "three", "tail"];
+  for (const key of keys) {
+    const capture = await fixture.capture(key);
+    expect(capture.status, `seed capture: ${key}`).toBe("Saved");
+  }
   const observing = await fixture.open();
+  await expect(observing.locator(".stash-key")).toHaveText(keys);
+  const primary = await fixture.open();
   const pairs = primary.locator(".stash-pairs li");
   const observedPairs = observing.locator(".stash-pairs li");
-  await expect(pairs).toHaveCount(4);
+  await expect(primary.locator(".stash-key")).toHaveText(keys);
   await expect(pairs.first().locator(".pair-delete")).toHaveText("Delete pair");
 
-  await primary.bringToFront();
   await pairs.first().focus();
   for (const [index, key] of ["one", "two", "three"].entries()) {
     const pair = pairs.first();
