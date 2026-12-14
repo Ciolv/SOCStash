@@ -16,6 +16,8 @@
     </header>
     <p role="status">@_notice</p>
     <p role="alert">@_error</p>
+    <p class="pair-copy-status" role="status">@_copyNotice</p>
+    <p class="pair-copy-error" role="alert">@_copyError</p>
     <div aria-live="polite" aria-relevant="additions">
         @if (_undo.Count > 0)
         {
@@ -119,7 +121,8 @@
                                     {
                                         var deleteLabel = Format("pairDeleteNumber", pair.Position, stash.Number);
                                         <li @key="pair.Seq" tabindex="0" id="@PairId(stash.Id, pair.Seq)"
-                                            aria-keyshortcuts="Delete"
+                                            data-copy-stash="@stash.Id" data-copy-sequence="@pair.Seq"
+                                            aria-keyshortcuts="@_pairShortcuts"
                                             @onkeydown="args => PairKeyDownAsync(args, stash.Id, pair)">
                                             <div @onkeydown:stopPropagation>
                                                 @Field(stash, pair, true)
@@ -167,7 +170,7 @@
         "stashClearName", "stashClearConfirm",
         "stashCancel", "pairDelete", "pairDeleteNumber", "stashRemovalConflict", "stashCleared",
         "pairDeleted", "pairUndoStack", "pairUndo", "pairUndoDismiss", "pairUndoDismissAll", "pairUndoExpand",
-        "pairUndoCollapse", "pairRestored"
+        "pairUndoCollapse", "pairRestored", "pairCopied", "pairCopyFailed"
     ];
 
     private IJSObjectReference? _module;
@@ -193,7 +196,8 @@
             }
             else
             {
-                <span class="@($"stash-{field}")" @ondblclick="() => BeginEdit(stash, pair, key)">@value</span>
+                <span class="@($"stash-{field}")" data-copy-field="@field"
+                      @ondblclick="() => BeginEdit(stash, pair, key)">@value</span>
                 <button type="button" class="@($"edit-{field}")" aria-label="@label"
                         @onclick="() => BeginEdit(stash, pair, key)">@label</button>
             }
@@ -334,7 +338,7 @@
             _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/stashes/sidebar.js");
             _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
             _reference = DotNetObjectReference.Create(this);
-            await _module.InvokeVoidAsync("observe", _reference);
+            _pairShortcuts = await _module.InvokeAsync<string>("observe", _reference);
             await RefreshStashes();
         }
         catch (JSException)
@@ -464,6 +468,7 @@
     public async ValueTask DisposeAsync()
     {
         ClearUndo();
+        CancelCopyFeedback();
         if (_module is { } module)
         {
             _module = null;

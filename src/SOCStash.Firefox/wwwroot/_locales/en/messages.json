@@ -176,6 +176,12 @@
   "pairDeleted": {
     "message": "Deleted {0}: {1} from Stash {2}."
   },
+  "pairCopied": {
+    "message": "Copied {0}: {1}."
+  },
+  "pairCopyFailed": {
+    "message": "Could not copy the pair. Select the text to copy it manually."
+  },
   "pairUndoStack": {
     "message": "Recent deletions"
   },

@@ -108,6 +108,236 @@ async function sidebarFixture(
   };
 }
 
+async function observeClipboard(context: BrowserContext) {
+  const copies: string[] = [];
+  await context.exposeBinding("writePairFixture", (_source, text: string) => {
+    copies.push(text);
+  });
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: Reflect.get(globalThis, "writePairFixture") },
+    });
+    document.addEventListener("copy", (event) => {
+      if (event.isTrusted) {
+        document.documentElement.dataset.nativeCopies = String(
+          Number(document.documentElement.dataset.nativeCopies ?? "0") + 1,
+        );
+      }
+    });
+  });
+  return copies;
+}
+
+test("keyboard copy preserves the full pair and yields to native copy", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const key = "field";
+  const value = "007\t{field}\n" + "long-value-".repeat(36);
+  const copies = await observeClipboard(context);
+  await fixture.send({
+    type: "stash-append",
+    draft: {
+      key,
+      value,
+      sourceUrl: "https://fixture.test/",
+      pageTitle: "Fixture",
+    },
+  });
+  const primary = await fixture.open();
+  const pair = primary.locator(".stash-pairs li");
+  await expect(pair).toHaveCount(1);
+  const { state: beforeCopy } = await fixture.send({ type: "stash-read" });
+  const field = pair.locator(".stash-value");
+  expect(
+    await field.evaluate(
+      (element) => element.scrollHeight > element.clientHeight,
+    ),
+  ).toBe(true);
+
+  await pair.press("ControlOrMeta+c");
+  await expect.poll(() => copies.slice()).toEqual([`${key}: ${value}`]);
+  await expect(pair).toBeFocused();
+  const status = primary.locator(".pair-copy-status");
+  await expect(status).toContainText("Copied field: 007");
+  await expect(status).toContainText("…");
+  expect((await fixture.send({ type: "stash-read" })).state).toEqual(
+    beforeCopy,
+  );
+
+  await field.evaluate((element) => {
+    const range = document.createRange();
+    range.setStart(element.firstChild!, 0);
+    range.setEnd(element.firstChild!, 3);
+    document.getSelection()!.addRange(range);
+  });
+  await primary.keyboard.press("ControlOrMeta+c");
+  const documentRoot = primary.locator("html");
+  await expect(documentRoot).toHaveAttribute("data-native-copies", "1");
+  await primary.evaluate(() => document.getSelection()?.removeAllRanges());
+  await pair.getByRole("button", { name: "Edit value" }).click();
+  const editor = primary.getByRole("textbox", { name: "Edit value" });
+  await expect(editor).toBeFocused();
+  await editor.evaluate((input: HTMLTextAreaElement) =>
+    input.setSelectionRange(0, 3),
+  );
+  await editor.press("ControlOrMeta+c");
+  await expect(documentRoot).toHaveAttribute("data-native-copies", "2");
+  await editor.press("Escape");
+  await expect(editor).toHaveCount(0);
+  expect(copies).toEqual([`${key}: ${value}`]);
+
+  await fixture.send({ type: "stash-create" });
+  await primary
+    .getByRole("button", { name: "Show pairs in Stash 1" })
+    .press("Enter");
+  const { state: beforeInactiveCopy } = await fixture.send({
+    type: "stash-read",
+  });
+  await pair.press("ControlOrMeta+c");
+  await expect
+    .poll(() => copies.slice())
+    .toEqual(Array(2).fill(`${key}: ${value}`));
+  expect((await fixture.send({ type: "stash-read" })).state).toEqual(
+    beforeInactiveCopy,
+  );
+  expect(
+    await primary.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(sidebarWidth);
+
+  await expect(pair.locator(".pair-delete")).toBeEnabled();
+  await pair.press("Delete");
+  await expect(pair).toHaveCount(0);
+  await expect(primary.locator(".undo-toast")).toHaveCount(1);
+});
+
+test("pointer copy waits 500 ms and discards cancelled or invalidated actions", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const copies = await observeClipboard(context);
+  const { state: initial } = await fixture.capture("original");
+  const stashId = initial.activeId;
+  const sidebar = await fixture.open();
+  const key = sidebar.locator(".stash-key");
+  const value = sidebar.locator(".stash-value");
+  await expect(key).toHaveText("original");
+  const now = new Date();
+  await sidebar.clock.install({ time: now });
+  await sidebar.clock.pauseAt(new Date(now.getTime() + 100));
+  const firstClick = { button: 0, detail: 1 };
+
+  await key.dispatchEvent("click", firstClick);
+  await sidebar.clock.runFor(499);
+  expect(copies).toEqual([]);
+  await sidebar.clock.runFor(1);
+  await expect.poll(() => copies.slice()).toEqual(["original: fixture-value"]);
+
+  await key.dispatchEvent("click", firstClick);
+  await sidebar.clock.runFor(499);
+  await key.dispatchEvent("pointerdown", { button: 0 });
+  await sidebar.clock.runFor(500);
+  expect(copies).toHaveLength(1);
+
+  await value.dispatchEvent("click", firstClick);
+  const original = initial.stashes[0].pairs[0];
+  await fixture.send({
+    type: "stash-edit",
+    id: stashId,
+    edit: {
+      seq: original.seq,
+      expectedKey: original.key,
+      expectedValue: original.value,
+      key: "edited",
+      value: "latest",
+    },
+  });
+  await expect(value).toHaveText("latest");
+  await sidebar.clock.runFor(500);
+  expect(copies).toHaveLength(1);
+
+  await key.dispatchEvent("click", firstClick);
+  await fixture.send({ type: "stash-create" });
+  await expect(key).toHaveCount(0);
+  await sidebar.clock.runFor(500);
+  expect(copies).toHaveLength(1);
+
+  await sidebar
+    .getByRole("button", { name: "Show pairs in Stash 1" })
+    .press("Enter");
+  await expect(key).toHaveText("edited");
+  await value.dispatchEvent("click", firstClick);
+  const { state: beforeRemoval } = await fixture.send({ type: "stash-read" });
+  const edited = beforeRemoval.stashes.find((stash) => stash.id === stashId)!
+    .pairs[0];
+  await fixture.send({ type: "stash-delete", id: stashId, pair: edited });
+  await expect(value).toHaveCount(0);
+  await sidebar.clock.runFor(500);
+  expect(copies).toHaveLength(1);
+
+  await fixture.capture("new");
+  await expect(key).toHaveText("new");
+  await key.dispatchEvent("click", firstClick);
+  await sidebar.evaluate(async () => {
+    const url = "/js/stashes/sidebar.js";
+    const { unobserve } = await import(url);
+    unobserve();
+  });
+  await sidebar.clock.runFor(500);
+  expect(copies).toHaveLength(1);
+});
+
+test("pointer gestures copy either field without consuming editing, selection, or controls", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const copies = await observeClipboard(context);
+  await fixture.capture("field");
+  const sidebar = await fixture.open();
+  const key = sidebar.locator(".stash-key");
+  const value = sidebar.locator(".stash-value");
+  await key.click();
+  await expect.poll(() => copies.slice()).toEqual(["field: fixture-value"]);
+  await value.click();
+  await expect
+    .poll(() => copies.slice())
+    .toEqual(Array(2).fill("field: fixture-value"));
+
+  await key.dblclick();
+  const editor = sidebar.getByRole("textbox", { name: "Edit key" });
+  await expect(editor).toBeFocused();
+  await editor.press("Escape");
+  await expect(editor).toHaveCount(0);
+
+  const point = await value.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const text = range.getBoundingClientRect();
+    return {
+      start: text.left + 1,
+      end: text.right - 1,
+      y: text.y + text.height / 2,
+    };
+  });
+  await sidebar.mouse.move(point.start, point.y);
+  await sidebar.mouse.down();
+  await sidebar.mouse.move(point.end, point.y, { steps: 8 });
+  await sidebar.mouse.up();
+  expect(
+    await sidebar.evaluate(() => document.getSelection()?.toString()),
+  ).not.toBe("");
+  await sidebar.getByRole("button", { name: "Edit value" }).click();
+  const valueEditor = sidebar.getByRole("textbox", { name: "Edit value" });
+  await expect(valueEditor).toBeFocused();
+  await valueEditor.press("Escape");
+  await expect(valueEditor).toHaveCount(0);
+  await sidebar.evaluate(() => document.getSelection()?.removeAllRanges());
+  await value.click();
+  await expect
+    .poll(() => copies.slice())
+    .toEqual(Array(3).fill("field: fixture-value"));
+});
+
 test("keyboard delete, reordered undo and recapture replacement persist across narrow sidebar views", async ({
   context,
 }) => {

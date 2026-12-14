@@ -9,13 +9,53 @@ type EditDraft = Extract<
   { type: "stash-edit" | "stash-delete-duplicate" }
 >["edit"];
 
-type Subscriber = { invokeMethodAsync(name: string): Promise<unknown> };
+type Subscriber = {
+  invokeMethodAsync(name: string, ...args: unknown[]): Promise<unknown>;
+};
 
 let refresh: ((message: { type: string }) => void) | undefined;
+let copyEvents: AbortController | undefined;
+const pointerCopyDelay = 500;
 
 export function observe(listener: Subscriber) {
+  unobserve();
+  copyEvents = new AbortController();
+  const mac = navigator.platform.startsWith("Mac");
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      const row = event.target;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== "c" ||
+        event.ctrlKey !== !mac ||
+        event.metaKey !== mac ||
+        !(row instanceof HTMLElement) ||
+        row !== document.activeElement ||
+        !row.dataset.copyStash ||
+        !row.dataset.copySequence ||
+        document.getSelection()?.isCollapsed === false
+      )
+        return;
+
+      event.preventDefault();
+      if (!event.repeat) {
+        void listener
+          .invokeMethodAsync(
+            "CopyPair",
+            row.dataset.copyStash,
+            Number(row.dataset.copySequence),
+          )
+          .catch(() => undefined);
+      }
+    },
+    { signal: copyEvents.signal },
+  );
+  observePairClicks(listener, copyEvents.signal);
   if (typeof browser !== "undefined") {
-    unobserve();
     refresh = (message) => {
       if (message.type === "stash-changed") {
         void listener
@@ -25,13 +65,92 @@ export function observe(listener: Subscriber) {
     };
     browser.runtime.onMessage.addListener(refresh);
   }
+
+  return mac ? "Delete Meta+C" : "Delete Control+C";
 }
 
 export function unobserve() {
+  copyEvents?.abort();
+  copyEvents = undefined;
   if (refresh) {
     browser.runtime.onMessage.removeListener(refresh);
     refresh = undefined;
   }
+}
+
+function observePairClicks(listener: Subscriber, signal: AbortSignal) {
+  const pending = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+  document.addEventListener(
+    "pointerdown",
+    ({ target, button }) => {
+      if (button !== 0 || !(target instanceof HTMLElement)) return;
+      const timer = pending.get(target);
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      pending.delete(target);
+    },
+    { signal },
+  );
+  document.addEventListener(
+    "click",
+    ({ target: field, detail, button, defaultPrevented }) => {
+      if (
+        defaultPrevented ||
+        button !== 0 ||
+        detail !== 1 ||
+        !(field instanceof HTMLElement) ||
+        !field.matches("[data-copy-field]") ||
+        document.getSelection()?.isCollapsed === false
+      )
+        return;
+
+      const row = field.closest<HTMLElement>("[data-copy-stash]");
+      const key = row?.querySelector('[data-copy-field="key"]');
+      const value = row?.querySelector('[data-copy-field="value"]');
+      if (!row || !key || !value) return;
+      const { copyStash, copySequence } = row.dataset;
+      const displayedKey = key.textContent;
+      const displayedValue = value.textContent;
+
+      clearTimeout(pending.get(field));
+      pending.set(
+        field,
+        setTimeout(() => {
+          pending.delete(field);
+          if (
+            !key.isConnected ||
+            !value.isConnected ||
+            key.textContent !== displayedKey ||
+            value.textContent !== displayedValue ||
+            document.getSelection()?.isCollapsed === false
+          )
+            return;
+          void listener
+            .invokeMethodAsync(
+              "CopyClickedPair",
+              copyStash,
+              Number(copySequence),
+              displayedKey,
+              displayedValue,
+            )
+            .catch(() => undefined);
+        }, pointerCopyDelay),
+      );
+    },
+    { signal },
+  );
+  signal.addEventListener(
+    "abort",
+    () => {
+      for (const timer of pending.values()) clearTimeout(timer);
+      pending.clear();
+    },
+    { once: true },
+  );
+}
+
+export function writePairText(text: string) {
+  return navigator.clipboard.writeText(text);
 }
 
 const preparedEditors = new WeakSet<Element>();

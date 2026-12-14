@@ -31,7 +31,6 @@ and [Firefox ESR verification][activation-evidence]. No requirement below is ful
 | [BIND-01][bind-01] | §1–3               | Implemented     | Firefox MV3, optional grants, and native toolbar flow    |
 | [BIND-01][bind-01] | §4–12              | Partial         | Host-wide registration and reload-free lifecycle on ESR  |
 | [BIND-02][bind-02] | §1–3, §5–6         | Partial         | Native sidebar and persisted state for included actions  |
-| [BIND-02][bind-02] | §7–8               | Not implemented | Clipboard binding                                        |
 | [USE-01][use-01]   | §1–14              | Partial         | Minimal stash view, with the limitations described below |
 
 Path- and query-constrained entries can be saved but remain inactive. Registration alone does not
@@ -127,10 +126,30 @@ Rendered Firefox workflows verified cross-view updates and narrow sidebar operat
 smoke used a temporary unsigned package and verified delete, undo, close and reopen, and confirmed clear.
 Signed installation, a full browser restart, and competing native windows were not verified for this slice.
 
+## Captured pair copy
+
+Evidence: [pair copy spec][copy-spec], [archived Firefox ESR findings][copy-findings],
+[sidebar tests][copy-sidebar-tests], [adapter tests][copy-adapter-tests], and [rendered workflows][copy-workflows].
+
+| Requirement        | Clauses       | Status      | Coverage                                                               |
+| ------------------ | ------------- | ----------- | ---------------------------------------------------------------------- |
+| [USE-02][use-02]   | §1–10, §12–14 | Implemented | One literal pair, deferred pointer copy, feedback, and no stash writes |
+| [USE-02][use-02]   | §11           | Partial     | Immediate shortcut and native selection precedence on Firefox ESR      |
+| [USE-01][use-01]   | §9, §11–12    | Partial     | Full copy despite truncation at 196 px and native selection preserved  |
+| [BIND-02][bind-02] | §7–8          | Implemented | Panel clipboard writes and failure handling for single-pair copy       |
+| [CAP-05][cap-05]   | §3–5          | Partial     | Pair copy uses committed strings without interpretation                |
+
+Pointer copy uses the specified 500 ms window. A native double-click recognized after that window
+can open the editor after the first click has copied. The packaged Firefox ESR checks verified clipboard
+paste from pointer input and Ctrl+C, and native copying from selected text. Cmd+C routing is covered by
+adapter tests but was not verified in a packaged macOS build. Whole-stash copy and template copy are
+outside this slice.
+
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
 [bind-02]: requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
 [use-01]: requirements.md#use-01-stash-view-in-the-browser-sidebar
+[use-02]: requirements.md#use-02-click-to-copy-a-key-value-pair
 [activation-spec]: ../../openspec/specs/firefox-site-activation/spec.md
 [activation-proposal]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/proposal.md
 [activation-evidence]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/findings.md
@@ -138,6 +157,7 @@ Signed installation, a full browser restart, and competing native windows were n
 [cap-02]: requirements.md#cap-02-selection-capture-with-field-name-prompt
 [cap-03]: requirements.md#cap-03-field-detection-and-highlighting
 [cap-04]: requirements.md#cap-04-click-capture-of-a-detected-key-value-pair
+[cap-05]: requirements.md#cap-05-accumulation-and-non-interpretation
 [cap-06]: requirements.md#cap-06-edit-a-key-or-value
 [cap-07]: requirements.md#cap-07-delete-pairs-clear-a-stash-and-deletion-toasts
 [stash-01]: requirements.md#stash-01-multiple-stashes-visible-at-once
@@ -174,3 +194,9 @@ Signed installation, a full browser restart, and competing native windows were n
 [removal-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelUndoTests.cs
 [removal-workflows]: ../../tests/playwright/workflows/pair-removal.spec.ts
 [removal-transactions]: ../../tests/playwright/workflows/stash-transactions.spec.ts
+
+[copy-spec]: ../../openspec/specs/pair-copy/spec.md
+[copy-findings]: ../../openspec/changes/archive/2026-12-14-copy-captured-pair/findings.md
+[copy-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelCopyTests.cs
+[copy-adapter-tests]: ../../tests/vitest/stash-sidebar-copy.test.ts
+[copy-workflows]: ../../tests/playwright/workflows/pair-removal.spec.ts

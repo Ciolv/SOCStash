@@ -55,8 +55,8 @@ It SHALL persist the stash data and active selection together without partial st
 
 ### Requirement: Native sidebar reflects committed state
 
-The Firefox sidebar SHALL allow inspection, creation, activation, and removal without reading the current page or
-owning stash state. It SHALL remain user-controlled and reflect the same committed stash state in every
+The Firefox sidebar SHALL allow inspection, creation, activation, removal, and pair copy without reading the
+current page or owning stash state. It SHALL remain user-controlled and reflect the same committed stash state in every
 window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-02 §1–6, §9–10` within this slice).
 
 #### Scenario: Inspect and switch stashes without host access
@@ -85,3 +85,8 @@ window (`USE-01 §1–9, §11–14`, `STASH-01 §3, §5`, `STASH-03 §7`, `BIND-
 - **THEN** the active indicator and inline contents reflect the newly active stash
 - **AND** the previous stash retains its summary but no longer shows its contents
 - **AND** the keyboard focus indicator remains distinct from the active indicator
+
+#### Scenario: Copy from visible stash details without host access
+
+- **WHEN** an analyst copies a visible pair while inspecting an active or inactive stash with an empty allowlist
+- **THEN** the sidebar supports pair copy without requesting host access or changing the active stash
