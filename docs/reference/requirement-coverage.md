@@ -142,14 +142,32 @@ Evidence: [pair copy spec][copy-spec], [archived Firefox ESR findings][copy-find
 Pointer copy uses the specified 500 ms window. A native double-click recognized after that window
 can open the editor after the first click has copied. The packaged Firefox ESR checks verified clipboard
 paste from pointer input and Ctrl+C, and native copying from selected text. Cmd+C routing is covered by
-adapter tests but was not verified in a packaged macOS build. Whole-stash copy and template copy are
-outside this slice.
+adapter tests but was not verified in a packaged macOS build. See [active stash bulk copy](#active-stash-bulk-copy)
+for whole-stash copy. Template copy remains outside the delivered scope.
+
+## Active stash bulk copy
+
+Evidence: [pair copy spec][copy-spec], [archived Firefox ESR findings][bulk-copy-findings],
+[Core formatting tests][bulk-copy-core-tests], [sidebar tests][bulk-copy-sidebar-tests],
+[adapter tests][copy-adapter-tests], and [rendered workflows][copy-workflows].
+
+| Requirement        | Clauses     | Status      | Coverage                                                   |
+| ------------------ | ----------- | ----------- | ---------------------------------------------------------- |
+| [USE-03][use-03]   | §1–4        | Implemented | Literal ordered output for a nonempty active stash         |
+| [USE-03][use-03]   | §5–6        | Implemented | Count feedback, no retry, stash write, or host-page effect |
+| [USE-01][use-01]   | §3, §9, §11 | Partial     | Copy-all control with keyboard operation at 196 px         |
+| [BIND-02][bind-02] | §7–8        | Implemented | Panel clipboard writes and failure handling for bulk copy  |
+
+Packaged Firefox ESR verification confirmed keyboard copy and exact paste without host access or changes
+to the host selection. Controlled adapter tests exercised clipboard rejection. The package check did not
+cover signed installation or other operating systems.
 
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
 [bind-02]: requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
 [use-01]: requirements.md#use-01-stash-view-in-the-browser-sidebar
 [use-02]: requirements.md#use-02-click-to-copy-a-key-value-pair
+[use-03]: requirements.md#use-03-copy-every-pair-of-a-stash-proposed-derived
 [activation-spec]: ../../openspec/specs/firefox-site-activation/spec.md
 [activation-proposal]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/proposal.md
 [activation-evidence]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/findings.md
@@ -200,3 +218,6 @@ outside this slice.
 [copy-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelCopyTests.cs
 [copy-adapter-tests]: ../../tests/vitest/stash-sidebar-copy.test.ts
 [copy-workflows]: ../../tests/playwright/workflows/pair-removal.spec.ts
+[bulk-copy-findings]: ../../openspec/changes/archive/2026-12-14-copy-active-stash-pairs/findings.md
+[bulk-copy-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/PairClipboardTextTests.cs
+[bulk-copy-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelBulkCopyTests.cs

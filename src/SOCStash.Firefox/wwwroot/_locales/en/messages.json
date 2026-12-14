@@ -182,6 +182,21 @@
   "pairCopyFailed": {
     "message": "Could not copy the pair. Select the text to copy it manually."
   },
+  "stashCopyAll": {
+    "message": "Copy all pairs"
+  },
+  "stashCopiedOne": {
+    "message": "Copied {0} pair."
+  },
+  "stashCopiedMany": {
+    "message": "Copied {0} pairs."
+  },
+  "stashCopyFailedOne": {
+    "message": "Could not copy {0} pair. Select the text to copy it manually."
+  },
+  "stashCopyFailedMany": {
+    "message": "Could not copy {0} pairs. Select the text to copy them manually."
+  },
   "pairUndoStack": {
     "message": "Recent deletions"
   },

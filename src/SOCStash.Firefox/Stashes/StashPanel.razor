@@ -111,11 +111,19 @@
                             }
                             else
                             {
-                                <button type="button" id="@($"clear-{stash.Id}")" class="stash-clear" disabled="@_busy"
-                                        aria-label="@Format("stashClearName", stash.Number)"
-                                        @onclick="() => RequestClearAsync(stash.Id)" data-edit-interruption>
-                                    @Label("stashClear")
-                                </button>
+                                <div class="site-actions">
+                                    @if (active)
+                                    {
+                                        <button type="button" data-copy-all-stash="@stash.Id">
+                                            @Label("stashCopyAll")
+                                        </button>
+                                    }
+                                    <button type="button" id="@($"clear-{stash.Id}")" class="stash-clear"
+                                            disabled="@_busy" aria-label="@Format("stashClearName", stash.Number)"
+                                            @onclick="() => RequestClearAsync(stash.Id)" data-edit-interruption>
+                                        @Label("stashClear")
+                                    </button>
+                                </div>
                                 <ol class="stash-pairs" aria-label="@Label("stashPairs")">
                                     @foreach (var pair in stash.Pairs.OrderBy(pair => pair.Position))
                                     {
@@ -170,7 +178,8 @@
         "stashClearName", "stashClearConfirm",
         "stashCancel", "pairDelete", "pairDeleteNumber", "stashRemovalConflict", "stashCleared",
         "pairDeleted", "pairUndoStack", "pairUndo", "pairUndoDismiss", "pairUndoDismissAll", "pairUndoExpand",
-        "pairUndoCollapse", "pairRestored", "pairCopied", "pairCopyFailed"
+        "pairUndoCollapse", "pairRestored", "pairCopied", "pairCopyFailed",
+        "stashCopyAll", "stashCopiedOne", "stashCopiedMany", "stashCopyFailedOne", "stashCopyFailedMany"
     ];
 
     private IJSObjectReference? _module;

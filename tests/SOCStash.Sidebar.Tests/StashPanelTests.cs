@@ -326,6 +326,11 @@ public sealed partial class StashPanelTests : BunitContext
             ["pairDeleted"] = "Deleted {0}: {1} from Stash {2}",
             ["pairCopied"] = "Copied {0}: {1}.",
             ["pairCopyFailed"] = "Could not copy the pair.",
+            ["stashCopyAll"] = "Copy all pairs",
+            ["stashCopiedOne"] = "Copied {0} pair.",
+            ["stashCopiedMany"] = "Copied {0} pairs.",
+            ["stashCopyFailedOne"] = "Could not copy {0} pair.",
+            ["stashCopyFailedMany"] = "Could not copy {0} pairs.",
             ["pairRestored"] = "Restored a pair to Stash {0}",
             ["stashRemovalConflict"] = "The stash changed"
         });

@@ -80,6 +80,11 @@ export function unobserve() {
 
 function observePairClicks(listener: Subscriber, signal: AbortSignal) {
   const pending = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+  function cancelPendingCopies() {
+    for (const timer of pending.values()) clearTimeout(timer);
+    pending.clear();
+  }
+
   document.addEventListener(
     "pointerdown",
     ({ target, button }) => {
@@ -94,11 +99,22 @@ function observePairClicks(listener: Subscriber, signal: AbortSignal) {
   document.addEventListener(
     "click",
     ({ target: field, detail, button, defaultPrevented }) => {
+      if (defaultPrevented || button !== 0 || !(field instanceof HTMLElement))
+        return;
+
+      const bulkStash = field.closest<HTMLButtonElement>(
+        "button[data-copy-all-stash]:enabled",
+      )?.dataset.copyAllStash;
+      if (bulkStash) {
+        cancelPendingCopies();
+        void listener
+          .invokeMethodAsync("CopyAllPairs", bulkStash)
+          .catch(() => undefined);
+        return;
+      }
+
       if (
-        defaultPrevented ||
-        button !== 0 ||
         detail !== 1 ||
-        !(field instanceof HTMLElement) ||
         !field.matches("[data-copy-field]") ||
         document.getSelection()?.isCollapsed === false
       )
@@ -139,14 +155,7 @@ function observePairClicks(listener: Subscriber, signal: AbortSignal) {
     },
     { signal },
   );
-  signal.addEventListener(
-    "abort",
-    () => {
-      for (const timer of pending.values()) clearTimeout(timer);
-      pending.clear();
-    },
-    { once: true },
-  );
+  signal.addEventListener("abort", cancelPendingCopies, { once: true });
 }
 
 export function writePairText(text: string) {
