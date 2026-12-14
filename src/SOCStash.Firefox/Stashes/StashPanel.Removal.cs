@@ -20,7 +20,7 @@ public partial class StashPanel
 
     private async Task InspectAsync(Guid id)
     {
-        if (!await FinishRemovalEditAsync()) return;
+        if (!await FinishInterruptionAsync()) return;
         _inspectedStash = _inspectedStash == id ? null : id;
     }
 
@@ -29,7 +29,7 @@ public partial class StashPanel
 
     private async Task DeletePairAsync(Guid id, CapturedPair pair)
     {
-        if (_busy) return;
+        if (!await FinishRenameAsync()) return;
         var edit = _edit;
         if (edit is not null)
         {
@@ -46,17 +46,17 @@ public partial class StashPanel
             }
         }
 
-        var stashNumber = FindStash(id)?.Number;
+        var stash = FindStash(id);
         var result = await RemoveAsync("deletePair", id, pair);
         if (result?.RemovedPair is not { } deleted) return;
-        if (stashNumber is { } number) AddUndo(id, number, deleted);
+        if (stash is not null) AddUndo(stash, deleted);
         var next = FindStash(id)?.Pairs.ElementAtOrDefault(deleted.Position - 1);
         _focusTarget = next is null ? StashControlId(id) : PairId(id, next.Seq);
     }
 
     private async Task RequestClearAsync(Guid id)
     {
-        if (!await FinishRemovalEditAsync()) return;
+        if (!await FinishInterruptionAsync()) return;
         if (FindStash(id) is not { Pairs.Count: > 0 } stash) return;
         _confirmClear = stash;
         _focusTarget = "cancel-clear";
@@ -76,10 +76,11 @@ public partial class StashPanel
 
     private async Task ConfirmClearAsync(Stash confirmation)
     {
-        if (_confirmClear != confirmation || !await FinishRemovalEditAsync()) return;
+        if (_confirmClear != confirmation || !await FinishInterruptionAsync()) return;
         _confirmClear = null;
         var result = await RemoveAsync("clearPairs", confirmation.Id, confirmation.Pairs);
-        if (result is not null) _notice = Format("stashCleared", confirmation.Number);
+        if (result is not null)
+            _notice = Format("stashCleared", DisplayLabel(FindStash(confirmation.Id) ?? confirmation));
         _focusTarget = ClearControlId(confirmation.Id);
     }
 
@@ -90,9 +91,9 @@ public partial class StashPanel
             ? $"clear-{id}"
             : StashControlId(id);
 
-    private async Task<bool> FinishRemovalEditAsync()
+    private async Task<bool> FinishInterruptionAsync()
     {
-        if (_busy) return false;
+        if (!await FinishRenameAsync()) return false;
         if (_edit is null || await SaveEditAsync() is not null) return true;
         _error = Label("editFinishFirst");
         return false;

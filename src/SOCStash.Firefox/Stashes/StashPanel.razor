@@ -11,7 +11,9 @@
         <h1 id="stash-heading">@Label("stashHeading")</h1>
         @if (_state is not null)
         {
-            <button type="button" disabled="@_busy" @onclick="CreateAsync">@Label("stashNew")</button>
+            <button type="button" disabled="@_busy" @onclick="CreateAsync" data-edit-interruption>
+                @Label("stashNew")
+            </button>
         }
     </header>
     <p role="status">@_notice</p>
@@ -40,7 +42,7 @@
                             entry.Id == _undo[VisibleUndoCount - 1].Id;
                         <li class="undo-toast" @key="entry.Id" @onclick="() => OpenOverflowEdge(overflowEdge)">
                             <p id="@($"undo-message-{entry.Id}")">
-                                @Format("pairDeleted", entry.Pair.Key, entry.Pair.Value, entry.StashNumber)
+                                @Format("pairDeleted", entry.Pair.Key, entry.Pair.Value, UndoStashLabel(entry))
                             </p>
                             <div class="site-actions" @onclick:stopPropagation>
                                 <button type="button" id="@($"undo-{entry.Id}")" disabled="@_busy"
@@ -81,25 +83,53 @@
                 var active = stash.Id == state.ActiveId;
                 var inspected = !active && _inspectedStash == stash.Id;
                 <li class="stash-row" @key="stash.Id">
-                    <button type="button" id="@($"select-{stash.Id}")" aria-current="@(active ? "true" : null)"
-                            aria-disabled="@(_busy ? "true" : null)"
-                            @onclick="() => SelectAsync(stash.Id)">
-                        @Format("stashLabel", stash.Number)
-                        @if (active)
-                        {
-                            <strong>@(" ")@Label("active")</strong>
-                        }
-                    </button>
+                    @if (_rename is { } rename && rename.StashId == stash.Id)
+                    {
+                        <div class="rename-stash-editor">
+                            <textarea rows="1" class="rename-stash-input" aria-label="@Label("stashName")"
+                                      aria-invalid="@(rename.Error is null ? null : "true")"
+                                      aria-describedby="@(rename.Error is null ? null : "stash-rename-error")"
+                                      @bind="rename.Text" @bind:event="oninput" @onkeydown="RenameKeyDown"
+                                      @readonly="_busy"></textarea>
+                            @if (rename.Error is not null)
+                            {
+                                <span id="stash-rename-error" role="alert">@rename.Error</span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="stash-display-name" @ondblclick="() => BeginRenameAsync(stash.Id)"
+                              data-edit-label>@DisplayLabel(stash)</span>
+                    }
                     <span>@Format("stashPairCount", stash.Pairs.Count)</span>
                     <time datetime="@stash.LastActivityAt.ToString("O", CultureInfo.InvariantCulture)">
                         @stash.LastActivityAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
                     </time>
+                    <div class="site-actions">
+                        <button type="button" id="@($"select-{stash.Id}")" class="stash-select"
+                                aria-current="@(active ? "true" : null)"
+                                aria-label="@SelectLabel(stash, active)"
+                                aria-disabled="@(_busy ? "true" : null)" data-edit-interruption
+                                @onclick="() => SelectAsync(stash.Id)">
+                            @Label(active ? "active" : "stashActivate")
+                        </button>
+                        @if (_rename?.StashId != stash.Id)
+                        {
+                            <button type="button" id="@RenameControlId(stash.Id)" class="stash-rename"
+                                    aria-label="@Format("stashRenameFor", DisplayLabel(stash))"
+                                    disabled="@_busy" @onclick="() => BeginRenameAsync(stash.Id)"
+                                    data-edit-interruption>
+                                @Label("stashRename")
+                            </button>
+                        }
+                    </div>
                     @if (!active)
                     {
                         <button type="button" id="@($"inspect-{stash.Id}")"
                                 aria-expanded="@(inspected ? "true" : "false")"
                                 disabled="@_busy" @onclick="() => InspectAsync(stash.Id)" data-edit-interruption>
-                            @Format(inspected ? "stashHidePairs" : "stashShowPairs", stash.Number)
+                            @Format(inspected ? "stashHidePairs" : "stashShowPairs", DisplayLabel(stash))
                         </button>
                     }
                     @if (active || inspected)
@@ -111,6 +141,7 @@
                             }
                             else
                             {
+                                var stashLabel = DisplayLabel(stash);
                                 <div class="site-actions">
                                     @if (active)
                                     {
@@ -119,7 +150,7 @@
                                         </button>
                                     }
                                     <button type="button" id="@($"clear-{stash.Id}")" class="stash-clear"
-                                            disabled="@_busy" aria-label="@Format("stashClearName", stash.Number)"
+                                            disabled="@_busy" aria-label="@Format("stashClearName", stashLabel)"
                                             @onclick="() => RequestClearAsync(stash.Id)" data-edit-interruption>
                                         @Label("stashClear")
                                     </button>
@@ -127,7 +158,7 @@
                                 <ol class="stash-pairs" aria-label="@Label("stashPairs")">
                                     @foreach (var pair in stash.Pairs.OrderBy(pair => pair.Position))
                                     {
-                                        var deleteLabel = Format("pairDeleteNumber", pair.Position, stash.Number);
+                                        var deleteLabel = Format("pairDeleteNumber", pair.Position, stashLabel);
                                         <li @key="pair.Seq" tabindex="0" id="@PairId(stash.Id, pair.Seq)"
                                             data-copy-stash="@stash.Id" data-copy-sequence="@pair.Seq"
                                             aria-keyshortcuts="@_pairShortcuts"
@@ -156,7 +187,8 @@
     {
         <div class="clear-confirmation" role="group" aria-labelledby="clear-message"
              @onkeydown="ClearKeyDown">
-            <p id="clear-message">@Format("stashClearConfirm", confirmation.Pairs.Count, confirmation.Number)</p>
+            <p id="clear-message">@Format("stashClearConfirm", confirmation.Pairs.Count,
+                    DisplayLabel(FindStash(confirmation.Id) ?? confirmation))</p>
             <div class="site-actions">
                 <button type="button" id="cancel-clear" @onclick="CancelClear">@Label("stashCancel")</button>
                 <button type="button" class="destructive-action" disabled="@_busy"
@@ -172,7 +204,9 @@
     private static readonly string[] TextKeys =
     [
         "stashHeading", "stashNew", "stashLabel", "stashPairCount", "stashEmpty",
-        "stashPairs", "stashCreated", "stashFailed", "active", "editKey", "editValue", "editInvalidKey",
+        "stashActivate", "stashSelectName", "stashRename", "stashRenameFor", "stashName",
+        "stashRenameInvalid", "stashRenameReverted", "stashRenameConflict", "stashPairs", "stashCreated",
+        "stashFailed", "active", "editKey", "editValue", "editInvalidKey",
         "editEmptyValue", "editValueTooLarge", "editDuplicate", "editDiscard", "editDelete", "editConflict",
         "editReverted", "editFinishFirst", "editDraft", "stashShowPairs", "stashHidePairs", "stashClear",
         "stashClearName", "stashClearConfirm",
@@ -205,9 +239,9 @@
             }
             else
             {
-                <span class="@($"stash-{field}")" data-copy-field="@field"
+                <span class="@($"stash-{field}")" data-copy-field="@field" data-edit-label
                       @ondblclick="() => BeginEdit(stash, pair, key)">@value</span>
-                <button type="button" class="@($"edit-{field}")" aria-label="@label"
+                <button type="button" class="@($"edit-{field}")" aria-label="@label" data-edit-interruption
                         @onclick="() => BeginEdit(stash, pair, key)">@label</button>
             }
         </div>;
@@ -241,9 +275,9 @@
         (_state?.ActiveId == edit.StashId || _inspectedStash == edit.StashId) &&
         FindStash(edit.StashId)?.Pairs.Any(pair => pair.Seq == edit.Pair.Seq) == true;
 
-    private void BeginEdit(Stash stash, CapturedPair pair, bool key)
+    private async Task BeginEdit(Stash stash, CapturedPair pair, bool key)
     {
-        if (_edit is null && !_busy)
+        if (_edit is null && await FinishRenameAsync())
         {
             _edit = new(stash.Id, pair, key, key ? pair.Key : pair.Value);
         }
@@ -269,7 +303,7 @@
                 stash.Pairs.FirstOrDefault(item => item.Seq == pairs[target / 2].Seq) is { } pair &&
                 (_state?.ActiveId == stash.Id || _inspectedStash == stash.Id))
             {
-                BeginEdit(stash, pair, target % 2 == 0);
+                await BeginEdit(stash, pair, target % 2 == 0);
             }
         }
     }
@@ -348,7 +382,9 @@
             _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
             _reference = DotNetObjectReference.Create(this);
             _pairShortcuts = await _module.InvokeAsync<string>("observe", _reference);
+            var recovery = await _module.InvokeAsync<RenameRecovery?>("takeRenameRecovery");
             await RefreshStashes();
+            RecoverRename(recovery);
         }
         catch (JSException)
         {
@@ -365,6 +401,12 @@
             {
                 _focusTarget = null;
                 await module.InvokeVoidAsync("focusStashControl", target);
+            }
+            if (_rename is { Prepared: false } rename && _reference is { } renameReference)
+            {
+                rename.Prepared = true;
+                await module.InvokeVoidAsync("prepareRename", renameReference, rename.StashId.ToString(),
+                    rename.ExpectedName, rename.Text);
             }
             if (_edit is not null && _reference is { } reference)
             {
@@ -414,15 +456,7 @@
 
     private async Task SendAsync(string action, params object?[] parameters)
     {
-        if (_edit is not null)
-        {
-            await SaveEditAsync();
-            if (_edit is not null)
-            {
-                _error = Label("editFinishFirst");
-                return;
-            }
-        }
+        if (!await FinishInterruptionAsync()) return;
         if (_module is { } module && !_busy)
         {
             _busy = true;
@@ -453,7 +487,7 @@
 
     private void AnnounceCreation(StashState state)
     {
-        _notice = Format("stashCreated", state.Stashes.Single(stash => stash.Id == state.ActiveId).Number);
+        _notice = Format("stashCreated", DisplayLabel(state.Stashes.Single(stash => stash.Id == state.ActiveId)));
         _ = ClearNoticeAsync(++_noticeVersion);
     }
 
@@ -469,6 +503,11 @@
             });
         }
     }
+
+    private string SelectLabel(Stash stash, bool active) =>
+        Format("stashSelectName", DisplayLabel(stash), Label(active ? "active" : "stashActivate"));
+
+    private string DisplayLabel(Stash stash) => stash.Name ?? Format("stashLabel", stash.Number);
 
     private string Label(string key) => _strings.GetValueOrDefault(key, "");
     private string Format(string key, params object[] values) =>

@@ -27,6 +27,7 @@ public static partial class StashDispatch
             "stash-read" => new(Commands.Read(state)),
             "stash-create" => new(Commands.Create(state)),
             "stash-select" => new(Commands.Select(state ?? throw new InvalidOperationException(), command.Id)),
+            "stash-rename" => Rename(state, command),
             "stash-append" => Append(state, command.Draft ?? throw new JsonException("Missing capture draft.")),
             "stash-append-detected" => AppendDetected(state,
                 command.DetectedDraft ?? throw new JsonException("Missing detected capture draft.")),
@@ -42,13 +43,26 @@ public static partial class StashDispatch
     private static StashReply Append(StashState? state, CaptureDraft draft)
     {
         var result = Commands.Append(state, draft);
-        return new(result.State, result.Status.ToString(), result.StashNumber, result.Initialized);
+        return CaptureReply(result);
+    }
+
+    private static StashReply Rename(StashState? state, StashRequest command)
+    {
+        var draft = command.Rename ?? throw new JsonException("Missing rename draft.");
+        var result = Commands.Rename(state, command.Id, draft.ExpectedName, draft.Name);
+        return new(result.State, result.Status.ToString());
     }
 
     private static StashReply AppendDetected(StashState? state, DetectedCaptureDraft draft)
     {
         var result = Commands.AppendDetected(state, draft);
-        return new(result.State, result.Status.ToString(), result.StashNumber, result.Initialized);
+        return CaptureReply(result);
+    }
+
+    private static StashReply CaptureReply(CaptureResult result)
+    {
+        var name = result.State?.Stashes.FirstOrDefault(stash => stash.Number == result.StashNumber)?.Name;
+        return new(result.State, result.Status.ToString(), result.StashNumber, result.Initialized, StashName: name);
     }
 
     private static StashReply Edit(StashState? state, StashRequest command)
@@ -79,8 +93,9 @@ public static partial class StashDispatch
 }
 
 internal sealed record EditDraft(int Seq, string ExpectedKey, string ExpectedValue, string Key, string Value);
+internal sealed record RenameDraft(string? ExpectedName, string Name);
 internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft, EditDraft? Edit,
-    DetectedCaptureDraft? DetectedDraft, CapturedPair? Pair, IReadOnlyList<CapturedPair>? Pairs);
+    DetectedCaptureDraft? DetectedDraft, CapturedPair? Pair, IReadOnlyList<CapturedPair>? Pairs, RenameDraft? Rename);
 
 internal sealed record StashReply(
     StashState? State,
@@ -88,7 +103,8 @@ internal sealed record StashReply(
     int? StashNumber = null,
     bool Initialized = false,
     bool Changed = false,
-    CapturedPair? RemovedPair = null);
+    CapturedPair? RemovedPair = null,
+    string? StashName = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(StashState))]

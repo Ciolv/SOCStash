@@ -4,14 +4,15 @@
 
 namespace SOCStash.Core.Stashes;
 
-public sealed record StashState(Guid ActiveId, IReadOnlyList<Stash> Stashes);
+public sealed record StashState(Guid ActiveId, IReadOnlyList<Stash> Stashes, int LastIssuedNumber = 0);
 
 public sealed record Stash(
     Guid Id,
     int Number,
     DateTimeOffset LastActivityAt,
     IReadOnlyList<CapturedPair> Pairs,
-    int CaptureCount = 0);
+    int CaptureCount = 0,
+    string? Name = null);
 
 public sealed record CapturedPair(
     string Key,

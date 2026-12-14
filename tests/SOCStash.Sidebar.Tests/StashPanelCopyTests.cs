@@ -40,7 +40,7 @@ public sealed partial class StashPanelTests
         Assert.Single(read.Invocations);
         Assert.Equal("unsaved key", panel.Find(".edit-field").GetAttribute("value"));
         Assert.Equal(First.LastActivityAt,
-            DateTimeOffset.Parse(panel.Find($"#select-{First.Id} + span + time").GetAttribute("datetime")!,
+            DateTimeOffset.Parse(panel.Find(".stash-row:has([aria-current=true]) time").GetAttribute("datetime")!,
                 System.Globalization.CultureInfo.InvariantCulture));
 
         var saved = committed with { Key = "unsaved key" };

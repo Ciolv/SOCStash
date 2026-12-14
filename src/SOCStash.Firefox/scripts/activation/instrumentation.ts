@@ -151,6 +151,39 @@
     return "unknown";
   }
 
+  type CaptureReply = {
+    status: string;
+    stashNumber?: number;
+    stashName?: string | null;
+    initialized?: boolean;
+  };
+
+  function captureStashLabel(result: CaptureReply) {
+    return (
+      result.stashName ??
+      label("stashLabel").replace("{0}", String(result.stashNumber ?? ""))
+    );
+  }
+
+  function detectedCaptureFeedback(
+    result: CaptureReply,
+    key: string,
+    value: string,
+  ) {
+    const values = [key, value, captureStashLabel(result)];
+    return label(detectedMessageKey(result.status)).replace(
+      /\{([012])\}/gu,
+      (_, index) => values[Number(index)],
+    );
+  }
+
+  function manualCaptureFeedback(result: CaptureReply) {
+    let key = "captureSaved";
+    if (result.status === "Duplicate") key = "captureDuplicate";
+    else if (result.initialized) key = "captureSavedInitial";
+    return browser.i18n.getMessage(key, captureStashLabel(result));
+  }
+
   function detectedMessageKey(status: string) {
     switch (status) {
       case "Saved":
@@ -191,11 +224,8 @@
       .sendMessage({ type: "stash-append-detected", detectedDraft: draft })
       .then((response) => {
         if (activeGeneration !== generation) return;
-        const result = response as { status: string; stashNumber?: number };
-        const text = label(detectedMessageKey(result.status))
-          .replace("{0}", key)
-          .replace("{1}", current.text)
-          .replace("{2}", String(result.stashNumber ?? ""));
+        const result = response as CaptureReply;
+        const text = detectedCaptureFeedback(result, key, current.text);
         showStatus(rect, text, 2000);
       })
       .catch(() => {
@@ -385,11 +415,7 @@
     }
 
     function showCaptureResult(response: unknown) {
-      const result = response as {
-        status: string;
-        stashNumber?: number;
-        initialized?: boolean;
-      };
+      const result = response as CaptureReply;
       if (result.status !== "Saved" && result.status !== "Duplicate") {
         pending = false;
         save.disabled = false;
@@ -402,16 +428,7 @@
         );
       } else {
         close();
-        let messageKey = "captureSaved";
-        if (result.status === "Duplicate") {
-          messageKey = "captureDuplicate";
-        } else if (result.initialized) {
-          messageKey = "captureSavedInitial";
-        }
-        showStatus(
-          rect,
-          browser.i18n.getMessage(messageKey, String(result.stashNumber)),
-        );
+        showStatus(rect, manualCaptureFeedback(result));
       }
     }
 

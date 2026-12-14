@@ -31,6 +31,7 @@ async function prepare(page: Page) {
           return Promise.resolve({
             status: Reflect.get(globalThis, "captureStatus") ?? "Saved",
             stashNumber: 1,
+            stashName: Reflect.get(globalThis, "captureStashName"),
           });
         },
       },
@@ -259,4 +260,21 @@ test("separated label and value use separate outlines", async ({ page }) => {
   await expect(outlines).toHaveCount(2);
   await page.keyboard.up("Control");
   await expect(outlines).toHaveCount(0);
+});
+
+test("detected capture feedback does not interpolate placeholders in user text", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    Reflect.set(globalThis, "captureStashName", "<Investigation {0}>");
+    const label = document.querySelector("label")!;
+    label.textContent = "Field {1}";
+  });
+  await page.keyboard.down("Control");
+  await page.locator("label").click();
+  await page.keyboard.up("Control");
+  await expect(page.getByRole("status")).toHaveText(
+    "Saved Field {1}: 10.0.0.1 to <Investigation {0}>.",
+  );
 });

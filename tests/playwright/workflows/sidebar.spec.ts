@@ -95,9 +95,9 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
   for (const page of [first, second]) {
     await page.setViewportSize({ width: 220, height: 640 });
     await page.goto("/");
-    await expect(page.locator(".stash-list [aria-current=true]")).toContainText(
-      "1",
-    );
+    await expect(
+      page.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
+    ).toContainText("1");
     const sections = page.getByRole("main").getByRole("region");
     await expect(sections.nth(0)).toHaveAccessibleName("Stashes");
     await expect(sections.nth(1)).toHaveAccessibleName("Managed sites");
@@ -126,9 +126,9 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
   }
   await first.getByRole("button", { name: "New stash" }).press("Enter");
   for (const page of [first, second]) {
-    await expect(page.locator(".stash-list [aria-current=true]")).toContainText(
-      "2",
-    );
+    await expect(
+      page.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
+    ).toContainText("2");
     await expect(page.locator(".stash-value")).toHaveCount(0);
   }
   const previous = first.getByRole("button", { name: /^Stash 1\b/ });
@@ -150,6 +150,6 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
   const reopened = await context.newPage();
   await reopened.goto("/");
   await expect(
-    reopened.locator(".stash-list [aria-current=true]"),
+    reopened.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
   ).toContainText("1");
 });

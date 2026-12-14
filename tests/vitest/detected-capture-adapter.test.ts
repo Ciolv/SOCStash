@@ -136,3 +136,29 @@ it.each(["stash-delete", "stash-restore", "stash-clear"])(
     expect(notify).toHaveBeenCalledOnce();
   },
 );
+
+it.each(["stash-append", "stash-append-detected"] as const)(
+  "%s only returns the captured stash label and not other investigation state",
+  async (type) => {
+    const listener = await handler();
+    mocks.capture.mockImplementation((_sender, action) =>
+      action(() => Promise.resolve(true)),
+    );
+    mocks.dispatch.mockResolvedValue({
+      state: { activeId: "do not forward" },
+      changed: false,
+      status: "Duplicate",
+      stashNumber: 2,
+      stashName: "<Literal {2}>",
+      initialized: false,
+    });
+    await expect(
+      listener({ ...request, type }, { url: "https://example.test/" }),
+    ).resolves.toEqual({
+      status: "Duplicate",
+      stashNumber: 2,
+      stashName: "<Literal {2}>",
+      initialized: false,
+    });
+  },
+);

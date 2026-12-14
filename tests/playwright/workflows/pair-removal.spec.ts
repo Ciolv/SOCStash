@@ -157,6 +157,10 @@ test("bulk copy follows the active stash without changing committed state", asyn
   const active = sidebar.locator(".stash-row button[aria-current=true]");
   await active.focus();
   await sidebar.keyboard.press("Tab");
+  await expect(
+    sidebar.getByRole("button", { name: "Rename Stash 1" }),
+  ).toBeFocused();
+  await sidebar.keyboard.press("Tab");
   await expect(bulk).toBeFocused();
   await sidebar.keyboard.press("Space");
   const expected = `field: ${value}\nfield: fixture-value`;
@@ -537,10 +541,14 @@ test("inactive stash deletion and toast overflow stay usable without activation 
   expect(
     await primary.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(sidebarWidth);
-  await expect(primary.locator("[aria-current=true]")).toContainText("Stash 2");
+  await expect(
+    primary.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
+  ).toContainText("Stash 2");
 
   await primary.reload();
-  await expect(primary.locator("[aria-current=true]")).toContainText("Stash 2");
+  await expect(
+    primary.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
+  ).toContainText("Stash 2");
   await primary
     .getByRole("button", { name: "Show pairs in Stash 1" })
     .press("Enter");

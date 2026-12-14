@@ -193,3 +193,19 @@
   box-shadow: 0 3px Canvas, 0 4px GrayText, 0 7px Canvas, 0 8px GrayText;
   margin: 0 0.375rem 0.5rem;
 }
+
+.stash-display-name,
+.rename-stash-editor {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.stash-display-name {
+  font-weight: bold;
+}
+
+.rename-stash-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  resize: vertical;
+}
