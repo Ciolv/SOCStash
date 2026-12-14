@@ -43,14 +43,14 @@ duplicate handling. Before this change, the [sidebar] handled focus and editing 
 The change affects the Blazor stash panel, its browser adapter, localized messages, and the Firefox manifest.
 No storage migration or new runtime dependency is expected.
 
-[USE-02]: ../../../docs/reference/requirements.md#use-02-click-to-copy-a-key-value-pair
-[USE-01]: ../../../docs/reference/requirements.md#use-01-stash-view-in-the-browser-sidebar
-[BIND-02]: ../../../docs/reference/requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
-[CAP-05]: ../../../docs/reference/requirements.md#cap-05-accumulation-and-non-interpretation
-[CAP-06]: ../../../docs/reference/requirements.md#cap-06-edit-a-key-or-value
-[CAP-07]: ../../../docs/reference/requirements.md#cap-07-delete-pairs-clear-a-stash-and-deletion-toasts
-[coverage index]: ../../../docs/reference/requirement-coverage.md
-[stash commands]: ../../../src/SOCStash.Core/Stashes/StashCommands.cs
-[shared tests]: ../../../tests/SOCStash.Core.Tests/Stashes/StashCommandsTests.cs
-[sidebar]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
-[Firefox manifest]: ../../../src/SOCStash.Firefox/wwwroot/manifest.json
+[USE-02]: ../../../../docs/reference/requirements.md#use-02-click-to-copy-a-key-value-pair
+[USE-01]: ../../../../docs/reference/requirements.md#use-01-stash-view-in-the-browser-sidebar
+[BIND-02]: ../../../../docs/reference/requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
+[CAP-05]: ../../../../docs/reference/requirements.md#cap-05-accumulation-and-non-interpretation
+[CAP-06]: ../../../../docs/reference/requirements.md#cap-06-edit-a-key-or-value
+[CAP-07]: ../../../../docs/reference/requirements.md#cap-07-delete-pairs-clear-a-stash-and-deletion-toasts
+[coverage index]: ../../../../docs/reference/requirement-coverage.md
+[stash commands]: ../../../../src/SOCStash.Core/Stashes/StashCommands.cs
+[shared tests]: ../../../../tests/SOCStash.Core.Tests/Stashes/StashCommandsTests.cs
+[sidebar]: ../../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
+[Firefox manifest]: ../../../../src/SOCStash.Firefox/wwwroot/manifest.json

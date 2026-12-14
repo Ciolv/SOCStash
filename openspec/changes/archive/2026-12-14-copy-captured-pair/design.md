@@ -63,6 +63,6 @@ action through stash mutation dispatch.
 There is no persisted state migration. Deploy the panel and manifest together. Reverting the slice removes
 the clipboard binding and restores the previous sidebar without rewriting captured data.
 
-[stash panel]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
-[sidebar module]: ../../../src/SOCStash.Firefox/scripts/stashes/sidebar.ts
-[manifest]: ../../../src/SOCStash.Firefox/wwwroot/manifest.json
+[stash panel]: ../../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
+[sidebar module]: ../../../../src/SOCStash.Firefox/scripts/stashes/sidebar.ts
+[manifest]: ../../../../src/SOCStash.Firefox/wwwroot/manifest.json

@@ -50,4 +50,4 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 - At archive, update the [coverage index] only for the clauses verified by delivered behavior.
 
-[coverage index]: ../../../docs/reference/requirement-coverage.md
+[coverage index]: ../../../../docs/reference/requirement-coverage.md
