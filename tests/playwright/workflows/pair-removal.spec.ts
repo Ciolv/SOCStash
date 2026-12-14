@@ -437,11 +437,19 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
   await expect(pairs).toHaveCount(4);
   await expect(pairs.first().locator(".pair-delete")).toHaveText("Delete pair");
 
-  for (const count of [3, 2, 1]) {
+  await primary.bringToFront();
+  await pairs.first().focus();
+  for (const [index, key] of ["one", "two", "three"].entries()) {
     const pair = pairs.first();
+    await expect(pair.locator(".stash-key")).toHaveText(key);
     await expect(pair.locator(".pair-delete")).toBeEnabled();
-    await pair.press("Delete");
-    await expect(pairs).toHaveCount(count);
+    await expect(pair).toBeFocused();
+    await primary.keyboard.press("Delete");
+    // The pair list can refresh before the delete handler adds its undo and moves focus.
+    await expect(
+      primary.locator(".undo-toast").filter({ hasText: `Deleted ${key}:` }),
+    ).toBeVisible();
+    await expect(pairs).toHaveCount(3 - index);
   }
   await expect(observedPairs).toHaveCount(1);
   await expect(observing.locator(".undo-toast")).toHaveCount(0);

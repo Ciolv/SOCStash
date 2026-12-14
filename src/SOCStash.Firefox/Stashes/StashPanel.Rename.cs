@@ -102,7 +102,8 @@ public partial class StashPanel
         _busy = true;
         try
         {
-            await module.InvokeVoidAsync("cancelRename");
+            // Confirm cancellation independently of clipboard feedback, so closing cannot replay the draft.
+            await module.InvokeVoidAsync("cancelRename", CancellationToken.None);
             CloseRename(rename, restoreFocus);
             return true;
         }
