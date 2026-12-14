@@ -108,10 +108,14 @@ async function sidebarFixture(
   };
 }
 
-async function observeClipboard(context: BrowserContext) {
+async function observeClipboard(
+  context: BrowserContext,
+  rejectWrite = () => false,
+) {
   const copies: string[] = [];
   await context.exposeBinding("writePairFixture", (_source, text: string) => {
     copies.push(text);
+    if (rejectWrite()) throw new Error("Fixture clipboard denied the write");
   });
   await context.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
@@ -127,6 +131,85 @@ async function observeClipboard(context: BrowserContext) {
   });
   return copies;
 }
+
+test("bulk copy follows the active stash without changing committed state", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  let denyClipboard = false;
+  const copies = await observeClipboard(context, () => denyClipboard);
+  const value = "007\t{field}\nsecond: line, here";
+  await fixture.send({
+    type: "stash-append",
+    draft: {
+      key: "field",
+      value,
+      sourceUrl: "https://fixture.test/",
+      pageTitle: "Fixture",
+    },
+  });
+  await fixture.capture("field");
+
+  const sidebar = await fixture.open();
+  const bulk = sidebar.getByRole("button", { name: "Copy all pairs" });
+  await expect(bulk).toBeVisible();
+  const { state: beforeCopy } = await fixture.send({ type: "stash-read" });
+  const active = sidebar.locator(".stash-row button[aria-current=true]");
+  await active.focus();
+  await sidebar.keyboard.press("Tab");
+  await expect(bulk).toBeFocused();
+  await sidebar.keyboard.press("Space");
+  const expected = `field: ${value}\nfield: fixture-value`;
+  await expect.poll(() => copies.slice()).toEqual([expected]);
+  const status = sidebar.locator(".pair-copy-status");
+  await expect(status).toHaveText("Copied 2 pairs.");
+  await expect(bulk).toBeFocused();
+  expect((await fixture.send({ type: "stash-read" })).state).toEqual(
+    beforeCopy,
+  );
+  expect(
+    await sidebar.locator("html").evaluate((root) => root.scrollWidth),
+  ).toBeLessThanOrEqual(sidebarWidth);
+
+  await fixture.send({ type: "stash-create" });
+  await expect(bulk).toHaveCount(0);
+  await sidebar
+    .getByRole("button", { name: "Show pairs in Stash 1" })
+    .press("Enter");
+  const inspected = sidebar.locator(".stash-row").filter({
+    has: sidebar.getByRole("button", { name: "Hide pairs in Stash 1" }),
+  });
+  const row = inspected.locator(".stash-pairs li").first();
+  await expect(row).toBeVisible();
+  await expect(
+    inspected.getByRole("button", { name: "Copy all pairs" }),
+  ).toHaveCount(0);
+  await expect(bulk).toHaveCount(0);
+  await row.focus();
+  await row.locator(".stash-value").evaluate((element) => {
+    const range = document.createRange();
+    range.setStart(element.firstChild!, 0);
+    range.setEnd(element.firstChild!, 3);
+    document.getSelection()!.addRange(range);
+  });
+  await sidebar.keyboard.press("ControlOrMeta+c");
+  await expect(sidebar.locator("html")).toHaveAttribute(
+    "data-native-copies",
+    "1",
+  );
+  expect(copies).toEqual([expected]);
+
+  await fixture.capture("new");
+  await expect(bulk).toBeVisible();
+  denyClipboard = true;
+  await bulk.press("Enter");
+  await expect(sidebar.locator(".pair-copy-error")).toContainText(
+    "Could not copy 1 pair.",
+  );
+  await expect(status).toBeEmpty();
+  await expect(bulk).toBeFocused();
+  expect(copies).toEqual([expected, "new: fixture-value"]);
+});
 
 test("keyboard copy preserves the full pair and yields to native copy", async ({
   context,

@@ -18,6 +18,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   subscriber.invokeMethodAsync.mockReset().mockResolvedValue(undefined);
   document.body.innerHTML = `
+    <button data-copy-all-stash="${stashId}">Copy all pairs</button>
     <ol><li tabindex="0" data-copy-stash="${stashId}" data-copy-sequence="7">
       <span data-copy-field="key">event.id</span>
       <span data-copy-field="value"></span>
@@ -65,6 +66,42 @@ function selectValue() {
   selection.addRange(range);
   expect(selection.toString()).toBe(text);
 }
+
+it("dispatches bulk copy immediately and cancels older pending pair clicks", () => {
+  vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux");
+  observe(subscriber);
+  const bulk = document.querySelector<HTMLButtonElement>(
+    "[data-copy-all-stash]",
+  )!;
+  click(key());
+  click(value());
+  vi.advanceTimersByTime(499);
+
+  bulk.click();
+  expect(subscriber.invokeMethodAsync).toHaveBeenCalledExactlyOnceWith(
+    "CopyAllPairs",
+    stashId,
+  );
+  vi.advanceTimersByTime(500);
+  expect(subscriber.invokeMethodAsync).toHaveBeenCalledOnce();
+
+  click(value());
+  vi.advanceTimersByTime(500);
+  expect(subscriber.invokeMethodAsync).toHaveBeenLastCalledWith(
+    "CopyClickedPair",
+    stashId,
+    7,
+    "event.id",
+    text,
+  );
+  row().focus();
+  expect(pressCopy()).toBe(true);
+  expect(subscriber.invokeMethodAsync).toHaveBeenLastCalledWith(
+    "CopyPair",
+    stashId,
+    7,
+  );
+});
 
 it.each([
   ["Linux x86_64", "Control+C", { ctrlKey: true }],
