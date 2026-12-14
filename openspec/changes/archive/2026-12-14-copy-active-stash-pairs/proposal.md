@@ -40,11 +40,11 @@ The change affects the Blazor stash panel, localized feedback, and tests. It reu
 and existing permission. No storage migration, new browser permission, or runtime dependency is needed.
 Only the copy-all portions of [USE-01] and [BIND-02] are in scope.
 
-[USE-01]: ../../../docs/reference/requirements.md#use-01-stash-view-in-the-browser-sidebar
-[USE-02]: ../../../docs/reference/requirements.md#use-02-click-to-copy-a-key-value-pair
-[USE-03]: ../../../docs/reference/requirements.md#use-03-copy-every-pair-of-a-stash-proposed-derived
-[BIND-02]: ../../../docs/reference/requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
-[coverage index]: ../../../docs/reference/requirement-coverage.md#captured-pair-copy
-[pair-copy spec]: ../../specs/pair-copy/spec.md
-[packaged Firefox evidence]: ../archive/2026-12-14-copy-captured-pair/findings.md#packaged-keyboard-copy
-[stash panel]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
+[USE-01]: ../../../../docs/reference/requirements.md#use-01-stash-view-in-the-browser-sidebar
+[USE-02]: ../../../../docs/reference/requirements.md#use-02-click-to-copy-a-key-value-pair
+[USE-03]: ../../../../docs/reference/requirements.md#use-03-copy-every-pair-of-a-stash-proposed-derived
+[BIND-02]: ../../../../docs/reference/requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
+[coverage index]: ../../../../docs/reference/requirement-coverage.md#captured-pair-copy
+[pair-copy spec]: ../../../specs/pair-copy/spec.md
+[packaged Firefox evidence]: ../2026-12-14-copy-captured-pair/findings.md#packaged-keyboard-copy
+[stash panel]: ../../../../src/SOCStash.Firefox/Stashes/StashPanel.razor

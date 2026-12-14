@@ -62,6 +62,6 @@ gestures intact. A write already dispatched to the system clipboard cannot be re
 
 None. The change reads the existing stash model and leaves persisted state unchanged on deployment or rollback.
 
-[StashPanel]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
-[Single-pair copy]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.Copy.cs
-[the Firefox clipboard adapter]: ../../../src/SOCStash.Firefox/scripts/stashes/sidebar.ts
+[StashPanel]: ../../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
+[Single-pair copy]: ../../../../src/SOCStash.Firefox/Stashes/StashPanel.Copy.cs
+[the Firefox clipboard adapter]: ../../../../src/SOCStash.Firefox/scripts/stashes/sidebar.ts
