@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, loadScript, test } from "./coverage-fixture";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 async function prepare(page: Page) {
@@ -35,15 +36,14 @@ async function prepare(page: Page) {
                   status: fixture.status,
                   stashNumber: 1,
                   stashName: fixture.stashName,
+                  initialized: fixture.initialized,
                 });
           },
         },
       },
     });
   }, messages);
-  await page.addScriptTag({
-    path: "src/SOCStash.Firefox/wwwroot/js/activation/instrumentation.js",
-  });
+  await loadScript(page, "activation/instrumentation.js");
 }
 
 async function selectText(page: Page) {
@@ -55,6 +55,35 @@ async function selectText(page: Page) {
     selection.addRange(range);
   });
 }
+
+test("a rejected key stays editable and a successful retry names the initialized stash", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    Reflect.get(globalThis, "captureFixture").status = "InvalidKey";
+  });
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await input.fill("Source IP");
+  await input.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("without tabs");
+  await expect(input).toHaveValue("Source IP");
+  await expect(input).toBeEditable();
+
+  await page.evaluate(() => {
+    Object.assign(Reflect.get(globalThis, "captureFixture"), {
+      status: "Saved",
+      initialized: true,
+    });
+  });
+  await input.press("Enter");
+  await expect(input).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText(
+    "Created Stash 1, made it active, and saved the pair.",
+  );
+});
 
 test("Ctrl latches across a cross-element selection and drafts are discardable", async ({
   page,

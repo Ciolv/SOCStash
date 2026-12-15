@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  list,
+  observe,
+  remove,
+  requestAccess,
+  translate,
+} from "../../src/SOCStash.Firefox/scripts/activation/sidebar.js";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const pattern = "https://example.test/*";
+
+it.each([true, false])(
+  "forwards the browser permission decision %s after activation begins",
+  async (granted) => {
+    const began = Promise.withResolvers<void>();
+    const permission = Promise.withResolvers<boolean>();
+    const sendMessage = vi.fn().mockReturnValueOnce(began.promise);
+    const request = vi.fn().mockReturnValue(permission.promise);
+    const entry = { pattern, status: granted ? "active" : "denied" };
+    sendMessage.mockResolvedValue([entry]);
+    vi.stubGlobal("browser", {
+      runtime: { sendMessage },
+      permissions: { request },
+    });
+
+    const result = requestAccess(pattern);
+    const begin = sendMessage.mock.calls[0][0];
+    expect(begin).toMatchObject({
+      type: "activation-begin",
+      pattern,
+      token: expect.any(String),
+    });
+    expect(request).toHaveBeenCalledExactlyOnceWith({ origins: [pattern] });
+    permission.resolve(granted);
+    await Promise.resolve();
+    expect(sendMessage).toHaveBeenCalledOnce();
+    began.resolve();
+    await expect(result).resolves.toEqual([entry]);
+    expect(sendMessage).toHaveBeenLastCalledWith({
+      type: "activation-save",
+      pattern,
+      token: begin.token,
+      granted,
+    });
+  },
+);
+
+it("saves a path-specific pattern without asking for access and routes list and remove", async () => {
+  const sendMessage = vi.fn().mockResolvedValue([]);
+  const request = vi.fn();
+  vi.stubGlobal("browser", {
+    runtime: { sendMessage },
+    permissions: { request },
+  });
+  const restricted = "https://example.test/specific";
+  await requestAccess(restricted);
+  await list();
+  await remove(restricted);
+  expect(sendMessage.mock.calls).toEqual([
+    [{ type: "activation-save", pattern: restricted }],
+    [{ type: "activation-list" }],
+    [{ type: "activation-remove", pattern: restricted }],
+  ]);
+  expect(request).not.toHaveBeenCalled();
+});
+
+it("uses available browser labels and falls back to English or the message key", async () => {
+  const fetchMessages = vi.fn().mockResolvedValue({
+    json: async () => ({ inactive: { message: "Inactive" } }),
+  });
+  vi.stubGlobal("fetch", fetchMessages);
+  vi.stubGlobal("browser", {
+    i18n: { getMessage: (key: string) => (key === "active" ? "Aktiv" : "") },
+  });
+
+  await expect(translate(["active"])).resolves.toEqual({ active: "Aktiv" });
+  expect(fetchMessages).not.toHaveBeenCalled();
+  await expect(translate(["active", "inactive", "unknown"])).resolves.toEqual({
+    active: "Aktiv",
+    inactive: "Inactive",
+    unknown: "unknown",
+  });
+  expect(fetchMessages).toHaveBeenCalledOnce();
+
+  vi.stubGlobal("browser", undefined);
+  await expect(list()).resolves.toEqual([]);
+  await expect(translate(["inactive"])).resolves.toEqual({
+    inactive: "Inactive",
+  });
+});
+
+it("refreshes the sidebar for grant, revocation, and local activation changes only", () => {
+  const onChanged = vi.fn();
+  const onAdded = vi.fn();
+  const onRemoved = vi.fn();
+  const invokeMethodAsync = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("browser", {
+    storage: { onChanged: { addListener: onChanged } },
+    permissions: {
+      onAdded: { addListener: onAdded },
+      onRemoved: { addListener: onRemoved },
+    },
+  });
+  observe({ invokeMethodAsync });
+  const changed = onChanged.mock.calls[0][0];
+  changed({ siteActivation: {} }, "session");
+  changed({ unrelated: {} }, "local");
+  expect(invokeMethodAsync).not.toHaveBeenCalled();
+  changed({ siteActivation: {} }, "local");
+  onAdded.mock.calls[0][0]();
+  onRemoved.mock.calls[0][0]();
+  expect(invokeMethodAsync.mock.calls).toEqual(
+    Array(3).fill(["RefreshActivation"]),
+  );
+});

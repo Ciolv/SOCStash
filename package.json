@@ -14,12 +14,19 @@
     "test:firefox:extension": "playwright test --config playwright.firefox.config.ts",
     "test:firefox:profile": "playwright open --browser firefox --user-data-dir .playwright/firefox-profile",
     "test:unit": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:coverage:all": "npm run test:coverage && npm run coverage:browser && npm run coverage:merge",
+    "coverage:browser": "node tests/coverage-tools/browser.mjs && playwright test -c tests/coverage-tools/pw.ts",
+    "coverage:merge": "node tests/coverage-tools/merge-reports.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-istanbul": "5.1.2",
+    "@vitest/istanbul-lib-coverage": "2.1.1",
+    "@vitest/istanbul-lib-instrument": "2.1.1",
+    "@vitest/istanbul-lib-report": "2.1.1",
+    "@vitest/istanbul-lib-source-maps": "2.1.1",
     "eslint": "10.16.0",
     "jsdom": "29.1.1",
     "prettier": "3.10.2",
