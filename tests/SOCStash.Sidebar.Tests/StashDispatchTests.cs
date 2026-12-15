@@ -14,14 +14,15 @@ public sealed class StashDispatchTests
     {
 #pragma warning disable CA1416
         const string id = "4ac6718c-3161-4429-871b-707498727acb";
-        const string legacy = $$"""
+        var legacy = $$"""
             {"activeId":"{{id}}","stashes":[{"id":"{{id}}","number":7,
-            "lastActivityAt":"2026-12-01T00:00:00Z","pairs":[],"captureCount":0}]}
+            "lastActivityAt":"{{DateTimeOffset.UtcNow:O}}","pairs":[],"captureCount":0}]}
             """;
         using var created = JsonDocument.Parse(StashDispatch.Apply(legacy, """{"type":"stash-create"}"""));
         var state = created.RootElement.GetProperty("state");
         var stashes = state.GetProperty("stashes");
         Assert.Equal(7, stashes[0].GetProperty("number").GetInt32());
+        Assert.False(stashes[0].GetProperty("pinned").GetBoolean());
         Assert.Equal(JsonValueKind.Null, stashes[0].GetProperty("name").ValueKind);
         Assert.Equal(8, stashes[1].GetProperty("number").GetInt32());
 
@@ -132,6 +133,36 @@ public sealed class StashDispatchTests
             saved.RootElement.GetProperty("state").GetRawText(), request));
         Assert.Equal("Conflict", stale.RootElement.GetProperty("status").GetString());
         Assert.False(stale.RootElement.GetProperty("changed").GetBoolean());
+#pragma warning restore CA1416
+    }
+
+    [Theory]
+    [InlineData("stash-select", "Missing", 0)]
+    [InlineData("stash-read", null, 0)]
+    [InlineData("stash-append", "Saved", 1)]
+    [InlineData("stash-append-detected", "Saved", 1)]
+    public void ExpiryReplacesTheActiveStashBeforeTheCommand(string type, string? status, int pairCount)
+    {
+#pragma warning disable CA1416
+        const string id = "4ac6718c-3161-4429-871b-707498727acb";
+        const string legacy = $$"""
+            {"activeId":"{{id}}","stashes":[{"id":"{{id}}","number":7,
+            "lastActivityAt":"2000-01-01T00:00:00Z","pairs":[],"captureCount":0}]}
+            """;
+        var draft = new { key = "a", value = "b", sourceUrl = "", pageTitle = "" };
+        var target = type == "stash-select" ? id : Guid.Empty.ToString();
+        var command = JsonSerializer.Serialize(new { type, id = target, draft, detectedDraft = draft });
+        using var result = JsonDocument.Parse(StashDispatch.Apply(legacy, command));
+        var reply = result.RootElement;
+        var state = reply.GetProperty("state");
+        var replacement = Assert.Single(state.GetProperty("stashes").EnumerateArray());
+        Assert.True(reply.GetProperty("changed").GetBoolean());
+        Assert.True(reply.GetProperty("initialized").GetBoolean());
+        Assert.Equal(status, reply.GetProperty("status").GetString());
+        Assert.NotEqual(id, state.GetProperty("activeId").GetString());
+        Assert.Equal(state.GetProperty("activeId").GetString(), replacement.GetProperty("id").GetString());
+        Assert.Equal(8, replacement.GetProperty("number").GetInt32());
+        Assert.Equal(pairCount, replacement.GetProperty("pairs").GetArrayLength());
 #pragma warning restore CA1416
     }
 }

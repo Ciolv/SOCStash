@@ -8,15 +8,34 @@ namespace SOCStash.Core.Stashes;
 
 public sealed class StashCommands(TimeProvider clock)
 {
-    public StashState Read(StashState? state) => state ?? Create(null);
+    public const int DefaultIdleMinutes = 180;
+    public const int MinimumIdleMinutes = 1;
+    public const int MaximumIdleMinutes = 1440;
+
+    public static bool IsValidIdleMinutes(int minutes) => minutes is >= MinimumIdleMinutes and <= MaximumIdleMinutes;
+
+    public StashState Read(StashState? state) =>
+        state is not null && state.Stashes.Any(stash => stash.Id == state.ActiveId) ? state : Create(state);
+
+    public StashState? PruneExpired(StashState? state, int idleMinutes)
+    {
+        if (state is null) return null;
+
+        var cutoff = clock.GetUtcNow() - TimeSpan.FromMinutes(idleMinutes);
+        var retained = state.Stashes.Where(stash => stash.Pinned || stash.LastActivityAt >= cutoff).ToArray();
+        if (retained.Length == state.Stashes.Count) return state;
+
+        return state with { Stashes = retained, LastIssuedNumber = LastIssuedNumber(state) };
+    }
+
+    private static int LastIssuedNumber(StashState? state) => state is { LastIssuedNumber: > 0 }
+        ? state.LastIssuedNumber
+        : state?.Stashes.Select(stash => stash.Number).DefaultIfEmpty().Max() ?? 0;
 
     public StashState Create(StashState? state)
     {
         var existing = state?.Stashes ?? [];
-        var lastIssued = state is { LastIssuedNumber: > 0 }
-            ? state.LastIssuedNumber
-            : existing.Select(stash => stash.Number).DefaultIfEmpty().Max();
-        var number = checked(lastIssued + 1);
+        var number = checked(LastIssuedNumber(state) + 1);
         var stash = new Stash(Guid.NewGuid(), number, clock.GetUtcNow(), []);
         return new StashState(stash.Id, [.. existing, stash], number);
     }
@@ -30,6 +49,14 @@ public sealed class StashCommands(TimeProvider clock)
         }
 
         return state;
+    }
+
+    public StashState SetPinned(StashState state, Guid id, bool pinned)
+    {
+        var stash = state.Stashes.FirstOrDefault(item => item.Id == id);
+        return stash is null || stash.Pinned == pinned
+            ? state
+            : Replace(state, stash with { Pinned = pinned, LastActivityAt = clock.GetUtcNow() });
     }
 
     public RenameResult Rename(StashState? state, Guid id, string? expectedName, string proposedName)

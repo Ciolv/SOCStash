@@ -165,6 +165,10 @@ test("bulk copy follows the active stash without changing committed state", asyn
   await active.focus();
   await sidebar.keyboard.press("Tab");
   await expect(
+    sidebar.getByRole("button", { name: "Pin Stash 1" }),
+  ).toBeFocused();
+  await sidebar.keyboard.press("Tab");
+  await expect(
     sidebar.getByRole("button", { name: "Rename Stash 1" }),
   ).toBeFocused();
   await sidebar.keyboard.press("Tab");

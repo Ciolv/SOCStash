@@ -461,7 +461,15 @@ public sealed partial class StashPanelTests : BunitContext
             ["stashCopyFailedOne"] = "Could not copy {0} pair.",
             ["stashCopyFailedMany"] = "Could not copy {0} pairs.",
             ["pairRestored"] = "Restored a pair to {0}",
-            ["stashRemovalConflict"] = "The stash changed"
+            ["stashRemovalConflict"] = "The stash changed",
+            ["stashPinFor"] = "Pin {0}",
+            ["stashPin"] = "Pin",
+            ["stashPinned"] = "Pinned",
+            ["stashRetention"] = "Stash retention",
+            ["stashIdleMinutes"] = "Expire after (minutes)",
+            ["stashRetentionSave"] = "Save",
+            ["stashRetentionInvalid"] = "Enter a whole number from {0} to {1}.",
+            ["stashRetentionSaved"] = "Stash retention saved."
         });
         module.Setup<string>("observe", _ => true).SetResult("Delete Control+C");
         module.Setup<StashPanel.RenameRecovery?>("takeRenameRecovery").SetResult(null);
@@ -470,6 +478,7 @@ public sealed partial class StashPanelTests : BunitContext
         module.SetupVoid("prepareRename", _ => true).SetVoidResult();
         module.SetupVoid("cancelRename").SetVoidResult();
         module.SetupVoid("focusStashControl", _ => true).SetVoidResult();
+        module.SetupVoid("focusAfterExpiry", _ => true).SetVoidResult();
         return module;
     }
 }

@@ -61,7 +61,7 @@ public partial class StashPanel
     private async Task<bool> FinishRenameAsync()
     {
         if (_busy) return false;
-        if (_rename is null || await SaveRenameAsync(restoreFocus: false) == "Saved") return true;
+        if (_rename is null || (await SaveRenameAsync(restoreFocus: false)) is "Saved" or "Missing") return true;
         _error = Label("editFinishFirst");
         return false;
     }
@@ -74,7 +74,7 @@ public partial class StashPanel
         try
         {
             var status = await module.InvokeAsync<string>("saveRename", rename.Text);
-            if (status != "Saved")
+            if (status is not ("Saved" or "Missing"))
             {
                 rename.Error = RenameError(status);
                 return status;
@@ -82,7 +82,7 @@ public partial class StashPanel
 
             CloseRename(rename, restoreFocus: false);
             await RefreshStashes();
-            if (restoreFocus) _focusTarget = RenameControlId(rename.StashId);
+            if (restoreFocus && status == "Saved") _focusTarget = RenameControlId(rename.StashId);
             return status;
         }
         catch (JSException)

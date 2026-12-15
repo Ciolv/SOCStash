@@ -52,6 +52,7 @@ async function handler() {
     permissions: { onAdded: event(), onRemoved: event() },
     storage: {
       onChanged: event(),
+      local: { get: async () => ({}) },
       session: {
         get: async (key: string) => ({ [key]: recoveries.get(key) }),
         set: async (entries: Record<string, unknown>) => {
@@ -258,7 +259,7 @@ it("only accepts sidebar rename ports and notifies other views after a committed
       status: "Saved",
     }),
   );
-  expect(mocks.dispatch).toHaveBeenLastCalledWith({
+  expect(mocks.dispatch.mock.lastCall?.[0]).toEqual({
     type: "stash-rename",
     id: "stash",
     rename: { expectedName: "original", name: "latest" },

@@ -93,13 +93,22 @@ export function observe(listener: Subscriber) {
     },
     options,
   );
+  const refreshView = () => {
+    void listener.invokeMethodAsync("RefreshStashes").catch(() => undefined);
+  };
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (!document.hidden) refreshView();
+    },
+    options,
+  );
+  globalThis.addEventListener("focus", refreshView, {
+    signal: copyEvents.signal,
+  });
   if (typeof browser !== "undefined") {
     refresh = (message) => {
-      if (message.type === "stash-changed") {
-        void listener
-          .invokeMethodAsync("RefreshStashes")
-          .catch(() => undefined);
-      }
+      if (message.type === "stash-changed") refreshView();
     };
     browser.runtime.onMessage.addListener(refresh);
   }
@@ -238,6 +247,19 @@ export function focusStashControl(id: string) {
   document.getElementById(id)?.focus();
 }
 
+export function focusAfterExpiry(ids: string[]) {
+  const focused =
+    document.activeElement?.closest<HTMLElement>("[data-stash-owner]");
+  if (focused?.dataset.stashOwner && ids.includes(focused.dataset.stashOwner)) {
+    const target =
+      document.querySelector<HTMLElement>("#stash-new:not(:disabled)") ??
+      document.getElementById("stash-heading");
+    target?.focus();
+  }
+  if (renameConnection && ids.includes(renameConnection.stashId))
+    closeRenameConnection(renameConnection);
+}
+
 export function read() {
   if (typeof browser === "undefined") {
     return null;
@@ -252,6 +274,14 @@ export function create() {
 
 export function select(id: string) {
   return browser.runtime.sendMessage({ type: "stash-select", id });
+}
+
+export function pin(id: string, pinned: boolean) {
+  return browser.runtime.sendMessage({ type: "stash-pin", id, pinned });
+}
+
+export function saveRetention(minutes: number) {
+  return browser.runtime.sendMessage({ type: "stash-retention", minutes });
 }
 
 export function edit(id: string, draft: EditDraft) {
@@ -280,7 +310,11 @@ export function clearPairs(id: string, pairs: CapturedPair[]) {
 
 let renameConnection: ReturnType<typeof connectRename> | undefined;
 
-function connectRename(port: Port, editor: HTMLTextAreaElement) {
+function connectRename(
+  port: Port,
+  editor: HTMLTextAreaElement,
+  stashId: string,
+) {
   let pending:
     { resolve(status: string): void; reject(error: Error): void } | undefined;
   let disconnected = false;
@@ -317,6 +351,7 @@ function connectRename(port: Port, editor: HTMLTextAreaElement) {
       });
     },
     close: () => port.disconnect(),
+    stashId,
     get name() {
       return editor.value;
     },
@@ -337,7 +372,7 @@ export async function prepareRename(
   if (windowId === undefined || !editor.isConnected) return;
 
   const port = browser.runtime.connect({ name: renamePort });
-  renameConnection = connectRename(port, editor);
+  renameConnection = connectRename(port, editor, id);
   port.postMessage({ type: "begin-rename", windowId, id, expectedName, name });
 
   editor.addEventListener("keydown", (event) => {
@@ -358,7 +393,8 @@ export async function saveRename(name: string) {
     type: "save-rename",
     name: connection.name ?? name,
   });
-  if (status === "Saved") closeRenameConnection(connection);
+  if (status === "Saved" || status === "Missing")
+    closeRenameConnection(connection);
   return status;
 }
 

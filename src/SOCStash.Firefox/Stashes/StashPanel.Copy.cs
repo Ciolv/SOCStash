@@ -15,6 +15,8 @@ public partial class StashPanel
     private string? _copyNotice;
     private string? _copyError;
     private string? _pairShortcuts;
+    private Guid? _copyStash;
+    private int _copyRequest;
 
     [JSInvokable]
     public Task CopyPair(Guid stashId, int sequence) => CopyPairAsync(stashId, sequence);
@@ -24,36 +26,39 @@ public partial class StashPanel
         CopyPairAsync(stashId, sequence, (key, value));
 
     [JSInvokable]
-    public Task CopyAllPairs(Guid stashId)
+    public async Task CopyAllPairs(Guid stashId)
     {
-        if (_module is not { } module || _state?.ActiveId != stashId ||
-            FindStash(stashId) is not { Pairs.Count: > 0 } stash)
-        {
-            return Task.CompletedTask;
-        }
+        if (_state?.ActiveId != stashId || FindStash(stashId) is not { Pairs.Count: > 0 }) return;
+        var request = ++_copyRequest;
+        if (!await RefreshSnapshotAsync() || request != _copyRequest || _module is not { } module ||
+            _state?.ActiveId != stashId || FindStash(stashId) is not { Pairs.Count: > 0 } stash)
+            return;
 
         var count = stash.Pairs.Count;
         var success = Format(count == 1 ? "stashCopiedOne" : "stashCopiedMany", count);
         var error = Format(count == 1 ? "stashCopyFailedOne" : "stashCopyFailedMany", count);
-        return WriteCopyAsync(module, PairClipboardText.FormatAll(stash.Pairs), () => success, error);
+        await WriteCopyAsync(module, stashId, PairClipboardText.FormatAll(stash.Pairs), () => success, error);
     }
 
-    private Task CopyPairAsync(Guid stashId, int sequence, (string Key, string Value)? clicked = null)
+    private async Task CopyPairAsync(Guid stashId, int sequence, (string Key, string Value)? clicked = null)
     {
-        if (_module is not { } module || (_state?.ActiveId != stashId && _inspectedStash != stashId) ||
+        if (_state?.ActiveId != stashId && _inspectedStash != stashId) return;
+        var request = ++_copyRequest;
+        if (!await RefreshSnapshotAsync() || request != _copyRequest || _module is not { } module ||
+            (_state?.ActiveId != stashId && _inspectedStash != stashId) ||
             FindStash(stashId)?.Pairs.FirstOrDefault(pair => pair.Seq == sequence) is not { } pair ||
             (clicked is { } snapshot && (pair.Key, pair.Value) != snapshot))
-        {
-            return Task.CompletedTask;
-        }
+            return;
 
-        return WriteCopyAsync(module, PairClipboardText.Format(pair),
+        await WriteCopyAsync(module, stashId, PairClipboardText.Format(pair),
             () => Format("pairCopied", pair.Key, CopyValuePreview(pair.Value)), Label("pairCopyFailed"));
     }
 
-    private async Task WriteCopyAsync(IJSObjectReference module, string text, Func<string> notice, string error)
+    private async Task WriteCopyAsync(
+        IJSObjectReference module, Guid stashId, string text, Func<string> notice, string error)
     {
         CancelCopyFeedback();
+        _copyStash = stashId;
         _copyLifetime = new CancellationTokenSource();
         var lifetime = _copyLifetime.Token;
         _copyNotice = _copyError = null;

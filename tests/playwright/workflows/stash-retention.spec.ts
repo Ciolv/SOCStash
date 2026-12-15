@@ -1,0 +1,202 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+import type { BrowserContext, Page } from "@playwright/test";
+import { expect, test } from "./coverage-fixture";
+import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+
+const firstId = "00000000-0000-0000-0000-000000000001";
+const activeId = "00000000-0000-0000-0000-000000000002";
+
+async function installBrowserFixture(
+  context: BrowserContext,
+  page: Page,
+  minutesOld: number,
+) {
+  await context.addInitScript(
+    ({ strings }) => {
+      const feed = new BroadcastChannel("retention-fixture");
+      const listeners = new Set<(message: { type: string }) => void>();
+      const changed = { type: "stash-changed" };
+      feed.onmessage = () => listeners.forEach((listen) => listen(changed));
+      const notify = () => {
+        listeners.forEach((listen) => listen(changed));
+        feed.postMessage(changed);
+      };
+      const storage = {
+        get: async (key: string) => ({
+          [key]: JSON.parse(localStorage.getItem(key) ?? "null"),
+        }),
+        set: async (values: Record<string, unknown>) => {
+          for (const [key, value] of Object.entries(values))
+            localStorage.setItem(key, JSON.stringify(value));
+        },
+      };
+      const store = import("/js/stashes/store.js");
+      const retention = Promise.all([
+        store,
+        import("/js/stashes/retention.js"),
+      ]).then(([{ dispatch }, { createStashRetention }]) =>
+        createStashRetention(storage, dispatch, notify),
+      );
+      const signal = { addListener: () => undefined };
+      Reflect.set(globalThis, "browser", {
+        i18n: {
+          getMessage: (key: keyof typeof strings) => strings[key].message,
+        },
+        storage: { local: storage, onChanged: signal },
+        permissions: { onAdded: signal, onRemoved: signal },
+        runtime: {
+          getURL: (path: string) => new URL(path, location.origin).href,
+          onMessage: {
+            addListener: (listen: (message: { type: string }) => void) =>
+              listeners.add(listen),
+            removeListener: (listen: (message: { type: string }) => void) =>
+              listeners.delete(listen),
+          },
+          async sendMessage(command: { type: string; minutes?: number }) {
+            if (command.type === "activation-list") return [];
+            const handler = await retention;
+            return command.type === "stash-retention"
+              ? handler.save(command.minutes)
+              : handler.run(command);
+          },
+        },
+      });
+    },
+    { strings: messages },
+  );
+  await page.route("**/retention-seed", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Retention fixture</title>",
+    }),
+  );
+  await page.goto("/retention-seed");
+  await page.evaluate(
+    async ({ firstId, activeId, minutesOld }) => {
+      const { transact } = await import("/js/stashes/store.js");
+      const request = indexedDB.open("socstash-stashes", 1);
+      request.onupgradeneeded = () =>
+        request.result.createObjectStore("stashState");
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const kept = {
+        id: firstId,
+        number: 1,
+        name: "Keep",
+        lastActivityAt: new Date(Date.now() - 150 * 60_000).toISOString(),
+        pairs: [],
+        captureCount: 0,
+      };
+      const active = {
+        id: activeId,
+        number: 2,
+        name: "Temporary",
+        lastActivityAt: new Date(
+          Date.now() - minutesOld * 60_000,
+        ).toISOString(),
+        pairs: [],
+        captureCount: 0,
+      };
+      const state = { activeId, stashes: [kept, active] };
+      await transact(db, () => JSON.stringify({ state, changed: true }), {
+        type: "stash-read",
+      });
+      db.close();
+    },
+    { firstId, activeId, minutesOld },
+  );
+}
+
+test("pinning and a shorter setting refresh two 196px views without switching to a survivor", async ({
+  context,
+  page,
+}) => {
+  await installBrowserFixture(context, page, 30);
+  const other = await context.newPage();
+  for (const sidebar of [page, other]) {
+    await sidebar.setViewportSize({ width: 196, height: 640 });
+    await sidebar.goto("/");
+    await expect(sidebar.locator(".stash-display-name")).toHaveText([
+      "Temporary",
+      "Keep",
+    ]);
+  }
+
+  const pin = page.getByRole("button", { name: "Pin Keep" });
+  await pin.press("Space");
+  await expect(pin).toBeFocused();
+  await expect(other.getByRole("button", { name: "Pin Keep" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(other.locator(".stash-display-name")).toHaveText([
+    "Keep",
+    "Temporary",
+  ]);
+  await page.getByText("Stash retention", { exact: true }).press("Enter");
+  await page.getByLabel("Expire unpinned stashes after (minutes)").fill("1");
+  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
+
+  for (const sidebar of [page, other]) {
+    await expect(sidebar.locator(".stash-display-name")).toHaveText([
+      "Keep",
+      "Stash 3",
+    ]);
+    await expect(sidebar.locator("[aria-current=true]")).toHaveAccessibleName(
+      "Stash 3: Active",
+    );
+    await expect(sidebar.locator(".stash-empty")).toBeVisible();
+    await expect(sidebar.locator(".stash-panel [role=alert]")).toHaveText([
+      "",
+      "",
+    ]);
+    expect(
+      await sidebar.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(196);
+  }
+  await other.reload();
+  await other.getByText("Stash retention", { exact: true }).press("Enter");
+  await expect(
+    other.getByLabel("Expire unpinned stashes after (minutes)"),
+  ).toHaveValue("1");
+});
+
+for (const mode of ["selection", "detected"] as const) {
+  test(`an expired active stash is replaced by the ${mode} capture command before the sidebar opens`, async ({
+    context,
+    page,
+  }) => {
+    await installBrowserFixture(context, page, 240);
+    const reply = await page.evaluate(async (mode) => {
+      const api = Reflect.get(globalThis, "browser");
+      const draft = {
+        key: "field",
+        value: "0007",
+        sourceUrl: "fixture",
+        pageTitle: "",
+      };
+      return api.runtime.sendMessage(
+        mode === "detected"
+          ? { type: "stash-append-detected", detectedDraft: draft }
+          : { type: "stash-append", draft },
+      );
+    }, mode);
+    expect(reply).toMatchObject({
+      status: "Saved",
+      initialized: true,
+      stashNumber: 3,
+    });
+    await page.goto("/");
+    await expect(page.locator(".stash-value")).toHaveText("0007");
+    await expect(page.locator(".stash-display-name")).toHaveText([
+      "Stash 3",
+      "Keep",
+    ]);
+    await expect(page.locator(`#select-${activeId}`)).toHaveCount(0);
+  });
+}

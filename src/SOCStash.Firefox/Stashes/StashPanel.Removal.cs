@@ -20,7 +20,7 @@ public partial class StashPanel
 
     private async Task InspectAsync(Guid id)
     {
-        if (!await FinishInterruptionAsync()) return;
+        if (!await FinishInterruptionAsync() || !await RefreshSnapshotAsync() || FindStash(id) is null) return;
         _inspectedStash = _inspectedStash == id ? null : id;
     }
 
@@ -36,7 +36,7 @@ public partial class StashPanel
             var saved = await SaveEditAsync();
             if (saved is null)
             {
-                _error = Label("editFinishFirst");
+                if (_edit is not null) _error = Label("editFinishFirst");
                 return;
             }
 
@@ -94,7 +94,11 @@ public partial class StashPanel
     private async Task<bool> FinishInterruptionAsync()
     {
         if (!await FinishRenameAsync()) return false;
-        if (_edit is null || await SaveEditAsync() is not null) return true;
+        if (_edit is null) return true;
+
+        await SaveEditAsync();
+        if (_edit is null) return true;
+
         _error = Label("editFinishFirst");
         return false;
     }
@@ -112,7 +116,8 @@ public partial class StashPanel
             if (_module != module) return null;
             if (result?.Status == "Saved" && (action != "deletePair" || result.RemovedPair is not null))
                 return result;
-            _error = Label(result?.Status == "Conflict" ? "stashRemovalConflict" : "stashFailed");
+            if (result?.Status != "Missing")
+                _error = Label(result?.Status == "Conflict" ? "stashRemovalConflict" : "stashFailed");
             return null;
         }
         catch (JSException)

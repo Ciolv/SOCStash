@@ -216,3 +216,85 @@ test("dispatch retries runtime initialization and leaves state unchanged when au
   expect(outcome.before).toMatchObject({ lastIssuedNumber: 1 });
   expect(outcome.after).toEqual(outcome.before);
 });
+
+test("expiry and active replacement roll back together and retry only once", async ({
+  page,
+}) => {
+  await page.route("**/retention-transaction", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Retention</title>",
+    }),
+  );
+  await page.goto("/retention-transaction");
+  const result = await page.evaluate(async () => {
+    Reflect.set(globalThis, "browser", {
+      runtime: {
+        getURL: (path: string) => new URL(path, location.origin).href,
+      },
+    });
+    const { dispatch, transact } = await import("/js/stashes/store.js");
+    const { state: initial } = await dispatch({ type: "stash-read" });
+    const request = indexedDB.open("socstash-stashes", 1);
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const [active] = initial.stashes;
+    const aged = {
+      ...initial,
+      stashes: [{ ...active, lastActivityAt: "2000-01-01T00:00:00Z" }],
+    };
+    await transact(db, () => JSON.stringify({ state: aged, changed: true }), {
+      type: "stash-read",
+    });
+
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const write = put.call(this, value, key);
+      write.addEventListener("success", () => this.transaction.abort());
+      return write;
+    };
+    let failed = false;
+    try {
+      await dispatch({ type: "stash-read" });
+    } catch {
+      failed = true;
+    } finally {
+      IDBObjectStore.prototype.put = put;
+    }
+    const original = await transact(
+      db,
+      (json: string) =>
+        JSON.stringify({ state: JSON.parse(json), changed: false }),
+      { type: "stash-read" },
+    );
+    db.close();
+
+    const results = await Promise.all([
+      dispatch({ type: "stash-select", id: active.id }),
+      dispatch({
+        type: "stash-append",
+        draft: {
+          key: "key",
+          value: "kept",
+          sourceUrl: "fixture",
+          pageTitle: "",
+        },
+      }),
+    ]);
+    const { state } = await dispatch({ type: "stash-read" });
+    return { failed, aged, original: original.state, results, state };
+  });
+
+  expect(result.failed).toBe(true);
+  expect(result.original).toEqual(result.aged);
+  expect(result.results[0].status).toBe("Missing");
+  expect(result.results.filter((reply) => reply.initialized)).toHaveLength(1);
+  expect(result.state).toMatchObject({
+    lastIssuedNumber: 2,
+    stashes: [
+      { id: result.state.activeId, number: 2, pairs: [{ value: "kept" }] },
+    ],
+  });
+});
