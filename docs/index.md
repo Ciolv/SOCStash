@@ -8,6 +8,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ### How-to guides
 
+- [Keep an investigation stash](how-to-guides/keep-an-investigation-stash.md)
+  explains pinning and how to set the idle period.
+
 - [Run architecture and mutation tests](how-to-guides/run-architecture-and-mutation-tests.md)
   — check dependency boundaries and find gaps in Core tests.
 - [Run browser tests](how-to-guides/run-browser-tests.md) — run the Blazor smoke test and

@@ -209,3 +209,13 @@
   inline-size: 100%;
   resize: vertical;
 }
+
+.stash-retention form {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.5rem;
+}
+
+.stash-retention input {
+  inline-size: 7ch;
+}

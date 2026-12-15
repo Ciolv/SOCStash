@@ -125,6 +125,30 @@
   "stashPairs": {
     "message": "Captured pairs"
   },
+  "stashPinFor": {
+    "message": "Pin {0}"
+  },
+  "stashPin": {
+    "message": "Pin"
+  },
+  "stashPinned": {
+    "message": "Pinned"
+  },
+  "stashRetention": {
+    "message": "Stash retention"
+  },
+  "stashIdleMinutes": {
+    "message": "Expire unpinned stashes after (minutes)"
+  },
+  "stashRetentionSave": {
+    "message": "Save"
+  },
+  "stashRetentionInvalid": {
+    "message": "Enter a whole number from {0} to {1}."
+  },
+  "stashRetentionSaved": {
+    "message": "Stash retention saved."
+  },
   "stashCreated": {
     "message": "Created {0} and made it active."
   },

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 export type StashRequest =
-  | { type: "stash-read" | "stash-create" }
+  | { type: "stash-read" | "stash-create" | "stash-sweep" }
   | { type: "stash-select"; id: string }
+  | { type: "stash-pin"; id: string; pinned: boolean }
   | {
       type: "stash-rename";
       id: string;
@@ -64,6 +65,8 @@ type Reply = {
   stashNumber?: number;
   stashName?: string | null;
   initialized: boolean;
+  idleMinutes: number;
+  nextExpiry: string | null;
 };
 
 type Apply = (state: string, command: string) => string;
@@ -94,7 +97,12 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-export function transact(db: IDBDatabase, apply: Apply, command: StashRequest) {
+export function transact(
+  db: IDBDatabase,
+  apply: Apply,
+  command: StashRequest,
+  idleMinutes?: number,
+) {
   return new Promise<Reply>((resolve, reject) => {
     const transaction = db.transaction("stashState", "readwrite");
     const store = transaction.objectStore("stashState");
@@ -103,7 +111,10 @@ export function transact(db: IDBDatabase, apply: Apply, command: StashRequest) {
     read.onsuccess = () => {
       try {
         reply = JSON.parse(
-          apply(read.result ?? "null", JSON.stringify(command)),
+          apply(
+            read.result ?? "null",
+            JSON.stringify({ ...command, idleMinutes }),
+          ),
         );
         if (reply.changed) store.put(JSON.stringify(reply.state), "current");
       } catch (error) {
@@ -120,6 +131,7 @@ export function transact(db: IDBDatabase, apply: Apply, command: StashRequest) {
 export async function dispatch(
   command: StashRequest,
   authorize?: () => Promise<boolean>,
+  idleMinutes?: number,
 ) {
   const apply = await loadDispatch();
   const db = await openDatabase();
@@ -127,7 +139,7 @@ export async function dispatch(
   try {
     if (authorize && !(await authorize()))
       throw new Error("Capture is not authorized.");
-    reply = await transact(db, apply, command);
+    reply = await transact(db, apply, command, idleMinutes);
   } finally {
     db.close();
   }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import type { RenameMessage, RenameReply } from "../stashes/rename-session.js";
+import type { RetentionRequest } from "../stashes/retention.js";
 import type { StashRequest } from "../stashes/store.js";
 import type { Entry, EntryStatus } from "./plan.js";
 
@@ -103,6 +104,7 @@ export interface FirefoxApi {
           message:
             | ActivationRequest
             | StashRequest
+            | RetentionRequest
             | { type: "stash-changed" }
             | { type: "take-rename-recovery"; windowId: number },
           sender: Sender,
@@ -114,6 +116,7 @@ export interface FirefoxApi {
     sendMessage(
       message:
         | StashRequest
+        | RetentionRequest
         | { type: "stash-changed" }
         | { type: "take-rename-recovery"; windowId: number },
     ): Promise<unknown>;

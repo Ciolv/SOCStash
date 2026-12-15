@@ -8,10 +8,10 @@
 
 <section class="stash-panel" aria-labelledby="stash-heading">
     <header class="stash-header">
-        <h1 id="stash-heading">@Label("stashHeading")</h1>
+        <h1 id="stash-heading" tabindex="-1">@Label("stashHeading")</h1>
         @if (_state is not null)
         {
-            <button type="button" disabled="@_busy" @onclick="CreateAsync" data-edit-interruption>
+            <button type="button" id="stash-new" disabled="@_busy" @onclick="CreateAsync" data-edit-interruption>
                 @Label("stashNew")
             </button>
         }
@@ -40,7 +40,8 @@
                     {
                         var overflowEdge = !_undoExpanded && _undo.Count > VisibleUndoCount &&
                             entry.Id == _undo[VisibleUndoCount - 1].Id;
-                        <li class="undo-toast" @key="entry.Id" @onclick="() => OpenOverflowEdge(overflowEdge)">
+                        <li class="undo-toast" data-stash-owner="@entry.StashId" @key="entry.Id"
+                            @onclick="() => OpenOverflowEdge(overflowEdge)">
                             <p id="@($"undo-message-{entry.Id}")">
                                 @Format("pairDeleted", entry.Pair.Key, entry.Pair.Value, UndoStashLabel(entry))
                             </p>
@@ -66,7 +67,7 @@
     </div>
     @if (_edit is { } draft && !IsInlineEdit(draft))
     {
-        <div class="detached-edit" role="group" aria-label="@Label("editDraft")">
+        <div class="detached-edit" data-stash-owner="@draft.StashId" role="group" aria-label="@Label("editDraft")">
             @Editor(draft)
             @if (!draft.Duplicate)
             {
@@ -76,13 +77,34 @@
     }
     @if (_state is { } state)
     {
+        <details class="stash-retention">
+            <summary>@Label("stashRetention")</summary>
+            <form @onsubmit="SaveRetentionAsync" @onsubmit:preventDefault>
+                <label for="stash-idle-minutes">@Label("stashIdleMinutes")</label>
+                <div class="site-actions">
+                    <input type="text" inputmode="numeric" id="stash-idle-minutes"
+                           value="@_retentionText" @oninput="EditRetention"
+                           aria-invalid="@(_retentionError is null ? null : "true")"
+                           aria-describedby="@(_retentionError is null ? null : "stash-retention-error")"
+                           readonly="@_busy" />
+                    <button type="submit" disabled="@_busy" data-edit-interruption>
+                        @Label("stashRetentionSave")
+                    </button>
+                </div>
+                @if (_retentionError is not null)
+                {
+                    <p id="stash-retention-error" role="alert">@_retentionError</p>
+                }
+            </form>
+        </details>
         <ul class="stash-list" aria-label="@Label("stashHeading")">
-            @foreach (var stash in state.Stashes.OrderByDescending(stash => stash.LastActivityAt)
+            @foreach (var stash in state.Stashes.OrderByDescending(stash => stash.Pinned)
+                .ThenByDescending(stash => stash.LastActivityAt)
                 .ThenByDescending(stash => stash.Number))
             {
                 var active = stash.Id == state.ActiveId;
                 var inspected = !active && _inspectedStash == stash.Id;
-                <li class="stash-row" @key="stash.Id">
+                <li class="stash-row" data-stash-owner="@stash.Id" @key="stash.Id">
                     @if (_rename is { } rename && rename.StashId == stash.Id)
                     {
                         <div class="rename-stash-editor">
@@ -113,6 +135,13 @@
                                 aria-disabled="@(_busy ? "true" : null)" data-edit-interruption
                                 @onclick="() => SelectAsync(stash.Id)">
                             @Label(active ? "active" : "stashActivate")
+                        </button>
+                        <button type="button" id="@PinControlId(stash.Id)"
+                                aria-label="@Format("stashPinFor", DisplayLabel(stash))"
+                                aria-pressed="@(stash.Pinned ? "true" : "false")"
+                                aria-disabled="@(_busy ? "true" : null)" data-edit-interruption
+                                @onclick="() => PinAsync(stash.Id, !stash.Pinned)">
+                            @Label(stash.Pinned ? "stashPinned" : "stashPin")
                         </button>
                         @if (_rename?.StashId != stash.Id)
                         {
@@ -186,7 +215,7 @@
     @if (_confirmClear is { } confirmation)
     {
         <div class="clear-confirmation" role="group" aria-labelledby="clear-message"
-             @onkeydown="ClearKeyDown">
+             data-stash-owner="@confirmation.Id" @onkeydown="ClearKeyDown">
             <p id="clear-message">@Format("stashClearConfirm", confirmation.Pairs.Count,
                     DisplayLabel(FindStash(confirmation.Id) ?? confirmation))</p>
             <div class="site-actions">
@@ -213,7 +242,9 @@
         "stashCancel", "pairDelete", "pairDeleteNumber", "stashRemovalConflict", "stashCleared",
         "pairDeleted", "pairUndoStack", "pairUndo", "pairUndoDismiss", "pairUndoDismissAll", "pairUndoExpand",
         "pairUndoCollapse", "pairRestored", "pairCopied", "pairCopyFailed",
-        "stashCopyAll", "stashCopiedOne", "stashCopiedMany", "stashCopyFailedOne", "stashCopyFailedMany"
+        "stashCopyAll", "stashCopiedOne", "stashCopiedMany", "stashCopyFailedOne", "stashCopyFailedMany",
+        "stashPinFor", "stashPin", "stashPinned", "stashRetention", "stashIdleMinutes",
+        "stashRetentionSave", "stashRetentionInvalid", "stashRetentionSaved"
     ];
 
     private IJSObjectReference? _module;
@@ -222,6 +253,7 @@
     private StashState? _state;
     private int _revision;
     private int _noticeVersion;
+    private Guid? _announcedCreation;
     private bool _busy;
     private string? _notice;
     private string? _error;
@@ -343,6 +375,10 @@
                 await RefreshStashes();
                 return result;
             }
+            else if (result.Status == "Missing")
+            {
+                await RefreshStashes();
+            }
             else
             {
                 edit.Duplicate = result.Status == "Duplicate";
@@ -420,24 +456,45 @@
     }
 
     [JSInvokable]
-    public async Task RefreshStashes()
+    public Task RefreshStashes() => RefreshSnapshotAsync();
+
+    private async Task<bool> RefreshSnapshotAsync()
     {
-        if (_module is not { } module) return;
+        if (_module is not { } module) return false;
 
         var revision = ++_revision;
         try
         {
             var result = await module.InvokeAsync<Snapshot?>("read");
-            if (_module != module) return;
-            if (revision == _revision && result is not null) ApplySnapshot(result.State);
-            if (result?.Initialized == true) AnnounceCreation(result.State);
+            if (_module != module || result is null) return false;
+            if (revision != _revision)
+            {
+                if (result.Initialized && (_state is null || _state.ActiveId == result.State.ActiveId))
+                {
+                    AnnounceCreation(result.State);
+                    await InvokeAsync(StateHasChanged);
+                }
+                return false;
+            }
+
+            var oldActive = _state?.ActiveId;
+            var removed = RemoveExpiredControls(result.State);
+            ApplySnapshot(result.State);
+            ReadRetention(result.IdleMinutes);
+            ScheduleExpiry(result.NextExpiry);
+            if (result.Initialized || (oldActive is { } id && FindStash(id) is null))
+                AnnounceCreation(result.State);
+
+            if (removed.Length > 0) await module.InvokeVoidAsync("focusAfterExpiry", (object)removed);
+            await InvokeAsync(StateHasChanged);
+            return true;
         }
         catch (JSException)
         {
             _error = Label("stashFailed");
+            await InvokeAsync(StateHasChanged);
+            return false;
         }
-
-        await InvokeAsync(StateHasChanged);
     }
 
     private void ApplySnapshot(StashState state)
@@ -487,6 +544,8 @@
 
     private void AnnounceCreation(StashState state)
     {
+        if (_announcedCreation == state.ActiveId) return;
+        _announcedCreation = state.ActiveId;
         _notice = Format("stashCreated", DisplayLabel(state.Stashes.Single(stash => stash.Id == state.ActiveId)));
         _ = ClearNoticeAsync(++_noticeVersion);
     }
@@ -516,6 +575,7 @@
     public async ValueTask DisposeAsync()
     {
         ClearUndo();
+        StopExpiryRefresh();
         CancelCopyFeedback();
         if (_module is { } module)
         {
@@ -535,5 +595,6 @@
     }
 
     public sealed record Snapshot(
-        StashState State, bool Initialized, string? Status = null, CapturedPair? RemovedPair = null);
+        StashState State, bool Initialized, string? Status = null, CapturedPair? RemovedPair = null,
+        int? IdleMinutes = null, DateTimeOffset? NextExpiry = null);
 }

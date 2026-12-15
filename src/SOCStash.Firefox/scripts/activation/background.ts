@@ -2,15 +2,20 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { createRenameSessions, renamePort } from "../stashes/rename-session.js";
+import { createStashRetention } from "../stashes/retention.js";
 import { dispatch } from "../stashes/store.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
 
 const coordinator = createCoordinator(browser);
-const renameSessions = createRenameSessions(async (command) => {
-  const result = await dispatch(command);
-  if (result.changed) notifyStashes();
-  return result;
-}, browser.storage.session);
+const retention = createStashRetention(
+  browser.storage.local,
+  dispatch,
+  notifyStashes,
+);
+const renameSessions = createRenameSessions(
+  (command) => retention.run(command),
+  browser.storage.session,
+);
 
 function isSidebar(url: string | undefined) {
   return url === browser.runtime.getURL("index.html");
@@ -37,23 +42,28 @@ browser.runtime.onMessage.addListener((message, sender) => {
         throw new Error("Capture is not authorized.");
       const command =
         message.type === "stash-append"
-          ? { ...message, draft: { ...message.draft, sourceUrl: sender.url } }
+          ? {
+              type: message.type,
+              draft: { ...message.draft, sourceUrl: sender.url },
+            }
           : {
-              ...message,
+              type: message.type,
               detectedDraft: {
                 ...message.detectedDraft,
                 sourceUrl: sender.url,
               },
             };
-      const { changed, status, stashNumber, stashName, initialized } =
-        await dispatch(command, authorize);
-      if (changed) notifyStashes();
+      const { status, stashNumber, stashName, initialized } =
+        await retention.run(command, authorize);
       return { status, stashNumber, stashName, initialized };
     });
+  } else if (message.type === "stash-retention") {
+    if (isSidebar(sender.url)) reply = retention.save(message.minutes);
   } else if (
     message.type === "stash-read" ||
     message.type === "stash-create" ||
     message.type === "stash-select" ||
+    message.type === "stash-pin" ||
     message.type === "stash-edit" ||
     message.type === "stash-delete-duplicate" ||
     message.type === "stash-delete" ||
@@ -61,17 +71,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
     message.type === "stash-clear"
   ) {
     if (sender.url?.startsWith(browser.runtime.getURL("/"))) {
-      reply = dispatch(message).then(
-        ({ state, changed, status, removedPair }) => {
-          if (changed) notifyStashes();
-          return {
-            state,
-            initialized: message.type === "stash-read" && changed,
-            status,
-            removedPair,
-          };
-        },
-      );
+      reply = retention.run(message);
     }
   } else if (message.type === "take-rename-recovery") {
     if (isSidebar(sender.url))
@@ -83,6 +83,16 @@ browser.runtime.onMessage.addListener((message, sender) => {
     message.type === "activation-remove"
   ) {
     reply = coordinator.request(message);
+    if (
+      isSidebar(sender.url) ||
+      sender.url === browser.runtime.getURL("popup.html")
+    ) {
+      const activation = reply;
+      reply = Promise.all([
+        activation,
+        retention.run({ type: "stash-sweep" }).catch(console.error),
+      ]).then(([entries]) => entries);
+    }
   }
   return reply;
 });

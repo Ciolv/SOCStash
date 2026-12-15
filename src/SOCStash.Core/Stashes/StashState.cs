@@ -12,7 +12,8 @@ public sealed record Stash(
     DateTimeOffset LastActivityAt,
     IReadOnlyList<CapturedPair> Pairs,
     int CaptureCount = 0,
-    string? Name = null);
+    string? Name = null,
+    bool Pinned = false);
 
 public sealed record CapturedPair(
     string Key,

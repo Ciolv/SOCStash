@@ -190,6 +190,30 @@ input, cancellation followed by close, browser restart, and named feedback in bo
 Rendered Firefox workflows verified the 196 px layout, focus, and competing views. The native run used
 an unsigned package and did not verify competing native windows or abrupt shutdown.
 
+## Stash pinning and idle expiry
+
+Evidence: [analyst stashes spec][stashes-spec], [archived verification][retention-findings],
+[shared rules tests][retention-core-tests], [sidebar tests][retention-sidebar-tests],
+[rendered Firefox workflows][retention-workflows], and [IndexedDB transaction tests][removal-transactions].
+
+| Requirement          | Clauses         | Status      | Coverage                                                  |
+| -------------------- | --------------- | ----------- | --------------------------------------------------------- |
+| [STASH-07][stash-07] | §1–2, §4, §6–12 | Implemented | 1–1,440 minute idle expiry and silent removal             |
+| [STASH-07][stash-07] | §3              | Partial     | Activity in delivered stash workflows, no resume offer    |
+| [STASH-07][stash-07] | §5              | Partial     | Checks on stash access, capture, and open sidebar refresh |
+| [STASH-08][stash-08] | §1, §3–7        | Implemented | Durable pins, reset on unpin, pinned-first order          |
+| [STASH-08][stash-08] | §2              | Partial     | Pin protects from expiry, not pair removal or clear       |
+| [STASH-01][stash-01] | §3, §5–7        | Partial     | Visible pins and order in the flat list                   |
+| [STASH-02][stash-02] | §1              | Implemented | Temporary by default                                      |
+| [STASH-03][stash-03] | §2, §5          | Partial     | Atomic active replacement and capture recovery            |
+| [CAP-07][cap-07]     | §15             | Implemented | Pinning does not block pair deletion or clearing          |
+| [USE-01][use-01]     | §3, §9, §11     | Partial     | Keyboard pin and retention controls verified at 196 px    |
+
+Existing stashes without pin metadata enter retention as unpinned and keep their saved activity timestamps.
+Manual whole-stash deletion and URL-based grouping remain outside this slice. Cross-view refresh was
+verified in rendered Firefox. The native ESR restart smoke used aged timestamps and an unsigned package.
+It did not verify competing native windows or abrupt shutdown.
+
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
 [bind-02]: requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
@@ -257,3 +281,9 @@ an unsigned package and did not verify competing native windows or abrupt shutdo
 [naming-dispatch-tests]: ../../tests/SOCStash.Sidebar.Tests/StashDispatchTests.cs
 [naming-lifecycle-tests]: ../../tests/vitest/stash-rename-session.test.ts
 [naming-workflows]: ../../tests/playwright/workflows/stash-naming.spec.ts
+
+[stash-08]: requirements.md#stash-08-pinning-a-stash
+[retention-findings]: ../../openspec/changes/archive/2026-12-15-retain-analyst-stashes/findings.md
+[retention-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/StashRetentionTests.cs
+[retention-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelRetentionTests.cs
+[retention-workflows]: ../../tests/playwright/workflows/stash-retention.spec.ts

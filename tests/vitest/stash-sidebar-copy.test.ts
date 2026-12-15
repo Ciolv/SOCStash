@@ -233,3 +233,18 @@ it("writes plain text through the clipboard API and propagates a rejected write"
   await expect(writePairText(text)).rejects.toThrow("Denied");
   expect(writeText.mock.calls).toEqual([[text], [text]]);
 });
+
+it("reevaluates retention on wake without taking over native text copy", () => {
+  vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux");
+  observe(subscriber);
+  globalThis.dispatchEvent(new Event("focus"));
+  expect(subscriber.invokeMethodAsync).toHaveBeenLastCalledWith(
+    "RefreshStashes",
+  );
+  subscriber.invokeMethodAsync.mockClear();
+
+  row().focus();
+  selectValue();
+  expect(pressCopy()).toBe(false);
+  expect(subscriber.invokeMethodAsync).not.toHaveBeenCalled();
+});

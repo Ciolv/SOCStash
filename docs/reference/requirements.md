@@ -900,7 +900,7 @@ stable derived label keeps unnamed stashes distinguishable without inventing ide
 1. **Expiry rule.** Every unpinned stash MUST be removed automatically once its idle period - the time
    since its last activity - exceeds the configured duration.
 2. **Default and range.** The duration MUST default to 180 minutes and MUST be configurable in whole
-   minutes within 15 minutes to 1440 minutes.
+   minutes within 1 minute to 1440 minutes.
 3. **Activity definition.** Activity MUST be any of: capturing a pair, saving an edit, deleting a pair
    or undoing a deletion, renaming, activating the stash, pinning or unpinning, accepting a resume
    offer (`GRP-01 §8`). Restoring the persisted active stash on reload or restart MUST NOT count as
@@ -932,16 +932,16 @@ itself. Silently, because a stash that has been idle for hours is one the user h
 
 **Parameters**
 
-| Parameter          | Default                 | Reason                                                        |
-| ------------------ | ----------------------- | ------------------------------------------------------------- |
-| Clock base         | `lastActivityAt` (idle) | Creation-based expiry would kill long investigations mid-work |
-| Default duration   | 180 min                 | Matches the original intent                                   |
-| Configurable range | 15–1440 min             | Below 15 min is unusable; above a day defeats "temporary"     |
-| Granularity        | whole minutes           | Fine enough, no seconds field                                 |
-| Scope              | extension-wide          | Per-stash retention would need a lifecycle editor             |
-| Removal notice     | none                    | Removal is silent by decision                                 |
-| Removal undo       | none                    | A backup path would have to persist beyond the session        |
-| Counted unit       | stashes only            | Pairs are unbounded                                           |
+| Parameter          | Default                 | Reason                                                          |
+| ------------------ | ----------------------- | --------------------------------------------------------------- |
+| Clock base         | `lastActivityAt` (idle) | Creation-based expiry would kill long investigations mid-work   |
+| Default duration   | 180 min                 | Matches the original intent                                     |
+| Configurable range | 1–1440 min              | Allows short idle periods and caps temporary retention at a day |
+| Granularity        | whole minutes           | Fine enough, no seconds field                                   |
+| Scope              | extension-wide          | Per-stash retention would need a lifecycle editor               |
+| Removal notice     | none                    | Removal is silent by decision                                   |
+| Removal undo       | none                    | A backup path would have to persist beyond the session          |
+| Counted unit       | stashes only            | Pairs are unbounded                                             |
 
 **Open points**
 
@@ -1586,17 +1586,17 @@ Deferring dispatch gives a second press time to cancel the copy while keeping th
 
 **Parameters**
 
-| Parameter            | Default                                                            | Reason                                            |
-| -------------------- | ------------------------------------------------------------------ | ------------------------------------------------- |
-| Copy target          | key or value                                                       | Item 17 names key and value symmetrically         |
-| Output               | `key: value`, no trailing newline                                  | Pastes into a query field unchanged               |
-| Space after colon    | exactly one                                                        | Consistent with the `key: value` output rationale |
-| Value transformation | none                                                               | `CAP-05 §5` forbids interpretation                |
-| Dispatch             | 500 ms after the first click, cancelled by a second press          | Bounded delay without relying on system settings  |
-| Feedback             | ~1.5 s in-view confirmation                                        | Confirms the right pair without interrupting      |
-| Keyboard path        | `Ctrl`/`Cmd`+`C`, no deferral                                      | No gesture ambiguity to resolve                   |
-| Failure              | error + manually selectable text                                   | A failed copy must not look like a success        |
-| Expiry activity      | none                                                               | Copy is a read                                    |
+| Parameter            | Default                                                   | Reason                                            |
+| -------------------- | --------------------------------------------------------- | ------------------------------------------------- |
+| Copy target          | key or value                                              | Item 17 names key and value symmetrically         |
+| Output               | `key: value`, no trailing newline                         | Pastes into a query field unchanged               |
+| Space after colon    | exactly one                                               | Consistent with the `key: value` output rationale |
+| Value transformation | none                                                      | `CAP-05 §5` forbids interpretation                |
+| Dispatch             | 500 ms after the first click, cancelled by a second press | Bounded delay without relying on system settings  |
+| Feedback             | ~1.5 s in-view confirmation                               | Confirms the right pair without interrupting      |
+| Keyboard path        | `Ctrl`/`Cmd`+`C`, no deferral                             | No gesture ambiguity to resolve                   |
+| Failure              | error + manually selectable text                          | A failed copy must not look like a success        |
+| Expiry activity      | none                                                      | Copy is a read                                    |
 
 **Open points**
 

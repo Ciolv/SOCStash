@@ -37,7 +37,8 @@ public sealed partial class StashPanelTests
 
         Assert.Single(write.Invocations);
         Assert.Single(anotherWrite.Invocations);
-        Assert.Single(read.Invocations);
+        Assert.Equal(4, read.Invocations.Count);
+        Assert.DoesNotContain(module.Invocations, call => call.Identifier is "edit" or "select" or "pin");
         Assert.Equal("unsaved key", panel.Find(".edit-field").GetAttribute("value"));
         Assert.Equal(First.LastActivityAt,
             DateTimeOffset.Parse(panel.Find(".stash-row:has([aria-current=true]) time").GetAttribute("datetime")!,

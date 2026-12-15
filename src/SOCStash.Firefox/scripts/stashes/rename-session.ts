@@ -77,7 +77,7 @@ export function createRenameSessions(
           draft.name = message.name;
           pending = save(draft).then((status) => {
             pending = undefined;
-            finished = status === "Saved";
+            finished = status === "Saved" || status === "Missing";
             respond(status);
             return status;
           });
@@ -94,7 +94,7 @@ export function createRenameSessions(
       const outcome = (async () => {
         await previous;
         const status = await (inFlight ?? save(current));
-        if (status !== "Saved") {
+        if (status !== "Saved" && status !== "Missing") {
           const recovery: RenameRecovery = {
             stashId: current.id,
             expectedName: current.expectedName,
