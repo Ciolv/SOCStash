@@ -42,7 +42,7 @@ does not evaluate retention. None of the proposed retention behavior is delivere
 This affects the shared stash rules, Firefox background and storage adapters, sidebar controls and localization,
 and deterministic browser verification. No new host permissions or runtime dependencies are proposed.
 
-[coverage]: ../../../docs/reference/requirement-coverage.md
-[spec]: ../../specs/analyst-stashes/spec.md
-[model]: ../../../src/SOCStash.Core/Stashes/StashState.cs
-[store]: ../../../src/SOCStash.Firefox/scripts/stashes/store.ts
+[coverage]: ../../../../docs/reference/requirement-coverage.md
+[spec]: ../../../specs/analyst-stashes/spec.md
+[model]: ../../../../src/SOCStash.Core/Stashes/StashState.cs
+[store]: ../../../../src/SOCStash.Firefox/scripts/stashes/store.ts

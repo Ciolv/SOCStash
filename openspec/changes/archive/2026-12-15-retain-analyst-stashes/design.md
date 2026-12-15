@@ -72,7 +72,7 @@ Add the pin field with a false default when missing. Preserve existing activity 
 pair order, and number history. The first evaluation applies the saved duration or its default to existing
 data. There is no separate rewrite of IndexedDB and a rollback cannot recover expired records.
 
-[adr]: ../../../adr/0003-store-active-stash-with-stashes.md
-[commands]: ../../../src/SOCStash.Core/Stashes/StashCommands.cs
-[dispatch]: ../../../src/SOCStash.Firefox/Stashes/StashDispatch.cs
-[store]: ../../../src/SOCStash.Firefox/scripts/stashes/store.ts
+[adr]: ../../../../adr/0003-store-active-stash-with-stashes.md
+[commands]: ../../../../src/SOCStash.Core/Stashes/StashCommands.cs
+[dispatch]: ../../../../src/SOCStash.Firefox/Stashes/StashDispatch.cs
+[store]: ../../../../src/SOCStash.Firefox/scripts/stashes/store.ts
