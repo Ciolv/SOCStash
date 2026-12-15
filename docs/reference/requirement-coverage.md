@@ -50,7 +50,7 @@ These rows cover only this slice, not full requirements.
 | [STASH-01][stash-01] | §1–7         | Partial | Isolated persistent stashes, flat list, no grouping or pin management |
 | [STASH-02][stash-02] | §2–6         | Partial | Capture and switching preserve pair sets, expiry deferred             |
 | [STASH-03][stash-03] | §1–5, §7     | Partial | Initialization, manual selection, indicator, restart persistence      |
-| [STASH-04][stash-04] | §1–4, §6–7   | Partial | Sidebar creation, no URL ownership or shortcut creation               |
+| [STASH-04][stash-04] | §1–4, §6–7   | Partial | Sidebar creation in this slice, without URL ownership                 |
 | [USE-01][use-01]     | §1–9, §11–14 | Partial | Inline active stash details, no full action set or groups             |
 | [BIND-02][bind-02]   | §1–6, §9–10  | Partial | Sidebar and rehydration for this slice, no clipboard operations       |
 
@@ -214,6 +214,26 @@ Manual whole-stash deletion and URL-based grouping remain outside this slice. Cr
 verified in rendered Firefox. The native ESR restart smoke used aged timestamps and an unsigned package.
 It did not verify competing native windows or abrupt shutdown.
 
+## New-stash keyboard shortcut
+
+Evidence: [analyst stashes spec][stashes-spec], [archived Firefox ESR findings][shortcut-findings],
+[adapter tests][shortcut-adapter-tests], [editor tests][sidebar-tests], [rendered activation workflow][shortcut-workflow],
+and [IndexedDB transaction tests][removal-transactions].
+
+| Requirement          | Clauses       | Status      | Coverage                                                    |
+| -------------------- | ------------- | ----------- | ----------------------------------------------------------- |
+| [STASH-05][stash-05] | §1, §3–7      | Implemented | Firefox shortcut, focus retention, site offer, and fallback |
+| [STASH-05][stash-05] | §2            | Partial     | Shared stash creation without URL ownership or reuse        |
+| [STASH-04][stash-04] | §5–7          | Partial     | Draft resolution, keyboard entry point, and feedback        |
+| [CAP-01][cap-01]     | §1, §7, §13   | Partial     | Sidebar activation and access recovery after explicit input |
+| [USE-01][use-01]     | §4–5, §9, §11 | Partial     | User-invoked opening and narrow, keyboard-operable offer    |
+| [BIND-02][bind-02]   | §3, §5–6      | Partial     | Immediate native opening followed by verified creation      |
+
+Granting site access does not replay the shortcut or create a stash. URL ownership and reuse remain
+deferred under `STASH-10 §7`. The implementation was verified with an unsigned Linux Firefox ESR
+package in one native window. Rendered tests covered multiple sidebar views, but competing native
+editors and other operating systems were not verified.
+
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
 [bind-02]: requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
@@ -234,6 +254,7 @@ It did not verify competing native windows or abrupt shutdown.
 [stash-02]: requirements.md#stash-02-parallel-investigations-are-isolated
 [stash-03]: requirements.md#stash-03-selecting-the-active-stash
 [stash-04]: requirements.md#stash-04-creating-a-stash
+[stash-05]: requirements.md#stash-05-keyboard-shortcut-for-a-new-stash
 [stash-06]: requirements.md#stash-06-naming-a-stash
 [stash-07]: requirements.md#stash-07-automatic-removal-of-temporary-stashes
 [capture-spec]: ../../openspec/specs/selection-capture/spec.md
@@ -287,3 +308,7 @@ It did not verify competing native windows or abrupt shutdown.
 [retention-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/StashRetentionTests.cs
 [retention-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelRetentionTests.cs
 [retention-workflows]: ../../tests/playwright/workflows/stash-retention.spec.ts
+
+[shortcut-findings]: ../../openspec/changes/archive/2026-12-15-create-stash-by-shortcut/findings.md
+[shortcut-adapter-tests]: ../../tests/vitest/stash-shortcut.test.ts
+[shortcut-workflow]: ../../tests/playwright/workflows/stash-shortcut.spec.ts

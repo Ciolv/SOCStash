@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { createRenameSessions, renamePort } from "../stashes/rename-session.js";
+import {
+  createStashShortcut,
+  shortcutEditorPort,
+} from "../stashes/shortcut.js";
 import { createStashRetention } from "../stashes/retention.js";
 import { dispatch } from "../stashes/store.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
@@ -16,6 +20,41 @@ const renameSessions = createRenameSessions(
   (command) => retention.run(command),
   browser.storage.session,
 );
+
+const instruments = new Map<string, Set<import("./firefox.js").Port>>();
+const shortcut = createStashShortcut(
+  browser,
+  coordinator,
+  retention,
+  (documentId, text) => {
+    for (const port of instruments.get(documentId) ?? []) {
+      try {
+        port.postMessage({ type: "stash-shortcut-feedback", text });
+      } catch {
+        // The authorized document can close before feedback arrives.
+      }
+    }
+  },
+);
+
+browser.commands.onCommand.addListener((name, tab) => {
+  void shortcut.invoke(name, tab);
+});
+browser.commands.onChanged.addListener(() => {
+  void shortcut
+    .checkRegistration(false)
+    .then(() =>
+      browser.runtime.sendMessage({ type: "stash-shortcut-binding-changed" }),
+    )
+    .catch(() => undefined);
+});
+browser.tabs.onActivated.addListener(({ windowId, tabId }) =>
+  shortcut.switched(windowId, tabId),
+);
+browser.tabs.onRemoved.addListener(shortcut.navigation);
+browser.webNavigation.onBeforeNavigate.addListener(({ tabId, frameId }) => {
+  if (frameId === 0) shortcut.navigation(tabId);
+});
 
 function isSidebar(url: string | undefined) {
   return url === browser.runtime.getURL("index.html");
@@ -57,6 +96,18 @@ browser.runtime.onMessage.addListener((message, sender) => {
         await retention.run(command, authorize);
       return { status, stashNumber, stashName, initialized };
     });
+  } else if (message.type === "stash-shortcut-offer" && isSidebar(sender.url)) {
+    reply = Promise.resolve(shortcut.readOffer(message.windowId));
+  } else if (
+    message.type === "stash-shortcut-dismiss" &&
+    isSidebar(sender.url)
+  ) {
+    shortcut.dismiss(message.windowId, message.offerId);
+  } else if (
+    message.type === "stash-shortcut-unavailable" &&
+    isSidebar(sender.url)
+  ) {
+    reply = shortcut.checkRegistration(true);
   } else if (message.type === "stash-retention") {
     if (isSidebar(sender.url)) reply = retention.save(message.minutes);
   } else if (
@@ -71,7 +122,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
     message.type === "stash-clear"
   ) {
     if (sender.url?.startsWith(browser.runtime.getURL("/"))) {
-      reply = retention.run(message);
+      const passiveRead =
+        message.type === "stash-read" &&
+        message.windowId !== undefined &&
+        shortcut.isShortcutWindow(message.windowId);
+      reply = retention.run(passiveRead ? { type: "stash-peek" } : message);
     }
   } else if (message.type === "take-rename-recovery") {
     if (isSidebar(sender.url))
@@ -98,7 +153,10 @@ browser.runtime.onMessage.addListener((message, sender) => {
 });
 
 browser.runtime.onConnect.addListener((port) => {
-  if (port.name === renamePort) {
+  if (port.name === shortcutEditorPort) {
+    if (isSidebar(port.sender?.url)) shortcut.connectEditor(port);
+    else port.disconnect();
+  } else if (port.name === renamePort) {
     if (isSidebar(port.sender?.url)) renameSessions.connect(port);
     else port.disconnect();
   } else if (port.name === instrumentationPort) {
@@ -106,11 +164,14 @@ browser.runtime.onConnect.addListener((port) => {
     if (!url || !documentId || frameId !== 0 || tab?.id === undefined) {
       port.disconnect();
     } else {
+      const current = instruments.get(documentId) ?? new Set();
+      instruments.set(documentId, current);
       const forget = coordinator.connect(
         url,
         documentId,
         () => {
           forget();
+          current.delete(port);
           try {
             port.postMessage({ type: "capture-stop" });
           } catch {
@@ -120,13 +181,19 @@ browser.runtime.onConnect.addListener((port) => {
         },
         () => {
           try {
+            current.add(port);
             port.postMessage({ type: "capture-ready" });
           } catch {
             forget();
           }
         },
       );
-      port.onDisconnect.addListener(forget);
+      port.onDisconnect.addListener(() => {
+        forget();
+        current.delete(port);
+        if (!current.size && instruments.get(documentId) === current)
+          instruments.delete(documentId);
+      });
     }
   }
 });

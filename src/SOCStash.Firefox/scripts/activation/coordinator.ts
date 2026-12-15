@@ -325,5 +325,5 @@ export function createCoordinator(api: FirefoxApi) {
     return result;
   }
 
-  return { request, connect, capture };
+  return { request, connect, capture, hasCaptureGrant };
 }

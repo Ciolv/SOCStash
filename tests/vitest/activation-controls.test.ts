@@ -96,10 +96,12 @@ it("uses available browser labels and falls back to English or the message key",
 
 it("refreshes the sidebar for grant, revocation, and local activation changes only", () => {
   const onChanged = vi.fn();
+  const onMessage = vi.fn();
   const onAdded = vi.fn();
   const onRemoved = vi.fn();
   const invokeMethodAsync = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal("browser", {
+    runtime: { onMessage: { addListener: onMessage } },
     storage: { onChanged: { addListener: onChanged } },
     permissions: {
       onAdded: { addListener: onAdded },
@@ -117,4 +119,12 @@ it("refreshes the sidebar for grant, revocation, and local activation changes on
   expect(invokeMethodAsync.mock.calls).toEqual(
     Array(3).fill(["RefreshActivation"]),
   );
+  invokeMethodAsync.mockClear();
+  const receive = onMessage.mock.calls[0][0];
+  receive({ type: "stash-shortcut-changed" });
+  receive({ type: "stash-shortcut-binding-changed" });
+  expect(invokeMethodAsync.mock.calls).toEqual([
+    ["RefreshShortcut"],
+    ["RefreshShortcutBinding"],
+  ]);
 });

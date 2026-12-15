@@ -4,6 +4,7 @@
 export { translate } from "../activation/controls.js";
 import type { Port } from "../activation/firefox.js";
 import { renamePort, type RenameMessage } from "./rename-session.js";
+import { shortcutEditorPort } from "./shortcut.js";
 import type { CapturedPair, StashRequest } from "./store.js";
 
 type EditDraft = Extract<
@@ -21,6 +22,9 @@ const pointerInterrupts = (target: EventTarget | null) =>
   pointerAction !== null &&
   (!(target instanceof Element) || pointerAction.contains(target));
 let copyEvents: AbortController | undefined;
+let shortcutEditor: Port | undefined;
+let editorObserver: MutationObserver | undefined;
+let editorBlur: Promise<unknown> | undefined;
 const pointerCopyDelay = 500;
 
 export function observe(listener: Subscriber) {
@@ -111,6 +115,7 @@ export function observe(listener: Subscriber) {
       if (message.type === "stash-changed") refreshView();
     };
     browser.runtime.onMessage.addListener(refresh);
+    if (browser.commands) connectShortcutEditor(listener, copyEvents.signal);
   }
 
   return mac ? "Delete Meta+C" : "Delete Control+C";
@@ -118,12 +123,67 @@ export function observe(listener: Subscriber) {
 
 export function unobserve() {
   copyEvents?.abort();
+  editorObserver?.disconnect();
+  editorObserver = undefined;
+  shortcutEditor?.disconnect();
+  shortcutEditor = undefined;
   copyEvents = undefined;
   pointerAction = null;
   if (refresh) {
     browser.runtime.onMessage.removeListener(refresh);
     refresh = undefined;
   }
+}
+
+function connectShortcutEditor(listener: Subscriber, signal: AbortSignal) {
+  function connect() {
+    if (signal.aborted) return;
+    const port = browser.runtime.connect({ name: shortcutEditorPort });
+    shortcutEditor = port;
+    let editing: boolean | undefined;
+    function report() {
+      const current = Boolean(
+        document.querySelector(".edit-field, .rename-stash-input"),
+      );
+      if (current === editing || signal.aborted) return;
+      editing = current;
+      port.postMessage({ type: "shortcut-editor-state", editing: current });
+    }
+    editorObserver = new MutationObserver(report);
+    editorObserver.observe(document.body, { childList: true, subtree: true });
+    report();
+    port.onMessage.addListener((message) => {
+      if (message.type !== "shortcut-editor-finish") return;
+      void (async () => {
+        let resolved = false;
+        try {
+          await editorBlur;
+          resolved =
+            (await listener.invokeMethodAsync("FinishShortcutEdit")) === true;
+        } finally {
+          port.postMessage({
+            type: "shortcut-editor-result",
+            requestId: message.requestId,
+            resolved,
+          });
+        }
+      })().catch(() => undefined);
+    });
+    port.onDisconnect.addListener(() => {
+      editorObserver?.disconnect();
+      if (!signal.aborted) setTimeout(connect, 100);
+    });
+  }
+
+  connect();
+}
+
+function resolveBlur(listener: Subscriber, method: string) {
+  const operation = listener.invokeMethodAsync(method).catch(() => undefined);
+  editorBlur = operation;
+  void operation.then(() => {
+    if (editorBlur === operation) editorBlur = undefined;
+  });
 }
 
 function observePairClicks(listener: Subscriber, signal: AbortSignal) {
@@ -237,7 +297,7 @@ export function prepareEditor(listener: Subscriber) {
           ?.contains(document.activeElement)
       )
         return;
-      void listener.invokeMethodAsync("EditorBlurred").catch(() => undefined);
+      resolveBlur(listener, "EditorBlurred");
     }, 0);
   });
   editor.focus();
@@ -260,12 +320,10 @@ export function focusAfterExpiry(ids: string[]) {
     closeRenameConnection(renameConnection);
 }
 
-export function read() {
-  if (typeof browser === "undefined") {
-    return null;
-  }
-
-  return browser.runtime.sendMessage({ type: "stash-read" });
+export async function read() {
+  if (typeof browser === "undefined") return null;
+  const windowId = (await browser.windows?.getCurrent())?.id;
+  return browser.runtime.sendMessage({ type: "stash-read", windowId });
 }
 
 export function create() {
@@ -381,7 +439,7 @@ export async function prepareRename(
   editor.addEventListener("blur", (event) => {
     // Let pointer actions resolve the draft before proceeding, rather than reverting it on blur.
     if (pointerInterrupts(event.relatedTarget)) return;
-    void listener.invokeMethodAsync("RenameBlurred").catch(() => undefined);
+    resolveBlur(listener, "RenameBlurred");
   });
   editor.focus();
 }

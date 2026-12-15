@@ -298,3 +298,86 @@ test("expiry and active replacement roll back together and retry only once", asy
     ],
   });
 });
+
+test("a shortcut write abort leaves the active stash unchanged and later capture uses the committed stash", async ({
+  page,
+}) => {
+  await page.route("**/shortcut-transaction", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Shortcut</title>",
+    }),
+  );
+  await page.goto("/shortcut-transaction");
+  const result = await page.evaluate(async () => {
+    const tab = { id: 1, windowId: 1, url: "https://fixture.test/" };
+    const api = {
+      sidebarAction: { open: async () => {} },
+      tabs: { query: async () => [tab] },
+      webNavigation: {
+        getFrame: async () => ({ documentId: "fixture", url: tab.url }),
+      },
+      runtime: {
+        getURL: (path: string) => new URL(path, location.origin).href,
+        sendMessage: async () => {},
+      },
+      i18n: {
+        getMessage: (key: string) =>
+          ({ stashLabel: "Stash {0}", stashCreated: "Created {0}" })[key] ??
+          key,
+      },
+    };
+    Reflect.set(globalThis, "browser", api);
+    const { dispatch } = await import("/js/stashes/store.js");
+    const { createStashRetention } = await import("/js/stashes/retention.js");
+    const { createStashShortcut, shortcutName } =
+      await import("/js/stashes/shortcut.js");
+    const retention = createStashRetention(
+      { get: async () => ({}) },
+      dispatch,
+      () => undefined,
+    );
+    const notices: string[] = [];
+    const shortcut = createStashShortcut(
+      api,
+      {
+        hasCaptureGrant: async () => true,
+        capture: async (_sender: unknown, apply: () => Promise<unknown>) =>
+          apply(),
+      },
+      retention,
+      (_id: string, text: string) => notices.push(text),
+    );
+
+    const capture = (key: string) =>
+      dispatch({
+        type: "stash-append",
+        draft: { key, value: "kept", sourceUrl: tab.url, pageTitle: "" },
+      });
+    const { state: previous } = await capture("before");
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key);
+      request.addEventListener("success", () => this.transaction.abort());
+      return request;
+    };
+    try {
+      await shortcut.invoke(shortcutName, tab);
+    } finally {
+      IDBObjectStore.prototype.put = put;
+    }
+    const { state: failed } = await dispatch({ type: "stash-peek" });
+    await shortcut.invoke(shortcutName, tab);
+    const { state } = await capture("after");
+    return { previous, failed, state, notices };
+  });
+  expect(result.failed).toEqual(result.previous);
+  expect(result.notices).toEqual(["stashFailed", "Created Stash 2"]);
+  expect(result.state).toMatchObject({
+    lastIssuedNumber: 2,
+    stashes: [
+      { id: result.previous.activeId, number: 1, pairs: [{ key: "before" }] },
+      { id: result.state.activeId, number: 2, pairs: [{ key: "after" }] },
+    ],
+  });
+});

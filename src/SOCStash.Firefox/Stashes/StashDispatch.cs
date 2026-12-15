@@ -26,7 +26,8 @@ public static partial class StashDispatch
             ? command.IdleMinutes
             : StashCommands.DefaultIdleMinutes;
         var current = Commands.PruneExpired(state, idleMinutes);
-        if (current is not null && command.Type != "stash-create") current = Commands.Read(current);
+        if (current is not null && command.Type is not ("stash-create" or "stash-peek"))
+            current = Commands.Read(current);
 
         var result = Execute(current, command);
         var initialized = result.Initialized || (current is not null && current.ActiveId != state?.ActiveId);
@@ -34,7 +35,7 @@ public static partial class StashDispatch
             .Select(stash => (DateTimeOffset?)stash.LastActivityAt).Min()?.AddMinutes(idleMinutes);
         return JsonSerializer.Serialize(result with
         {
-            Changed = !ReferenceEquals(state, result.State),
+            Changed = command.Type != "stash-peek" && !ReferenceEquals(state, result.State),
             Initialized = initialized,
             IdleMinutes = idleMinutes,
             NextExpiry = nextExpiry
@@ -50,7 +51,8 @@ public static partial class StashDispatch
         {
             "stash-sweep" => new(state),
             "stash-read" => new(Commands.Read(state), Initialized: state is null),
-            "stash-create" => new(Commands.Create(state)),
+            "stash-peek" => new(state ?? new StashState(Guid.Empty, [])),
+            "stash-create" => Create(state),
             "stash-select" => new(Commands.Select(state ?? throw new InvalidOperationException(), command.Id)),
             "stash-pin" => new(Commands.SetPinned(state ?? throw new InvalidOperationException(), command.Id,
                 command.Pinned ?? throw new JsonException("Missing pin state.")), "Saved"),
@@ -62,6 +64,12 @@ public static partial class StashDispatch
             "stash-delete" or "stash-restore" or "stash-clear" => Remove(state, command),
             _ => throw new JsonException("Unknown stash command.")
         };
+    }
+
+    private static StashReply Create(StashState? state)
+    {
+        var created = Commands.Create(state);
+        return new(created, StashNumber: created.LastIssuedNumber);
     }
 
     private static StashReply Append(StashState? state, CaptureDraft draft)

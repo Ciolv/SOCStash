@@ -8,6 +8,26 @@
 
 <main class="activation">
     <SOCStash.Firefox.Stashes.StashPanel />
+    <p role="status">@ShortcutNotice</p>
+    @if (Offer is { } offer)
+    {
+        <section aria-label="@Label("stashShortcutDescription")">
+            @if (offer.Pattern is { } pattern)
+            {
+                <p class="site-pattern">@pattern</p>
+                <div class="site-actions">
+                    <button type="button" disabled="@Busy" @onclick="() => ActivateOfferAsync(offer, pattern)">
+                        @Label(offer.Restore ? "stashShortcutRestore" : "stashShortcutEnable")
+                    </button>
+                    <button type="button" @onclick="() => DismissOfferAsync(offer)">@Label("stashCancel")</button>
+                </div>
+            }
+            else
+            {
+                <p role="status">@Label("siteUnavailable")</p>
+            }
+        </section>
+    }
     <section class="managed-sites" aria-labelledby="managed-sites-heading">
         <h2 id="managed-sites-heading">@Label("managedSites")</h2>
         <p>@Label("activationHint")</p>
@@ -51,7 +71,8 @@
     [
         "extensionName", "managedSites", "activationHint", "sitePattern", "addSite", "emptySites",
         "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite",
-        "siteActionForPattern", "invalidPattern"
+        "siteActionForPattern", "invalidPattern", "siteUnavailable", "stashShortcutDescription",
+        "stashShortcutEnable", "stashShortcutRestore", "stashShortcutUnavailable", "stashCancel"
     ];
 
     private IJSObjectReference? _module;
@@ -60,6 +81,9 @@
     private EntryView[] Entries { get; set; } = [];
     private string Pattern { get; set; } = "";
     private string? Error { get; set; }
+    private ShortcutOffer? Offer { get; set; }
+    private string? ShortcutNotice { get; set; }
+    private long _shortcutRevision;
     private bool Ready { get; set; }
     private bool Busy { get; set; }
 
@@ -73,6 +97,8 @@
             await _module.InvokeVoidAsync("observe", _reference);
             Ready = true;
             await RefreshActivation();
+            await RefreshShortcut();
+            await RefreshShortcutBinding();
         }
         catch (JSException)
         {
@@ -94,6 +120,84 @@
                 Error = Label("failed");
             }
             await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    [JSInvokable]
+    public async Task RefreshShortcut()
+    {
+        if (_module is not { } module) return;
+        var revision = ++_shortcutRevision;
+        try
+        {
+            var offer = await module.InvokeAsync<ShortcutOffer?>("readShortcutOffer");
+            if (_module != module || revision != _shortcutRevision) return;
+            Offer = offer;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (JSException)
+        {
+            // The sidebar may be closing while the shortcut is being checked.
+        }
+    }
+
+    [JSInvokable]
+    public async Task RefreshShortcutBinding()
+    {
+        try
+        {
+            if (_module is { } module && await module.InvokeAsync<bool>("shortcutUnavailable"))
+            {
+                ShortcutNotice = Label("stashShortcutUnavailable");
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (JSException)
+        {
+            // The registration notice does not affect the sidebar's activation controls.
+        }
+    }
+
+    private async Task ActivateOfferAsync(ShortcutOffer offer, string pattern)
+    {
+        if (Offer?.Id != offer.Id || Busy || _module is not { } module) return;
+        Busy = true;
+        try
+        {
+            var entries = await module.InvokeAsync<EntryView[]?>("activateShortcutOffer", offer.Id);
+            if (entries is null) return;
+            Entries = entries;
+            ShortcutNotice = Label(Entries.FirstOrDefault(entry => entry.Pattern == pattern)?.Status switch
+            {
+                "active" => "siteEnabled",
+                "denied" => "denied",
+                "revoked" => "revoked",
+                _ => "failed"
+            });
+            await DismissOfferAsync(offer);
+        }
+        catch (JSException)
+        {
+            ShortcutNotice = Label("failed");
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task DismissOfferAsync(ShortcutOffer offer)
+    {
+        if (Offer?.Id != offer.Id || _module is not { } module) return;
+        Offer = null;
+        _shortcutRevision++;
+        try
+        {
+            await module.InvokeVoidAsync("dismissShortcutOffer", offer.Id);
+        }
+        catch (JSException)
+        {
+            // The offer has already been removed from this view.
         }
     }
 
@@ -138,12 +242,22 @@
 
     public async ValueTask DisposeAsync()
     {
-        _reference?.Dispose();
-        if (_module is not null)
+        if (_module is { } module)
         {
-            await _module.DisposeAsync();
+            _module = null;
+            try
+            {
+                await module.InvokeVoidAsync("unobserve");
+                await module.DisposeAsync();
+            }
+            catch (JSException)
+            {
+                // Firefox can tear down the sidebar before unsubscribe.
+            }
         }
+        _reference?.Dispose();
     }
 
+    public sealed record ShortcutOffer(string Id, string? Pattern, bool Restore);
     public sealed record EntryView(string Pattern, string Status);
 }

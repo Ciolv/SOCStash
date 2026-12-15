@@ -456,6 +456,14 @@
     }
 
     [JSInvokable]
+    public async Task<bool> FinishShortcutEdit()
+    {
+        var resolved = await FinishInterruptionAsync();
+        await InvokeAsync(StateHasChanged);
+        return resolved;
+    }
+
+    [JSInvokable]
     public Task RefreshStashes() => RefreshSnapshotAsync();
 
     private async Task<bool> RefreshSnapshotAsync()
@@ -482,7 +490,8 @@
             ApplySnapshot(result.State);
             ReadRetention(result.IdleMinutes);
             ScheduleExpiry(result.NextExpiry);
-            if (result.Initialized || (oldActive is { } id && FindStash(id) is null))
+            if (result.Initialized || (oldActive is { } id && FindStash(id) is null &&
+                FindStash(result.State.ActiveId) is not null))
                 AnnounceCreation(result.State);
 
             if (removed.Length > 0) await module.InvokeVoidAsync("focusAfterExpiry", (object)removed);

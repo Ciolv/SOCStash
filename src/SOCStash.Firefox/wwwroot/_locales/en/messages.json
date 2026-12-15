@@ -149,6 +149,18 @@
   "stashRetentionSaved": {
     "message": "Stash retention saved."
   },
+  "stashShortcutDescription": {
+    "message": "Create a stash"
+  },
+  "stashShortcutUnavailable": {
+    "message": "The new-stash shortcut is unavailable. Use New stash or check Firefox extension shortcuts."
+  },
+  "stashShortcutEnable": {
+    "message": "Enable on this site"
+  },
+  "stashShortcutRestore": {
+    "message": "Restore site access"
+  },
   "stashCreated": {
     "message": "Created {0} and made it active."
   },
