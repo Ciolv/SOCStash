@@ -8,6 +8,7 @@ import { renamePort } from "../../src/SOCStash.Firefox/scripts/stashes/rename-se
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
   capture: vi.fn(),
+  request: vi.fn(),
 }));
 vi.mock("../../src/SOCStash.Firefox/scripts/stashes/store.js", () => ({
   dispatch: mocks.dispatch,
@@ -16,7 +17,7 @@ vi.mock("../../src/SOCStash.Firefox/scripts/activation/coordinator.js", () => ({
   instrumentationPort: "instrumentation",
   createCoordinator: () => ({
     capture: mocks.capture,
-    request: vi.fn(),
+    request: mocks.request,
     connect: vi.fn(),
   }),
 }));
@@ -32,7 +33,7 @@ async function handler() {
     message: unknown,
     sender: unknown,
   ) => Promise<unknown> | undefined = () => undefined;
-  const event = { addListener: vi.fn() };
+  const event = () => ({ addListener: vi.fn() });
   const recoveries = new Map<string, unknown>();
   vi.stubGlobal("browser", {
     runtime: {
@@ -42,15 +43,15 @@ async function handler() {
         },
       },
       onConnect: { addListener: vi.fn() },
-      onStartup: event,
-      onInstalled: event,
+      onStartup: event(),
+      onInstalled: event(),
       getURL: (path: string) =>
         `moz-extension://fixture/${path.replace(/^\//u, "")}`,
       sendMessage: vi.fn().mockResolvedValue(undefined),
     },
-    permissions: { onAdded: event, onRemoved: event },
+    permissions: { onAdded: event(), onRemoved: event() },
     storage: {
-      onChanged: event,
+      onChanged: event(),
       session: {
         get: async (key: string) => ({ [key]: recoveries.get(key) }),
         set: async (entries: Record<string, unknown>) => {
@@ -66,6 +67,41 @@ async function handler() {
   await import("../../src/SOCStash.Firefox/scripts/activation/background.js");
   return listener;
 }
+
+it("routes activation commands and reconciles startup, grants, revocation, and settings changes", async () => {
+  mocks.request.mockResolvedValue([]);
+  const message = await handler();
+  const command = {
+    type: "activation-remove",
+    pattern: "https://example.test/*",
+  };
+  await expect(message(command, {})).resolves.toEqual([]);
+  expect(mocks.request).toHaveBeenCalledExactlyOnceWith(command);
+  mocks.request.mockClear();
+
+  const start = vi.mocked(browser.runtime.onStartup.addListener).mock
+    .calls[0][0];
+  const install = vi.mocked(browser.runtime.onInstalled.addListener).mock
+    .calls[0][0];
+  const grant = vi.mocked(browser.permissions.onAdded.addListener).mock
+    .calls[0][0];
+  const revoke = vi.mocked(browser.permissions.onRemoved.addListener).mock
+    .calls[0][0];
+  const change = vi.mocked(browser.storage.onChanged.addListener).mock
+    .calls[0][0];
+  change({ siteActivation: {} }, "session");
+  change({ unrelated: {} }, "local");
+  expect(mocks.request).not.toHaveBeenCalled();
+  start();
+  install();
+  grant();
+  revoke();
+  change({ siteActivation: {} }, "local");
+  expect(mocks.request.mock.calls).toEqual([
+    [{ type: "activation-list" }, true],
+    ...Array(4).fill([{ type: "activation-list" }]),
+  ]);
+});
 
 const request = {
   type: "stash-append-detected",

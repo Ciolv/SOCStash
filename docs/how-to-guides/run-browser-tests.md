@@ -19,6 +19,19 @@ npm run test:browser
 Playwright starts the Blazor host at `http://127.0.0.1:5255` and verifies that its home page
 renders in a fresh Firefox session. CI runs this suite without an extension or a local profile.
 
+### Collect Firefox workflow coverage
+
+After installing the dependencies and Playwright Firefox as above, run:
+
+```shell
+npm run test:coverage:all
+```
+
+This command runs Vitest and the rendered Firefox capture and IndexedDB workflows. It writes
+combined TypeScript coverage to `coverage/lcov.info`, which CI imports into SonarQube alongside
+the .NET coverage reports. The instrumented scripts live under `.playwright/coverage-scripts/`
+and are never packaged. Use `npm run test:coverage` for Vitest-only coverage.
+
 ### Reopen a Firefox profile with SOCStash installed
 
 This local check requires an installable SOCStash `.xpi`. Build a development package from

@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, loadScript, test } from "./coverage-fixture";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 async function prepare(page: Page) {
@@ -37,12 +38,8 @@ async function prepare(page: Page) {
       },
     });
   }, messages);
-  await page.addScriptTag({
-    path: "src/SOCStash.Firefox/wwwroot/js/capture/detection.js",
-  });
-  await page.addScriptTag({
-    path: "src/SOCStash.Firefox/wwwroot/js/activation/instrumentation.js",
-  });
+  await loadScript(page, "capture/detection.js");
+  await loadScript(page, "activation/instrumentation.js");
 }
 
 test("modifier highlights and captures an explicitly labeled value", async ({
@@ -193,6 +190,24 @@ test("highlights follow DOM changes and disappear on revocation", async ({
     await page.evaluate(() => Reflect.get(globalThis, "captured").length),
   ).toBe(0);
   await page.keyboard.up("Control");
+});
+
+test("a field removed while the chooser is open cannot be captured", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.keyboard.press("Control+Shift+Y");
+  const candidate = page.getByRole("button", { name: "Source IP: 10.0.0.1" });
+  await expect(candidate).toBeFocused();
+  await page.locator("input").evaluate((element) => element.remove());
+  await candidate.press("Enter");
+  await expect(page.getByRole("status")).toHaveText(
+    "This field is no longer available.",
+  );
+  await expect(candidate).toHaveCount(0);
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toEqual([]);
 });
 
 test("bounded discovery truncates a large candidate set", async ({ page }) => {

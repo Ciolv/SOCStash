@@ -33,8 +33,10 @@ jobs:
         run: npm run format:check
       - name: Lint TypeScript
         run: npm run lint
-      - name: Run TypeScript unit tests with coverage
-        run: npm run test:coverage
+      - name: Install Playwright Firefox
+        run: npx playwright install firefox
+      - name: Collect combined TypeScript coverage
+        run: npm run test:coverage:all
       - name: Normalize LCOV source paths
         shell: pwsh
         run: |
@@ -59,8 +61,6 @@ jobs:
           }
           if ($sourceCount -eq 0) { throw 'LCOV report has no source files.' }
           [System.IO.File]::WriteAllLines((Resolve-Path $reportPath).Path, [string[]]$normalized)
-      - name: Install Playwright Firefox
-        run: npx playwright install firefox
       - name: Cache SonarQube Cloud packages
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -89,6 +89,7 @@ jobs:
           $lcovReport = (Resolve-Path -LiteralPath 'coverage/lcov.info' -ErrorAction Stop).Path.Replace('\', '/')
           ${{ runner.temp }}\scanner\dotnet-sonarscanner begin /k:"Ciolv_SOCStash" `
             /o:"ciolv" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" `
+            /d:sonar.coverage.exclusions="tests/**" `
             /d:sonar.cs.vscoveragexml.reportsPaths="TestResults/*.coverage.xml" `
             "/d:sonar.javascript.lcov.reportPaths=$lcovReport"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

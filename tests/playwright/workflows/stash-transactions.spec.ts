@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./coverage-fixture";
 
 test("stash transactions serialize stale edits and abort failed writes", async ({
   page,
@@ -169,4 +169,50 @@ test("concurrent stash creations issue distinct numbers", async ({ page }) => {
     lastIssuedNumber: 3,
     stashes: [{ number: 1 }, { number: 2 }, { number: 3 }],
   });
+});
+
+test("dispatch retries runtime initialization and leaves state unchanged when authorization is denied", async ({
+  page,
+}) => {
+  await page.route("**/stash-runtime-fixture", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Runtime recovery</title>",
+    }),
+  );
+  await page.route("**/unavailable-runtime.js", (route) => route.abort());
+  await page.goto("/stash-runtime-fixture");
+
+  const outcome = await page.evaluate(async () => {
+    let runtimePath = "/unavailable-runtime.js";
+    Reflect.set(globalThis, "browser", {
+      runtime: { getURL: () => new URL(runtimePath, location.origin).href },
+    });
+    const { dispatch } = await import("/js/stashes/store.js");
+    const read = { type: "stash-read" } as const;
+    const firstLoadFailed = await dispatch(read).then(
+      () => false,
+      () => true,
+    );
+    runtimePath = "/_framework/dotnet.js";
+    const before = await dispatch(read);
+    const denied = await dispatch(
+      { type: "stash-create" },
+      async () => false,
+    ).then(
+      () => "",
+      (error: Error) => error.message,
+    );
+    const after = await dispatch(read);
+    return {
+      firstLoadFailed,
+      denied,
+      before: before.state,
+      after: after.state,
+    };
+  });
+  expect(outcome.firstLoadFailed).toBe(true);
+  expect(outcome.denied).toBe("Capture is not authorized.");
+  expect(outcome.before).toMatchObject({ lastIssuedNumber: 1 });
+  expect(outcome.after).toEqual(outcome.before);
 });
