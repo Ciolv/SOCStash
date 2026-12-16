@@ -53,6 +53,25 @@ public sealed class SiteActivationTests : BunitContext
         Assert.Empty(sidebar.FindAll("article"));
     }
 
+    [Fact]
+    public void ShortcutOfferWaitsForAnExplicitActionAndReportsActivation()
+    {
+        const string pattern = "https://example.test/*";
+        var module = SetUpModule([]);
+        module.Setup<Home.ShortcutOffer?>("readShortcutOffer").SetResult(new("offer", pattern, false));
+        var request = module.Setup<Home.EntryView[]>("activateShortcutOffer", "offer");
+        request.SetResult([new(pattern, "active")]);
+        module.SetupVoid("dismissShortcutOffer", "offer").SetVoidResult();
+        var sidebar = Render<Home>();
+        var section = sidebar.Find("section[aria-label='localized-stashShortcutDescription']");
+        Assert.Contains(pattern, section.TextContent, StringComparison.Ordinal);
+        Assert.Empty(request.Invocations);
+        section.QuerySelector("button")!.Click();
+        Assert.Single(request.Invocations);
+        Assert.Empty(sidebar.FindAll("section[aria-label='localized-stashShortcutDescription']"));
+        Assert.Contains("localized-siteEnabled", sidebar.Find("main > p[role=status]").TextContent);
+    }
+
     private BunitJSModuleInterop SetUpModule(Home.EntryView[] entries)
     {
         ComponentFactories.AddStub<SOCStash.Firefox.Stashes.StashPanel>();
@@ -60,13 +79,17 @@ public sealed class SiteActivationTests : BunitContext
         var keys = new[]
         {
             "managedSites", "activationHint", "sitePattern", "addSite", "emptySites", "siteEnabled", "unsupported",
-            "denied", "revoked", "failed", "grantAccess", "removeSite", "invalidPattern"
+            "denied", "revoked", "failed", "grantAccess", "removeSite", "invalidPattern",
+            "stashShortcutDescription", "stashShortcutEnable"
         };
         module.Setup<Dictionary<string, string>>("translate", _ => true)
             .SetResult(keys.Concat(["siteActionForPattern"]).ToDictionary(key => key,
                 key => key == "siteActionForPattern" ? "{0}: {1}" : $"localized-{key}"));
         module.SetupVoid("observe", _ => true).SetVoidResult();
         module.Setup<Home.EntryView[]>("list").SetResult(entries);
+        module.Setup<Home.ShortcutOffer?>("readShortcutOffer").SetResult(null);
+        module.Setup<bool>("shortcutUnavailable").SetResult(false);
+        module.SetupVoid("unobserve").SetVoidResult();
         return module;
     }
 }

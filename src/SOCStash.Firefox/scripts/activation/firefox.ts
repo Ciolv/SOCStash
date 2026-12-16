@@ -3,6 +3,10 @@
 
 import type { RenameMessage, RenameReply } from "../stashes/rename-session.js";
 import type { RetentionRequest } from "../stashes/retention.js";
+import type {
+  ShortcutMessage,
+  ShortcutPortMessage,
+} from "../stashes/shortcut.js";
 import type { StashRequest } from "../stashes/store.js";
 import type { Entry, EntryStatus } from "./plan.js";
 
@@ -27,7 +31,7 @@ export type Registration = {
   allFrames: false;
 };
 
-type Tab = { id?: number; url?: string };
+export type Tab = { id?: number; url?: string; windowId?: number };
 export type Sender = {
   url?: string;
   documentId?: string;
@@ -36,7 +40,10 @@ export type Sender = {
   id?: string;
 };
 type PortMessage =
-  { type: "capture-ready" | "capture-stop" } | RenameMessage | RenameReply;
+  | { type: "capture-ready" | "capture-stop" }
+  | RenameMessage
+  | RenameReply
+  | ShortcutPortMessage;
 export type Port = {
   name: string;
   sender?: Sender;
@@ -84,9 +91,31 @@ export interface FirefoxApi {
   };
   windows: { getCurrent(): Promise<{ id?: number }> };
   tabs: {
-    query(query: { active?: boolean; currentWindow?: boolean }): Promise<Tab[]>;
+    query(query: {
+      active?: boolean;
+      currentWindow?: boolean;
+      windowId?: number;
+    }): Promise<Tab[]>;
+    onRemoved: { addListener(listener: (tabId: number) => void): void };
+    onActivated: {
+      addListener(
+        listener: (info: { tabId: number; windowId: number }) => void,
+      ): void;
+    };
+  };
+  commands: {
+    getAll(): Promise<{ name?: string; shortcut?: string }[]>;
+    onCommand: {
+      addListener(listener: (name: string, tab: Tab) => void): void;
+    };
+    onChanged: Signal;
   };
   webNavigation: {
+    onBeforeNavigate: {
+      addListener(
+        listener: (details: { tabId: number; frameId: number }) => void,
+      ): void;
+    };
     getFrame(target: {
       tabId: number;
       frameId: 0;
@@ -104,6 +133,7 @@ export interface FirefoxApi {
           message:
             | ActivationRequest
             | StashRequest
+            | ShortcutMessage
             | RetentionRequest
             | { type: "stash-changed" }
             | { type: "take-rename-recovery"; windowId: number },
@@ -116,6 +146,7 @@ export interface FirefoxApi {
     sendMessage(
       message:
         | StashRequest
+        | ShortcutMessage
         | RetentionRequest
         | { type: "stash-changed" }
         | { type: "take-rename-recovery"; windowId: number },

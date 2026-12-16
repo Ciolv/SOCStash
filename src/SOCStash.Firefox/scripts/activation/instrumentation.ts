@@ -583,9 +583,19 @@
     scope[marker] = port;
     let active = false;
     port.onMessage.addListener((message) => {
-      active = message.type === "capture-ready";
-      if (active) start();
-      else stop();
+      if (message.type === "stash-shortcut-feedback") {
+        if (active)
+          showStatus(
+            document.activeElement?.getBoundingClientRect() ?? new DOMRect(),
+            message.text,
+          );
+      } else if (message.type === "capture-ready") {
+        active = true;
+        start();
+      } else if (message.type === "capture-stop") {
+        active = false;
+        stop();
+      }
     });
     port.onDisconnect.addListener(() => {
       if (scope[marker] === port) {

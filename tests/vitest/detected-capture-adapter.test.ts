@@ -36,6 +36,9 @@ async function handler() {
   const event = () => ({ addListener: vi.fn() });
   const recoveries = new Map<string, unknown>();
   vi.stubGlobal("browser", {
+    commands: { onCommand: event(), onChanged: event() },
+    tabs: { onActivated: event(), onRemoved: event() },
+    webNavigation: { onBeforeNavigate: event() },
     runtime: {
       onMessage: {
         addListener: (value: typeof listener) => {

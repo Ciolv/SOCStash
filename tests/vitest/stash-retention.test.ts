@@ -95,6 +95,9 @@ it("keeps settings and stash state private during popup interactions", async () 
   vi.stubGlobal("browser", {
     storage: { local: storage, session: {}, onChanged: signal },
     permissions: { onAdded: signal, onRemoved: signal },
+    commands: { onCommand: signal, onChanged: signal },
+    tabs: { onActivated: signal, onRemoved: signal },
+    webNavigation: { onBeforeNavigate: signal },
     runtime: {
       getURL: (path: string) =>
         `moz-extension://fixture/${path.replace(/^\//u, "")}`,

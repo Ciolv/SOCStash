@@ -804,13 +804,18 @@ to preserve.
 1. **Default shortcut.** A single default shortcut MUST be provided (`Alt+Shift+N`). It MUST NOT use
    the capture modifier gesture (`CAP-02 §1`) and MUST NOT collide with the extension's other
    shortcuts.
-2. **Effect.** Invoking it MUST be equivalent in every respect to `STASH-04` - same creation, same
-   activation, same initial state - including the `STASH-10 §7` uniqueness rule, which may activate
-   an existing stash instead of creating one.
-3. **Availability.** It MUST work while the sidebar is closed and while focus is in page content, on
-   sites where the extension is active (`CAP-01`). It MUST NOT be available on non-configured sites.
-4. **Sidebar and focus.** Invoking it MUST open the sidebar showing the new stash, and MUST NOT move
-   keyboard focus out of the page.
+2. **Effect on an active site.** After verifying that the initiating page is active under `CAP-01`,
+   the shortcut MUST use the `STASH-04` creation flow, including the `STASH-10 §7` uniqueness rule.
+3. **Availability and inactive sites.** The shortcut MUST work from page content with the sidebar
+   open or closed, whether or not the current site is active. If the initiating site is inactive
+   and eligible for activation, the sidebar MUST offer to enable that site or restore its access.
+   If the page cannot be activated, the sidebar MUST explain why no action is available. The
+   shortcut MUST NOT itself request host access, add an allowlist entry, inject UI into an inactive
+   page, or change the stash selection or create a stash for that page. Activating the site MUST
+   require a separate user action and MUST NOT replay the original stash creation.
+4. **Sidebar and focus.** Invoking the shortcut MUST open the sidebar in the initiating window
+   before checking activation, or leave it open if already visible. It MUST NOT move keyboard focus
+   out of the page. A successful creation MUST be reflected in the sidebar.
 5. **Feedback.** A visible notification confirming the creation and activation MUST always be shown
    for keyboard-initiated creation, whether the sidebar was open or not.
 6. **Registration failure.** If the browser refuses or drops the shortcut registration, the sidebar
@@ -825,14 +830,14 @@ attention stays on the page content.
 
 **Parameters**
 
-| Parameter                | Default                    | Reason                                                                  |
-| ------------------------ | -------------------------- | ----------------------------------------------------------------------- |
-| Default shortcut         | `Alt+Shift+N`              | Mnemonic, unused by common browsers, disjoint from the capture modifier |
-| Requires configured site | yes                        | Matches the activation model (`CAP-01`)                                 |
-| Opens sidebar            | yes                        | Makes the new active stash visible immediately                          |
-| Moves focus              | no                         | The point is not to interrupt page work                                 |
-| Reconfigurable           | no in MVP                  | One default; browser settings remain the escape hatch                   |
-| Failure handling         | notify once, control stays | A dead shortcut must not be a silent dead end                           |
+| Parameter               | Default                    | Reason                                                                  |
+| ----------------------- | -------------------------- | ----------------------------------------------------------------------- |
+| Default shortcut        | `Alt+Shift+N`              | Mnemonic, unused by common browsers, disjoint from the capture modifier |
+| Requires an active site | for stash creation only    | The sidebar can offer activation without touching the page              |
+| Opens sidebar           | yes                        | Shows the new stash or the site activation option                       |
+| Moves focus             | no                         | The point is not to interrupt page work                                 |
+| Reconfigurable          | no in MVP                  | One default; browser settings remain the escape hatch                   |
+| Failure handling        | notify once, control stays | A dead shortcut must not be a silent dead end                           |
 
 **Open points**
 
@@ -1469,9 +1474,9 @@ is the only thing that edits - keeps the common gesture instant.
    The stash list MUST be presented with its groups (`GRP-02`) in the configured display mode
    (`GRP-04 §1`).
 4. **No self-opening.** The extension MUST NOT open the sidebar on its own initiative, and MUST NOT
-   open it at install. The single exception is keyboard-initiated stash creation (`STASH-05 §4`). No
-   notice, confirmation, error or toast may be delivered by opening the sidebar; `CAP-04 §8` and
-   `STASH-04 §7` notices MUST be delivered without it.
+   open it at install. Invoking the new-stash shortcut (`STASH-05 §4`) is an explicit request to open
+   the sidebar, even if stash creation cannot proceed. Other notices, confirmations, errors, and toasts
+   MUST NOT cause the sidebar to open.
 5. **Open state is browser-owned.** Whether the sidebar is open MUST remain the user's and the
    browser's decision. The extension MUST NOT persist, restore, force or override that state.
 6. **Rehydration.** The view MUST treat persisted state as authoritative and reconstruct itself every
@@ -1513,7 +1518,7 @@ unconfigured sites while the view still works everywhere.
 | ----------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
 | Rendering surface             | browser sidebar, extension-owned document            | Stays beside the page; no page injection needed             |
 | Requires host access          | no                                                   | A view of stored data needs none                            |
-| Opens itself                  | never; only `STASH-05 §4`                            | Notices must never take over the layout                     |
+| Opens itself                  | never without a user action                          | Notices do not open the panel                               |
 | Open state                    | browser/user-owned, never persisted by the extension | Forcing it open is a layout change the user did not ask for |
 | State source                  | persisted, rehydrated on every show                  | The document may not survive being closed                   |
 | Multi-window                  | same stashes, same active stash                      | One profile, one working set                                |
@@ -2282,9 +2287,9 @@ binding for `USE-01`, `USE-02`
    `true`, which would contradict `USE-01 §4`.
 3. **Opening.** `sidebarAction.open()` MUST be called inside a user-action handler and
    **synchronously, before any `await`**, because a handler that has awaited a promise loses its
-   user-action status. Activating a keyboard shortcut is a user action from Firefox 63, so the
-   `STASH-05` command handler MAY open the view; the `STASH-05 §4` sequence MUST therefore be: open
-   synchronously, then perform the asynchronous creation.
+   user-action status. The `STASH-05` command handler MUST first request opening synchronously.
+   It MUST then check the initiating page's activation asynchronously before either attempting
+   stash creation or showing the site activation option in the sidebar.
 4. **Closing and querying.** `sidebarAction.close()` MUST only be used on the extension's own sidebar,
    and the extension MUST NOT close and reopen the view to refresh it. `sidebarAction.isOpen({
    windowId })` MUST be used when the extension needs the per-window open state; the open state MUST

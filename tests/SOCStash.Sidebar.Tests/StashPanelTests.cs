@@ -16,6 +16,33 @@ public sealed partial class StashPanelTests : BunitContext
 
     private static readonly Stash Second = new(Guid.NewGuid(), 2, DateTimeOffset.UnixEpoch.AddMinutes(1), []);
 
+    [Theory]
+    [InlineData("Saved", true)]
+    [InlineData("InvalidKey", false)]
+    [InlineData("Conflict", false)]
+    public async Task ShortcutResolvesTheOpenEditorBeforeCreation(string status, bool accepted)
+    {
+        var module = SetUpModule();
+        var state = new StashState(First.Id, [First]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var save = module.Setup<StashPanel.Snapshot>("edit", _ => true);
+        save.SetResult(new(state, false, status));
+        var create = module.Setup<StashPanel.Snapshot>("create");
+        var panel = Render<StashPanel>();
+        panel.Find("button.edit-key").Click();
+        panel.Find("input.edit-field").Input("draft");
+
+        var resolved = false;
+        await panel.InvokeAsync(async () => resolved = await panel.Instance.FinishShortcutEdit());
+        Assert.Equal(accepted, resolved);
+        Assert.Single(save.Invocations);
+        Assert.Empty(create.Invocations);
+        if (accepted)
+            Assert.Empty(panel.FindAll("input.edit-field"));
+        else
+            Assert.Equal("draft", panel.Find("input.edit-field").GetAttribute("value"));
+    }
+
     [Fact]
     public void KeyEditorAcceptsSpacedKeyOnSuccessfulSave()
     {

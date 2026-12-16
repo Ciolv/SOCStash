@@ -293,3 +293,32 @@ test("detected capture feedback does not interpolate placeholders in user text",
     "Saved Field {1}: 10.0.0.1 to <Investigation {0}>.",
   );
 });
+
+test("shortcut feedback stays non-modal and stops with page authorization", async ({
+  page,
+}) => {
+  await prepare(page);
+  const input = page.locator("#ip");
+  await input.focus();
+  await page.evaluate(() => {
+    Reflect.get(
+      globalThis,
+      "captureControl",
+    )({
+      type: "stash-shortcut-feedback",
+      text: "Created Stash 2 and made it active.",
+    });
+  });
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Created Stash 2 and made it active.");
+  await expect(input).toBeFocused();
+  await input.press("End");
+  await page.keyboard.type("q");
+  await expect(input).toHaveValue("10.0.0.1q");
+  await page.evaluate(() => {
+    const receive = Reflect.get(globalThis, "captureControl");
+    receive({ type: "capture-stop" });
+    receive({ type: "stash-shortcut-feedback", text: "Should not appear." });
+  });
+  await expect(status).toHaveCount(0);
+});

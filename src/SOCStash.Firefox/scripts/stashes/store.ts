@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 export type StashRequest =
-  | { type: "stash-read" | "stash-create" | "stash-sweep" }
+  | { type: "stash-read"; windowId?: number }
+  | { type: "stash-create" | "stash-sweep" | "stash-peek" }
   | { type: "stash-select"; id: string }
   | { type: "stash-pin"; id: string; pinned: boolean }
   | {
