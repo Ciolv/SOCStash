@@ -234,6 +234,25 @@ deferred under `STASH-10 §7`. The implementation was verified with an unsigned 
 package in one native window. Rendered tests covered multiple sidebar views, but competing native
 editors and other operating systems were not verified.
 
+## Whole-stash deletion
+
+Evidence: [stash deletion spec][stash-delete-spec], [pair editing spec][edit-spec],
+[archived Firefox ESR findings][stash-delete-findings], [shared rules tests][stash-delete-core-tests],
+[sidebar tests][stash-delete-sidebar-tests], [rendered workflows][removal-workflows], and
+[IndexedDB transaction tests][removal-transactions].
+
+| Requirement          | Clauses         | Status      | Coverage                                                    |
+| -------------------- | --------------- | ----------- | ----------------------------------------------------------- |
+| [STASH-09][stash-09] | §1–6            | Implemented | Confirmed deletion, draft handling, and active replacement  |
+| [STASH-08][stash-08] | §2              | Implemented | Pinning also permits explicit whole-stash deletion          |
+| [STASH-03][stash-03] | §2, §4–5        | Partial     | Atomic active replacement and capture after deletion        |
+| [CAP-06][cap-06]     | §10, §17        | Partial     | Target draft kept until deletion commits                    |
+| [USE-01][use-01]     | §2–3, §6–9, §11 | Partial     | Deletion without site access, with narrow and live sidebars |
+
+Two native Firefox ESR windows verified that deleting an inactive pinned stash preserves the active selection
+and deleting the active stash creates a replacement. Reopen, restart, and capture into the replacement were
+verified with an unsigned Linux package. The general pair editor teardown gap remains unchanged.
+
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding
 [bind-02]: requirements.md#bind-02-firefox-sidebar-and-clipboard-binding
@@ -304,6 +323,7 @@ editors and other operating systems were not verified.
 [naming-workflows]: ../../tests/playwright/workflows/stash-naming.spec.ts
 
 [stash-08]: requirements.md#stash-08-pinning-a-stash
+[stash-09]: requirements.md#stash-09-deleting-a-stash
 [retention-findings]: ../../openspec/changes/archive/2026-12-15-retain-analyst-stashes/findings.md
 [retention-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/StashRetentionTests.cs
 [retention-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelRetentionTests.cs
@@ -312,3 +332,8 @@ editors and other operating systems were not verified.
 [shortcut-findings]: ../../openspec/changes/archive/2026-12-15-create-stash-by-shortcut/findings.md
 [shortcut-adapter-tests]: ../../tests/vitest/stash-shortcut.test.ts
 [shortcut-workflow]: ../../tests/playwright/workflows/stash-shortcut.spec.ts
+
+[stash-delete-spec]: ../../openspec/specs/analyst-stashes/spec.md#requirement-confirm-permanent-deletion-of-one-stash
+[stash-delete-findings]: ../../openspec/changes/archive/2026-12-16-delete-analyst-stashes/findings.md
+[stash-delete-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/StashDeletionTests.cs
+[stash-delete-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelDeletionTests.cs

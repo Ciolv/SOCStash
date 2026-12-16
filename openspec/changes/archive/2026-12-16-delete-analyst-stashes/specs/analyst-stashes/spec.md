@@ -65,4 +65,4 @@ closed sidebar.
 - **AND** those controls cannot restore, copy, or mutate the deleted stash
 - **AND** focus inside the removed UI returns to a surviving sidebar control and unrelated controls remain usable
 
-[STASH-09]: ../../../../../docs/reference/requirements.md#stash-09-deleting-a-stash
+[STASH-09]: ../../../../../../docs/reference/requirements.md#stash-09-deleting-a-stash

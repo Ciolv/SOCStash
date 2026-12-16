@@ -15,10 +15,10 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 | `npm run test:browser -- --workers=2`               | 43 rendered Firefox workflows passed       |
 | `npm run lint` and `npm run format:check`           | Passed                                     |
 
-The [transaction tests](../../../tests/playwright/workflows/stash-transactions.spec.ts) verify that an aborted
+The [transaction tests](../../../../tests/playwright/workflows/stash-transactions.spec.ts) verify that an aborted
 write leaves the old state intact, a concurrent capture invalidates confirmation, competing deletions produce
 one replacement, and an expired target cannot delete its replacement. The
-[rendered sidebar tests](../../../tests/playwright/workflows/pair-removal.spec.ts) verify draft preservation,
+[rendered sidebar tests](../../../../tests/playwright/workflows/pair-removal.spec.ts) verify draft preservation,
 keyboard confirmation, and stale control cleanup in two 196 px views without a host grant.
 
 ## Packaged Firefox ESR

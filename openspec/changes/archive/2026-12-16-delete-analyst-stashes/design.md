@@ -8,9 +8,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Context
 
-[StashCommands](../../../src/SOCStash.Core/Stashes/StashCommands.cs) owns identity, numbering and expiry rules.
-[StashDispatch](../../../src/SOCStash.Firefox/Stashes/StashDispatch.cs) applies those rules inside the
-[IndexedDB transaction](../../../src/SOCStash.Firefox/scripts/stashes/store.ts). The sidebar already has a
+[StashCommands](../../../../src/SOCStash.Core/Stashes/StashCommands.cs) owns identity, numbering and expiry rules.
+[StashDispatch](../../../../src/SOCStash.Firefox/Stashes/StashDispatch.cs) applies those rules inside the
+[IndexedDB transaction](../../../../src/SOCStash.Firefox/scripts/stashes/store.ts). The sidebar already has a
 clear confirmation and removes stale controls on expiry. See the [proposal](proposal.md) for motivation.
 
 ## Goals / Non-Goals
@@ -32,7 +32,7 @@ Make the confirmation describe exactly the state the analyst can authorize for d
    so legacy state without the counter does not reissue the highest number. For active deletion, create the
    replacement in the same resulting state and propagate its creation outcome through dispatch. Keep other stashes
    byte-for-byte unchanged by deletion. A follow-up read to repair the pointer would expose an invalid intermediate
-   state and would not satisfy [ADR 0003](../../../adr/0003-store-active-stash-with-stashes.md).
+   state and would not satisfy [ADR 0003](../../../../adr/0003-store-active-stash-with-stashes.md).
 
 3. **Keep the target draft until the deletion commits.** Use the sidebar's existing interruption markers to avoid
    saving a target draft just because focus moved to confirmation. The warning makes confirmation an explicit

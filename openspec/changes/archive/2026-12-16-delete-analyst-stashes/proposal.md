@@ -40,8 +40,8 @@ None.
 - The [coverage index][coverage], [stash contract][stash-spec], and [pair removal evidence][pair-evidence]
   document the delivered baseline. They do not establish coverage for this proposal.
 
-[STASH-09]: ../../../docs/reference/requirements.md#stash-09-deleting-a-stash
-[STASH-03]: ../../../docs/reference/requirements.md#stash-03-selecting-the-active-stash
-[coverage]: ../../../docs/reference/requirement-coverage.md#stash-pinning-and-idle-expiry
-[stash-spec]: ../../specs/analyst-stashes/spec.md
-[pair-evidence]: ../archive/2026-12-13-delete-and-restore-pairs/tasks.md
+[STASH-09]: ../../../../docs/reference/requirements.md#stash-09-deleting-a-stash
+[STASH-03]: ../../../../docs/reference/requirements.md#stash-03-selecting-the-active-stash
+[coverage]: ../../../../docs/reference/requirement-coverage.md#stash-pinning-and-idle-expiry
+[stash-spec]: ../../../specs/analyst-stashes/spec.md
+[pair-evidence]: ../2026-12-13-delete-and-restore-pairs/tasks.md
