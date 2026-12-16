@@ -57,6 +57,7 @@ public static partial class StashDispatch
             "stash-pin" => new(Commands.SetPinned(state ?? throw new InvalidOperationException(), command.Id,
                 command.Pinned ?? throw new JsonException("Missing pin state.")), "Saved"),
             "stash-rename" => Rename(state, command),
+            "stash-delete-whole" => DeleteStash(state, command),
             "stash-append" => Append(state, command.Draft ?? throw new JsonException("Missing capture draft.")),
             "stash-append-detected" => AppendDetected(state,
                 command.DetectedDraft ?? throw new JsonException("Missing detected capture draft.")),
@@ -83,6 +84,14 @@ public static partial class StashDispatch
         var draft = command.Rename ?? throw new JsonException("Missing rename draft.");
         var result = Commands.Rename(state, command.Id, draft.ExpectedName, draft.Name);
         return new(result.State, result.Status.ToString());
+    }
+
+    private static StashReply DeleteStash(StashState? state, StashRequest command)
+    {
+        if (state is null) return new(null, "Missing");
+        var expected = command.Deletion ?? throw new JsonException("Missing stash confirmation.");
+        var result = Commands.DeleteStash(state, command.Id, expected);
+        return new(result.State, result.Status.ToString(), Initialized: result.Initialized);
     }
 
     private static StashReply AppendDetected(StashState? state, DetectedCaptureDraft draft)
@@ -128,7 +137,7 @@ internal sealed record EditDraft(int Seq, string ExpectedKey, string ExpectedVal
 internal sealed record RenameDraft(string? ExpectedName, string Name);
 internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft, EditDraft? Edit,
     DetectedCaptureDraft? DetectedDraft, CapturedPair? Pair, IReadOnlyList<CapturedPair>? Pairs, RenameDraft? Rename,
-    bool? Pinned, int IdleMinutes);
+    bool? Pinned, int IdleMinutes, StashDeletion? Deletion);
 
 internal sealed record StashReply(
     StashState? State,

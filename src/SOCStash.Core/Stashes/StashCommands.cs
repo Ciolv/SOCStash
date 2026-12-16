@@ -40,6 +40,24 @@ public sealed class StashCommands(TimeProvider clock)
         return new StashState(stash.Id, [.. existing, stash], number);
     }
 
+    public StashDeletionResult DeleteStash(StashState state, Guid id, StashDeletion expected)
+    {
+        var target = state.Stashes.FirstOrDefault(stash => stash.Id == id);
+        if (target is null) return new(StashDeletionStatus.Missing, state);
+
+        var active = id == state.ActiveId;
+        if (active != expected.Active || target.Name != expected.Name || target.Pinned != expected.Pinned ||
+            !target.Pairs.SequenceEqual(expected.Pairs))
+            return new(StashDeletionStatus.Conflict, state);
+
+        var remaining = state with
+        {
+            LastIssuedNumber = LastIssuedNumber(state),
+            Stashes = state.Stashes.Where(stash => stash.Id != id).ToArray()
+        };
+        return new(StashDeletionStatus.Saved, active ? Create(remaining) : remaining, Initialized: active);
+    }
+
     public StashState Select(StashState state, Guid id)
     {
         var selected = state.Stashes.Single(stash => stash.Id == id);

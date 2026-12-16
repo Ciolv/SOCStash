@@ -91,10 +91,11 @@ public partial class StashPanel
             ? $"clear-{id}"
             : StashControlId(id);
 
-    private async Task<bool> FinishInterruptionAsync()
+    private async Task<bool> FinishInterruptionAsync(Guid? preserveDraftFor = null)
     {
-        if (!await FinishRenameAsync()) return false;
-        if (_edit is null) return true;
+        if (_confirmDelete is not null || _busy) return false;
+        if (_rename is not null && _rename.StashId != preserveDraftFor && !await FinishRenameAsync()) return false;
+        if (_edit is null || _edit.StashId == preserveDraftFor) return true;
 
         await SaveEditAsync();
         if (_edit is null) return true;

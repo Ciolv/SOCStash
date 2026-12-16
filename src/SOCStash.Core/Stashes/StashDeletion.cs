@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+namespace SOCStash.Core.Stashes;
+
+public sealed record StashDeletion(string? Name, bool Pinned, IReadOnlyList<CapturedPair> Pairs, bool Active);
+
+public enum StashDeletionStatus
+{
+    Saved,
+    Missing,
+    Conflict
+}
+
+public sealed record StashDeletionResult(StashDeletionStatus Status, StashState State, bool Initialized = false);

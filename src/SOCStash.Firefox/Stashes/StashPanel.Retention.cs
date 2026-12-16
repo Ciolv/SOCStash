@@ -16,7 +16,7 @@ public partial class StashPanel
     private bool _retentionDirty;
     private CancellationTokenSource? _expiryRefresh;
 
-    private string[] RemoveExpiredControls(StashState state)
+    private string[] RemoveUnavailableStashControls(StashState state)
     {
         if (_state is null) return [];
 
@@ -27,6 +27,12 @@ public partial class StashPanel
         if (_edit is { } edit && !retained.Contains(edit.StashId)) _edit = null;
         if (_rename is { } rename && !retained.Contains(rename.StashId)) _rename = null;
         if (_confirmClear is { } clear && !retained.Contains(clear.Id)) _confirmClear = null;
+        if (_confirmDelete is { } deletion && !retained.Contains(deletion.Id))
+        {
+            _confirmDelete = null;
+            _focusTarget = "stash-new";
+            if (!_busy) _error = Label("stashDeleteMissing");
+        }
         if (_inspectedStash is { } inspected && !retained.Contains(inspected)) _inspectedStash = null;
         foreach (var entry in _undo.Where(entry => !retained.Contains(entry.StashId)).ToArray())
             RemoveUndo(entry);

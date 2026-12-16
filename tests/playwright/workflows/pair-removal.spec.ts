@@ -172,6 +172,10 @@ test("bulk copy follows the active stash without changing committed state", asyn
     sidebar.getByRole("button", { name: "Rename Stash 1" }),
   ).toBeFocused();
   await sidebar.keyboard.press("Tab");
+  await expect(
+    sidebar.getByRole("button", { name: "Delete stash Stash 1" }),
+  ).toBeFocused();
+  await sidebar.keyboard.press("Tab");
   await expect(bulk).toBeFocused();
   await sidebar.keyboard.press("Space");
   const expected = `field: ${value}\nfield: fixture-value`;
@@ -582,4 +586,118 @@ test("inactive stash deletion and toast overflow stay usable without activation 
   expect((await fixture.send({ type: "stash-read" })).state.activeId).toBe(
     state.activeId,
   );
+});
+
+test("whole-stash confirmation preserves a real field draft until commit", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  await fixture.capture("original");
+  const sidebar = await fixture.open();
+  const field = sidebar.getByRole("textbox", { name: "Edit key" });
+  await sidebar.getByRole("button", { name: "Edit key" }).click();
+  await field.fill("unsaved");
+  const remove = sidebar.getByRole("button", { name: "Delete stash Stash 1" });
+  const dialog = sidebar.getByRole("dialog");
+  await remove.click();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await expect(dialog).toContainText("discard its unsaved edit");
+  await sidebar.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("unsaved");
+  const { state } = await fixture.send({ type: "stash-read" });
+  expect(state.stashes[0].pairs[0].key).toBe("original");
+
+  await remove.click();
+  await dialog.getByRole("button", { name: "Delete stash" }).press("Enter");
+  await expect(field).toHaveCount(0);
+  await expect(sidebar.locator("[aria-current=true]")).toHaveAccessibleName(
+    "Stash 2: Active",
+  );
+});
+
+test("remote whole-stash deletion removes only stale controls from a narrow sidebar", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const copies = await observeClipboard(context);
+  await fixture.capture("removed-from-target");
+  await fixture.capture("pending-copy");
+  const { state: first } = await fixture.send({ type: "stash-read" });
+  await fixture.send({ type: "stash-pin", id: first.activeId, pinned: true });
+  await fixture.send({ type: "stash-create" });
+  await fixture.capture("removed-from-survivor");
+  const observer = await fixture.open();
+  const initiator = await fixture.open();
+  await observer.bringToFront();
+
+  await observer
+    .getByRole("button", { name: "Show pairs in Stash 1" })
+    .press("Enter");
+  await observer
+    .getByRole("button", { name: "Delete pair 1 in Stash 2" })
+    .click();
+  await expect(observer.locator(".undo-toast")).toHaveCount(1);
+  await observer
+    .getByRole("button", { name: "Delete pair 1 in Stash 1" })
+    .click();
+  await expect(observer.locator(".undo-toast")).toHaveCount(2);
+
+  // Release the real pointer-copy callback only after the remote removal has rendered.
+  await observer.evaluate(() => {
+    const schedule = window.setTimeout.bind(window);
+    window.setTimeout = (callback, delay, ...args) => {
+      if (delay === 500 && typeof callback === "function") {
+        Object.assign(window, { pendingPairCopy: () => callback(...args) });
+        return 0;
+      }
+      return schedule(callback, delay, ...args);
+    };
+  });
+  await observer.getByText("pending-copy", { exact: true }).click();
+  expect(
+    await observer.evaluate(
+      () => typeof Reflect.get(window, "pendingPairCopy"),
+    ),
+  ).toBe("function");
+  await observer
+    .getByRole("button", { name: "Delete stash Stash 1" })
+    .press("Enter");
+  await expect(
+    observer.getByRole("dialog").getByRole("button", { name: "Cancel" }),
+  ).toBeFocused();
+  expect(
+    await observer.locator("html").evaluate((root) => root.scrollWidth),
+  ).toBeLessThanOrEqual(sidebarWidth);
+
+  await initiator
+    .getByRole("button", { name: "Delete stash Stash 1" })
+    .press("Space");
+  await initiator
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete stash" })
+    .press("Enter");
+  await expect(observer.getByRole("dialog")).toHaveCount(0);
+  await observer.bringToFront();
+  await expect(
+    observer.getByRole("button", { name: "New stash" }),
+  ).toBeFocused();
+  await expect(
+    observer.getByText("This stash is no longer available."),
+  ).toBeVisible();
+  await expect(observer.locator(".undo-toast")).toHaveText([
+    /removed-from-survivor/,
+  ]);
+  await observer.evaluate(() => Reflect.get(window, "pendingPairCopy")());
+  expect(copies).toEqual([]);
+  await observer
+    .getByRole("button", { name: "Undo", exact: true })
+    .press("Enter");
+  await expect(
+    observer.getByText("removed-from-survivor", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    initiator.getByRole("button", { name: "Delete stash Stash 1" }),
+  ).toHaveCount(0);
 });

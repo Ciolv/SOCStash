@@ -40,7 +40,7 @@ public partial class StashPanel
 
     private async Task RenameKeyDown(KeyboardEventArgs args)
     {
-        if (_rename is not { } rename || _busy) return;
+        if (_rename is not { } rename || _busy || _confirmDelete is not null) return;
         if (args.Key == "Enter") await SaveRenameAsync(restoreFocus: true);
         if (args.Key == "Escape") await CancelRenameAsync(rename, restoreFocus: true);
     }
@@ -48,7 +48,7 @@ public partial class StashPanel
     [JSInvokable]
     public async Task RenameBlurred()
     {
-        if (_rename is not { } rename || _busy) return;
+        if (_rename is not { } rename || _busy || _confirmDelete is not null) return;
         if (await SaveRenameAsync(restoreFocus: false) == "InvalidName" &&
             await CancelRenameAsync(rename, restoreFocus: false))
         {

@@ -469,8 +469,7 @@ public sealed partial class StashPanelTests : BunitContext
             ["stashRenameConflict"] = "Stash name changed",
             ["stashCreated"] = "Created and activated {0}",
             ["stashEmpty"] = "Empty stash",
-            ["stashFailed"] = "Could not confirm"
-            ,
+            ["stashFailed"] = "Could not confirm",
             ["editInvalidKey"] = "Invalid key",
             ["editDuplicate"] = "Duplicate",
             ["editDiscard"] = "Discard",
@@ -479,6 +478,14 @@ public sealed partial class StashPanelTests : BunitContext
             ["editFinishFirst"] = "Finish the edit",
             ["stashClearConfirm"] = "Clear {0} pairs from {1}?",
             ["stashCleared"] = "Cleared {0}",
+            ["stashCancel"] = "Cancel",
+            ["stashDelete"] = "Delete stash",
+            ["stashDeleteFor"] = "Delete stash {0}",
+            ["stashDeleteConfirm"] = "Delete {0} and all its pairs ({1})? This cannot be undone.",
+            ["stashDeleteDraftWarning"] = "Deleting this stash will also discard its unsaved edit.",
+            ["stashDeleted"] = "Deleted {0}.",
+            ["stashDeleteMissing"] = "This stash is no longer available.",
+            ["stashDeleteChanged"] = "This stash changed. Review it and confirm deletion again.",
             ["pairDeleted"] = "Deleted {0}: {1} from {2}",
             ["pairCopied"] = "Copied {0}: {1}.",
             ["pairCopyFailed"] = "Could not copy the pair.",
@@ -505,7 +512,8 @@ public sealed partial class StashPanelTests : BunitContext
         module.SetupVoid("prepareRename", _ => true).SetVoidResult();
         module.SetupVoid("cancelRename").SetVoidResult();
         module.SetupVoid("focusStashControl", _ => true).SetVoidResult();
-        module.SetupVoid("focusAfterExpiry", _ => true).SetVoidResult();
+        module.SetupVoid("showStashDeletion").SetVoidResult();
+        module.SetupVoid("focusAfterStashRemoval", _ => true).SetVoidResult();
         return module;
     }
 }

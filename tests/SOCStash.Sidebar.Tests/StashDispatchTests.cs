@@ -9,6 +9,32 @@ namespace SOCStash.Sidebar.Tests;
 
 public sealed class StashDispatchTests
 {
+    [Theory]
+    [InlineData(true, "Saved", true)]
+    [InlineData(false, "Conflict", false)]
+    public void WholeStashDeletionChecksActiveStatusAndReportsReplacement(bool active, string status, bool initialized)
+    {
+#pragma warning disable CA1416
+        using var created = JsonDocument.Parse(StashDispatch.Apply("null", """{"type":"stash-read"}"""));
+        var state = created.RootElement.GetProperty("state");
+        var id = state.GetProperty("activeId").GetString();
+        var request = JsonSerializer.Serialize(new
+        {
+            type = "stash-delete-whole",
+            id,
+            deletion = new { name = (string?)null, pinned = false, pairs = Array.Empty<object>(), active }
+        });
+        using var result = JsonDocument.Parse(StashDispatch.Apply(state.GetRawText(), request));
+        var reply = result.RootElement;
+        var current = reply.GetProperty("state");
+        Assert.Equal(status, reply.GetProperty("status").GetString());
+        Assert.Equal(initialized, reply.GetProperty("changed").GetBoolean());
+        Assert.Equal(initialized, reply.GetProperty("initialized").GetBoolean());
+        Assert.Equal(!initialized, id == current.GetProperty("activeId").GetString());
+        Assert.Single(current.GetProperty("stashes").EnumerateArray());
+#pragma warning restore CA1416
+    }
+
     [Fact]
     public void LegacySnapshotKeepsItsNumbersAndNewCommandsPreserveTheHighWaterMark()
     {
