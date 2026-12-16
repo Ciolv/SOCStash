@@ -3,7 +3,10 @@
 
 export type StashRequest =
   | { type: "stash-read"; windowId?: number }
-  | { type: "stash-create" | "stash-sweep" | "stash-peek" }
+  | { type: "stash-create"; creationUrl?: string }
+  | { type: "stash-sweep" | "stash-peek" }
+  | { type: "stash-url-edit"; id: string; urlEdit: UrlEdit }
+  | { type: "stash-url-read"; id: string; creationUrl: string }
   | { type: "stash-select"; id: string }
   | { type: "stash-pin"; id: string; pinned: boolean }
   | {
@@ -46,6 +49,12 @@ export type StashRequest =
       };
     };
 
+export type UrlEdit = {
+  expectedUrl: string | null;
+  expectedSource: string | null;
+  url: string | null;
+};
+
 export type StashDeletion = {
   name: string | null;
   pinned: boolean;
@@ -73,6 +82,7 @@ type Reply = {
   removedPair?: CapturedPair | null;
   stashNumber?: number;
   stashName?: string | null;
+  creationUrl?: string | null;
   initialized: boolean;
   idleMinutes: number;
   nextExpiry: string | null;
@@ -138,7 +148,7 @@ export function transact(
 }
 
 export async function dispatch(
-  command: StashRequest,
+  command: StashRequest | (() => Promise<StashRequest>),
   authorize?: () => Promise<boolean>,
   idleMinutes?: number,
 ) {
@@ -148,7 +158,8 @@ export async function dispatch(
   try {
     if (authorize && !(await authorize()))
       throw new Error("Capture is not authorized.");
-    reply = await transact(db, apply, command, idleMinutes);
+    const request = typeof command === "function" ? await command() : command;
+    reply = await transact(db, apply, request, idleMinutes);
   } finally {
     db.close();
   }

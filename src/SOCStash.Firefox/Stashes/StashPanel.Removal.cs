@@ -95,6 +95,8 @@ public partial class StashPanel
     {
         if (_confirmDelete is not null || _busy) return false;
         if (_rename is not null && _rename.StashId != preserveDraftFor && !await FinishRenameAsync()) return false;
+        if (_urlDraft is { } urlDraft && urlDraft.Id != preserveDraftFor &&
+            !await FinishUrlInterruptionAsync()) return false;
         if (_edit is null || _edit.StashId == preserveDraftFor) return true;
 
         await SaveEditAsync();

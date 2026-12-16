@@ -503,10 +503,18 @@ public sealed partial class StashPanelTests : BunitContext
             ["stashIdleMinutes"] = "Expire after (minutes)",
             ["stashRetentionSave"] = "Save",
             ["stashRetentionInvalid"] = "Enter a whole number from {0} to {1}.",
-            ["stashRetentionSaved"] = "Stash retention saved."
+            ["stashRetentionSaved"] = "Stash retention saved.",
+            ["stashUrlOwned"] = "{0} already uses this URL.",
+            ["stashUrlCredentials"] = "Credentials were removed from the URL.",
+            ["stashUrlCopy"] = "Copy URL",
+            ["stashUrlCopied"] = "URL copied.",
+            ["stashUrlOpenFailed"] = "Could not open the URL."
         });
         module.Setup<string>("observe", _ => true).SetResult("Delete Control+C");
         module.Setup<StashPanel.RenameRecovery?>("takeRenameRecovery").SetResult(null);
+        module.Setup<StashPanel.UrlOutcome?>("takeUrlRecovery").SetResult(null);
+        module.Setup<System.Text.Json.JsonElement?>("observeStashUrl").SetResult(null);
+        module.Setup<bool>("canSetStashUrl").SetResult(false);
         module.SetupVoid("unobserve").SetVoidResult();
         module.SetupVoid("prepareEditor", _ => true).SetVoidResult();
         module.SetupVoid("prepareRename", _ => true).SetVoidResult();

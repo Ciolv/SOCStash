@@ -50,6 +50,8 @@ public sealed class StashDispatchTests
         Assert.Equal(7, stashes[0].GetProperty("number").GetInt32());
         Assert.False(stashes[0].GetProperty("pinned").GetBoolean());
         Assert.Equal(JsonValueKind.Null, stashes[0].GetProperty("name").ValueKind);
+        Assert.Equal(JsonValueKind.Null, stashes[0].GetProperty("creationUrl").ValueKind);
+        Assert.Equal(JsonValueKind.Null, stashes[0].GetProperty("creationUrlSource").ValueKind);
         Assert.Equal(8, stashes[1].GetProperty("number").GetInt32());
 
         var surviving = JsonSerializer.Serialize(new

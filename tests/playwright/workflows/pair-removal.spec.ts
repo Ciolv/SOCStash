@@ -52,13 +52,20 @@ async function sidebarFixture(
         Reflect.get(globalThis, "changedChannel").postMessage({
           type: "stash-changed",
         });
-      return reply as { state: Snapshot; status?: string };
+      return reply as {
+        state: Snapshot;
+        status?: string;
+        creationUrl?: string;
+      };
     }, request);
 
   await context.exposeBinding(
     "sendStashCommand",
-    (_source, request: StashRequest | { type: "activation-list" }) =>
-      request.type === "activation-list" ? [] : send(request),
+    async (_source, request: StashRequest | { type: "activation-list" }) => {
+      if (request.type === "activation-list") return [];
+      const reply = await send(request);
+      return request.type === "stash-url-read" ? reply.creationUrl : reply;
+    },
   );
   await context.addInitScript(
     ({ strings, missingLabels }) => {
@@ -175,6 +182,8 @@ test("bulk copy follows the active stash without changing committed state", asyn
   await expect(
     sidebar.getByRole("button", { name: "Delete stash Stash 1" }),
   ).toBeFocused();
+  await sidebar.keyboard.press("Tab");
+  await expect(sidebar.getByRole("button", { name: "Edit URL" })).toBeFocused();
   await sidebar.keyboard.press("Tab");
   await expect(bulk).toBeFocused();
   await sidebar.keyboard.press("Space");
@@ -700,4 +709,39 @@ test("remote whole-stash deletion removes only stale controls from a narrow side
   await expect(
     initiator.getByRole("button", { name: "Delete stash Stash 1" }),
   ).toHaveCount(0);
+});
+
+test("the narrow sidebar refreshes saved stash URLs across views and copies them in full", async ({
+  context,
+}) => {
+  const copies = await observeClipboard(context);
+  const fixture = await sidebarFixture(context);
+  const first = await fixture.open();
+  const second = await fixture.open();
+  const url = `https://fixture.test/${"long".repeat(90)}?a=1&b=2#event`;
+
+  await fixture.capture("original", url);
+  await expect(first.getByText("No investigation URL.")).toBeVisible();
+  await expect(second.getByText("No investigation URL.")).toBeVisible();
+
+  await fixture.send({ type: "stash-create", creationUrl: url });
+  await expect(first.locator(".stash-url-link")).toHaveText(url);
+  await expect(second.locator(".stash-url-link")).toHaveText(url);
+  await expect(first.locator(".stash-display-name")).toHaveCount(2);
+  await fixture.send({ type: "stash-create", creationUrl: url });
+  await expect(second.locator(".stash-display-name")).toHaveCount(2);
+  expect(
+    await second.locator("html").evaluate((root) => root.scrollWidth),
+  ).toBe(sidebarWidth);
+
+  const copy = second.getByRole("button", { name: "Copy URL", exact: true });
+  await copy.focus();
+  await second.keyboard.press("Enter");
+  await expect.poll(() => copies).toEqual([url]);
+
+  await second.getByRole("button", { name: "Remove URL" }).click();
+  await expect(first.locator(".stash-url-link")).toHaveCount(0);
+  await expect(second.locator(".stash-url-link")).toHaveCount(0);
+  await fixture.capture("next", url);
+  await expect(second.getByText("No investigation URL.")).toBeVisible();
 });

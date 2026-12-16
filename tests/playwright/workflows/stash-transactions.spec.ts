@@ -501,3 +501,52 @@ test("whole-stash deletion is atomic and never retargets a stale confirmation", 
     stashes: [{ id: result.finalState.activeId, number: 3, pairs: [] }],
   });
 });
+
+test("creation URL claims commit once and an aborted claim preserves the active pointer", async ({
+  page,
+}) => {
+  await page.route("**/stash-url-transaction", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>URL transaction</title>",
+    }),
+  );
+  await page.goto("/stash-url-transaction");
+  const result = await page.evaluate(async () => {
+    Reflect.set(globalThis, "browser", {
+      runtime: {
+        getURL: (path: string) => new URL(path, location.origin).href,
+      },
+    });
+    const { dispatch } = await import("/js/stashes/store.js");
+    const command = {
+      type: "stash-create",
+      creationUrl: "https://example.test/record#one",
+    };
+    const claims = await Promise.all([dispatch(command), dispatch(command)]);
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const write = put.call(this, value, key);
+      write.addEventListener("success", () => this.transaction.abort());
+      return write;
+    };
+    let aborted = false;
+    try {
+      await dispatch({
+        ...command,
+        creationUrl: "https://example.test/record#two",
+      });
+    } catch {
+      aborted = true;
+    } finally {
+      IDBObjectStore.prototype.put = put;
+    }
+    const { state } = await dispatch({ type: "stash-read" });
+    return { claims: claims.map((item) => item.status), aborted, state };
+  });
+  expect(result.claims.sort()).toEqual(["Created", "Reused"]);
+  expect(result.aborted).toBe(true);
+  expect(result.state.stashes).toHaveLength(1);
+  expect(result.state.activeId).toBe(result.state.stashes[0].id);
+  expect(result.state.stashes[0].creationUrlSource).toBe("observed");
+});
