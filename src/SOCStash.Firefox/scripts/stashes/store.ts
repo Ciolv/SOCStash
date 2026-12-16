@@ -12,6 +12,7 @@ export type StashRequest =
       rename: { expectedName: string | null; name: string };
     }
   | { type: "stash-delete" | "stash-restore"; id: string; pair: CapturedPair }
+  | { type: "stash-delete-whole"; id: string; deletion: StashDeletion }
   | { type: "stash-clear"; id: string; pairs: CapturedPair[] }
   | {
       type: "stash-append-detected";
@@ -44,6 +45,13 @@ export type StashRequest =
         pageTitle: string;
       };
     };
+
+export type StashDeletion = {
+  name: string | null;
+  pinned: boolean;
+  pairs: CapturedPair[];
+  active: boolean;
+};
 
 export type CapturedPair = {
   key: string;

@@ -108,7 +108,8 @@
                     @if (_rename is { } rename && rename.StashId == stash.Id)
                     {
                         <div class="rename-stash-editor">
-                            <textarea rows="1" class="rename-stash-input" aria-label="@Label("stashName")"
+                            <textarea rows="1" id="stash-name-draft" class="rename-stash-input"
+                                      aria-label="@Label("stashName")"
                                       aria-invalid="@(rename.Error is null ? null : "true")"
                                       aria-describedby="@(rename.Error is null ? null : "stash-rename-error")"
                                       @bind="rename.Text" @bind:event="oninput" @onkeydown="RenameKeyDown"
@@ -152,6 +153,12 @@
                                 @Label("stashRename")
                             </button>
                         }
+                        <button type="button" id="@DeleteControlId(stash.Id)" class="stash-delete"
+                                aria-label="@Format("stashDeleteFor", DisplayLabel(stash))"
+                                aria-disabled="@(_busy ? "true" : null)" data-edit-interruption data-stash-delete
+                                @onclick="() => RequestDeleteAsync(stash.Id)">
+                            @Label("stashDelete")
+                        </button>
                     </div>
                     @if (!active)
                     {
@@ -227,6 +234,29 @@
             </div>
         </div>
     }
+    @if (_confirmDelete is { } deletion)
+    {
+        <dialog id="stash-delete-dialog" class="stash-delete-confirmation" aria-labelledby="stash-delete-message"
+                aria-describedby="@(HasStashDraft(deletion.Id) ? "stash-delete-warning" : null)"
+                data-stash-owner="@deletion.Id" data-edit-interruption @onkeydown="DeleteKeyDown">
+            <p id="stash-delete-message">
+                @Format("stashDeleteConfirm", deletion.Label, deletion.Expected.Pairs.Count)
+            </p>
+            @if (HasStashDraft(deletion.Id))
+            {
+                <p id="stash-delete-warning">@Label("stashDeleteDraftWarning")</p>
+            }
+            <div class="site-actions">
+                <button type="button" autofocus aria-disabled="@(_busy ? "true" : null)" @onclick="CancelDelete">
+                    @Label("stashCancel")
+                </button>
+                <button type="button" class="destructive-action" aria-disabled="@(_busy ? "true" : null)"
+                        @onclick="() => ConfirmDeleteAsync(deletion)">
+                    @Label("stashDelete")
+                </button>
+            </div>
+        </dialog>
+    }
 </section>
 
 @code {
@@ -239,6 +269,8 @@
         "editEmptyValue", "editValueTooLarge", "editDuplicate", "editDiscard", "editDelete", "editConflict",
         "editReverted", "editFinishFirst", "editDraft", "stashShowPairs", "stashHidePairs", "stashClear",
         "stashClearName", "stashClearConfirm",
+        "stashDelete", "stashDeleteFor", "stashDeleteConfirm", "stashDeleteDraftWarning",
+        "stashDeleted", "stashDeleteMissing", "stashDeleteChanged",
         "stashCancel", "pairDelete", "pairDeleteNumber", "stashRemovalConflict", "stashCleared",
         "pairDeleted", "pairUndoStack", "pairUndo", "pairUndoDismiss", "pairUndoDismissAll", "pairUndoExpand",
         "pairUndoCollapse", "pairRestored", "pairCopied", "pairCopyFailed",
@@ -282,12 +314,13 @@
     private RenderFragment Editor(EditSession edit) => @<div class="pair-editor">
         @if (edit.Key)
         {
-            <input class="edit-field" aria-label="@Label("editKey")" @bind="edit.Text" @bind:event="oninput"
+            <input id="stash-pair-draft" class="edit-field" aria-label="@Label("editKey")"
+                   @bind="edit.Text" @bind:event="oninput"
                    @onkeydown="EditKeyDown" />
         }
         else
         {
-            <textarea class="edit-field" aria-label="@Label("editValue")" @bind="edit.Text"
+            <textarea id="stash-pair-draft" class="edit-field" aria-label="@Label("editValue")" @bind="edit.Text"
                       @bind:event="oninput" @onkeydown="EditKeyDown"></textarea>
         }
         @if (edit.Error is not null)
@@ -343,7 +376,7 @@
     [JSInvokable]
     public async Task EditorBlurred()
     {
-        if (_edit is null || _busy) return;
+        if (_edit is null || _busy || _confirmDelete is not null) return;
         await SaveEditAsync();
         if (_edit is { Error: not null, Duplicate: false } edit &&
             edit.Error != Label("stashFailed") && edit.Error != Label("editConflict"))
@@ -448,6 +481,8 @@
             {
                 await module.InvokeVoidAsync("prepareEditor", reference);
             }
+            if (_confirmDelete is not null)
+                await module.InvokeVoidAsync("showStashDeletion");
         }
         catch (JSException)
         {
@@ -486,7 +521,7 @@
             }
 
             var oldActive = _state?.ActiveId;
-            var removed = RemoveExpiredControls(result.State);
+            var removed = RemoveUnavailableStashControls(result.State);
             ApplySnapshot(result.State);
             ReadRetention(result.IdleMinutes);
             ScheduleExpiry(result.NextExpiry);
@@ -494,7 +529,7 @@
                 FindStash(result.State.ActiveId) is not null))
                 AnnounceCreation(result.State);
 
-            if (removed.Length > 0) await module.InvokeVoidAsync("focusAfterExpiry", (object)removed);
+            if (removed.Length > 0) await module.InvokeVoidAsync("focusAfterStashRemoval", (object)removed);
             await InvokeAsync(StateHasChanged);
             return true;
         }
@@ -508,7 +543,9 @@
 
     private void ApplySnapshot(StashState state)
     {
-        if (_state?.ActiveId != state.ActiveId) _inspectedStash = null;
+        if (_state is { } previous && previous.ActiveId != state.ActiveId &&
+            state.Stashes.Any(stash => stash.Id == previous.ActiveId))
+            _inspectedStash = null;
         _state = state;
         if (_edit is { } edit && FindStash(edit.StashId)?.Pairs.Any(pair => pair.Seq == edit.Pair.Seq) != true)
         {

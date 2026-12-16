@@ -381,3 +381,123 @@ test("a shortcut write abort leaves the active stash unchanged and later capture
     ],
   });
 });
+
+test("whole-stash deletion is atomic and never retargets a stale confirmation", async ({
+  page,
+}) => {
+  await page.route("**/stash-deletion-transaction", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Deletion</title>",
+    }),
+  );
+  await page.goto("/stash-deletion-transaction");
+  const result = await page.evaluate(async () => {
+    Reflect.set(globalThis, "browser", {
+      runtime: {
+        getURL: (path: string) => new URL(path, location.origin).href,
+      },
+    });
+    const { dispatch, transact } = await import("/js/stashes/store.js");
+    const { state: initial } = await dispatch({ type: "stash-read" });
+    const id = initial.activeId;
+    const command = {
+      type: "stash-delete-whole" as const,
+      id,
+      deletion: { name: null, pinned: false, pairs: [], active: true },
+    };
+    const capture = (key: string) =>
+      dispatch({
+        type: "stash-append",
+        draft: { key, value: "kept", sourceUrl: "fixture", pageTitle: "" },
+      });
+
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const write = put.call(this, value, key);
+      write.addEventListener("success", () => this.transaction.abort());
+      return write;
+    };
+    let failed = false;
+    try {
+      await dispatch(command);
+    } catch {
+      failed = true;
+    } finally {
+      IDBObjectStore.prototype.put = put;
+    }
+    const { state: rolledBack } = await dispatch({ type: "stash-read" });
+
+    const { state: captured } = await capture("before-delete");
+    const conflict = await dispatch(command);
+    const confirmed = {
+      ...command,
+      deletion: { ...command.deletion, pairs: captured.stashes[0].pairs },
+    };
+    const outcomes = await Promise.all([
+      dispatch(confirmed),
+      dispatch(confirmed),
+    ]);
+    const { state: afterCapture } = await capture("after-delete");
+
+    const request = indexedDB.open("socstash-stashes", 1);
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const [active] = afterCapture.stashes;
+    const aged = {
+      ...afterCapture,
+      stashes: [{ ...active, lastActivityAt: "2000-01-01T00:00:00Z" }],
+    };
+    await transact(db, () => JSON.stringify({ state: aged, changed: true }), {
+      type: "stash-read",
+    });
+    db.close();
+    const expired = await dispatch({
+      ...confirmed,
+      id: active.id,
+      deletion: { ...confirmed.deletion, pairs: active.pairs },
+    });
+    const { state: finalState } = await dispatch({ type: "stash-read" });
+    return {
+      initial,
+      failed,
+      rolledBack,
+      conflict,
+      outcomes,
+      afterCapture,
+      expired,
+      finalState,
+    };
+  });
+
+  expect(result.failed).toBe(true);
+  expect(result.rolledBack).toEqual(result.initial);
+  expect(result.conflict).toMatchObject({ status: "Conflict", changed: false });
+  expect(result.outcomes.map((outcome) => outcome.status).sort()).toEqual([
+    "Missing",
+    "Saved",
+  ]);
+  expect(result.outcomes.filter((outcome) => outcome.initialized)).toHaveLength(
+    1,
+  );
+  expect(result.afterCapture).toMatchObject({
+    lastIssuedNumber: 2,
+    stashes: [
+      {
+        id: result.afterCapture.activeId,
+        number: 2,
+        pairs: [{ key: "after-delete" }],
+      },
+    ],
+  });
+  expect(result.expired).toMatchObject({
+    status: "Missing",
+    initialized: true,
+  });
+  expect(result.finalState).toMatchObject({
+    lastIssuedNumber: 3,
+    stashes: [{ id: result.finalState.activeId, number: 3, pairs: [] }],
+  });
+});

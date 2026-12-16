@@ -5,7 +5,7 @@ export { translate } from "../activation/controls.js";
 import type { Port } from "../activation/firefox.js";
 import { renamePort, type RenameMessage } from "./rename-session.js";
 import { shortcutEditorPort } from "./shortcut.js";
-import type { CapturedPair, StashRequest } from "./store.js";
+import type { CapturedPair, StashDeletion, StashRequest } from "./store.js";
 
 type EditDraft = Extract<
   StashRequest,
@@ -307,7 +307,16 @@ export function focusStashControl(id: string) {
   document.getElementById(id)?.focus();
 }
 
-export function focusAfterExpiry(ids: string[]) {
+export function showStashDeletion() {
+  const dialog = document.querySelector<HTMLDialogElement>(
+    "#stash-delete-dialog:not([open])",
+  );
+  if (!dialog) return;
+  dialog.addEventListener("cancel", (event) => event.preventDefault());
+  dialog.showModal();
+}
+
+export function focusAfterStashRemoval(ids: string[]) {
   const focused =
     document.activeElement?.closest<HTMLElement>("[data-stash-owner]");
   if (focused?.dataset.stashOwner && ids.includes(focused.dataset.stashOwner)) {
@@ -317,7 +326,7 @@ export function focusAfterExpiry(ids: string[]) {
     target?.focus();
   }
   if (renameConnection && ids.includes(renameConnection.stashId))
-    closeRenameConnection(renameConnection);
+    void cancelRename().catch(() => undefined);
 }
 
 export async function read() {
@@ -364,6 +373,14 @@ export function restorePair(id: string, pair: CapturedPair) {
 
 export function clearPairs(id: string, pairs: CapturedPair[]) {
   return browser.runtime.sendMessage({ type: "stash-clear", id, pairs });
+}
+
+export function deleteStash(id: string, deletion: StashDeletion) {
+  return browser.runtime.sendMessage({
+    type: "stash-delete-whole",
+    id,
+    deletion,
+  });
 }
 
 let renameConnection: ReturnType<typeof connectRename> | undefined;
@@ -438,7 +455,12 @@ export async function prepareRename(
   });
   editor.addEventListener("blur", (event) => {
     // Let pointer actions resolve the draft before proceeding, rather than reverting it on blur.
-    if (pointerInterrupts(event.relatedTarget)) return;
+    if (
+      pointerInterrupts(event.relatedTarget) ||
+      (event.relatedTarget instanceof Element &&
+        event.relatedTarget.closest("[data-stash-delete]"))
+    )
+      return;
     resolveBlur(listener, "RenameBlurred");
   });
   editor.focus();

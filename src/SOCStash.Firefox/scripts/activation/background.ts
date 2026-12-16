@@ -110,6 +110,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
     reply = shortcut.checkRegistration(true);
   } else if (message.type === "stash-retention") {
     if (isSidebar(sender.url)) reply = retention.save(message.minutes);
+  } else if (message.type === "stash-delete-whole") {
+    if (isSidebar(sender.url)) reply = retention.run(message);
   } else if (
     message.type === "stash-read" ||
     message.type === "stash-create" ||

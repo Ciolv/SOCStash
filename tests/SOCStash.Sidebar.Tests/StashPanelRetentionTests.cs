@@ -81,7 +81,7 @@ public sealed partial class StashPanelTests
         await panel.InvokeAsync(() => clock.Advance(1));
         await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(".edit-field")));
         Assert.Empty(panel.FindAll($".stash-row[data-stash-owner='{First.Id}']"));
-        Assert.Single(module.Invocations, invocation => invocation.Identifier == "focusAfterExpiry");
+        Assert.Single(module.Invocations, invocation => invocation.Identifier == "focusAfterStashRemoval");
 
         await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "<saved value>"));
         Assert.Empty(write.Invocations);

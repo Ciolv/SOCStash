@@ -143,6 +143,16 @@
   padding: 0.5rem;
 }
 
+.stash-delete-confirmation {
+  box-sizing: border-box;
+  max-inline-size: calc(100% - 1rem);
+  overflow-wrap: anywhere;
+}
+
+.stash-delete-confirmation p:first-child {
+  margin-block-start: 0;
+}
+
 .activation .destructive-action {
   background-color: #a51d2d;
   color: white;
