@@ -6,6 +6,8 @@ export type StashRequest =
   | { type: "stash-create"; creationUrl?: string }
   | { type: "stash-sweep" | "stash-peek" }
   | { type: "stash-url-edit"; id: string; urlEdit: UrlEdit }
+  | { type: "stash-offer"; creationUrl: string }
+  | { type: "stash-resume"; creationUrl: string; id: string }
   | { type: "stash-url-read"; id: string; creationUrl: string }
   | { type: "stash-select"; id: string }
   | { type: "stash-pin"; id: string; pinned: boolean }
@@ -78,6 +80,13 @@ export type CapturedPair = {
 };
 
 type Reply = {
+  offer?: {
+    id: string;
+    number: number;
+    name: string | null;
+    count: number;
+    activity: string;
+  } | null;
   state: unknown;
   changed: boolean;
   status?: string;

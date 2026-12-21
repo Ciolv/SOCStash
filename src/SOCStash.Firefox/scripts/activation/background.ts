@@ -11,6 +11,7 @@ import { dispatch } from "../stashes/store.js";
 import { createUrlSessions, urlEditorPort } from "../stashes/url-session.js";
 import { createUrlTabReader } from "../stashes/url-tab.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
+import { observeResume } from "../stashes/resume.js";
 
 const coordinator = createCoordinator(browser);
 const urlTabs = createUrlTabReader(browser.tabs, coordinator.hasSiteGrant);
@@ -30,6 +31,12 @@ const urlSessions = createUrlSessions(
 );
 
 const instruments = new Map<string, Set<import("./firefox.js").Port>>();
+const resume = observeResume(
+  browser,
+  coordinator.hasCaptureGrant,
+  retention,
+  instruments,
+);
 const shortcut = createStashShortcut(
   browser,
   coordinator,
@@ -69,6 +76,7 @@ function isSidebar(url: string | undefined) {
 }
 
 function notifyStashes() {
+  resume.clearOffers();
   void browser.runtime
     .sendMessage({ type: "stash-changed" })
     .catch(() => undefined);
@@ -178,12 +186,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
           creationUrl: message.url,
         });
         if (!creationUrl) return false;
-        await browser.tabs.create({
+        return resume.open({
           windowId: message.windowId,
           active: true,
           url: creationUrl,
         });
-        return true;
       })();
     }
   } else if (message.type === "stash-delete-whole") {
@@ -264,6 +271,7 @@ browser.runtime.onConnect.addListener((port) => {
           try {
             current.add(port);
             port.postMessage({ type: "capture-ready" });
+            resume.connect(port);
           } catch {
             forget();
           }
@@ -288,5 +296,6 @@ browser.runtime.onInstalled.addListener(reconcile);
 browser.permissions.onAdded.addListener(reconcile);
 browser.permissions.onRemoved.addListener(reconcile);
 browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && "resumeSettings" in changes) void resume.refresh();
   if (area === "local" && "siteActivation" in changes) reconcile();
 });

@@ -1,0 +1,108 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@if (_settings is not null)
+{
+    <details>
+        <summary>@Label("resumeHeading")</summary>
+        <form @onsubmit="() => Save(null)" @onsubmit:preventDefault>
+            <label>
+                <input type="checkbox" style="width:auto;vertical-align:middle" @bind="_settings.Enabled" />
+                @Label("resumeEnabled")
+            </label>
+            <label for="resume-minutes">@Label("resumeMinutes")</label>
+            <input id="resume-minutes" type="number" min="1" max="720" required @bind="_settings.Minutes" />
+            <button type="submit">@Label("resumeSave")</button>
+        </form>
+        @foreach (var host in _settings.Hosts)
+        {
+            <button type="button" class="site-pattern" @onclick="() => Save(host)">
+                @Label("resumeRestore").Replace("{0}", host)
+            </button>
+        }
+        <p role="status">@_notice</p>
+    </details>
+}
+
+@code {
+    private sealed class Preferences
+    {
+        public bool Enabled { get; set; }
+        public int Minutes { get; set; }
+        public string[] Hosts { get; set; } = [];
+    }
+
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _observer;
+    private DotNetObjectReference<ResumeSettings>? _reference;
+    private Dictionary<string, string> _strings = [];
+    private Preferences? _settings;
+    private string? _notice;
+
+    private string Label(string key) => _strings.GetValueOrDefault(key, "");
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/stashes/resume.js");
+            string[] keys = ["resumeHeading", "resumeEnabled", "resumeMinutes", "resumeRestore",
+                "resumeSave", "resumeSaved", "resumeFailed"];
+            _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)keys);
+            _reference = DotNetObjectReference.Create(this);
+            _observer = await _module.InvokeAsync<IJSObjectReference?>("observeResumeSettings", _reference);
+            await RefreshResume();
+        }
+        catch (JSException)
+        {
+            _notice = Label("resumeFailed");
+        }
+    }
+
+    [JSInvokable]
+    public async Task RefreshResume()
+    {
+        if (_module is null) return;
+        try
+        {
+            _settings = await _module.InvokeAsync<Preferences?>("readResumeSettings");
+        }
+        catch (JSException)
+        {
+            _notice = Label("resumeFailed");
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task Save(string? host)
+    {
+        if (_settings is null || _module is null) return;
+        try
+        {
+            await _module.InvokeVoidAsync("saveResumeSettings", _settings.Enabled, _settings.Minutes, host);
+            _notice = Label("resumeSaved");
+        }
+        catch (JSException)
+        {
+            _notice = Label("resumeFailed");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_observer is not null)
+            {
+                await _observer.InvokeVoidAsync("dispose");
+                await _observer.DisposeAsync();
+            }
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSException)
+        {
+            // Firefox may already have torn down this sidebar.
+        }
+        _reference?.Dispose();
+    }
+}

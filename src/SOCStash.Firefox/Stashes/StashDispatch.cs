@@ -26,7 +26,7 @@ public static partial class StashDispatch
             ? command.IdleMinutes
             : StashCommands.DefaultIdleMinutes;
         var current = Commands.PruneExpired(state, idleMinutes);
-        if (current is not null && command.Type is not ("stash-create" or "stash-peek"))
+        if (current is not null && command.Type is not ("stash-create" or "stash-peek" or "stash-offer"))
             current = Commands.Read(current);
 
         var result = Execute(current, command);
@@ -35,7 +35,7 @@ public static partial class StashDispatch
             .Select(stash => (DateTimeOffset?)stash.LastActivityAt).Min()?.AddMinutes(idleMinutes);
         return JsonSerializer.Serialize(result with
         {
-            Changed = command.Type != "stash-peek" && !ReferenceEquals(state, result.State),
+            Changed = command.Type is not ("stash-peek" or "stash-offer") && !ReferenceEquals(state, result.State),
             Initialized = initialized,
             IdleMinutes = idleMinutes,
             NextExpiry = nextExpiry
@@ -59,6 +59,7 @@ public static partial class StashDispatch
             "stash-pin" => new(Commands.SetPinned(state ?? throw new InvalidOperationException(), command.Id,
                 command.Pinned ?? throw new JsonException("Missing pin state.")), "Saved"),
             "stash-rename" => Rename(state, command),
+            "stash-offer" or "stash-resume" => Resume(state, command),
             "stash-delete-whole" => DeleteStash(state, command),
             "stash-append" => Append(state, command.Draft ?? throw new JsonException("Missing capture draft.")),
             "stash-append-detected" => AppendDetected(state,
@@ -81,6 +82,16 @@ public static partial class StashDispatch
         var draft = command.UrlEdit ?? throw new JsonException("Missing URL draft.");
         var result = StashCommands.EditUrl(state, command.Id, draft.ExpectedUrl, draft.ExpectedSource, draft.Url);
         return new(result.State, result.Status.ToString(), result.Owner?.Number, StashName: result.Owner?.Name);
+    }
+
+    private static StashReply Resume(StashState? state, StashRequest command)
+    {
+        var stash = StashResume.Find(state, command.CreationUrl);
+        if (stash is null || state is null) return new(state, "Missing");
+        if (command.Type == "stash-offer")
+            return new(state, Offer: new(stash.Id, stash.Number, stash.Name, stash.Pairs.Count, stash.LastActivityAt));
+
+        return stash.Id == command.Id ? new(Commands.Select(state, stash.Id), "Saved") : new(state, "Missing");
     }
 
     private static StashReply ReadUrl(StashState? state, StashRequest command)
@@ -158,6 +169,8 @@ internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft, E
     DetectedCaptureDraft? DetectedDraft, CapturedPair? Pair, IReadOnlyList<CapturedPair>? Pairs, RenameDraft? Rename,
     bool? Pinned, int IdleMinutes, StashDeletion? Deletion, string? CreationUrl, UrlEditDraft? UrlEdit);
 
+internal sealed record ResumeOffer(Guid Id, int Number, string? Name, int Count, DateTimeOffset Activity);
+
 internal sealed record StashReply(
     StashState? State,
     string? Status = null,
@@ -168,7 +181,8 @@ internal sealed record StashReply(
     string? StashName = null,
     int IdleMinutes = 0,
     DateTimeOffset? NextExpiry = null,
-    string? CreationUrl = null);
+    string? CreationUrl = null,
+    ResumeOffer? Offer = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(StashState))]

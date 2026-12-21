@@ -49,6 +49,7 @@ export type Sender = {
   id?: string;
 };
 type PortMessage =
+  | import("../stashes/resume.js").ResumeMessage
   | { type: "capture-ready" | "capture-stop" }
   | RenameMessage
   | RenameReply
@@ -76,6 +77,17 @@ type TabUpdated = (
   change: { url?: string; status?: string },
   tab: Tab,
 ) => void;
+
+type NavigationSignal = {
+  addListener(listener: (event: NavigationEvent) => void): void;
+  removeListener(listener: (event: NavigationEvent) => void): void;
+};
+export type NavigationEvent = {
+  tabId: number;
+  frameId: number;
+  url: string;
+  documentId?: string;
+};
 
 export interface FirefoxApi {
   permissions: {
@@ -110,6 +122,7 @@ export interface FirefoxApi {
   };
   windows: { getCurrent(): Promise<{ id?: number }> };
   tabs: {
+    get(tabId: number): Promise<Tab>;
     query(query: {
       active?: boolean;
       currentWindow?: boolean;
@@ -120,7 +133,10 @@ export interface FirefoxApi {
       active: boolean;
       url: string;
     }): Promise<Tab>;
-    onRemoved: { addListener(listener: (tabId: number) => void): void };
+    onRemoved: {
+      addListener(listener: (tabId: number) => void): void;
+      removeListener?(listener: (tabId: number) => void): void;
+    };
     onUpdated: {
       addListener(listener: TabUpdated): void;
       removeListener(listener: TabUpdated): void;
@@ -138,6 +154,9 @@ export interface FirefoxApi {
     onChanged: Signal;
   };
   webNavigation: {
+    onCommitted?: NavigationSignal;
+    onReferenceFragmentUpdated?: NavigationSignal;
+    onHistoryStateUpdated?: NavigationSignal;
     onBeforeNavigate: {
       addListener(
         listener: (details: { tabId: number; frameId: number }) => void,
