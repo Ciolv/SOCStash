@@ -84,8 +84,9 @@ contract, not evidence that every clause is satisfied.
 | [CAP-06][cap-06] | §1–17   | Partial | Editing, validation, traversal, and persistence for this slice |
 | [CAP-07][cap-07] | §5      | Partial | Duplicate-resolution deletion preserves sequence and renumbers |
 
-Closing the native sidebar with a valid edit open can lose the draft without notice. This violates
-`CAP-06 §10` and is deferred until after MVP. Packaged competing-window editing was not verified.
+The [pair session tests](../../tests/vitest/pair-session.test.ts) exercise background save on disconnect,
+cancellation and one-shot rejection notices for `CAP-06 §10`. Native teardown timing and competing
+packaged windows still need separate verification.
 See [captured pair removal](#captured-pair-removal) for general deletion and undo. Pin management
 and templates remain outside the editing slice. No full coverage is claimed.
 
