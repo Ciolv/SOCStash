@@ -17,8 +17,15 @@ SPDX-License-Identifier: CC-BY-SA-4.0
   - xUnit for shared application rules and use cases with controlled time and test adapters
   - bUnit for Blazor component behaviour
   - Playwright or browser-rendered workflows on deterministic fixtures.
-- GNOME Human Interface Guidelines
-- WCAG 2 (takes precedence over GNOME HIG)
+- Design for WCAG 2.2 AA. Accessibility takes precedence over visual conventions.
+- Follow GNOME Human Interface Guidelines for hierarchy, progressive disclosure and consistent navigation.
+  Adapt desktop patterns to the space available in Firefox and to frequent analyst workflows.
+- Prioritise the active investigation, query templates and captured fields. Keep frequent actions one click away.
+  Scope menus to the application, stash or field. Move configuration and infrequent management into Preferences.
+- Preserve keyboard access, visible focus, meaningful labels and a discoverable alternative to hover and double-click.
+- Use compact, readable layouts that adapt to narrow, medium and wide views, long values and translated text.
+- Reuse shared colours, typography, spacing and symbolic icons. Respect system appearance and user overrides.
+  Check contrast, focus, wrapping and interaction in both light and dark themes.
 - i18n
 - Hexagonal architecture + vertical slices
 - Uncle Bob Clean Code
