@@ -258,6 +258,31 @@ public sealed partial class StashPanelTests : BunitContext
         Assert.Equal("<saved value>", panel.Find(".stash-row:has([aria-current=true]) .stash-value").TextContent);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InspectionUsesTheNewestSnapshotWhenRefreshesOverlap(bool retained)
+    {
+        var module = SetUpModule();
+        var original = new StashPanel.Snapshot(new(Second.Id, [First, Second]), false);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(original);
+        var panel = Render<StashPanel>();
+
+        var inspectionRead = module.Setup<StashPanel.Snapshot>("read");
+        var click = panel.Find($"#inspect-{First.Id}").ClickAsync(new());
+        panel.WaitForAssertion(() => Assert.Single(inspectionRead.Invocations));
+
+        var notificationRead = module.Setup<StashPanel.Snapshot>("read");
+        var refresh = panel.InvokeAsync(panel.Instance.RefreshStashes);
+        panel.WaitForAssertion(() => Assert.Single(notificationRead.Invocations));
+        inspectionRead.SetResult(original);
+        notificationRead.SetResult(retained ? original : new(new(Second.Id, [Second]), false));
+        await Task.WhenAll(click, refresh);
+
+        Assert.Equal(retained ? 1 : 0, panel.FindAll(".pair-delete").Count);
+        Assert.Equal("true", panel.Find($"#select-{Second.Id}").GetAttribute("aria-current"));
+    }
+
     [Fact]
     public void InactiveStashOffersKeyboardDeletionWithoutActivation()
     {
@@ -503,10 +528,18 @@ public sealed partial class StashPanelTests : BunitContext
             ["stashIdleMinutes"] = "Expire after (minutes)",
             ["stashRetentionSave"] = "Save",
             ["stashRetentionInvalid"] = "Enter a whole number from {0} to {1}.",
-            ["stashRetentionSaved"] = "Stash retention saved."
+            ["stashRetentionSaved"] = "Stash retention saved.",
+            ["stashUrlOwned"] = "{0} already uses this URL.",
+            ["stashUrlCredentials"] = "Credentials were removed from the URL.",
+            ["stashUrlCopy"] = "Copy URL",
+            ["stashUrlCopied"] = "URL copied.",
+            ["stashUrlOpenFailed"] = "Could not open the URL."
         });
         module.Setup<string>("observe", _ => true).SetResult("Delete Control+C");
         module.Setup<StashPanel.RenameRecovery?>("takeRenameRecovery").SetResult(null);
+        module.Setup<StashPanel.UrlOutcome?>("takeUrlRecovery").SetResult(null);
+        module.Setup<System.Text.Json.JsonElement?>("observeStashUrl").SetResult(null);
+        module.Setup<bool>("canSetStashUrl").SetResult(false);
         module.SetupVoid("unobserve").SetVoidResult();
         module.SetupVoid("prepareEditor", _ => true).SetVoidResult();
         module.SetupVoid("prepareRename", _ => true).SetVoidResult();

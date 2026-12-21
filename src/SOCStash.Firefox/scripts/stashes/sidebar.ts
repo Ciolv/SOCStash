@@ -5,7 +5,15 @@ export { translate } from "../activation/controls.js";
 import type { Port } from "../activation/firefox.js";
 import { renamePort, type RenameMessage } from "./rename-session.js";
 import { shortcutEditorPort } from "./shortcut.js";
-import type { CapturedPair, StashDeletion, StashRequest } from "./store.js";
+import type {
+  CapturedPair,
+  StashDeletion,
+  StashRequest,
+  UrlEdit,
+} from "./store.js";
+import { urlEditorPort, type UrlEditOutcome } from "./url-session.js";
+import { sanitizeStashUrl } from "./url.js";
+import type { UrlTab } from "./url-tab.js";
 
 type EditDraft = Extract<
   StashRequest,
@@ -111,6 +119,7 @@ export function observe(listener: Subscriber) {
     signal: copyEvents.signal,
   });
   if (typeof browser !== "undefined") {
+    observeUrlAvailability(listener, copyEvents.signal);
     refresh = (message) => {
       if (message.type === "stash-changed") refreshView();
     };
@@ -122,6 +131,8 @@ export function observe(listener: Subscriber) {
 }
 
 export function unobserve() {
+  urlConnection?.close();
+  urlConnection = undefined;
   copyEvents?.abort();
   editorObserver?.disconnect();
   editorObserver = undefined;
@@ -143,7 +154,9 @@ function connectShortcutEditor(listener: Subscriber, signal: AbortSignal) {
     let editing: boolean | undefined;
     function report() {
       const current = Boolean(
-        document.querySelector(".edit-field, .rename-stash-input"),
+        document.querySelector(
+          ".edit-field, .rename-stash-input, .stash-url-input",
+        ),
       );
       if (current === editing || signal.aborted) return;
       editing = current;
@@ -335,8 +348,10 @@ export async function read() {
   return browser.runtime.sendMessage({ type: "stash-read", windowId });
 }
 
-export function create() {
-  return browser.runtime.sendMessage({ type: "stash-create" });
+export function create(observation: UrlTab | null) {
+  return observation
+    ? browser.runtime.sendMessage({ type: "stash-url-create", observation })
+    : browser.runtime.sendMessage({ type: "stash-create" });
 }
 
 export function select(id: string) {
@@ -499,4 +514,248 @@ export async function takeRenameRecovery() {
         type: "take-rename-recovery",
         windowId,
       })) ?? null);
+}
+
+export async function observeStashUrl(): Promise<UrlTab | null> {
+  if (typeof browser === "undefined" || !browser.windows || !browser.tabs)
+    return null;
+  const { id } = await browser.windows.getCurrent();
+  if (id === undefined) return null;
+  return (
+    ((await browser.runtime.sendMessage({
+      type: "stash-url-observe",
+      windowId: id,
+    })) as UrlTab | undefined) ?? null
+  );
+}
+
+export async function canSetStashUrl() {
+  return (await observeStashUrl()) !== null;
+}
+
+export function setStashUrlFromTab(
+  id: string,
+  urlEdit: UrlEdit,
+  observation: UrlTab | null,
+) {
+  return observation
+    ? browser.runtime.sendMessage({
+        type: "stash-url-set-tab",
+        id,
+        urlEdit,
+        observation,
+      })
+    : { status: "Unavailable" };
+}
+
+export async function copyStashUrl(id: string, creationUrl: string) {
+  const url = await browser.runtime.sendMessage({
+    type: "stash-url-read",
+    id,
+    creationUrl,
+  });
+  if (typeof url !== "string") return false;
+  await writePairText(url);
+  return true;
+}
+
+export async function openStashUrl(id: string, url: string) {
+  const { id: windowId } = await browser.windows.getCurrent();
+  if (windowId === undefined) return false;
+  return browser.runtime.sendMessage({
+    type: "stash-url-open",
+    id,
+    url,
+    windowId,
+  });
+}
+
+export function clearStashUrl(id: string, urlEdit: UrlEdit) {
+  return browser.runtime.sendMessage({ type: "stash-url-edit", id, urlEdit });
+}
+
+let urlConnection: ReturnType<typeof connectUrlEditor> | undefined;
+
+function connectUrlEditor(port: Port, editor: HTMLInputElement) {
+  let pending:
+    | { resolve(result: UrlEditOutcome): void; reject(error: Error): void }
+    | undefined;
+  let disconnected = false;
+
+  port.onMessage.addListener((message) => {
+    if (message.type !== "url-edit-result") return;
+    pending?.resolve(message.result);
+    pending = undefined;
+  });
+  port.onDisconnect.addListener(() => {
+    disconnected = true;
+    pending?.reject(new Error("URL editor connection closed."));
+    pending = undefined;
+  });
+  const credentials = editor.parentElement?.querySelector<HTMLElement>(
+    ".stash-url-credentials",
+  );
+  let removed = false;
+  editor.addEventListener("input", () => {
+    const draft = sanitizeStashUrl(editor.value);
+    if (draft?.removedCredentials) {
+      editor.value = draft.url;
+      removed = true;
+      if (credentials) credentials.hidden = false;
+    }
+    if (!disconnected)
+      port.postMessage({
+        type: "url-edit-input",
+        draft: draft && { ...draft, removedCredentials: removed },
+      });
+  });
+  return {
+    request(type: "url-edit-save" | "url-edit-cancel") {
+      return new Promise<UrlEditOutcome>((resolve, reject) => {
+        if (disconnected || pending) {
+          reject(new Error("URL editor connection is unavailable."));
+          return;
+        }
+        pending = { resolve, reject };
+        try {
+          port.postMessage({ type });
+        } catch (error) {
+          pending = undefined;
+          reject(error);
+        }
+      });
+    },
+    close: () => {
+      if (!disconnected) port.disconnect();
+    },
+  };
+}
+
+export async function prepareUrlEditor(
+  listener: Subscriber,
+  id: string,
+  expected: UrlEdit,
+) {
+  const editor = document.querySelector<HTMLInputElement>(".stash-url-input");
+  if (!editor) return;
+  const { id: windowId } = await browser.windows.getCurrent();
+  if (windowId === undefined || !editor.isConnected) return;
+
+  urlConnection?.close();
+  const port = browser.runtime.connect({ name: urlEditorPort });
+  const connection = connectUrlEditor(port, editor);
+  urlConnection = connection;
+  port.postMessage({ type: "url-edit-begin", windowId, id, expected });
+
+  editor.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      resolveBlur(listener, "UrlEntered");
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      const cancellation = finishUrlConnection(connection, "url-edit-cancel");
+      void cancellation
+        .then(
+          () => listener.invokeMethodAsync("UrlCanceled"),
+          () => listener.invokeMethodAsync("UrlCancelFailed"),
+        )
+        .catch(() => undefined);
+    }
+  });
+  editor.addEventListener("blur", (event) => {
+    if (
+      pointerInterrupts(event.relatedTarget) ||
+      (event.relatedTarget instanceof Element &&
+        event.relatedTarget.closest("[data-edit-interruption]"))
+    )
+      return;
+    resolveBlur(listener, "UrlBlurred");
+  });
+  editor.focus();
+}
+
+async function finishUrlConnection(
+  connection: NonNullable<typeof urlConnection>,
+  type: "url-edit-save" | "url-edit-cancel",
+) {
+  const result = await connection.request(type);
+  if (["Saved", "Missing", "Canceled"].includes(result.status ?? "")) {
+    if (urlConnection === connection) urlConnection = undefined;
+    connection.close();
+  }
+  return result;
+}
+
+export function saveStashUrl() {
+  if (!urlConnection) throw new Error("URL editor is unavailable.");
+  return finishUrlConnection(urlConnection, "url-edit-save");
+}
+
+export function cancelStashUrl() {
+  return urlConnection && finishUrlConnection(urlConnection, "url-edit-cancel");
+}
+
+export async function takeUrlRecovery() {
+  if (typeof browser === "undefined" || !browser.windows || !browser.tabs)
+    return null;
+  const { id: windowId } = await browser.windows.getCurrent();
+  return windowId === undefined
+    ? null
+    : ((await browser.runtime.sendMessage({
+        type: "take-url-recovery",
+        windowId,
+      })) ?? null);
+}
+
+function observeUrlAvailability(listener: Subscriber, signal: AbortSignal) {
+  if (!browser.tabs?.onUpdated || !browser.windows || !browser.permissions)
+    return;
+  const refresh = () => {
+    void listener
+      .invokeMethodAsync("RefreshUrlAvailability")
+      .catch(() => undefined);
+  };
+  void browser.windows
+    .getCurrent()
+    .then(({ id }) => {
+      if (signal.aborted || id === undefined) return;
+      const switched = (info: { windowId: number }) => {
+        if (info.windowId === id) refresh();
+      };
+      const updated: Parameters<
+        typeof browser.tabs.onUpdated.addListener
+      >[0] = (_, change, tab) => {
+        if (
+          tab.windowId === id &&
+          tab.active &&
+          (change.url !== undefined || change.status === "complete")
+        )
+          refresh();
+      };
+      const settingsChanged = (
+        changes: Record<string, unknown>,
+        area: string,
+      ) => {
+        if (area === "local" && "siteActivation" in changes) refresh();
+      };
+      globalThis.addEventListener("focus", refresh, { signal });
+      browser.storage.onChanged.addListener(settingsChanged);
+      browser.tabs.onActivated.addListener(switched);
+      browser.tabs.onUpdated.addListener(updated);
+      browser.permissions.onAdded.addListener(refresh);
+      browser.permissions.onRemoved.addListener(refresh);
+      signal.addEventListener(
+        "abort",
+        () => {
+          browser.storage.onChanged.removeListener?.(settingsChanged);
+          browser.tabs.onActivated.removeListener(switched);
+          browser.tabs.onUpdated.removeListener(updated);
+          browser.permissions.onAdded.removeListener?.(refresh);
+          browser.permissions.onRemoved.removeListener?.(refresh);
+        },
+        { once: true },
+      );
+    })
+    .catch(() => undefined);
 }

@@ -26,6 +26,7 @@ public partial class StashPanel
 
         if (_edit is { } edit && !retained.Contains(edit.StashId)) _edit = null;
         if (_rename is { } rename && !retained.Contains(rename.StashId)) _rename = null;
+        if (_urlDraft is { } urlDraft && !retained.Contains(urlDraft.Id)) _urlDraft = null;
         if (_confirmClear is { } clear && !retained.Contains(clear.Id)) _confirmClear = null;
         if (_confirmDelete is { } deletion && !retained.Contains(deletion.Id))
         {

@@ -13,7 +13,13 @@ public sealed record Stash(
     IReadOnlyList<CapturedPair> Pairs,
     int CaptureCount = 0,
     string? Name = null,
-    bool Pinned = false);
+    bool Pinned = false,
+    string? CreationUrl = null,
+    string? CreationUrlSource = null);
+
+public enum StashUrlStatus { Saved, Missing, Conflict, Owned }
+
+public sealed record StashUrlResult(StashState State, StashUrlStatus Status, Stash? Owner = null);
 
 public sealed record CapturedPair(
     string Key,

@@ -161,6 +161,60 @@
   "stashShortcutRestore": {
     "message": "Restore site access"
   },
+  "stashUrlLabel": {
+    "message": "Investigation URL"
+  },
+  "stashUrlEmpty": {
+    "message": "No investigation URL."
+  },
+  "stashUrlEdit": {
+    "message": "Edit URL"
+  },
+  "stashUrlSetTab": {
+    "message": "Set from current tab"
+  },
+  "stashUrlCopy": {
+    "message": "Copy URL"
+  },
+  "stashUrlClear": {
+    "message": "Remove URL"
+  },
+  "stashUrlOpen": {
+    "message": "Open {0} in a new tab"
+  },
+  "stashUrlUnavailable": {
+    "message": "Current tab URL unavailable. Enable the site to use this action, or edit the URL by hand."
+  },
+  "stashUrlNotRecorded": {
+    "message": "No investigation URL recorded. Use Edit URL in stash details to set it."
+  },
+  "stashUrlCredentials": {
+    "message": "Credentials were removed from the URL."
+  },
+  "stashUrlReused": {
+    "message": "{0} already has this URL and is now active."
+  },
+  "stashUrlInvalid": {
+    "message": "Enter a valid HTTP or HTTPS URL."
+  },
+  "stashUrlOwned": {
+    "message": "{0} already uses this URL."
+  },
+  "stashUrlConflict": {
+    "message": "The stash or its URL changed. Review it before trying again."
+  },
+  "stashUrlReverted": {
+    "message": "The URL edit was not saved."
+  },
+  "stashUrlCopied": {
+    "message": "URL copied."
+  },
+  "stashUrlCopyFailed": {
+    "message": "Could not copy the URL."
+  },
+  "stashUrlOpenFailed": {
+    "message": "Could not open the URL."
+  },
   "stashCreated": {
     "message": "Created {0} and made it active."
   },

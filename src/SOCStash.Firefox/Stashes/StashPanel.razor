@@ -168,9 +168,66 @@
                             @Format(inspected ? "stashHidePairs" : "stashShowPairs", DisplayLabel(stash))
                         </button>
                     }
-                    @if (active || inspected)
+                    @if (active || inspected || _urlDraft?.Id == stash.Id)
                     {
                         <div class="stash-details">
+                            <div class="stash-url-details">
+                                @if (_urlDraft is { } urlDraft && urlDraft.Id == stash.Id)
+                                {
+                                    <label for="@UrlInputId(stash.Id)">@Label("stashUrlLabel")</label>
+                                    <input id="@UrlInputId(stash.Id)" type="text" inputmode="url"
+                                           class="stash-url-input" value="@urlDraft.Expected.ExpectedUrl"
+                                           aria-invalid="@(urlDraft.Error is not null ? "true" : null)"
+                                           aria-describedby="@($"stash-url-error-{stash.Id}")"
+                                           autocomplete="off" spellcheck="false" />
+                                    <p class="stash-url-credentials" role="status" hidden>
+                                        @Label("stashUrlCredentials")
+                                    </p>
+                                    <p id="@($"stash-url-error-{stash.Id}")" role="alert">@urlDraft.Error</p>
+                                }
+                                else
+                                {
+                                    @if (stash.CreationUrl is { } url)
+                                    {
+                                        <button type="button" class="stash-url-link" title="@url"
+                                                aria-label="@Format("stashUrlOpen", url)"
+                                                @onclick="() => UseUrlAsync(stash.Id, url, copy: false)">
+                                            @url
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <p class="stash-url-empty">@Label("stashUrlEmpty")</p>
+                                    }
+                                    <div class="site-actions">
+                                        <button type="button" id="@UrlControlId(stash.Id)"
+                                                disabled="@_busy" @onclick="() => BeginUrlEditAsync(stash.Id)"
+                                                data-edit-interruption>@Label("stashUrlEdit")</button>
+                                        <button type="button" disabled="@(_busy || !_urlTabAvailable)"
+                                                aria-describedby="@(!_urlTabAvailable ? UrlHelpId(stash.Id) : null)"
+                                                @onclick="() => SetUrlFromTabAsync(stash.Id)" data-edit-interruption>
+                                            @Label("stashUrlSetTab")
+                                        </button>
+                                        @if (stash.CreationUrl is { } savedUrl)
+                                        {
+                                            <button type="button"
+                                                    @onclick="() => UseUrlAsync(stash.Id, savedUrl, copy: true)">
+                                                @Label("stashUrlCopy")
+                                            </button>
+                                            <button type="button" disabled="@_busy"
+                                                    @onclick="() => ClearUrlAsync(stash.Id)" data-edit-interruption>
+                                                @Label("stashUrlClear")
+                                            </button>
+                                        }
+                                    </div>
+                                    @if (!_urlTabAvailable)
+                                    {
+                                        <p class="stash-url-help" id="@UrlHelpId(stash.Id)">
+                                            @Label("stashUrlUnavailable")
+                                        </p>
+                                    }
+                                }
+                            </div>
                             @if (stash.Pairs.Count == 0)
                             {
                                 <p class="stash-empty">@Label("stashEmpty")</p>
@@ -276,7 +333,11 @@
         "pairUndoCollapse", "pairRestored", "pairCopied", "pairCopyFailed",
         "stashCopyAll", "stashCopiedOne", "stashCopiedMany", "stashCopyFailedOne", "stashCopyFailedMany",
         "stashPinFor", "stashPin", "stashPinned", "stashRetention", "stashIdleMinutes",
-        "stashRetentionSave", "stashRetentionInvalid", "stashRetentionSaved"
+        "stashRetentionSave", "stashRetentionInvalid", "stashRetentionSaved",
+        "stashUrlLabel", "stashUrlEmpty", "stashUrlEdit", "stashUrlSetTab", "stashUrlCopy", "stashUrlClear",
+        "stashUrlOpen", "stashUrlUnavailable", "stashUrlNotRecorded", "stashUrlCredentials", "stashUrlReused",
+        "stashUrlInvalid", "stashUrlOwned", "stashUrlConflict", "stashUrlReverted", "stashUrlCopied",
+        "stashUrlCopyFailed", "stashUrlOpenFailed"
     ];
 
     private IJSObjectReference? _module;
@@ -284,6 +345,7 @@
     private Dictionary<string, string> _strings = [];
     private StashState? _state;
     private int _revision;
+    private Task<bool>? _latestSnapshotRefresh;
     private int _noticeVersion;
     private Guid? _announcedCreation;
     private bool _busy;
@@ -342,7 +404,7 @@
 
     private async Task BeginEdit(Stash stash, CapturedPair pair, bool key)
     {
-        if (_edit is null && await FinishRenameAsync())
+        if (_edit is null && await FinishInterruptionAsync())
         {
             _edit = new(stash.Id, pair, key, key ? pair.Key : pair.Value);
         }
@@ -452,8 +514,11 @@
             _reference = DotNetObjectReference.Create(this);
             _pairShortcuts = await _module.InvokeAsync<string>("observe", _reference);
             var recovery = await _module.InvokeAsync<RenameRecovery?>("takeRenameRecovery");
+            var urlRecovery = await _module.InvokeAsync<UrlOutcome?>("takeUrlRecovery");
             await RefreshStashes();
             RecoverRename(recovery);
+            RecoverUrl(urlRecovery);
+            await RefreshUrlAvailability();
         }
         catch (JSException)
         {
@@ -476,6 +541,12 @@
                 rename.Prepared = true;
                 await module.InvokeVoidAsync("prepareRename", renameReference, rename.StashId.ToString(),
                     rename.ExpectedName, rename.Text);
+            }
+            if (_urlDraft is { Prepared: false } urlDraft && _reference is { } urlReference)
+            {
+                urlDraft.Prepared = true;
+                await module.InvokeVoidAsync("prepareUrlEditor", urlReference, urlDraft.Id.ToString(),
+                    urlDraft.Expected);
             }
             if (_edit is not null && _reference is { } reference)
             {
@@ -501,7 +572,9 @@
     [JSInvokable]
     public Task RefreshStashes() => RefreshSnapshotAsync();
 
-    private async Task<bool> RefreshSnapshotAsync()
+    private Task<bool> RefreshSnapshotAsync() => _latestSnapshotRefresh = ReadSnapshotAsync();
+
+    private async Task<bool> ReadSnapshotAsync()
     {
         if (_module is not { } module) return false;
 
@@ -517,15 +590,17 @@
                     AnnounceCreation(result.State);
                     await InvokeAsync(StateHasChanged);
                 }
-                return false;
+                // Keep the action alive, but let the newer read decide whether its target still exists.
+                return _latestSnapshotRefresh is { } latest && await latest;
             }
 
             var oldActive = _state?.ActiveId;
+            var knownActive = FindStash(result.State.ActiveId) is not null;
             var removed = RemoveUnavailableStashControls(result.State);
             ApplySnapshot(result.State);
             ReadRetention(result.IdleMinutes);
             ScheduleExpiry(result.NextExpiry);
-            if (result.Initialized || (oldActive is { } id && FindStash(id) is null &&
+            if (result.Initialized || (!knownActive && oldActive is { } id && FindStash(id) is null &&
                 FindStash(result.State.ActiveId) is not null))
                 AnnounceCreation(result.State);
 
@@ -554,7 +629,13 @@
         }
     }
 
-    private Task CreateAsync() => SendAsync("create");
+    private async Task CreateAsync()
+    {
+        if (_module is not { } module || _busy) return;
+        var observation = await ObserveUrlAsync(module);
+        if (observation is { } tab) await SendAsync("create", tab);
+        else await SendAsync("create");
+    }
     private Task SelectAsync(Guid id) => SendAsync("select", id.ToString());
 
     private async Task SendAsync(string action, params object?[] parameters)
@@ -571,7 +652,7 @@
                 var result = await module.InvokeAsync<Snapshot>(action, parameters);
                 if (action == "create")
                 {
-                    AnnounceCreation(result.State);
+                    AnnounceExplicitCreation(result);
                 }
 
                 await RefreshStashes();
@@ -642,5 +723,5 @@
 
     public sealed record Snapshot(
         StashState State, bool Initialized, string? Status = null, CapturedPair? RemovedPair = null,
-        int? IdleMinutes = null, DateTimeOffset? NextExpiry = null);
+        int? IdleMinutes = null, DateTimeOffset? NextExpiry = null, bool RemovedCredentials = false);
 }

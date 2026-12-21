@@ -286,13 +286,13 @@ export function createCoordinator(api: FirefoxApi) {
     };
   }
 
-  async function hasCaptureGrant(url: string) {
+  async function hasSiteGrant(url: string, forCapture = false) {
     const { entries } = await load();
     let authorized = false;
     for (const { pattern } of entries) {
       if (
         parsePattern(pattern)?.exact &&
-        !failures.has(pattern) &&
+        (!forCapture || !failures.has(pattern)) &&
         matchesDocument(pattern, url) &&
         (await granted(pattern))
       ) {
@@ -302,6 +302,8 @@ export function createCoordinator(api: FirefoxApi) {
     }
     return authorized;
   }
+
+  const hasCaptureGrant = (url: string) => hasSiteGrant(url, true);
 
   function capture<T>(
     sender: Sender,
@@ -325,5 +327,5 @@ export function createCoordinator(api: FirefoxApi) {
     return result;
   }
 
-  return { request, connect, capture, hasCaptureGrant };
+  return { request, connect, capture, hasCaptureGrant, hasSiteGrant };
 }

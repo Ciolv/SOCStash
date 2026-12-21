@@ -32,12 +32,43 @@ public sealed class StashCommands(TimeProvider clock)
         ? state.LastIssuedNumber
         : state?.Stashes.Select(stash => stash.Number).DefaultIfEmpty().Max() ?? 0;
 
-    public StashState Create(StashState? state)
+    public StashState Create(StashState? state) => CreateNew(state, null);
+
+    public (StashState State, Stash Stash, bool Reused) CreateOrSelect(StashState? state, string? url)
+    {
+        var owner = state?.Stashes.FirstOrDefault(stash => url is not null && stash.CreationUrl == url);
+        if (state is not null && owner is not null)
+        {
+            var selected = Select(state, owner.Id);
+            return (selected, selected.Stashes.Single(stash => stash.Id == owner.Id), true);
+        }
+
+        var created = CreateNew(state, url);
+        return (created, created.Stashes[^1], false);
+    }
+
+    private StashState CreateNew(StashState? state, string? url)
     {
         var existing = state?.Stashes ?? [];
         var number = checked(LastIssuedNumber(state) + 1);
-        var stash = new Stash(Guid.NewGuid(), number, clock.GetUtcNow(), []);
+        var stash = new Stash(Guid.NewGuid(), number, clock.GetUtcNow(), [],
+            CreationUrl: url, CreationUrlSource: url is null ? null : "observed");
         return new StashState(stash.Id, [.. existing, stash], number);
+    }
+
+    public static StashUrlResult EditUrl(
+        StashState state, Guid id, string? expectedUrl, string? expectedSource, string? url)
+    {
+        var stash = state.Stashes.FirstOrDefault(item => item.Id == id);
+        if (stash is null) return new(state, StashUrlStatus.Missing);
+        if (stash.CreationUrl != expectedUrl || stash.CreationUrlSource != expectedSource)
+            return new(state, StashUrlStatus.Conflict);
+
+        var owner = state.Stashes.FirstOrDefault(item => url is not null && item.Id != id && item.CreationUrl == url);
+        if (owner is not null) return new(state, StashUrlStatus.Owned, owner);
+
+        var updated = stash with { CreationUrl = url, CreationUrlSource = url is null ? null : "user" };
+        return new(updated == stash ? state : Replace(state, updated), StashUrlStatus.Saved);
     }
 
     public StashDeletionResult DeleteStash(StashState state, Guid id, StashDeletion expected)

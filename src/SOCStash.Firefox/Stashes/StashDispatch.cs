@@ -52,7 +52,9 @@ public static partial class StashDispatch
             "stash-sweep" => new(state),
             "stash-read" => new(Commands.Read(state), Initialized: state is null),
             "stash-peek" => new(state ?? new StashState(Guid.Empty, [])),
-            "stash-create" => Create(state),
+            "stash-create" => Create(state, command.CreationUrl),
+            "stash-url-edit" => EditUrl(state, command),
+            "stash-url-read" => ReadUrl(state, command),
             "stash-select" => new(Commands.Select(state ?? throw new InvalidOperationException(), command.Id)),
             "stash-pin" => new(Commands.SetPinned(state ?? throw new InvalidOperationException(), command.Id,
                 command.Pinned ?? throw new JsonException("Missing pin state.")), "Saved"),
@@ -67,10 +69,26 @@ public static partial class StashDispatch
         };
     }
 
-    private static StashReply Create(StashState? state)
+    private static StashReply Create(StashState? state, string? url)
     {
-        var created = Commands.Create(state);
-        return new(created, StashNumber: created.LastIssuedNumber);
+        var (next, stash, reused) = Commands.CreateOrSelect(state, url);
+        return new(next, reused ? "Reused" : "Created", stash.Number, StashName: stash.Name);
+    }
+
+    private static StashReply EditUrl(StashState? state, StashRequest command)
+    {
+        if (state is null) return new(null, "Missing");
+        var draft = command.UrlEdit ?? throw new JsonException("Missing URL draft.");
+        var result = StashCommands.EditUrl(state, command.Id, draft.ExpectedUrl, draft.ExpectedSource, draft.Url);
+        return new(result.State, result.Status.ToString(), result.Owner?.Number, StashName: result.Owner?.Name);
+    }
+
+    private static StashReply ReadUrl(StashState? state, StashRequest command)
+    {
+        var stash = state?.Stashes.FirstOrDefault(item => item.Id == command.Id);
+        return stash?.CreationUrl is { } url && url == command.CreationUrl
+            ? new(state, "Saved", CreationUrl: url)
+            : new(state, "Missing");
     }
 
     private static StashReply Append(StashState? state, CaptureDraft draft)
@@ -135,9 +153,10 @@ public static partial class StashDispatch
 
 internal sealed record EditDraft(int Seq, string ExpectedKey, string ExpectedValue, string Key, string Value);
 internal sealed record RenameDraft(string? ExpectedName, string Name);
+internal sealed record UrlEditDraft(string? ExpectedUrl, string? ExpectedSource, string? Url);
 internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft, EditDraft? Edit,
     DetectedCaptureDraft? DetectedDraft, CapturedPair? Pair, IReadOnlyList<CapturedPair>? Pairs, RenameDraft? Rename,
-    bool? Pinned, int IdleMinutes, StashDeletion? Deletion);
+    bool? Pinned, int IdleMinutes, StashDeletion? Deletion, string? CreationUrl, UrlEditDraft? UrlEdit);
 
 internal sealed record StashReply(
     StashState? State,
@@ -148,7 +167,8 @@ internal sealed record StashReply(
     CapturedPair? RemovedPair = null,
     string? StashName = null,
     int IdleMinutes = 0,
-    DateTimeOffset? NextExpiry = null);
+    DateTimeOffset? NextExpiry = null,
+    string? CreationUrl = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(StashState))]

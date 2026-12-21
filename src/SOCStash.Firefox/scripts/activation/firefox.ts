@@ -7,6 +7,8 @@ import type {
   ShortcutMessage,
   ShortcutPortMessage,
 } from "../stashes/shortcut.js";
+import type { UrlEditorMessage } from "../stashes/url-session.js";
+import type { UrlTabRequest } from "../stashes/url-tab.js";
 import type { StashRequest } from "../stashes/store.js";
 import type { Entry, EntryStatus } from "./plan.js";
 
@@ -31,7 +33,12 @@ export type Registration = {
   allFrames: false;
 };
 
-export type Tab = { id?: number; url?: string; windowId?: number };
+export type Tab = {
+  id?: number;
+  url?: string;
+  windowId?: number;
+  active?: boolean;
+};
 export type Sender = {
   url?: string;
   documentId?: string;
@@ -43,6 +50,7 @@ type PortMessage =
   | { type: "capture-ready" | "capture-stop" }
   | RenameMessage
   | RenameReply
+  | UrlEditorMessage
   | ShortcutPortMessage;
 export type Port = {
   name: string;
@@ -55,7 +63,17 @@ export type Port = {
   onDisconnect: { addListener(listener: () => void): void };
 };
 
-type Signal = { addListener(listener: () => void): void };
+type Signal = {
+  addListener(listener: () => void): void;
+  removeListener?(listener: () => void): void;
+};
+type StorageChanged = (changes: Record<string, unknown>, area: string) => void;
+type TabActivated = (info: { tabId: number; windowId: number }) => void;
+type TabUpdated = (
+  tabId: number,
+  change: { url?: string; status?: string },
+  tab: Tab,
+) => void;
 
 export interface FirefoxApi {
   permissions: {
@@ -84,9 +102,8 @@ export interface FirefoxApi {
       remove(key: string): Promise<void>;
     };
     onChanged: {
-      addListener(
-        listener: (changes: Record<string, unknown>, area: string) => void,
-      ): void;
+      addListener(listener: StorageChanged): void;
+      removeListener?(listener: StorageChanged): void;
     };
   };
   windows: { getCurrent(): Promise<{ id?: number }> };
@@ -96,11 +113,19 @@ export interface FirefoxApi {
       currentWindow?: boolean;
       windowId?: number;
     }): Promise<Tab[]>;
+    create(options: {
+      windowId: number;
+      active: boolean;
+      url: string;
+    }): Promise<Tab>;
     onRemoved: { addListener(listener: (tabId: number) => void): void };
+    onUpdated: {
+      addListener(listener: TabUpdated): void;
+      removeListener(listener: TabUpdated): void;
+    };
     onActivated: {
-      addListener(
-        listener: (info: { tabId: number; windowId: number }) => void,
-      ): void;
+      addListener(listener: TabActivated): void;
+      removeListener(listener: TabActivated): void;
     };
   };
   commands: {
@@ -133,10 +158,14 @@ export interface FirefoxApi {
           message:
             | ActivationRequest
             | StashRequest
+            | UrlTabRequest
             | ShortcutMessage
             | RetentionRequest
             | { type: "stash-changed" }
-            | { type: "take-rename-recovery"; windowId: number },
+            | {
+                type: "take-rename-recovery" | "take-url-recovery";
+                windowId: number;
+              },
           sender: Sender,
         ) => Promise<unknown> | void,
       ): void;
@@ -146,10 +175,14 @@ export interface FirefoxApi {
     sendMessage(
       message:
         | StashRequest
+        | UrlTabRequest
         | ShortcutMessage
         | RetentionRequest
         | { type: "stash-changed" }
-        | { type: "take-rename-recovery"; windowId: number },
+        | {
+            type: "take-rename-recovery" | "take-url-recovery";
+            windowId: number;
+          },
     ): Promise<unknown>;
     connect(options: { name: string }): Port;
   };

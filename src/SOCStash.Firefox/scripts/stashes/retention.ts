@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import type { FirefoxApi } from "../activation/firefox.js";
-import type { dispatch, StashRequest } from "./store.js";
+import type { dispatch } from "./store.js";
 
 export type RetentionRequest = { type: "stash-retention"; minutes: number };
 const settingKey = "stashIdleMinutes";
@@ -31,7 +31,10 @@ export function createStashRetention(
   }
 
   return {
-    run(command: StashRequest, authorize?: () => Promise<boolean>) {
+    run(
+      command: Parameters<typeof dispatch>[0],
+      authorize?: () => Promise<boolean>,
+    ) {
       return enqueue(async () => {
         const value = (await storage.get(settingKey))[settingKey];
         const result = await apply(

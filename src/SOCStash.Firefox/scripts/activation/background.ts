@@ -8,15 +8,23 @@ import {
 } from "../stashes/shortcut.js";
 import { createStashRetention } from "../stashes/retention.js";
 import { dispatch } from "../stashes/store.js";
+import { createUrlSessions, urlEditorPort } from "../stashes/url-session.js";
+import { createUrlTabReader } from "../stashes/url-tab.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
 
 const coordinator = createCoordinator(browser);
+const urlTabs = createUrlTabReader(browser.tabs, coordinator.hasSiteGrant);
 const retention = createStashRetention(
   browser.storage.local,
   dispatch,
   notifyStashes,
 );
 const renameSessions = createRenameSessions(
+  (command) => retention.run(command),
+  browser.storage.session,
+);
+
+const urlSessions = createUrlSessions(
   (command) => retention.run(command),
   browser.storage.session,
 );
@@ -110,6 +118,72 @@ browser.runtime.onMessage.addListener((message, sender) => {
     reply = shortcut.checkRegistration(true);
   } else if (message.type === "stash-retention") {
     if (isSidebar(sender.url)) reply = retention.save(message.minutes);
+  } else if (message.type === "take-url-recovery") {
+    if (isSidebar(sender.url))
+      reply = urlSessions.takeRecovery(message.windowId);
+  } else if (message.type === "stash-url-observe") {
+    if (isSidebar(sender.url)) reply = urlTabs.observe(message.windowId);
+  } else if (message.type === "stash-url-create") {
+    if (isSidebar(sender.url)) {
+      reply = (async () => {
+        let removedCredentials = false;
+        const result = await retention.run(async () => {
+          const current = await urlTabs.recheck(message.observation);
+          removedCredentials =
+            current !== null &&
+            (current.removedCredentials ||
+              message.observation?.removedCredentials === true);
+          return { type: "stash-create", creationUrl: current?.url };
+        });
+        return { ...result, removedCredentials };
+      })();
+    }
+  } else if (message.type === "stash-url-set-tab") {
+    if (isSidebar(sender.url)) {
+      reply = (async () => {
+        let available = false;
+        let removedCredentials = false;
+        const result = await retention.run(async () => {
+          const current = await urlTabs.recheck(message.observation);
+          if (!current) return { type: "stash-peek" };
+          available = true;
+          removedCredentials =
+            current.removedCredentials ||
+            message.observation.removedCredentials;
+          return {
+            type: "stash-url-edit",
+            id: message.id,
+            urlEdit: { ...message.urlEdit, url: current.url },
+          };
+        });
+        return available
+          ? { ...result, removedCredentials }
+          : { status: "Unavailable" };
+      })();
+    }
+  } else if (message.type === "stash-url-edit") {
+    if (isSidebar(sender.url) && message.urlEdit.url === null)
+      reply = retention.run(message);
+  } else if (message.type === "stash-url-read") {
+    if (isSidebar(sender.url))
+      reply = retention.run(message).then((result) => result.creationUrl);
+  } else if (message.type === "stash-url-open") {
+    if (isSidebar(sender.url)) {
+      reply = (async () => {
+        const { creationUrl } = await retention.run({
+          type: "stash-url-read",
+          id: message.id,
+          creationUrl: message.url,
+        });
+        if (!creationUrl) return false;
+        await browser.tabs.create({
+          windowId: message.windowId,
+          active: true,
+          url: creationUrl,
+        });
+        return true;
+      })();
+    }
   } else if (message.type === "stash-delete-whole") {
     if (isSidebar(sender.url)) reply = retention.run(message);
   } else if (
@@ -160,6 +234,9 @@ browser.runtime.onConnect.addListener((port) => {
     else port.disconnect();
   } else if (port.name === renamePort) {
     if (isSidebar(port.sender?.url)) renameSessions.connect(port);
+    else port.disconnect();
+  } else if (port.name === urlEditorPort) {
+    if (isSidebar(port.sender?.url)) urlSessions.connect(port);
     else port.disconnect();
   } else if (port.name === instrumentationPort) {
     const { url, documentId, frameId, tab } = port.sender ?? {};

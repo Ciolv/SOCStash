@@ -97,11 +97,13 @@ public partial class StashPanel
         _focusTarget = FindStash(confirmation.Id) is null ? "stash-new" : DeleteReturnFocus(confirmation.Id);
     }
 
-    private bool HasStashDraft(Guid id) => _edit?.StashId == id || _rename?.StashId == id;
+    private bool HasStashDraft(Guid id) =>
+        _edit?.StashId == id || _rename?.StashId == id || _urlDraft?.Id == id;
 
     private string DeleteReturnFocus(Guid id) =>
         _edit?.StashId == id ? "stash-pair-draft" :
-        _rename?.StashId == id ? "stash-name-draft" : DeleteControlId(id);
+        _rename?.StashId == id ? "stash-name-draft" :
+        _urlDraft?.Id == id ? UrlInputId(id) : DeleteControlId(id);
 
     private sealed record DeleteConfirmation(Guid Id, string Label, StashDeletion Expected);
 }

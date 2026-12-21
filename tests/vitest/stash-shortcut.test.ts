@@ -20,6 +20,8 @@ function setup() {
   const labels: Record<string, string> = {
     stashLabel: "Stash {0}",
     stashCreated: "Created {0}",
+    stashUrlReused: "{0} is already active",
+    stashUrlNotRecorded: "No URL recorded",
     stashFailed: "Could not create",
     editFinishFirst: "Finish the edit",
   };
@@ -51,7 +53,11 @@ function setup() {
   const retention = {
     run: vi.fn(async (_command, authorize: () => Promise<boolean>) => {
       if (!(await authorize())) throw new Error("Not authorized");
-      return { stashNumber: 7 };
+      return {
+        stashNumber: 7,
+        stashName: null as string | null,
+        status: "Created",
+      };
     }),
   };
   const feedback = vi.fn();
@@ -93,7 +99,7 @@ it("opens synchronously on the first invocation, then creates once and reports t
   expect(api.webNavigation.getFrame).not.toHaveBeenCalled();
   await result;
   expect(retention.run).toHaveBeenCalledExactlyOnceWith(
-    { type: "stash-create" },
+    { type: "stash-create", creationUrl: tab.url },
     expect.any(Function),
   );
   expect(feedback).toHaveBeenCalledExactlyOnceWith(
@@ -219,4 +225,32 @@ it("reports an unavailable binding once until it becomes available again", async
   expect(await shortcut.checkRegistration(false)).toBe(false);
   api.commands.getAll.mockResolvedValue([]);
   expect(await shortcut.checkRegistration(true)).toBe(true);
+});
+
+it("announces the committed owner's name on reuse and handles unreadable tab metadata", async () => {
+  const reused = setup();
+  reused.retention.run.mockResolvedValueOnce({
+    status: "Reused",
+    stashName: "Case A",
+    stashNumber: 7,
+  });
+  await reused.shortcut.invoke(shortcutName, tab);
+  expect(reused.feedback).toHaveBeenCalledExactlyOnceWith(
+    "original",
+    "Case A is already active",
+  );
+
+  const unreadable = setup();
+  unreadable.api.tabs.query.mockResolvedValueOnce([
+    { id: tab.id, windowId: tab.windowId },
+  ]);
+  await unreadable.shortcut.invoke(shortcutName, tab);
+  expect(unreadable.retention.run).toHaveBeenCalledExactlyOnceWith(
+    { type: "stash-create", creationUrl: undefined },
+    expect.any(Function),
+  );
+  expect(unreadable.feedback).toHaveBeenCalledExactlyOnceWith(
+    "original",
+    "Created Stash 7 No URL recorded",
+  );
 });

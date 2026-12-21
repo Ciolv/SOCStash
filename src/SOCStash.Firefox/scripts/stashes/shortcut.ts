@@ -6,6 +6,7 @@ import type { FirefoxApi, Port, Tab } from "../activation/firefox.js";
 import { covers, parsePattern, patternForUrl } from "../activation/plan.js";
 import type { createCoordinator } from "../activation/coordinator.js";
 import type { createStashRetention } from "./retention.js";
+import { sanitizeStashUrl } from "./url.js";
 
 export const shortcutName = "stash-new";
 export const shortcutEditorPort = "stash-shortcut-editor";
@@ -31,6 +32,7 @@ type Invocation = {
   url?: string;
   invalidated: boolean;
   offer?: Offer;
+  observed: Promise<Tab | undefined>;
 };
 type ActivePage = Invocation & { url: string; documentId: string };
 
@@ -154,19 +156,33 @@ export function createStashShortcut(
       if (!(await finishEditors())) {
         text = api.i18n.getMessage("editFinishFirst");
       } else {
-        const { stashNumber } = await coordinator.capture(
+        const observed = await invocation.observed;
+        const normalized =
+          observed?.id === page.tabId && observed.url === page.url
+            ? sanitizeStashUrl(observed.url)
+            : null;
+        const { stashNumber, stashName, status } = await coordinator.capture(
           {
             url: page.url,
             documentId: page.documentId,
             tab: { id: page.tabId },
             frameId: 0,
           },
-          () => retention.run({ type: "stash-create" }, stillAuthorized),
+          () =>
+            retention.run(
+              { type: "stash-create", creationUrl: normalized?.url },
+              stillAuthorized,
+            ),
         );
-        const label = api.i18n
-          .getMessage("stashLabel")
-          .replace("{0}", String(stashNumber));
-        text = api.i18n.getMessage("stashCreated").replace("{0}", label);
+        const label =
+          stashName ??
+          api.i18n.getMessage("stashLabel").replace("{0}", String(stashNumber));
+        const key = status === "Reused" ? "stashUrlReused" : "stashCreated";
+        text = api.i18n.getMessage(key).replace("{0}", label);
+        if (!normalized)
+          text += " " + api.i18n.getMessage("stashUrlNotRecorded");
+        else if (normalized.removedCredentials)
+          text += " " + api.i18n.getMessage("stashUrlCredentials");
       }
     } catch {
       text = api.i18n.getMessage("stashFailed");
@@ -188,6 +204,10 @@ export function createStashShortcut(
       windowId,
       url,
       invalidated: false,
+      observed: api.tabs
+        .query({ active: true, windowId })
+        .then(([active]) => active)
+        .catch(() => undefined),
     };
     const finishEditors = editors.prepare();
     activeInvocations.set(windowId, invocation);
