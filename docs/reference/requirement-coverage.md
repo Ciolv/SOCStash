@@ -189,6 +189,24 @@ Packaged Firefox ESR verification confirmed keyboard copy and exact paste withou
 to the host selection. Controlled adapter tests exercised clipboard rejection. The package check did not
 cover signed installation or other operating systems.
 
+## Language pools and stash overrides
+
+See the [language pools spec](../../openspec/specs/language-pools/spec.md),
+[Core tests](../../tests/SOCStash.Core.Tests/Languages/LanguageTests.cs),
+[pool tests](../../tests/vitest/language-pools.test.ts), [transfer tests](../../tests/vitest/language-transfer.test.ts)
+and [sidebar workflow](../../tests/playwright/workflows/languages.spec.ts).
+
+| Requirement | Clauses | Status      | Coverage                                                   |
+| ----------- | ------- | ----------- | ---------------------------------------------------------- |
+| LANG-01     | §1–8    | Partial     | Pool management, eligible choices and cleanup on refresh   |
+| LANG-02     | §1–6    | Implemented | Draft and saved defaults, reconciliation and live display  |
+| LANG-03     | §1–10   | Implemented | Group references, reviewed settings merge and ID mapping   |
+| LANG-04     | §1–5    | Partial     | Inheritance, explicit overrides and invalidation on read   |
+
+The registry ships with the extension. A new build rechecks stored IDs on load.
+Failed override cleanup is retried in the open view. A restart during a failed write was not verified.
+Template preselection and filtering belong to the separate template workflow.
+
 ## Optional stash naming
 
 Evidence: [analyst stashes spec][stashes-spec], [archived Firefox ESR findings][naming-findings],
