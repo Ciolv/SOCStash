@@ -119,7 +119,8 @@ the first commit that triggers ESLint or Prettier and again after `package-lock.
 Pre-commit checks lint and formatting for TypeScript changes. Run `npm run format` to fix
 formatting, or run `npm run format:check` and `npm run lint` to check without committing.
 
-The `cyclonedx-dotnet` hook uses `jq` to compare a temporary CycloneDX SBOM with the tracked
+The CycloneDX check runs only on request. Run `pre-commit run cyclonedx-dotnet --hook-stage manual --all-files`.
+The hook uses `jq` to compare a temporary CycloneDX SBOM with the tracked
 `artifacts/sbom/socstash-dotnet.cdx.json`. It ignores the serial number and timestamp and never
 rewrites the tracked file. If the check reports a missing or stale SBOM, run
 `sh scripts/generate-dotnet-sbom.sh --update` from the repository root and stage the result.
