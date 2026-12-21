@@ -79,6 +79,8 @@ function reconcile() {
 }
 
 browser.runtime.onMessage.addListener((message, sender) => {
+  if (message.type === "sites-import" || message.type === "sites-export")
+    return coordinator.transfer(message, isSidebar(sender.url));
   let reply: Promise<unknown> | undefined;
   if (
     message.type === "stash-append" ||

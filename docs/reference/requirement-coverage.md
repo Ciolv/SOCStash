@@ -27,11 +27,17 @@ and [Firefox ESR verification][activation-evidence]. No requirement below is ful
 | ------------------ | ------------------ | --------------- | -------------------------------------------------------- |
 | [CAP-01][cap-01]   | §1–2, §5–6, §13–14 | Partial         | Host-wide activation, persistence, removal, revocation   |
 | [CAP-01][cap-01]   | §3–4, §7–8         | Partial         | Toolbar activation and grouped sidebar site controls     |
-| [CAP-01][cap-01]   | §9–12              | Not implemented | Allowlist import and export                              |
+| [CAP-01][cap-01]   | §9–12              | Implemented     | Versioned local export and validated allowlist merge     |
 | [BIND-01][bind-01] | §1–3               | Implemented     | Firefox MV3, optional grants, and native toolbar flow    |
 | [BIND-01][bind-01] | §4–12              | Partial         | Host-wide registration and reload-free lifecycle on ESR  |
 | [BIND-02][bind-02] | §1–3, §5–6         | Partial         | Native sidebar and persisted state for included actions  |
 | [USE-01][use-01]   | §1–14              | Partial         | Minimal stash view, with the limitations described below |
+
+[File transfer verification][transfer-evidence], [format tests][transfer-format],
+[coordinator tests][transfer-merge] and [sidebar workflows][transfer-sidebar] cover the import and export
+actions in `CAP-01 §8` and the file contract in `§9–12`.
+The [transfer guide](../how-to-guides/transfer-managed-sites.md)
+describes the local permission checks.
 
 Path- and query-constrained entries can be saved but remain inactive. Registration alone does not
 prove exact reload-free activation of already-open documents. Capture and stash workflows were out of
@@ -292,6 +298,10 @@ Signed installation, other operating systems, and abrupt shutdown during a write
 [use-01]: requirements.md#use-01-stash-view-in-the-browser-sidebar
 [use-02]: requirements.md#use-02-click-to-copy-a-key-value-pair
 [use-03]: requirements.md#use-03-copy-every-pair-of-a-stash-proposed-derived
+[transfer-evidence]: ../../openspec/changes/archive/2026-12-21-allowlist-import-export/findings.md
+[transfer-format]: ../../tests/vitest/allowlist.test.ts
+[transfer-merge]: ../../tests/vitest/activation-coordinator.test.ts
+[transfer-sidebar]: ../../tests/playwright/workflows/sidebar.spec.ts
 [activation-spec]: ../../openspec/specs/firefox-site-activation/spec.md
 [activation-proposal]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/proposal.md
 [activation-evidence]: ../../openspec/changes/archive/2026-12-07-exact-firefox-site-activation/findings.md

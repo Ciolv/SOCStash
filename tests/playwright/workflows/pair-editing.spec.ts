@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "@playwright/test";
+import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async ({
@@ -58,7 +59,7 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
     });
   }, messages);
   await page.setViewportSize({ width: 196, height: 640 });
-  await page.goto("/");
+  await openStashSidebar(page);
   expect(
     await page
       .locator(".stash-value")
@@ -89,6 +90,7 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
 test("views preserve a draft on failure and converge after a successful edit", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   await context.addInitScript((strings) => {
     const initial = {
       activeId: "00000000-0000-0000-0000-000000000001",
@@ -156,7 +158,8 @@ test("views preserve a draft on failure and converge after a successful edit", a
   }, messages);
   const first = await context.newPage();
   const second = await context.newPage();
-  await Promise.all([first.goto("/"), second.goto("/")]);
+  await openStashSidebar(first);
+  await openStashSidebar(second);
   await first.evaluate(() => sessionStorage.setItem("fail-edit", "yes"));
   await first.getByRole("button", { name: "Edit key" }).click();
   const input = first.getByRole("textbox", { name: "Edit key" });

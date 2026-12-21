@@ -19,6 +19,18 @@ npm run test:browser
 Playwright starts the Blazor host at `http://127.0.0.1:5255` and verifies that its home page
 renders in a fresh Firefox session. CI runs this suite without an extension or a local profile.
 
+### Diagnose a smoke test failure
+
+On failure, download the `browser-smoke-failures` artifact from the GitHub Actions run within seven days.
+Look for `error-context.md` and `trace.zip` in the failing test's directory. Open the trace locally with
+`npx playwright show-trace path/to/trace.zip`.
+
+To reproduce the CI run locally with a single worker, run
+`npm run test:browser -- --workers=1 --trace retain-on-failure`. Results are under `.playwright/results/workflows/`.
+Sidebar workflows wait up to 15 seconds for Blazor to enable **Add site** after navigation.
+Tests that need stash data also wait up to 15 seconds for the active stash to appear.
+Multi-view stash tests allow 60 seconds overall. Subsequent assertions keep their usual timeout.
+
 ### Collect Firefox workflow coverage
 
 After installing the dependencies and Playwright Firefox as above, run:

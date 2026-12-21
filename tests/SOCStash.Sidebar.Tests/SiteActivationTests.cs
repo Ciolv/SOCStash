@@ -72,6 +72,35 @@ public sealed class SiteActivationTests : BunitContext
         Assert.Contains("localized-siteEnabled", sidebar.Find("main > p[role=status]").TextContent);
     }
 
+    [Fact]
+    public void FileActionsAnnounceCountsAndValidationErrors()
+    {
+        var module = SetUpModule([]);
+        var import = module.Setup<Home.FileResult?>("importSites", _ => true);
+        var sidebar = Render<Home>();
+        var selector = ".managed-sites input[type=file]";
+        sidebar.Find(selector).Change("sites.json");
+        Assert.True(sidebar.Find(selector).HasAttribute("disabled"));
+        Assert.True(sidebar.Find("#export-sites").HasAttribute("disabled"));
+        import.SetResult(new(2, 1, 3, false, null, null));
+        sidebar.WaitForAssertion(() => Assert.Contains("2 / 1 / 3", sidebar.Find("#site-result").TextContent));
+    }
+
+    [Fact]
+    public void FileErrorsAndDownloadStatusAreAnnounced()
+    {
+        var module = SetUpModule([]);
+        var import = module.Setup<Home.FileResult?>("importSites", _ => true);
+        var sidebar = Render<Home>();
+        var selector = ".managed-sites input[type=file]";
+        import.SetResult(new(0, 0, 0, false, "sitesInvalid", "/entries/1"));
+        sidebar.Find(selector).Change("bad.json");
+        Assert.Contains("localized-sitesInvalid /entries/1", sidebar.Find("#site-result").TextContent);
+        module.SetupVoid("exportSites").SetVoidResult();
+        sidebar.Find("#export-sites").Click();
+        Assert.Contains("localized-sitesDownload", sidebar.Find("#site-result").TextContent);
+    }
+
     private BunitJSModuleInterop SetUpModule(Home.EntryView[] entries)
     {
         ComponentFactories.AddStub<SOCStash.Firefox.Stashes.StashPanel>();
@@ -80,11 +109,12 @@ public sealed class SiteActivationTests : BunitContext
         {
             "managedSites", "activationHint", "sitePattern", "addSite", "emptySites", "siteEnabled", "unsupported",
             "denied", "revoked", "failed", "grantAccess", "removeSite", "invalidPattern",
-            "stashShortcutDescription", "stashShortcutEnable"
+            "stashShortcutDescription", "stashShortcutEnable", "sitesInvalid", "sitesCounts", "sitesDownload"
         };
         module.Setup<Dictionary<string, string>>("translate", _ => true)
             .SetResult(keys.Concat(["siteActionForPattern"]).ToDictionary(key => key,
-                key => key == "siteActionForPattern" ? "{0}: {1}" : $"localized-{key}"));
+                key => key == "sitesCounts" ? "{0} / {1} / {2}" :
+                key == "siteActionForPattern" ? "{0}: {1}" : $"localized-{key}"));
         module.SetupVoid("observe", _ => true).SetVoidResult();
         module.Setup<Home.EntryView[]>("list").SetResult(entries);
         module.Setup<Home.ShortcutOffer?>("readShortcutOffer").SetResult(null);

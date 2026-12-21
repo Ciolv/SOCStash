@@ -237,3 +237,88 @@ it("checks authorization again after startup work while a capture waits", async 
   );
   expect(result).toBe(false);
 });
+
+const file = (...entries: string[]) => ({
+  type: "sites-import" as const,
+  raw: JSON.stringify({ schemaVersion: 1, entries }),
+});
+
+it("limits file operations to the sidebar, rejecting invalid files before storage", async () => {
+  const { coordinator, api } = fixture();
+  expect(coordinator.transfer(file(wide), false)).toBeUndefined();
+  expect(coordinator.transfer({ type: "sites-export" }, false)).toBeUndefined();
+  expect(
+    await coordinator.transfer({ type: "sites-import", raw: "{}" }, true),
+  ).toMatchObject({ error: "sitesInvalid" });
+  expect(api.storage.local.get).not.toHaveBeenCalled();
+  expect(api.scripting.getRegisteredContentScripts).not.toHaveBeenCalled();
+});
+
+it("serializes imports with saves and preserves pending tokens and denials", async () => {
+  const { coordinator, api } = fixture();
+  const saving = coordinator.request({
+    type: "activation-save",
+    pattern: narrow,
+    granted: false,
+  });
+  const pending = coordinator.request({
+    type: "activation-begin",
+    pattern: narrow,
+    token: "keep",
+  });
+  const input = file(wide, narrow, wide, "file:///x");
+  const result = coordinator.transfer(input, true);
+  await Promise.all([saving, pending]);
+  expect(await result).toEqual({ imported: 1, skipped: 1, duplicates: 2 });
+  expect((await api.storage.local.get()).siteActivation).toEqual({
+    entries: [{ pattern: narrow, denied: true }, { pattern: wide }],
+    pending: { [narrow]: "keep" },
+  });
+  expect(await coordinator.transfer(input, true)).toMatchObject({
+    imported: 0,
+    duplicates: 3,
+  });
+  expect(api.storage.local.set).toHaveBeenCalledTimes(3);
+  expect(
+    JSON.parse(
+      String(await coordinator.transfer({ type: "sites-export" }, true)),
+    ),
+  ).toEqual({ schemaVersion: 1, entries: [narrow, wide] });
+});
+
+it("keeps a failed save separate from failures after commit", async () => {
+  const { coordinator, api } = fixture();
+  api.storage.local.set.mockRejectedValueOnce(new Error("quota"));
+  await expect(coordinator.transfer(file(wide), true)).rejects.toThrow("quota");
+  expect(api.scripting.getRegisteredContentScripts).not.toHaveBeenCalled();
+  api.scripting.getRegisteredContentScripts.mockRejectedValueOnce(
+    new Error("offline"),
+  );
+  expect(await coordinator.transfer(file(wide), true)).toMatchObject({
+    imported: 1,
+    activationFailed: true,
+  });
+  expect(await coordinator.transfer(file(wide), true)).toMatchObject({
+    duplicates: 1,
+  });
+});
+
+it("reconciles once with local grants, including on restart", async () => {
+  const { coordinator, api, grants, registrations } = fixture();
+  grants.add(narrow);
+  await coordinator.transfer(
+    file(narrow, wide, "https://sub.example.test/A"),
+    true,
+  );
+  expect(api.scripting.getRegisteredContentScripts).toHaveBeenCalledTimes(1);
+  expect([...registrations.keys()]).toEqual([registrationId(narrow)]);
+  grants.clear();
+  const restart = createCoordinator(api as unknown as FirefoxApi);
+  const views = await restart.request({ type: "activation-list" }, true);
+  expect(views.map((v) => v.status)).toEqual([
+    "revoked",
+    "revoked",
+    "unsupported",
+  ]);
+  expect(registrations.size).toBe(0);
+});

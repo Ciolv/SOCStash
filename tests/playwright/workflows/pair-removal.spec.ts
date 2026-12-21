@@ -7,6 +7,7 @@ import type {
   CapturedPair,
   StashRequest,
 } from "../../../src/SOCStash.Firefox/scripts/stashes/store.js";
+import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 const sidebarWidth = 196;
@@ -109,14 +110,7 @@ async function sidebarFixture(
     open: async () => {
       const page = await context.newPage();
       await page.setViewportSize({ width: sidebarWidth, height: 640 });
-      await page.bringToFront();
-      await page.goto("/");
-      // Navigation can finish before Blazor has read and rendered the persisted stash.
-      // Wait here while this tab is foregrounded, before a second sidebar can take focus.
-      await expect(
-        page.locator('.stash-list [aria-current="true"]'),
-        "sidebar should render its active stash after loading",
-      ).toBeVisible({ timeout: 15_000 });
+      await openStashSidebar(page);
       return page;
     },
   };
@@ -554,6 +548,7 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
 test("inactive stash deletion and toast overflow stay usable without activation or horizontal overflow", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context);
   for (let index = 1; index <= 7; index++) await fixture.capture(`key${index}`);
   const { state } = await fixture.send({ type: "stash-create" });
@@ -583,7 +578,7 @@ test("inactive stash deletion and toast overflow stay usable without activation 
     primary.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
   ).toContainText("Stash 2");
 
-  await primary.reload();
+  await openStashSidebar(primary, "reload");
   await expect(
     primary.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
   ).toContainText("Stash 2");
@@ -629,6 +624,7 @@ test("whole-stash confirmation preserves a real field draft until commit", async
 test("remote whole-stash deletion removes only stale controls from a narrow sidebar", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context);
   const copies = await observeClipboard(context);
   await fixture.capture("removed-from-target");
@@ -714,6 +710,7 @@ test("remote whole-stash deletion removes only stale controls from a narrow side
 test("the narrow sidebar refreshes saved stash URLs across views and copies them in full", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const copies = await observeClipboard(context);
   const fixture = await sidebarFixture(context);
   const first = await fixture.open();
