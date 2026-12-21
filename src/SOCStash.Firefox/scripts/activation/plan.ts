@@ -64,10 +64,63 @@ export function covers(grant: string, entry: string) {
   return host === suffix || host.endsWith(`.${suffix}`);
 }
 
+export function expand(value: string) {
+  const parsed = parsePattern(value);
+  if (parsed) return [parsed.pattern];
+  const host = value.trim();
+  if (
+    !/^[a-z0-9.-]+$/i.test(host) ||
+    host
+      .split(".")
+      .some((part) => !part || part.startsWith("-") || part.endsWith("-"))
+  )
+    return [];
+  const patterns = ["https", "http"].map((scheme) =>
+    parsePattern(`${scheme}://*.${host}/*`),
+  );
+  return patterns.flatMap((item) => (item ? [item.pattern] : []));
+}
+
+function matchesPath(pattern: string, value: string) {
+  const segments = pattern.split("*");
+  if (segments.length === 1) return pattern === value;
+  const first = segments[0];
+  const last = segments[segments.length - 1];
+  if (!value.startsWith(first) || !value.endsWith(last)) return false;
+  let offset = first.length;
+  for (const segment of segments.slice(1, -1)) {
+    const index = value.indexOf(segment, offset);
+    if (index < 0) return false;
+    offset = index + segment.length;
+  }
+  return offset <= value.length - last.length;
+}
+
 export function matchesDocument(pattern: string, url: string) {
+  const canonical = parsePattern(pattern)?.pattern;
+  if (!canonical) return false;
   try {
-    const { protocol, hostname } = new URL(url);
-    return covers(pattern, `${protocol}//${hostname}/*`);
+    const site = new URL(url);
+    const { scheme, host } = siteOf(canonical);
+    const path = canonical.slice(scheme.length + 3 + host.length);
+    const port = /:(\d+)$/.exec(host);
+    const effectivePort = site.port || (scheme === "https" ? "443" : "80");
+    if (port && Number(port[1]) !== Number(effectivePort)) return false;
+    const hostname = port ? host.slice(0, port.index) : host;
+    if (
+      !covers(
+        `${scheme}://${hostname}/*`,
+        `${site.protocol}//${site.hostname}/*`,
+      )
+    )
+      return false;
+    // URL.search drops an empty query delimiter. Preserve it when comparing literal paths.
+    const query = site.href.split("#", 1)[0].indexOf("?");
+    return matchesPath(
+      path,
+      site.pathname +
+        (query < 0 ? "" : site.href.slice(query).split("#", 1)[0]),
+    );
   } catch {
     return false;
   }

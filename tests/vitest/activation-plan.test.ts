@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   covers,
+  expand,
   matchesDocument,
   parsePattern,
   patternForUrl,
@@ -80,4 +81,43 @@ describe("Firefox activation planning", () => {
     expect(patternForUrl("about:blank")).toBeUndefined();
     expect(parsePattern("https://user@example.test/*")).toBeUndefined();
   });
+});
+
+it("expands shorthand with the same canonical spelling as an import", () => {
+  expect(expand("Example.TEST")).toEqual([
+    "https://*.example.test/*",
+    "http://*.example.test/*",
+  ]);
+  expect(expand("ftp://example.test/")).toEqual([]);
+});
+
+it.each([
+  ["/a*b?case=Blue*", "/a/b?case=Blue#x", true],
+  ["/a*b?case=Blue*", "/ab?case=blue", false],
+  ["/a*b?case=Blue*", "/ab?case=Blue", true],
+  ["/a*b?case=Blue*", "/abXcase=Blue", false],
+  ["/a*a", "/a", false],
+  ["/a*b*c*d", "/abcd", true],
+  ["/a*b*c*d", "/acbd", false],
+  ["/a**b", "/ab", true],
+  ["/a?", "/a?#fragment", true],
+  ["/a", "/a?b", false],
+  ["/a", "/a#b", true],
+  ["/a", "/A", false],
+])("matches %s against %s", (path, target, result) => {
+  expect(
+    matchesDocument(
+      "HTTPS://*.EXAMPLE.TEST" + path,
+      "https://example.test" + target,
+    ),
+  ).toBe(result);
+});
+
+it("limits explicit ports to the same effective port", () => {
+  const pattern = "https://example.test:8443/*";
+  expect(matchesDocument(pattern, "https://example.test:8443/")).toBe(true);
+  expect(matchesDocument(pattern, "https://example.test/")).toBe(false);
+  expect(
+    matchesDocument("https://example.test:443/*", "https://example.test/"),
+  ).toBe(true);
 });
