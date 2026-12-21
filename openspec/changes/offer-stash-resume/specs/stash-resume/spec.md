@@ -1,0 +1,59 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Stash resume
+
+## Purpose
+
+Offer analysts a safe way to switch back to an investigation when they return to a known record.
+
+## ADDED Requirements
+
+### Requirement: Offer the eligible investigation
+
+On tab activation or top-level document commit Firefox SHALL offer only a retained inactive stash
+matching the authorized host, path and fragment under GRP-01 §2–4 and BIND-03 §1–6, §9.
+An ambiguous key SHALL yield no offer.
+
+#### Scenario: Another session on the same record
+
+- **WHEN** an authorized document differs only in scheme, port, host case or query
+- **THEN** a unique inactive match with a distinguishing path or fragment is eligible
+
+#### Scenario: Excluded source
+
+- **WHEN** the URL is unavailable, the change is same-document or the extension opened the tab at this URL
+- **THEN** no new offer appears
+
+### Requirement: Provide a private and temporary choice
+
+The page SHALL present at most one non-modal keyboard-operable shadow banner with only the label,
+pair count and last activity under GRP-01 §5–8, §10–14. Only acceptance SHALL activate the stash.
+
+#### Scenario: Accept a live offer
+
+- **WHEN** the analyst activates the matching offer in the still authorized document
+- **THEN** that stash becomes active across views and its activity time advances
+
+#### Scenario: Dismiss or lose the page
+
+- **WHEN** the analyst presses Escape inside the banner, 15 seconds pass or the document changes
+- **THEN** the banner disappears without selecting the stash or extending retention
+
+### Requirement: Respect analyst preferences
+
+Firefox SHALL honor local preferences and temporary tab suppression under GRP-01 §1, §8–9.
+
+#### Scenario: Postpone a single offer
+
+- **WHEN** the analyst chooses Not now
+- **THEN** only that tab and record are suppressed for the configured 1–720 minutes, initially 10
+
+#### Scenario: Disable and restore prompts
+
+- **WHEN** the analyst suppresses a host or disables the feature
+- **THEN** the corresponding offers stop until restored in settings
+- **AND** disabling the feature detaches its observation listeners
