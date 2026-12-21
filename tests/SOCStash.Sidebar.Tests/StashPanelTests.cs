@@ -258,6 +258,31 @@ public sealed partial class StashPanelTests : BunitContext
         Assert.Equal("<saved value>", panel.Find(".stash-row:has([aria-current=true]) .stash-value").TextContent);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InspectionUsesTheNewestSnapshotWhenRefreshesOverlap(bool retained)
+    {
+        var module = SetUpModule();
+        var original = new StashPanel.Snapshot(new(Second.Id, [First, Second]), false);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(original);
+        var panel = Render<StashPanel>();
+
+        var inspectionRead = module.Setup<StashPanel.Snapshot>("read");
+        var click = panel.Find($"#inspect-{First.Id}").ClickAsync(new());
+        panel.WaitForAssertion(() => Assert.Single(inspectionRead.Invocations));
+
+        var notificationRead = module.Setup<StashPanel.Snapshot>("read");
+        var refresh = panel.InvokeAsync(panel.Instance.RefreshStashes);
+        panel.WaitForAssertion(() => Assert.Single(notificationRead.Invocations));
+        inspectionRead.SetResult(original);
+        notificationRead.SetResult(retained ? original : new(new(Second.Id, [Second]), false));
+        await Task.WhenAll(click, refresh);
+
+        Assert.Equal(retained ? 1 : 0, panel.FindAll(".pair-delete").Count);
+        Assert.Equal("true", panel.Find($"#select-{Second.Id}").GetAttribute("aria-current"));
+    }
+
     [Fact]
     public void InactiveStashOffersKeyboardDeletionWithoutActivation()
     {

@@ -345,6 +345,7 @@
     private Dictionary<string, string> _strings = [];
     private StashState? _state;
     private int _revision;
+    private Task<bool>? _latestSnapshotRefresh;
     private int _noticeVersion;
     private Guid? _announcedCreation;
     private bool _busy;
@@ -571,7 +572,9 @@
     [JSInvokable]
     public Task RefreshStashes() => RefreshSnapshotAsync();
 
-    private async Task<bool> RefreshSnapshotAsync()
+    private Task<bool> RefreshSnapshotAsync() => _latestSnapshotRefresh = ReadSnapshotAsync();
+
+    private async Task<bool> ReadSnapshotAsync()
     {
         if (_module is not { } module) return false;
 
@@ -587,7 +590,8 @@
                     AnnounceCreation(result.State);
                     await InvokeAsync(StateHasChanged);
                 }
-                return false;
+                // Keep the action alive, but let the newer read decide whether its target still exists.
+                return _latestSnapshotRefresh is { } latest && await latest;
             }
 
             var oldActive = _state?.ActiveId;
