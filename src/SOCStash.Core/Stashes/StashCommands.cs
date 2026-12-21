@@ -136,19 +136,17 @@ public sealed class StashCommands(TimeProvider clock)
             return new CaptureResult(error, state);
         }
 
-        return AppendValidated(Read(state), normalized, state is null);
+        return AppendValidated(Read(state), normalized, state is null, "selection");
     }
 
     public CaptureResult AppendDetected(StashState? state, DetectedCaptureDraft draft)
     {
         var key = draft.Key.Trim();
         if (key.EndsWith(':')) key = key[..^1].TrimEnd();
-        var normalized = new CaptureDraft(key, draft.Value.Trim(), draft.SourceUrl, draft.PageTitle);
+        var normalized = new CaptureDraft(key, draft.Value.Trim(), draft.SourceUrl, draft.PageTitle,
+            draft.RawType, draft.TypeCategory);
         if (Validate(normalized) is { } error) return new(error, state);
-        var category = draft.TypeCategory is "text" or "number" or "boolean" or "date"
-            ? draft.TypeCategory : "unknown";
-        var declared = new DeclaredType(draft.RawType, draft.RawType is null ? "unknown" : category);
-        return AppendValidated(Read(state), normalized, state is null, "click", declared);
+        return AppendValidated(Read(state), normalized, state is null, "click");
     }
 
     public EditResult Edit(StashState state, Guid stashId, int seq, string expectedKey, string expectedValue,
@@ -256,7 +254,7 @@ public sealed class StashCommands(TimeProvider clock)
     };
 
     private CaptureResult AppendValidated(StashState state, CaptureDraft draft, bool initialized,
-        string method = "selection", DeclaredType? declaredType = null)
+        string method)
     {
         var stash = state.Stashes.Single(stash => stash.Id == state.ActiveId);
         if (stash.Pairs.Any(pair => pair.Key == draft.Key && pair.Value == draft.Value))
@@ -264,7 +262,10 @@ public sealed class StashCommands(TimeProvider clock)
             return new CaptureResult(CaptureStatus.Duplicate, state, stash.Number);
         }
 
-        return SavePair(state, stash, draft, initialized, method, declaredType);
+        var category = draft.TypeCategory is "text" or "number" or "boolean" or "date"
+            ? draft.TypeCategory : "unknown";
+        var declared = new DeclaredType(draft.RawType, draft.RawType is null ? "unknown" : category);
+        return SavePair(state, stash, draft, initialized, method, declared);
     }
 
     private CaptureResult SavePair(StashState state, Stash stash, CaptureDraft draft, bool initialized,

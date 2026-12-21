@@ -43,6 +43,7 @@ async function prepare(page: Page) {
       },
     });
   }, messages);
+  await loadScript(page, "capture/detection.js");
   await loadScript(page, "activation/instrumentation.js");
 }
 
@@ -203,4 +204,73 @@ test("manual capture feedback renders a literal committed stash name", async ({
   await input.fill("field");
   await input.press("Enter");
   await expect(page.getByRole("status")).toHaveText("Saved to <Incident {2}>.");
+});
+
+test("keyboard capture uses only selected live field text without inferring a key", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.locator("#value").evaluate((root) => {
+    const field = document.createElement("textarea");
+    field.name = "ignore";
+    field.dataset.type = "Number";
+    field.value = "before 007\t8\n9 after";
+    root.append(field);
+    field.focus();
+    field.setSelectionRange(7, 14);
+  });
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await expect(input).toHaveValue("");
+  await input.fill("manual");
+  await input.press("Enter");
+  const fixture = await page.evaluate(() =>
+    Reflect.get(globalThis, "captureFixture"),
+  );
+  expect(fixture.count).toBe(1);
+  expect(fixture.request.draft).toMatchObject({
+    key: "manual",
+    value: "007\t8\n9",
+    rawType: "Number",
+    typeCategory: "number",
+  });
+});
+
+test("one mixed selection includes current visible values in order and excludes secrets", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.locator("#value").evaluate((root) => {
+    root.innerHTML =
+      'a<input value="old"><input type="password" value="secret">b<textarea>authored</textarea>' +
+      "<span hidden>hidden</span>c<select><option>first</option><option selected>current</option></select>d";
+    root.querySelector("input")!.value = "007";
+    root.querySelector("textarea")!.value = "line\nnext";
+  });
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await input.fill("manual");
+  await input.press("Enter");
+  const fixture = await page.evaluate(() =>
+    Reflect.get(globalThis, "captureFixture"),
+  );
+  expect(fixture.count).toBe(1);
+  expect(fixture.request.draft.value).toBe("a007bline\nnextccurrentd");
+});
+
+test("password selections never open a capture prompt", async ({ page }) => {
+  await prepare(page);
+  await page.locator("#value").evaluate((root) => {
+    const field = document.createElement("input");
+    field.type = "password";
+    field.value = "secret";
+    root.append(field);
+    field.focus();
+    field.select();
+  });
+  await page.keyboard.press("Control+Shift+x");
+  await expect(page.getByRole("textbox", { name: "Field name" })).toHaveCount(
+    0,
+  );
 });
