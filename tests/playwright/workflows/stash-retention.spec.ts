@@ -159,8 +159,8 @@ test("pinning and a shorter setting refresh two 196px views without switching to
       "Keep",
       "Stash 3",
     ]);
-    await expect(sidebar.locator("[aria-current=true]")).toHaveAccessibleName(
-      "Stash 3: Active",
+    await expect(sidebar.locator("#stash-switcher")).toHaveAccessibleName(
+      "Switch stash, active: Stash 3",
     );
     await expect(sidebar.locator(".stash-empty")).toBeVisible();
     const alerts = sidebar.locator(".stash-panel [role=alert]");
