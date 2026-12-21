@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import type { PairEditorMessage } from "../stashes/pair-session.js";
 import type { RenameMessage, RenameReply } from "../stashes/rename-session.js";
 import type { RetentionRequest } from "../stashes/retention.js";
 import type {
@@ -52,6 +53,7 @@ type PortMessage =
   | { type: "capture-ready" | "capture-stop" }
   | RenameMessage
   | RenameReply
+  | PairEditorMessage
   | UrlEditorMessage
   | ShortcutPortMessage;
 export type Port = {
@@ -166,7 +168,10 @@ export interface FirefoxApi {
             | RetentionRequest
             | { type: "stash-changed" }
             | {
-                type: "take-rename-recovery" | "take-url-recovery";
+                type:
+                  | "take-rename-recovery"
+                  | "take-url-recovery"
+                  | "take-pair-recovery";
                 windowId: number;
               },
           sender: Sender,
@@ -188,7 +193,10 @@ export interface FirefoxApi {
         | RetentionRequest
         | { type: "stash-changed" }
         | {
-            type: "take-rename-recovery" | "take-url-recovery";
+            type:
+              | "take-rename-recovery"
+              | "take-url-recovery"
+              | "take-pair-recovery";
             windowId: number;
           },
     ): Promise<unknown>;

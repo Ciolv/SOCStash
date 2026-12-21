@@ -541,6 +541,8 @@ public sealed partial class StashPanelTests : BunitContext
         module.Setup<System.Text.Json.JsonElement?>("observeStashUrl").SetResult(null);
         module.Setup<bool>("canSetStashUrl").SetResult(false);
         module.SetupVoid("unobserve").SetVoidResult();
+        module.Setup<string?>("takePairRecovery").SetResult(null);
+        module.SetupVoid("forgetPair").SetVoidResult();
         module.SetupVoid("prepareEditor", _ => true).SetVoidResult();
         module.SetupVoid("prepareRename", _ => true).SetVoidResult();
         module.SetupVoid("cancelRename").SetVoidResult();

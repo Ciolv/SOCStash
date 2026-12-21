@@ -111,3 +111,22 @@ the edit under `CAP-06 §17` and `STASH-09 §5`.
 - **WHEN** a save cannot commit or its underlying pair has changed or disappeared
 - **THEN** the application does not report success or overwrite the newer state silently
 - **AND** it informs the analyst and preserves recoverable draft text while the view remains open
+
+### Requirement: Finish a draft when the sidebar closes
+
+The extension SHALL resolve a changed field on sidebar teardown using the same validation as foreground edits.
+
+#### Scenario: Close while typing
+
+- **WHEN** the panel closes with an unsaved valid field
+- **THEN** the background saves the field against the original pair before reopening shows the stash
+
+#### Scenario: Rejected draft
+
+- **WHEN** the field is invalid or conflicts with another edit during closure
+- **THEN** the stored pair remains unchanged and reopening that window shows a notice
+
+#### Scenario: Explicit resolution
+
+- **WHEN** a draft is canceled or handed to a save command
+- **THEN** disconnecting the editor does not submit that draft again

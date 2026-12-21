@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { createPairSessions, pairPort } from "../stashes/pair-session.js";
 import { createRenameSessions, renamePort } from "../stashes/rename-session.js";
 import {
   createStashShortcut,
@@ -19,6 +20,11 @@ const retention = createStashRetention(
   dispatch,
   notifyStashes,
 );
+const pairSessions = createPairSessions(
+  (command) => retention.run(command),
+  browser.storage.session,
+);
+
 const renameSessions = createRenameSessions(
   (command) => retention.run(command),
   browser.storage.session,
@@ -206,6 +212,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
         shortcut.isShortcutWindow(message.windowId);
       reply = retention.run(passiveRead ? { type: "stash-peek" } : message);
     }
+  } else if (message.type === "take-pair-recovery") {
+    if (isSidebar(sender.url))
+      reply = pairSessions.takeRecovery(message.windowId);
   } else if (message.type === "take-rename-recovery") {
     if (isSidebar(sender.url))
       reply = renameSessions.takeRecovery(message.windowId);
@@ -233,6 +242,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
 browser.runtime.onConnect.addListener((port) => {
   if (port.name === shortcutEditorPort) {
     if (isSidebar(port.sender?.url)) shortcut.connectEditor(port);
+    else port.disconnect();
+  } else if (port.name === pairPort) {
+    if (isSidebar(port.sender?.url)) pairSessions.connect(port);
     else port.disconnect();
   } else if (port.name === renamePort) {
     if (isSidebar(port.sender?.url)) renameSessions.connect(port);

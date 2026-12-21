@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 export { translate } from "../activation/controls.js";
+import { pairPort } from "./pair-session.js";
 import type { Port } from "../activation/firefox.js";
 import { renamePort, type RenameMessage } from "./rename-session.js";
 import { shortcutEditorPort } from "./shortcut.js";
@@ -285,10 +286,81 @@ export function writePairText(text: string) {
 
 const preparedEditors = new WeakSet<Element>();
 
-export function prepareEditor(listener: Subscriber) {
-  const editor = document.querySelector<HTMLElement>(".edit-field");
+let pairWindow: number | undefined;
+let mirror: Port | undefined;
+let submitting:
+  | { resolve: (value: unknown) => void; reject: (error: Error) => void }
+  | undefined;
+
+export async function takePairRecovery() {
+  if (
+    typeof browser === "undefined" ||
+    !browser.windows ||
+    !browser.runtime.connect
+  )
+    return null;
+  pairWindow = (await browser.windows.getCurrent()).id;
+  return pairWindow === undefined
+    ? null
+    : ((await browser.runtime.sendMessage({
+        type: "take-pair-recovery",
+        windowId: pairWindow,
+      })) ?? null);
+}
+
+function pairConnection() {
+  if (mirror) return mirror;
+  const port = browser.runtime.connect({ name: pairPort });
+  mirror = port;
+  port.onMessage.addListener((message) => {
+    if (message.type !== "pair-result") return;
+    submitting?.resolve(message.result);
+    if (message.result.status === "Saved") {
+      mirror = undefined;
+      port.disconnect();
+    }
+    submitting = undefined;
+  });
+  port.onDisconnect.addListener(() => {
+    if (mirror !== port) return;
+    mirror = undefined;
+    submitting?.reject(new Error("Pair editor disconnected."));
+    submitting = undefined;
+  });
+  return port;
+}
+
+export function forgetPair() {
+  const port = mirror;
+  if (!port) return;
+  mirror = undefined;
+  port.postMessage({ type: "pair-cancel" });
+}
+
+export function prepareEditor(
+  listener: Subscriber,
+  id: string,
+  original: Pick<EditDraft, "seq" | "expectedKey" | "expectedValue">,
+  key: boolean,
+) {
+  const editor = document.querySelector<HTMLElement & { value: string }>(
+    ".edit-field",
+  );
   if (!editor || preparedEditors.has(editor)) return;
   preparedEditors.add(editor);
+  editor.addEventListener("input", () => {
+    if (pairWindow === undefined) return;
+    pairConnection().postMessage({
+      type: "pair-input",
+      windowId: pairWindow,
+      id,
+      edit: {
+        ...original,
+        key: key ? editor.value : original.expectedKey,
+        value: key ? original.expectedValue : editor.value,
+      },
+    });
+  });
   editor.addEventListener("keydown", (event) => {
     if (
       event.key === "Enter" ||
@@ -366,16 +438,26 @@ export function saveRetention(minutes: number) {
   return browser.runtime.sendMessage({ type: "stash-retention", minutes });
 }
 
+function submitPair(
+  type: "stash-edit" | "stash-delete-duplicate",
+  id: string,
+  draft: EditDraft,
+) {
+  const command = { type, id, edit: draft };
+  const port = mirror;
+  if (!port) return browser.runtime.sendMessage(command);
+  return new Promise<unknown>((resolve, reject) => {
+    submitting = { resolve, reject };
+    port.postMessage({ type: "pair-submit", command });
+  });
+}
+
 export function edit(id: string, draft: EditDraft) {
-  return browser.runtime.sendMessage({ type: "stash-edit", id, edit: draft });
+  return submitPair("stash-edit", id, draft);
 }
 
 export function deleteDuplicate(id: string, draft: EditDraft) {
-  return browser.runtime.sendMessage({
-    type: "stash-delete-duplicate",
-    id,
-    edit: draft,
-  });
+  return submitPair("stash-delete-duplicate", id, draft);
 }
 
 export function deletePair(id: string, pair: CapturedPair) {
