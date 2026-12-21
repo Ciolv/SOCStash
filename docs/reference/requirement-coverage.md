@@ -73,6 +73,11 @@ Firefox ESR check at its 196 px minimum sidebar width. This refines the delivere
 [USE-01][use-01], [STASH-01][stash-01], [STASH-03][stash-03], and [CAP-01][cap-01]
 without changing their partial coverage status. Domain-based grouping and clipboard behavior remain out of scope.
 
+The [large stash workflow](../../tests/playwright/workflows/large-stash.spec.ts) checks
+[USE-01][use-01] §9–11 with 1,000 pairs at 196 px. Firefox skips distant row content and
+reveals focused controls under the [rendering contract](../../openspec/specs/sidebar-rendering/spec.md).
+This verifies rendering and focus, without setting a timing threshold for scrolling.
+
 ## Captured pair editing
 
 Evidence: [pair editing spec][edit-spec], [archived findings][edit-findings], [edit rules tests][edit-core-tests],
