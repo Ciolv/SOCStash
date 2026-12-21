@@ -44,4 +44,4 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - [x] 4.3 Run the .NET, TypeScript, rendered Firefox, and ArchUnitNET checks and record any verification gaps
   separately from delivered behavior.
 
-[investigation stash guide]: ../../../docs/how-to-guides/keep-an-investigation-stash.md
+[investigation stash guide]: ../../../../docs/how-to-guides/keep-an-investigation-stash.md

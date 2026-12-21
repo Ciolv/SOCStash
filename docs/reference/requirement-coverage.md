@@ -223,16 +223,16 @@ and [IndexedDB transaction tests][removal-transactions].
 | Requirement          | Clauses       | Status      | Coverage                                                    |
 | -------------------- | ------------- | ----------- | ----------------------------------------------------------- |
 | [STASH-05][stash-05] | §1, §3–7      | Implemented | Firefox shortcut, focus retention, site offer, and fallback |
-| [STASH-05][stash-05] | §2            | Partial     | Shared stash creation without URL ownership or reuse        |
+| [STASH-05][stash-05] | §2            | Implemented | Shared creation and [exact URL reuse](#stash-creation-urls) |
 | [STASH-04][stash-04] | §5–7          | Partial     | Draft resolution, keyboard entry point, and feedback        |
 | [CAP-01][cap-01]     | §1, §7, §13   | Partial     | Sidebar activation and access recovery after explicit input |
 | [USE-01][use-01]     | §4–5, §9, §11 | Partial     | User-invoked opening and narrow, keyboard-operable offer    |
 | [BIND-02][bind-02]   | §3, §5–6      | Partial     | Immediate native opening followed by verified creation      |
 
-Granting site access does not replay the shortcut or create a stash. URL ownership and reuse remain
-deferred under `STASH-10 §7`. The implementation was verified with an unsigned Linux Firefox ESR
-package in one native window. Rendered tests covered multiple sidebar views, but competing native
-editors and other operating systems were not verified.
+Granting site access does not replay the shortcut or create a stash. The original shortcut slice was
+verified with an unsigned Linux Firefox ESR package in one native window. See [stash creation URLs]
+for the later URL ownership and reuse evidence. Competing native editors and other operating systems
+were not verified in the original shortcut slice.
 
 ## Whole-stash deletion
 
@@ -252,6 +252,39 @@ Evidence: [stash deletion spec][stash-delete-spec], [pair editing spec][edit-spe
 Two native Firefox ESR windows verified that deleting an inactive pinned stash preserves the active selection
 and deleting the active stash creates a replacement. Reopen, restart, and capture into the replacement were
 verified with an unsigned Linux package. The general pair editor teardown gap remains unchanged.
+
+## Stash creation URLs
+
+Evidence: [creation URL spec][url-spec], [archived Firefox ESR findings][stash-url-findings],
+[shared rules tests][stash-url-core-tests], [URL adapter tests][stash-url-adapter-tests],
+[sidebar tests][stash-url-sidebar-tests], [rendered workflows][removal-workflows], and
+[IndexedDB transaction tests][removal-transactions].
+
+| Requirement          | Clauses       | Status          | Coverage                                                   |
+| -------------------- | ------------- | --------------- | ---------------------------------------------------------- |
+| [STASH-10][stash-10] | §1, §4        | Partial         | Authorized explicit creation and a URL-less fallback       |
+| [STASH-10][stash-10] | §2–3, §5–7    | Implemented     | Userinfo removal, explicit edits, no backfill, exact reuse |
+| [STASH-10][stash-10] | §8            | Partial         | URL in stash details and full copy, no group label         |
+| [STASH-10][stash-10] | §9–13         | Implemented     | Same-window open, access checks, durable read-only URL     |
+| [STASH-04][stash-04] | §4, §7        | Implemented     | Reuse activates the existing owner and confirms its label  |
+| [BIND-03][bind-03]   | §1–3, §9      | Partial         | Window-scoped tab metadata and persistent host grants      |
+| [BIND-03][bind-03]   | §4–6          | Not implemented | Automatic resume observation, banner, and tab exclusion    |
+| [USE-01][use-01]     | §3, §6–9, §11 | Partial         | URL actions, live updates, and keyboard use at 196 px      |
+
+Automatically initialized and replacement stashes remain URL-less. URL storage does not add grouping
+or resume offers. Packaged Linux Firefox ESR checks verified two-window tab routing, URL-less creation
+after grant revocation, editor teardown, and restart persistence.
+Full clipboard output was verified through the rendered adapter, not the native OS clipboard.
+Signed installation, other operating systems, and abrupt shutdown during a write were not verified.
+
+[stash creation URLs]: #stash-creation-urls
+[stash-10]: requirements.md#stash-10-creation-url-as-a-stash-property
+[bind-03]: requirements.md#bind-03-firefox-tab-observation-binding
+[url-spec]: ../../openspec/specs/analyst-stashes/spec.md#requirement-record-only-the-initiating-tabs-authorized-url
+[stash-url-findings]: ../../openspec/changes/archive/2026-12-16-stash-creation-url/findings.md
+[stash-url-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/StashUrlTests.cs
+[stash-url-adapter-tests]: ../../tests/vitest/stash-url.test.ts
+[stash-url-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelUrlTests.cs
 
 [cap-01]: requirements.md#cap-01-activation-on-configured-sites
 [bind-01]: requirements.md#bind-01-firefox-binding

@@ -102,8 +102,8 @@ metadata through later writes.
 
 [proposal]: proposal.md
 [spec delta]: specs/analyst-stashes/spec.md
-[StashCommands]: ../../../src/SOCStash.Core/Stashes/StashCommands.cs
-[dispatcher]: ../../../src/SOCStash.Firefox/scripts/stashes/store.ts
-[New stash]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
-[shortcut]: ../../../src/SOCStash.Firefox/scripts/stashes/shortcut.ts
-[rename design]: ../archive/2026-12-14-name-analyst-stashes/design.md
+[StashCommands]: ../../../../src/SOCStash.Core/Stashes/StashCommands.cs
+[dispatcher]: ../../../../src/SOCStash.Firefox/scripts/stashes/store.ts
+[New stash]: ../../../../src/SOCStash.Firefox/Stashes/StashPanel.razor
+[shortcut]: ../../../../src/SOCStash.Firefox/scripts/stashes/shortcut.ts
+[rename design]: ../2026-12-14-name-analyst-stashes/design.md

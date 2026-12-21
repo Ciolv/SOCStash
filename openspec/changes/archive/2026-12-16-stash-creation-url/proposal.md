@@ -41,7 +41,7 @@ None.
 - The [coverage index], [stash contract], and [shortcut evidence] establish that creation, retention, and deletion
   are delivered, but stash-level URL ownership and reuse are not. This proposal does not claim delivery.
 
-[STASH-10]: ../../../docs/reference/requirements.md#stash-10-creation-url-as-a-stash-property
-[coverage index]: ../../../docs/reference/requirement-coverage.md#new-stash-keyboard-shortcut
-[stash contract]: ../../specs/analyst-stashes/spec.md
-[shortcut evidence]: ../archive/2026-12-15-create-stash-by-shortcut/findings.md
+[STASH-10]: ../../../../docs/reference/requirements.md#stash-10-creation-url-as-a-stash-property
+[coverage index]: ../../../../docs/reference/requirement-coverage.md#new-stash-keyboard-shortcut
+[stash contract]: ../../../specs/analyst-stashes/spec.md
+[shortcut evidence]: ../2026-12-15-create-stash-by-shortcut/findings.md
