@@ -734,6 +734,15 @@ test("the narrow sidebar refreshes saved stash URLs across views and copies them
     await second.locator("html").evaluate((root) => root.scrollWidth),
   ).toBe(sidebarWidth);
 
+  expect(
+    await second
+      .locator(".stash-url-link")
+      .evaluate(
+        (element) =>
+          element.scrollWidth > element.clientWidth &&
+          getComputedStyle(element).textOverflow === "ellipsis",
+      ),
+  ).toBe(true);
   const copy = second.getByRole("button", { name: "Copy URL", exact: true });
   await copy.focus();
   await second.keyboard.press("Enter");
