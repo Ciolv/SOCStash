@@ -274,15 +274,28 @@ Evidence: [creation URL spec][url-spec], [archived Firefox ESR findings][stash-u
 | [STASH-10][stash-10] | §9–13         | Implemented     | Same-window open, access checks, durable read-only URL     |
 | [STASH-04][stash-04] | §4, §7        | Implemented     | Reuse activates the existing owner and confirms its label  |
 | [BIND-03][bind-03]   | §1–3, §9      | Partial         | Window-scoped tab metadata and persistent host grants      |
-| [BIND-03][bind-03]   | §4–6          | Not implemented | Automatic resume observation, banner, and tab exclusion    |
+| [BIND-03][bind-03]   | §4–6          | Implemented     | Tab and document events, shadow banner, tab exclusion      |
+| [BIND-03][bind-03]   | §8            | Partial         | Local switch, suppression interval and muted hosts         |
+| [GRP-01][resume-id]  | §1–14         | Partial         | Offer and activate one unambiguous record on managed sites |
 | [USE-01][use-01]     | §3, §6–9, §11 | Partial         | URL actions, live updates, and keyboard use at 196 px      |
 
-Automatically initialized and replacement stashes remain URL-less. URL storage does not add grouping
-or resume offers. Packaged Linux Firefox ESR checks verified two-window tab routing, URL-less creation
+Automatically initialized and replacement stashes remain URL-less. Packaged Linux Firefox ESR
+checks verified two-window tab routing, URL-less creation
 after grant revocation, editor teardown, and restart persistence.
 Full clipboard output was verified through the rendered adapter, not the native OS clipboard.
 Signed installation, other operating systems, and abrupt shutdown during a write were not verified.
 
+[Resume offers](../../openspec/specs/stash-resume/spec.md) use a separate record key.
+Exact URL owners may differ only by query, so an ambiguous record has no offer.
+[Match tests](../../tests/SOCStash.Core.Tests/Stashes/StashResumeTests.cs) and
+[activation tests](../../tests/SOCStash.Sidebar.Tests/ResumeDispatchTests.cs) cover eligibility and
+transaction checks. [Adapter tests](../../tests/vitest/stash-resume.test.ts) exercise tab events,
+permissions and suppression. [Rendered tests](../../tests/playwright/workflows/stash-resume.spec.ts)
+exercise the keyboard, timeout and settings. Placement avoids standard controls in available corners.
+Packaged multi-window delivery and arbitrary custom page controls have not been verified.
+See the [resume guide](../how-to-guides/resume-an-investigation.md).
+
+[resume-id]: requirements.md#grp-01-offer-to-resume-a-stash-on-return-to-its-site
 [stash creation URLs]: #stash-creation-urls
 [stash-10]: requirements.md#stash-10-creation-url-as-a-stash-property
 [bind-03]: requirements.md#bind-03-firefox-tab-observation-binding
