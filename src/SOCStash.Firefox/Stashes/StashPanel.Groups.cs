@@ -5,20 +5,22 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 
 namespace SOCStash.Firefox.Stashes;
 
 public partial class StashPanel
 {
-    public sealed record Group(string Id, string Pattern, string Label, string? Alias, Guid[] Members);
-    public sealed record GroupView(Group[] Groups, string Mode, string Selected, string Active, string Marker);
+    public sealed record Group(string Id, string Pattern, string Label, string? Alias, Guid[] Members,
+        string? PoolId = null);
+    public sealed record GroupView(Group[] Groups, string Mode, string Selected, string Active, string Marker,
+        LanguagePool[]? Pools = null, PoolNotice[]? Notices = null, bool Failed = false);
     private sealed record Section(Group Group, Stash[] Rows)
     {
         public bool Pinned => Rows.Any(s => s.Pinned);
     }
     private sealed record Preview(string Pattern, int Count);
-    private sealed record Review(string[] Patterns, int? IdleMinutes, string? Error);
     private sealed record Failure(string Key, string Conflict);
 
     private Group[] _groups = [];
@@ -42,6 +44,7 @@ public partial class StashPanel
     private void RefreshGroups(GroupView? view)
     {
         if (_state is not { } state) return;
+        RefreshLanguages(view);
         _groups = view?.Groups ?? [new("ungrouped", "", "", null, state.Stashes.Select(s => s.Id).ToArray())];
         _mode = view?.Mode ?? "horizontal-tabs";
         _selected = view?.Selected ?? "ungrouped";
@@ -63,6 +66,7 @@ public partial class StashPanel
         _groupId = group?.Id ?? "";
         _pattern = group?.Pattern ?? "";
         _alias = group?.Alias ?? "";
+        _poolId = group?.PoolId ?? "";
         _inline = inline ? group?.Id : null;
         _groupError = null;
         if (inline) _groupFocus = "group-inline";
@@ -110,6 +114,7 @@ public partial class StashPanel
             pattern = _pattern,
             alias = _alias,
             patterns = _chosen.ToArray(),
+            poolId = _poolId,
             marker = _marker
         });
         if (failure is not null)
@@ -140,14 +145,21 @@ public partial class StashPanel
         _review = await GroupCallAsync<Review?>("reviewSettings", _file);
         if (_review?.Error is { } error)
         {
-            _groupError = error == "groupInvalid" ? Label("groupFileInvalid") : Format("groupConflict", error);
+            _groupError = error == "groupInvalid" ? Label("groupFileInvalid") : Format("poolDuplicate", error);
             _review = null;
         }
     });
 
     private Task ImportAsync() => RunGroupAsync(async () =>
     {
-        await GroupCallAsync<object?>("importSettings");
+        var review = await GroupCallAsync<Review?>("importSettings");
+        if (review is not null)
+        {
+            _review = review;
+            _groupError = Label("poolChanged");
+            return;
+        }
+        if (_review?.Notices is { Length: > 0 } notices) _poolNotice = FormatNotices(notices);
         _review = null;
         _preview = null;
         EditGroup();

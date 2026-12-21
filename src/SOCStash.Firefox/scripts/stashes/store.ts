@@ -5,6 +5,16 @@ export type StashRequest =
   | { type: "stash-read"; windowId?: number }
   | { type: "stash-create"; creationUrl?: string }
   | { type: "stash-sweep" | "stash-peek" }
+  | {
+      type: "stash-language";
+      id: string;
+      language: {
+        expectedUrl: string | null;
+        expectedOverride: string | null;
+        id: string | null;
+        eligible: string[];
+      };
+    }
   | { type: "stash-url-edit"; id: string; urlEdit: UrlEdit }
   | { type: "stash-offer"; creationUrl: string }
   | { type: "stash-resume"; creationUrl: string; id: string }

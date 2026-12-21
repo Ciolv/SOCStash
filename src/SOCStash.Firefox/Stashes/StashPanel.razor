@@ -2,6 +2,7 @@
    SPDX-License-Identifier: EUPL-1.2 *@
 
 @using SOCStash.Core.Stashes
+@using SOCStash.Core.Languages
 @using System.Globalization
 @implements IAsyncDisposable
 @inject IJSRuntime Js
@@ -97,6 +98,120 @@
                 }
             </form>
         </details>
+        <details class="language-settings">
+            <summary>@Label("languagePools")</summary>
+            <fieldset disabled="@(_edit is not null || _savingGroup || _languageFailed)">
+                @foreach (var pool in _pools)
+                {
+                    <div class="group-definition" @key="pool.Id">
+                        <strong>@pool.Name</strong>
+                        <div>@(pool.Members.Length == 0 ? Label("poolNoMembers") : MemberLabels(pool))</div>
+                        <div>@Label("poolDefault") · @Registered(pool.DefaultId)</div>
+                        @if (pool.DefaultId is null && pool.Members.Length > 0)
+                        {
+                            <p>@Label("poolRequired")</p>
+                        }
+                        @if (Assigned(pool).Any())
+                        {
+                            <div>@Label("groups") · @UsedBy(pool)</div>
+                        }
+                        <div class="site-actions">
+                            <button type="button" @onclick="() => EditPool(pool)">@Label("poolEdit")</button>
+                            <button type="button" @onclick="() => { CancelPool(); _deletingPool = pool; }">
+                                @Label("poolConfirm")
+                            </button>
+                        </div>
+                    </div>
+                }
+                @if (_deletingPool is { } deleting)
+                {
+                    <p>@Format("poolDelete", deleting.Name) @UsedBy(deleting)</p>
+                    <div class="site-actions">
+                        <button type="button" @onclick="CancelPool">@Label("stashCancel")</button>
+                        <button type="button" @onclick="() => WritePoolAsync(deleting, null)">
+                            @Label("poolConfirm")
+                        </button>
+                    </div>
+                }
+                else if (_poolDraft is { } editing)
+                {
+                    <form @onsubmit="SavePoolAsync" @onsubmit:preventDefault>
+                        <label for="pool-name">@Label("poolName")</label>
+                        <input id="pool-name" @bind="editing.Name" @bind:event="oninput" />
+                        @foreach (var entry in LanguageRegistry.Labels)
+                        {
+                            <label>
+                                <input type="checkbox" checked="@editing.Members.Contains(entry.Key)"
+                                       @onchange="e => editing.Toggle(entry.Key, e.Value is true)" />
+                                @entry.Value
+                            </label>
+                        }
+                        <label for="pool-default">@Label("poolDefault")</label>
+                        <select id="pool-default" value="@(editing.DefaultId ?? "")"
+                                disabled="@(editing.Members.Count == 0)"
+                                @onchange='e => editing.Select(e.Value?.ToString() ?? "")'>
+                            @if (editing.DefaultId is null)
+                            {
+                                <option value="" disabled>
+                                    @Label(editing.Members.Count == 0 ? "poolUnavailable" : "poolRequired")
+                                </option>
+                            }
+                            @foreach (var id in editing.Members)
+                            {
+                                <option value="@id">@Registered(id)</option>
+                            }
+                        </select>
+                        <div class="site-actions">
+                            <button type="submit">@Label("poolSave")</button>
+                            <button type="button" @onclick="CancelPool">@Label("stashCancel")</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <button id="new-pool" type="button" @onclick="() => EditPool()">@Label("poolNew")</button>
+                }
+            </fieldset>
+        </details>
+        @if (_poolError is not null || _languageFailed)
+        {
+            <p role="alert">@(_poolError ?? Label("poolFailed"))</p>
+        }
+        @if (_poolNotice is not null)
+        {
+            <p role="status">@_poolNotice</p>
+        }
+        @if (FindStash(state.ActiveId) is { } languageTarget)
+        {
+            var language = ActiveLanguage;
+            <div class="language-settings">
+                <label for="stash-language">@Label("poolLanguage")</label>
+                <select id="stash-language" value="@(language.OverrideId ?? "")"
+                        disabled="@(language.Choices.Length == 0 || _savingGroup || _edit is not null || _busy)"
+                        @onchange="e => ChooseLanguageAsync(languageTarget, e.Value?.ToString())">
+                    <option value="">@Label(language.PoolMembers is null ? "poolNoOverride" : "poolReset")</option>
+                    @foreach (var id in language.Choices)
+                    {
+                        <option value="@id">@Registered(id)</option>
+                    }
+                </select>
+                <div>
+                    @Registered(language.EffectiveId)
+                    @if (language.OverrideId is not null)
+                    {
+                        @Label("poolOverride")
+                    }
+                    else if (language.EffectiveId is not null)
+                    {
+                        @Label("poolInherited")
+                    }
+                </div>
+                @if (language.Choices.Length == 0)
+                {
+                    <div>@Label(language.PoolMembers is null ? "poolNoneAvailable" : "poolEmpty")</div>
+                }
+            </div>
+        }
         <details class="group-settings">
             <summary>@Label("groups")</summary>
             <fieldset disabled="@(_edit is not null || _savingGroup)">
@@ -111,6 +226,7 @@
                 {
                     <div class="group-definition" @key="entry.Id">
                         <strong>@GroupName(entry)</strong>
+                        <div>@(_pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</div>
                         @if (entry.Alias is not null)
                         {
                             <div>@entry.Pattern</div>
@@ -130,6 +246,14 @@
                         <input id="group-pattern" @bind="_pattern" @bind:event="oninput" required />
                         <label for="group-alias">@Label("groupAlias")</label>
                         <input id="group-alias" @bind="_alias" @bind:event="oninput" />
+                        <label for="group-pool">@Label("poolAssignment")</label>
+                        <select id="group-pool" @bind="_poolId">
+                            <option value="">@Label("poolNone")</option>
+                            @foreach (var pool in _pools)
+                            {
+                                <option value="@pool.Id">@pool.Name</option>
+                            }
+                        </select>
                         <div class="site-actions">
                             <button type="submit">@Label(_groupId == "" ? "groupAdd" : "groupSave")</button>
                             <button type="button" @onclick="() => EditGroup()">@Label("stashCancel")</button>
@@ -163,16 +287,56 @@
                 <input id="group-file" type="file" accept=".json" @ref="_file" @onchange="ReviewAsync" />
                 @if (_review is { } review)
                 {
-                    <p>@Label("groupReplace")</p>
-                    @foreach (var pattern in review.Patterns)
+                    <p>@Label("poolReview")</p>
+                    @foreach (var row in review.Rows)
                     {
-                        <div>@pattern</div>
+                        <div class="group-definition">
+                            <strong>@row.Incoming.Name</strong>
+                            <div>@Label("poolAction" + row.Action)</div>
+                            <div>@MemberLabels(row.Incoming) · @Registered(row.Incoming.DefaultId)</div>
+                            @if (row.Affected.Length > 0)
+                            {
+                                <p>@Label("groups") · @string.Join(", ", row.Affected)</p>
+                            }
+                            @if (row.Action is "choose" or "collision")
+                            {
+                                <label>
+                                    @row.Incoming.Name
+                                    <select value="@(row.Decision ?? "")"
+                                            @onchange='e => DecideAsync(row.Incoming.Id, e.Value!.ToString()!)'>
+                                        <option value="" disabled>@Label("poolDecide")</option>
+                                        @if (row.Action == "choose")
+                                        {
+                                            <option value="override">@Label("poolReplace")</option>
+                                        }
+                                        <option value="skip">@Label("poolSkip")</option>
+                                    </select>
+                                </label>
+                            }
+                        </div>
+                    }
+                    <p>@FormatNotices(review.Notices)</p>
+                    @foreach (var item in review.Patterns)
+                    {
+                        <div>
+                            @item.Pattern · @(item.Pool ?? Label("poolNone"))
+                            @if (item.Unchanged)
+                            {
+                                @Label("poolUnchanged")
+                            }
+                            @if (item.Missing)
+                            {
+                                @Label("poolSkipped")
+                            }
+                        </div>
                     }
                     @if (review.IdleMinutes is { } minutes)
                     {
                         <p>@Label("stashIdleMinutes") @minutes</p>
                     }
-                    <button type="button" @onclick="ImportAsync">@Label("groupApply")</button>
+                    <button type="button" @onclick="ImportAsync" disabled="@(!review.Complete)">
+                        @Label("groupApply")
+                    </button>
                     <button type="button" @onclick="() => _review = null">@Label("stashCancel")</button>
                 }
             </fieldset>
@@ -449,6 +613,14 @@
 @code {
     private static readonly string[] TextKeys =
     [
+        "poolEdit", "poolSave", "poolNoMembers", "languagePools", "poolName", "poolNew", "poolDefault",
+        "poolNoDefault", "poolUnavailable", "poolRequired", "poolInvalid", "poolDelete", "poolConfirm",
+        "poolFailed", "poolLanguage", "poolReset", "poolNoOverride", "poolInherited", "poolOverride",
+        "poolEmpty", "poolNoneAvailable", "poolNone", "poolAssignment", "poolRemoved", "poolReplaced",
+        "poolCleared", "poolMissing", "poolOverrideRemoved", "poolInvalidChoice", "poolReview",
+        "poolDuplicate", "poolChanged", "poolActionreuse", "poolActionupdate", "poolActionadd",
+        "poolActionchoose", "poolActioncollision", "poolDecide", "poolReplace", "poolSkip", "poolUnchanged",
+        "poolSkipped",
         "groups", "groupMode", "groupVertical", "groupHorizontal", "groupAll",
         "groupNone", "groupEdit", "groupRemove", "groupPattern", "groupAlias",
         "groupAdd", "groupSave", "groupPreview", "groupNoHosts", "groupConfirm",
@@ -656,7 +828,8 @@
             _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/stashes/sidebar.js");
             _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
             _reference = DotNetObjectReference.Create(this);
-            _pairShortcuts = await _module.InvokeAsync<string>("observe", _reference);
+            _pairShortcuts = await _module.InvokeAsync<string>("observe", _reference,
+                LanguageRegistry.Labels.Keys.ToArray());
             var recovery = await _module.InvokeAsync<RenameRecovery?>("takeRenameRecovery");
             var urlRecovery = await _module.InvokeAsync<UrlOutcome?>("takeUrlRecovery");
             var pairRecovery = await _module.InvokeAsync<string?>("takePairRecovery");

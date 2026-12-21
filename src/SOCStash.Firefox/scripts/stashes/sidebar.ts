@@ -1,13 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+export {
+  reviewSettings,
+  importSettings,
+  decidePool,
+} from "./language-transfer.js";
+export { changeLanguage, changePool } from "./language-settings.js";
+import { setRegistry } from "./language-settings.js";
 import { observeGroups, projectGroups, type State } from "./groups.js";
 export {
   changeGroup,
   suggestions,
   downloadSettings,
-  reviewSettings,
-  importSettings,
   focusGroup,
 } from "./groups.js";
 export { translate } from "../activation/controls.js";
@@ -45,7 +50,8 @@ let editorObserver: MutationObserver | undefined;
 let editorBlur: Promise<unknown> | undefined;
 const pointerCopyDelay = 500;
 
-export function observe(listener: Subscriber) {
+export function observe(listener: Subscriber, ids: string[] = []) {
+  setRegistry(ids);
   unobserve();
   copyEvents = new AbortController();
   const mac = navigator.platform.startsWith("Mac");

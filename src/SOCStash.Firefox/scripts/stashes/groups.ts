@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { parsePools, type Pool } from "./language-pools.js";
+import { languageView } from "./language-settings.js";
 import { expand, matchesDocument } from "../activation/plan.js";
 
 export type Group = {
@@ -11,6 +13,10 @@ export type Group = {
 };
 export type Settings = {
   version: 1;
+  pools?: Pool[];
+  follow?: string;
+  idleMinutes?: unknown;
+  resume?: unknown;
   groups: Group[];
   mode: string;
   selected: string;
@@ -20,6 +26,9 @@ type Source = {
   id: string;
   creationUrl?: string | null;
   captureCount?: number;
+  languageOverrideId?: string | null;
+  name?: string | null;
+  number?: number;
 };
 export type State = { activeId: string; stashes: Source[] };
 export const settingsKey = "socstashSettings";
@@ -174,14 +183,17 @@ export async function updateSettings(
 // Record a deliberate selection against the active investigation. A capture
 // while all views were closed must still reveal the destination on reopen.
 export async function projectGroups(state: State) {
-  const settings = await readSettings();
+  const { settings, notices, failed } = await languageView(
+    await readSettings(),
+    state,
+  );
   const view = project(settings, state);
   const current = state.stashes.find((s) => s.id === state.activeId);
   const marker =
     state.activeId + "/" + (current?.captureCount ?? 0) + "/" + view.active;
   if (settings.follow && settings.follow !== marker)
     view.selected = view.active;
-  return { ...view, marker };
+  return { ...view, marker, pools: settings.pools, notices, failed };
 }
 
 export function observeGroups(refresh: () => void, signal: AbortSignal) {
@@ -235,13 +247,25 @@ type Command = {
   alias: string;
   patterns: string[];
   marker: string;
+  poolId: string;
 };
 export async function changeGroup(command: Command) {
   try {
     await updateSettings((settings) => {
       const { id, pattern, alias, action, patterns, marker } = command;
-      if (action === "save") saveGroup(settings.groups, id, pattern, alias);
-      else if (action === "remove")
+      if (action === "save") {
+        if (
+          command.poolId &&
+          !settings.pools?.some((pool) => pool.id === command.poolId)
+        )
+          throw new Invalid("poolInvalidChoice");
+        saveGroup(settings.groups, id, pattern, alias);
+        const group = id
+          ? settings.groups.find((g) => g.id === id)!
+          : settings.groups.at(-1)!;
+        if (command.poolId) group.poolId = command.poolId;
+        else delete group.poolId;
+      } else if (action === "remove")
         settings.groups = settings.groups.filter((g) => g.id !== id);
       else if (action === "mode" && modes.includes(id)) settings.mode = id;
       else if (action === "select") {
@@ -273,6 +297,7 @@ export function validateSettings(value: unknown) {
           "version",
           "mode",
           "groups",
+          "pools",
           "selected",
           "idleMinutes",
           "resume",
@@ -289,12 +314,17 @@ export function validateSettings(value: unknown) {
       group.id === fallback ||
       typeof group.pattern !== "string" ||
       (group.alias !== undefined && typeof group.alias !== "string") ||
-      Object.keys(group).some((k) => !["id", "pattern", "alias"].includes(k)) ||
+      Object.keys(group).some(
+        (k) => !["id", "pattern", "alias", "poolId"].includes(k),
+      ) ||
       checked.some((g) => g.id === group.id)
     )
       throw new Invalid("groupInvalid");
     saveGroup(checked, "", group.pattern, group.alias ?? "");
     checked[checked.length - 1].id = group.id;
+    if (group.poolId !== undefined)
+      checked[checked.length - 1].poolId =
+        typeof group.poolId === "string" ? group.poolId : "";
   }
   const idle = data.idleMinutes;
   if (
@@ -325,7 +355,11 @@ export function validateSettings(value: unknown) {
       ))
   )
     throw new Invalid("groupInvalid");
-  return { ...data, groups: checked };
+  return {
+    ...data,
+    groups: checked,
+    ...(data.pools === undefined ? {} : { pools: parsePools(data.pools) }),
+  };
 }
 
 export async function downloadSettings() {
@@ -343,45 +377,6 @@ export async function downloadSettings() {
   link.download = "socstash-settings-v1.json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-
-let pending: Settings | undefined;
-export async function reviewSettings(input: HTMLInputElement) {
-  pending = undefined;
-  const file = input.files?.[0];
-  if (!file) return null;
-  input.value = "";
-  try {
-    pending = validateSettings(JSON.parse(await file.text()));
-    return {
-      patterns: pending.groups.map(
-        (g) => groupLabel(pending!.groups, g) + " · " + g.pattern,
-      ),
-      idleMinutes: pending.idleMinutes,
-    };
-  } catch (error) {
-    return {
-      patterns: [],
-      error:
-        error instanceof Invalid
-          ? error.conflict || "groupInvalid"
-          : "groupInvalid",
-    };
-  }
-}
-
-export async function importSettings() {
-  const data = pending;
-  if (!data) throw new Invalid("groupInvalid");
-  await navigator.locks.request(settingsKey, async () => {
-    const { idleMinutes, resume, ...settings } = data;
-    await browser.storage.local.set({
-      [settingsKey]: settings,
-      ...(idleMinutes ? { stashIdleMinutes: idleMinutes } : {}),
-      ...(resume ? { resumeSettings: resume } : {}),
-    });
-  });
-  pending = undefined;
 }
 
 export function focusGroup(id: string, scroll: boolean) {

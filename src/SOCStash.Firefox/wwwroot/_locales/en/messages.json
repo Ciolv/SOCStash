@@ -1,4 +1,130 @@
 {
+  "poolEdit": {
+    "message": "Edit pool"
+  },
+  "poolSave": {
+    "message": "Save pool"
+  },
+  "poolNoMembers": {
+    "message": "No members"
+  },
+  "languagePools": {
+    "message": "Language pools"
+  },
+  "poolName": {
+    "message": "Pool name"
+  },
+  "poolNew": {
+    "message": "New pool"
+  },
+  "poolDefault": {
+    "message": "Default language"
+  },
+  "poolNoDefault": {
+    "message": "No default language"
+  },
+  "poolUnavailable": {
+    "message": "No language available"
+  },
+  "poolRequired": {
+    "message": "Choose a default language."
+  },
+  "poolInvalid": {
+    "message": "Enter a unique name of 1–64 characters on one line."
+  },
+  "poolDelete": {
+    "message": "Delete {0} and clear its assignments?"
+  },
+  "poolConfirm": {
+    "message": "Delete pool"
+  },
+  "poolFailed": {
+    "message": "Could not update the language settings. Review the saved choices and try again."
+  },
+  "poolLanguage": {
+    "message": "Query language"
+  },
+  "poolReset": {
+    "message": "Use pool default"
+  },
+  "poolNoOverride": {
+    "message": "No override"
+  },
+  "poolInherited": {
+    "message": "(inherited)"
+  },
+  "poolOverride": {
+    "message": "(override)"
+  },
+  "poolEmpty": {
+    "message": "The assigned pool has no languages."
+  },
+  "poolNoneAvailable": {
+    "message": "No saved pool supplies a language."
+  },
+  "poolNone": {
+    "message": "No pool"
+  },
+  "poolAssignment": {
+    "message": "Language pool"
+  },
+  "poolRemoved": {
+    "message": "Removed unavailable languages from {0} ({1})."
+  },
+  "poolReplaced": {
+    "message": "Removed unavailable languages from {0} ({1}). The new default is {2}."
+  },
+  "poolCleared": {
+    "message": "Removed unavailable languages from {0} ({1}) and cleared its default."
+  },
+  "poolMissing": {
+    "message": "Cleared a missing pool assignment for {0}."
+  },
+  "poolOverrideRemoved": {
+    "message": "Cleared the override for stash {0} ({1})."
+  },
+  "poolInvalidChoice": {
+    "message": "Choose an available pool or No pool."
+  },
+  "poolReview": {
+    "message": "Review the settings merge before applying it."
+  },
+  "poolDuplicate": {
+    "message": "Repeated pool name or ID, with conflicting file entries {0}."
+  },
+  "poolChanged": {
+    "message": "Settings changed. Review the updated plan and confirm again."
+  },
+  "poolActionreuse": {
+    "message": "Reuse unchanged pool"
+  },
+  "poolActionupdate": {
+    "message": "Update saved pool"
+  },
+  "poolActionadd": {
+    "message": "Add pool"
+  },
+  "poolActionchoose": {
+    "message": "A local pool already uses this name."
+  },
+  "poolActioncollision": {
+    "message": "The ID and name match different pools. Only skipping is safe."
+  },
+  "poolDecide": {
+    "message": "Choose an action"
+  },
+  "poolReplace": {
+    "message": "Override"
+  },
+  "poolSkip": {
+    "message": "Skip"
+  },
+  "poolUnchanged": {
+    "message": "Existing group kept"
+  },
+  "poolSkipped": {
+    "message": "The referenced pool is missing or skipped."
+  },
   "extensionName": {
     "message": "SOCStash"
   },
