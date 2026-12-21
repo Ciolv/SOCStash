@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["documentType", "schemaVersion", "templates"],
+  "additionalProperties": false,
+  "properties": {
+    "documentType": { "const": "socstash-query-templates" },
+    "schemaVersion": { "const": 1 },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "languageId", "body"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "languageId": { "type": "string" },
+          "body": { "type": "string" }
+        }
+      }
+    }
+  }
+}

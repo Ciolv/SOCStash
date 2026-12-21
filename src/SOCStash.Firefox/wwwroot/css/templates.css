@@ -1,0 +1,68 @@
+/* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+ * SPDX-License-Identifier: EUPL-1.2 */
+
+.query-library {
+    border-block-start: 1px solid GrayText;
+    padding-block: 0.75rem;
+    margin-block-start: 1rem;
+}
+
+.query-library h2 {
+    font-size: 1rem;
+    margin: 0 0 0.5rem;
+}
+
+.query-library summary {
+    cursor: pointer;
+    padding-block: 0.5rem;
+}
+
+.query-library fieldset {
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+}
+
+.query-library textarea,
+.query-library select {
+    display: block;
+    box-sizing: border-box;
+    font: inherit;
+    width: 100%;
+    min-height: 2rem;
+    margin-block-end: 0.5rem;
+}
+
+.query-library input[type="checkbox"] {
+    width: auto;
+    vertical-align: middle;
+}
+
+.template-entry {
+    padding-block: 0.5rem;
+    border-block-start: 1px solid GrayText;
+}
+
+.template-source,
+.template-entry pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: monospace;
+}
+
+.template-picker {
+    max-width: calc(100% - 3rem);
+    color-scheme: light dark;
+    border: 1px solid GrayText;
+    border-radius: 0.5rem;
+}
+
+.template-picker::backdrop {
+    background: rgb(0 0 0 / 40%);
+}
+
+.template-source label {
+    display: inline-grid;
+    max-width: 100%;
+    vertical-align: top;
+}

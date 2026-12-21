@@ -153,10 +153,9 @@ test("pinning and a shorter setting refresh two 196px views without switching to
       "Stash 3: Active",
     );
     await expect(sidebar.locator(".stash-empty")).toBeVisible();
-    await expect(sidebar.locator(".stash-panel [role=alert]")).toHaveText([
-      "",
-      "",
-    ]);
+    const alerts = sidebar.locator(".stash-panel [role=alert]");
+    await expect(alerts.first()).toBeAttached();
+    await expect(alerts.filter({ hasText: /\S/ })).toHaveCount(0);
     expect(
       await sidebar.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(196);

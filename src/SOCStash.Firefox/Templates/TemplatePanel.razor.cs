@@ -1,0 +1,253 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+using System.Globalization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using SOCStash.Core.Languages;
+using SOCStash.Core.Stashes;
+using SOCStash.Core.Templates;
+
+namespace SOCStash.Firefox.Templates;
+
+public sealed partial class TemplatePanel : IAsyncDisposable
+{
+    [Parameter, EditorRequired] public Stash Active { get; set; } = default!;
+    [Parameter, EditorRequired] public LanguageContext Language { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<Task<LanguageContext>> ReadLanguage { get; set; } = default!;
+    [Inject] private IJSRuntime Js { get; set; } = default!;
+
+    public sealed record Library(int Revision, QueryTemplate[] Items);
+    public sealed record Exchange(bool Saved, Library Library);
+    private sealed record Picker(QueryTemplate Source, Stash Initial, QueryPart[] Parts);
+
+    private static IReadOnlyDictionary<string, string> Languages => LanguageRegistry.Labels;
+    private static readonly string[] TextKeys =
+    [
+        "tplTitle", "tplEmpty", "tplEmptyPool", "tplNoMatch", "tplSettings", "tplLibrary", "tplEdit", "tplDelete",
+        "tplNew", "tplName", "tplLanguage", "tplChoose", "tplBody", "tplHint", "tplSave", "tplCancel",
+        "tplUnavailable", "tplReviewDelete", "tplConfirmDelete", "tplConfirm", "tplExportDelete", "tplDeleteOnly",
+        "tplExportAll", "tplExportSelected", "tplImport", "tplCounts", "tplCompare", "tplSaved", "tplIncoming",
+        "tplConflict", "tplRename", "tplReplace", "tplIgnore", "tplNameError", "tplSkip", "tplAdd", "tplConfirmImport",
+        "tplRetry", "tplManual", "tplClose", "tplPick", "tplCopy", "tplLanguageError", "tplBodyError", "tplSyntax",
+        "tplFile", "tplNewer", "tplInvalid", "tplImported", "tplStale", "tplRemoved", "tplWriteError", "tplReadError",
+        "tplChanged", "tplIneligible", "tplFormat", "tplBlank", "tplCopied", "tplMissing", "tplRejected",
+        "tplExportError",
+        "tplSuccess", "tplZero"
+    ];
+    private Dictionary<string, string> _strings = [];
+    private string L(string key) => _strings.GetValueOrDefault(key, key);
+    private string F(string key, params object[] values) => string.Format(CultureInfo.CurrentCulture, L(key), values);
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<TemplatePanel>? _reference;
+    private Library _library = new(0, []);
+    private IEnumerable<QueryTemplate> Sorted =>
+        _library.Items.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase);
+    private IEnumerable<QueryTemplate> Eligible => Sorted.Where(item => item.Eligible(Language.PoolMembers));
+
+    private bool _busy;
+    private bool _loaded;
+    private bool _disposed;
+    private string? _error;
+    private string? _notice;
+    private string? _manual;
+    private Picker? _picker;
+    private ElementReference _dialog;
+    private int _version;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await InitializeAsync();
+        try
+        {
+            if (_picker is not null && _module is not null) await _module.InvokeVoidAsync("modal", _dialog);
+        }
+        catch (JSException)
+        {
+            CancelPicker();
+            _error = L("tplReadError");
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./js/templates/library.js");
+            _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
+            _reference ??= DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("observe", _reference);
+            await ReadAsync();
+            _loaded = true;
+            _error = null;
+        }
+        catch (JSException)
+        {
+            _error = L("tplReadError");
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task ReloadTemplates()
+    {
+        try
+        {
+            await ReadAsync();
+        }
+        catch (JSException)
+        {
+            CancelPicker();
+            _error = L("tplReadError");
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            var result = await _module!.InvokeAsync<Exchange>("exchange");
+            Apply(result.Library);
+        }
+        catch (JSException)
+        {
+            CancelPicker();
+            throw;
+        }
+    }
+
+    private void Apply(Library latest)
+    {
+        if (latest.Revision <= _library.Revision) return;
+        _library = latest;
+        _selected.IntersectWith(latest.Items);
+        CheckPicker();
+        if (_review is not null)
+        {
+            _review = _review.Refresh(latest.Items);
+            _error = L("tplStale");
+        }
+        if (_removeLanguage is { } id && !_deleting.SequenceEqual(Affected(id)))
+        {
+            _deleting = Affected(id);
+            _error = L("tplStale");
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        CheckPicker();
+        if (_lastActive != Active.Id) _manual = null;
+        _lastActive = Active.Id;
+    }
+
+    private Guid _lastActive;
+
+    private void CheckPicker()
+    {
+        if (_picker is { } pending && !Current(pending, Language)) CancelPicker();
+    }
+
+    private bool Current(Picker pending, LanguageContext language)
+    {
+        var item = pending.Source;
+        if (!_library.Items.Contains(item) || pending.Initial.Id != Active.Id ||
+            !pending.Initial.Pairs.SequenceEqual(Active.Pairs))
+            _error = L("tplChanged");
+        else if (!Languages.ContainsKey(item.LanguageId)) _error = L("tplUnavailable");
+        else if (!item.Eligible(language.PoolMembers)) _error = L("tplIneligible");
+        else return true;
+        return false;
+    }
+
+    private void PickerKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") CancelPicker();
+    }
+
+    private void CancelPicker() => _picker = null;
+
+    private async Task CopyAsync(QueryTemplate source, Picker? pending = null)
+    {
+        if (_busy || _module is null) return;
+        _busy = true;
+        _notice = _manual = _error = null;
+        try
+        {
+            var request = pending ?? new Picker(source, Active, source.Bind(Active.Pairs));
+            await ReadAsync();
+            var language = await ReadLanguage();
+            if (_disposed || pending is not null && _picker != pending) return;
+            if (!Current(request, language))
+            {
+                CancelPicker();
+                return;
+            }
+            if (request.Parts.Any(part => part.Ambiguous && part.Choice is null))
+            {
+                _picker = request;
+                return;
+            }
+            CancelPicker();
+            var (text, missing) = source.Resolve(request.Parts);
+            if (string.IsNullOrWhiteSpace(text)) _error = L("tplBlank");
+            else await WriteAsync(source, text, missing);
+        }
+        catch (Exception ex) when (ex is JSException or FormatException or InvalidOperationException)
+        {
+            CancelPicker();
+            _error = L(ex is FormatException ? "tplFormat" : "tplReadError");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task WriteAsync(QueryTemplate item, string text, string[] missing)
+    {
+        try
+        {
+            await _module!.InvokeVoidAsync("writePairText", text);
+            _notice = F("tplCopied", item.Name);
+            if (missing.Length > 0) _notice += " " + F("tplMissing", string.Join(", ", missing));
+            _ = ClearAsync(++_version);
+        }
+        catch (JSException)
+        {
+            _manual = text;
+            _error = L("tplRejected");
+        }
+    }
+
+    private async Task ClearAsync(int version)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(4));
+        if (!_disposed && version == _version)
+        {
+            _notice = null;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        _reference?.Dispose();
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("unobserve");
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Sidebar teardown already closed the channel.
+            }
+        }
+    }
+}

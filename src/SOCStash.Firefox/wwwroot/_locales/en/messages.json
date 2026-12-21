@@ -581,6 +581,195 @@
   "stashCopyAll": {
     "message": "Copy all pairs"
   },
+  "tplTitle": {
+    "message": "Query templates"
+  },
+  "tplEmpty": {
+    "message": "No templates saved yet."
+  },
+  "tplEmptyPool": {
+    "message": "This group’s language pool is empty."
+  },
+  "tplNoMatch": {
+    "message": "No saved templates match this group’s language pool."
+  },
+  "tplSettings": {
+    "message": "Template settings"
+  },
+  "tplLibrary": {
+    "message": "All templates"
+  },
+  "tplEdit": {
+    "message": "Edit template"
+  },
+  "tplDelete": {
+    "message": "Delete template"
+  },
+  "tplNew": {
+    "message": "New template"
+  },
+  "tplName": {
+    "message": "Template name"
+  },
+  "tplLanguage": {
+    "message": "Query language"
+  },
+  "tplChoose": {
+    "message": "Choose…"
+  },
+  "tplBody": {
+    "message": "Query source"
+  },
+  "tplHint": {
+    "message": "Use {{field}} for a complete literal. Leave out surrounding quotes."
+  },
+  "tplSave": {
+    "message": "Save template"
+  },
+  "tplCancel": {
+    "message": "Cancel"
+  },
+  "tplUnavailable": {
+    "message": "Language unavailable"
+  },
+  "tplReviewDelete": {
+    "message": "Review removal for"
+  },
+  "tplConfirmDelete": {
+    "message": "Delete the following templates?"
+  },
+  "tplConfirm": {
+    "message": "Confirm deletion"
+  },
+  "tplExportDelete": {
+    "message": "Export and then delete"
+  },
+  "tplDeleteOnly": {
+    "message": "Delete without export"
+  },
+  "tplExportAll": {
+    "message": "Export all"
+  },
+  "tplExportSelected": {
+    "message": "Export selected"
+  },
+  "tplImport": {
+    "message": "Import templates"
+  },
+  "tplCounts": {
+    "message": "{0} additions, {1} replacements, {2} duplicates, {3} ignored, {4} conflicts."
+  },
+  "tplCompare": {
+    "message": "Compare sources"
+  },
+  "tplSaved": {
+    "message": "Saved"
+  },
+  "tplIncoming": {
+    "message": "Incoming"
+  },
+  "tplConflict": {
+    "message": "Resolve conflict"
+  },
+  "tplRename": {
+    "message": "Rename"
+  },
+  "tplReplace": {
+    "message": "Replace"
+  },
+  "tplIgnore": {
+    "message": "Ignore"
+  },
+  "tplNameError": {
+    "message": "Use a unique, single-line name of 1–64 characters."
+  },
+  "tplSkip": {
+    "message": "Skip duplicate"
+  },
+  "tplAdd": {
+    "message": "Add"
+  },
+  "tplConfirmImport": {
+    "message": "Confirm import"
+  },
+  "tplRetry": {
+    "message": "Retry"
+  },
+  "tplManual": {
+    "message": "Select and copy manually"
+  },
+  "tplClose": {
+    "message": "Close"
+  },
+  "tplPick": {
+    "message": "Choose one value for each highlighted placeholder."
+  },
+  "tplCopy": {
+    "message": "Copy"
+  },
+  "tplLanguageError": {
+    "message": "Choose a supported language."
+  },
+  "tplBodyError": {
+    "message": "Enter a nonblank source up to 64 KiB in UTF-8."
+  },
+  "tplSyntax": {
+    "message": "Check the braces and quoted keys in the query source."
+  },
+  "tplFile": {
+    "message": "Cannot read a valid query template document."
+  },
+  "tplNewer": {
+    "message": "This file requires a newer template schema."
+  },
+  "tplInvalid": {
+    "message": "Imported 0. Invalid entries: {0}. First error at entry {1}."
+  },
+  "tplImported": {
+    "message": "Added {0} and replaced {1}."
+  },
+  "tplStale": {
+    "message": "The library changed. Review the current entries before confirming again."
+  },
+  "tplRemoved": {
+    "message": "Deleted {0} templates."
+  },
+  "tplWriteError": {
+    "message": "Could not save your changes. Try again."
+  },
+  "tplReadError": {
+    "message": "Could not read the latest data. Try again."
+  },
+  "tplChanged": {
+    "message": "The stash or template changed. Activate the template again."
+  },
+  "tplIneligible": {
+    "message": "Template no longer available for this stash."
+  },
+  "tplFormat": {
+    "message": "Cannot format this value in the selected language."
+  },
+  "tplBlank": {
+    "message": "The resolved query is blank. Nothing was copied."
+  },
+  "tplCopied": {
+    "message": "Copied {0}."
+  },
+  "tplMissing": {
+    "message": "Missing keys: {0}."
+  },
+  "tplRejected": {
+    "message": "Clipboard write failed."
+  },
+  "tplExportError": {
+    "message": "Export failed or was cancelled. No templates were deleted."
+  },
+  "tplSuccess": {
+    "message": "Template saved."
+  },
+  "tplZero": {
+    "message": "Imported 0."
+  },
   "stashCopiedOne": {
     "message": "Copied {0} pair."
   },
