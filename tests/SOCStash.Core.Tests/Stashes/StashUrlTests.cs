@@ -70,4 +70,30 @@ public sealed class StashUrlTests
         Assert.Equal(StashUrlStatus.Missing, StashCommands.EditUrl(retained, target.Id, url, "user", null).Status);
         Assert.False(commands.CreateOrSelect(retained, url).Reused);
     }
+
+    [Fact]
+    public void DeletionRequiresFreshConfirmationAfterUrlOrSourceChanges()
+    {
+        var commands = new StashCommands(new Clock());
+        const string url = "https://example.test/event#one";
+        var (state, owner, _) = commands.CreateOrSelect(null, url);
+        var original = new StashDeletion(null, false, [], true, url, "observed");
+        var assigned = StashCommands.EditUrl(state, owner.Id, url, "observed", url).State;
+        var staleSource = commands.DeleteStash(assigned, owner.Id, original);
+        Assert.Equal(StashDeletionStatus.Conflict, staleSource.Status);
+        Assert.Same(assigned, staleSource.State);
+
+        var changed = StashCommands.EditUrl(assigned, owner.Id, url, "user", url + "2").State;
+        var manual = original with { CreationUrlSource = "user" };
+        var staleUrl = commands.DeleteStash(changed, owner.Id, manual);
+        Assert.Equal(StashDeletionStatus.Conflict, staleUrl.Status);
+        Assert.Same(changed, staleUrl.State);
+
+        var deleted = commands.DeleteStash(changed, owner.Id, manual with { CreationUrl = url + "2" });
+        Assert.Equal(StashDeletionStatus.Saved, deleted.Status);
+        var replacement = Assert.Single(deleted.State.Stashes);
+        Assert.Null(replacement.CreationUrl);
+        Assert.Null(replacement.CreationUrlSource);
+        Assert.False(commands.CreateOrSelect(deleted.State, url + "2").Reused);
+    }
 }

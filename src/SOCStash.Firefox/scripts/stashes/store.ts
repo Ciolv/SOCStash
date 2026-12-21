@@ -56,6 +56,8 @@ export type UrlEdit = {
 };
 
 export type StashDeletion = {
+  creationUrl?: string | null;
+  creationUrlSource?: string | null;
   name: string | null;
   pinned: boolean;
   pairs: CapturedPair[];

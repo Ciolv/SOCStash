@@ -78,6 +78,7 @@ public sealed class StashCommands(TimeProvider clock)
 
         var active = id == state.ActiveId;
         if (active != expected.Active || target.Name != expected.Name || target.Pinned != expected.Pinned ||
+            target.CreationUrl != expected.CreationUrl || target.CreationUrlSource != expected.CreationUrlSource ||
             !target.Pairs.SequenceEqual(expected.Pairs))
             return new(StashDeletionStatus.Conflict, state);
 

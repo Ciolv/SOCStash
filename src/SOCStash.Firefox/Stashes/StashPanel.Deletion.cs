@@ -28,7 +28,8 @@ public partial class StashPanel
         _error = null;
         _confirmClear = null;
         _confirmDelete = new(stash.Id, DisplayLabel(stash),
-            new(stash.Name, stash.Pinned, stash.Pairs, _state?.ActiveId == id));
+            new(stash.Name, stash.Pinned, stash.Pairs, _state?.ActiveId == id,
+                stash.CreationUrl, stash.CreationUrlSource));
     }
 
     private void DeleteKeyDown(KeyboardEventArgs args)

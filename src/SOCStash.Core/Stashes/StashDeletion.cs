@@ -4,7 +4,8 @@
 
 namespace SOCStash.Core.Stashes;
 
-public sealed record StashDeletion(string? Name, bool Pinned, IReadOnlyList<CapturedPair> Pairs, bool Active);
+public sealed record StashDeletion(string? Name, bool Pinned, IReadOnlyList<CapturedPair> Pairs, bool Active,
+    string? CreationUrl = null, string? CreationUrlSource = null);
 
 public enum StashDeletionStatus
 {

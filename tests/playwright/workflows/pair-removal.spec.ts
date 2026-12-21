@@ -745,3 +745,48 @@ test("the narrow sidebar refreshes saved stash URLs across views and copies them
   await fixture.capture("next", url);
   await expect(second.getByText("No investigation URL.")).toBeVisible();
 });
+
+test("competing URL edits invalidate a pending stash deletion", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const expectedUrl = "https://fixture.test/?case=1#one";
+  const { state } = await fixture.send({
+    type: "stash-create",
+    creationUrl: expectedUrl,
+  });
+  const id = state.activeId;
+  const sidebar = await fixture.open();
+  const remove = sidebar.locator(`#delete-stash-${id}`);
+  const confirm = sidebar
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete stash" });
+  await remove.click();
+  await expect(confirm).toBeVisible();
+
+  const edit = (url: string) =>
+    fixture.send({
+      type: "stash-url-edit",
+      id,
+      urlEdit: { expectedUrl, expectedSource: "observed", url },
+    });
+  const urls = [expectedUrl + "a", expectedUrl + "b"];
+  const results = await Promise.all(urls.map(edit));
+  expect(results.map((result) => result.status).sort()).toEqual([
+    "Conflict",
+    "Saved",
+  ]);
+  const winner = urls[results.findIndex((result) => result.status === "Saved")];
+  await confirm.click();
+  await expect(
+    sidebar.getByText(messages.stashDeleteChanged.message),
+  ).toBeVisible();
+  await expect(sidebar.locator(".stash-url-link")).toHaveText(winner);
+  expect((await fixture.send({ type: "stash-read" })).state.activeId).toBe(id);
+  await remove.click();
+  await confirm.click();
+  await expect(sidebar.locator(".stash-url-link")).toHaveCount(0);
+  expect((await fixture.send({ type: "stash-read" })).state.activeId).not.toBe(
+    id,
+  );
+});
