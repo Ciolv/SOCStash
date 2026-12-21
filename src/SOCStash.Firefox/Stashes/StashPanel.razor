@@ -608,6 +608,11 @@
             </div>
         </dialog>
     }
+    @if (_state is { } snapshot && FindStash(snapshot.ActiveId) is { } activeStash)
+    {
+        <SOCStash.Firefox.Templates.TemplatePanel Active="activeStash" Language="ActiveLanguage"
+            ReadLanguage="ReadLanguageAsync" />
+    }
 </section>
 
 @code {

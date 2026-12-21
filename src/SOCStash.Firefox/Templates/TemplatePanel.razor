@@ -1,0 +1,199 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Templates
+
+<div role="group" class="query-library" aria-labelledby="tpl-title">
+    <h2 id="tpl-title">@L("tplTitle")</h2>
+    @if (_loaded)
+    {
+        <div class="site-actions">
+            @foreach (var item in Eligible)
+            {
+                var available = Languages.ContainsKey(item.LanguageId);
+                <button type="button" class="template-copy" disabled="@(!available || _busy)"
+                        @onclick="() => CopyAsync(item)" @key="item">@item.Name</button>
+                @if (!available)
+                {
+                    <span>@L("tplUnavailable") @item.LanguageId</span>
+                }
+            }
+        </div>
+        @if (!Eligible.Any())
+        {
+            <p>@L(Language.PoolMembers?.Length == 0 ? "tplEmptyPool" :
+                _library.Items.Length == 0 ? "tplEmpty" : "tplNoMatch")</p>
+        }
+        <details>
+            <summary>@L("tplSettings")</summary>
+            <fieldset disabled="@_busy">
+                <legend>@L("tplLibrary")</legend>
+                @foreach (var item in Sorted)
+                {
+                    <div class="template-entry" @key="item">
+                        <label>
+                            <input type="checkbox" checked="@_selected.Contains(item)"
+                                   @onchange="() => Toggle(item)" />
+                            @item.Name · @Languages.GetValueOrDefault(item.LanguageId, item.LanguageId)
+                        </label>
+                        <div class="site-actions">
+                            <button type="button" @onclick="() => Edit(item)">@L("tplEdit")</button>
+                            <button type="button" @onclick="() => AskDelete(item)">@L("tplDelete")</button>
+                        </div>
+                    </div>
+                }
+                <button type="button" @onclick="() => Edit(null)">@L("tplNew")</button>
+                @if (_editing)
+                {
+                    <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+                        <label>@L("tplName")
+                            <input id="tpl-name" @bind="_name" @bind:event="oninput" />
+                        </label>
+                        <label>@L("tplLanguage")
+                            <select id="tpl-language" @bind="_languageId">
+                                <option value="">@L("tplChoose")</option>
+                                @foreach (var language in Languages)
+                                {
+                                    <option value="@language.Key">@language.Value</option>
+                                }
+                            </select>
+                        </label>
+                        <label>@L("tplBody")
+                            <textarea id="tpl-body" rows="5" spellcheck="false"
+                                      @bind="_body" @bind:event="oninput"></textarea>
+                        </label>
+                        <p>@L("tplHint")</p>
+                        <div class="site-actions">
+                            <button type="submit">@L("tplSave")</button>
+                            <button type="button" @onclick="Cancel">@L("tplCancel")</button>
+                        </div>
+                    </form>
+                }
+                @foreach (var id in Sorted.Select(t => t.LanguageId).Distinct().Where(id => !Languages.ContainsKey(id)))
+                {
+                    <p>@L("tplUnavailable") @id</p>
+                    <button type="button" @onclick="() => AskRemoveLanguage(id)">@L("tplReviewDelete") @id</button>
+                }
+                @if (_deleting.Length != 0)
+                {
+                    <p>@L("tplConfirmDelete") @_removeLanguage @string.Join(", ", _deleting.Select(t => t.Name))</p>
+                    <div class="site-actions">
+                        <button type="button" @onclick="Cancel">@L("tplCancel")</button>
+                        @if (_removeLanguage is not null)
+                        {
+                            <button type="button" @onclick="() => DeleteAsync(true)">@L("tplExportDelete")</button>
+                        }
+                        <button type="button" @onclick="() => DeleteAsync(false)">
+                            @L(_removeLanguage is null ? "tplConfirm" : "tplDeleteOnly")
+                        </button>
+                    </div>
+                }
+                <hr />
+                <div class="site-actions">
+                    <button type="button" disabled="@(_library.Items.Length == 0)"
+                            @onclick="() => ExportAsync(_library.Items)">@L("tplExportAll")</button>
+                    <button type="button" disabled="@(_selected.Count == 0)"
+                            @onclick="() => ExportAsync(_selected)">@L("tplExportSelected")</button>
+                </div>
+                <label>@L("tplImport")
+                    <InputFile accept=".json,application/json" OnChange="ImportAsync" @key="_fileKey" />
+                </label>
+                @if (_review is { } review)
+                {
+                    <p>@F("tplCounts", review.Additions, review.Replacements, review.Duplicates,
+                        review.Ignored, review.Conflicts)</p>
+                    @foreach (var row in review.Rows)
+                    {
+                        <div class="template-entry" @key="row">
+                            <strong>@row.Source.Name</strong> · @row.Source.LanguageId
+                            @if (row.Conflict)
+                            {
+                                <details>
+                                    <summary>@L("tplCompare")</summary>
+                                    <p>@L("tplSaved") @row.Target!.LanguageId</p>
+                                    <pre>@row.Target.Body</pre>
+                                    <p>@L("tplIncoming")</p>
+                                    <pre>@row.Source.Body</pre>
+                                </details>
+                                <label>@L("tplConflict")
+                                    <select @bind="row.Decision">
+                                        <option value="Undecided">@L("tplChoose")</option>
+                                        <option value="Rename">@L("tplRename")</option>
+                                        <option value="Replace">@L("tplReplace")</option>
+                                        <option value="Ignore">@L("tplIgnore")</option>
+                                    </select>
+                                </label>
+                                @if (row.Decision == ConflictAction.Rename)
+                                {
+                                    <label>@L("tplName")
+                                        <input @bind="row.Rename" @bind:event="oninput" />
+                                    </label>
+                                    @if (!review.ValidRename(row))
+                                    {
+                                        <p role="alert">@L("tplNameError")</p>
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                <span>@L(row.Duplicate ? "tplSkip" : "tplAdd")</span>
+                            }
+                        </div>
+                    }
+                    <div class="site-actions">
+                        <button disabled="@(!review.Ready)" @onclick="() => MergeAsync(review)">
+                            @L("tplConfirmImport")
+                        </button>
+                        <button @onclick="Cancel">@L("tplCancel")</button>
+                    </div>
+                }
+            </fieldset>
+        </details>
+    }
+    else if (_error is not null)
+    {
+        <button @onclick="InitializeAsync">@L("tplRetry")</button>
+    }
+    <p role="alert">@_error</p>
+    <p role="status">@_notice</p>
+    @if (_manual is not null)
+    {
+        <label>@L("tplManual")<textarea readonly rows="4" value="@_manual"></textarea></label>
+        <button @onclick="() => _manual = null">@L("tplClose")</button>
+    }
+    @if (_picker is { } picker)
+    {
+        <dialog @ref="_dialog" aria-labelledby="tpl-pick" class="template-picker"
+                @onkeydown="PickerKeyDown">
+            <h3 id="tpl-pick">@picker.Source.Name</h3>
+            <p>@L("tplPick")</p>
+            <div class="template-source">
+                @foreach (var part in picker.Parts)
+                {
+                    @if (part.Ambiguous)
+                    {
+                        <label>
+                            <mark>@part.Source</mark>
+                            <select @bind="part.Choice" aria-label="@part.Source">
+                                <option value="">@L("tplChoose")</option>
+                                @foreach (var pair in part.Matches)
+                                {
+                                    <option value="@pair.Seq">@pair.Value</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    else
+                    {
+                        <span>@part.Source</span>
+                    }
+                }
+            </div>
+            <div class="site-actions">
+                <button disabled="@(_busy || picker.Parts.Any(p => p.Ambiguous && p.Choice is null))"
+                        @onclick="() => CopyAsync(picker.Source, picker)">@L("tplCopy")</button>
+                <button @onclick="CancelPicker">@L("tplCancel")</button>
+            </div>
+        </dialog>
+    }
+</div>
