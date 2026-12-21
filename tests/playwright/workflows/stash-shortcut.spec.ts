@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "./coverage-fixture";
+import { openSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("an inactive shortcut offers explicit activation in a narrow sidebar and discards stale offers", async ({
@@ -63,7 +64,7 @@ test("an inactive shortcut offers explicit activation in a narrow sidebar and di
     },
     { strings: messages, pattern },
   );
-  await page.goto("/");
+  await openSidebar(page);
   const offer = page.getByRole("region", { name: "Create a stash" });
   await expect(offer.getByText(pattern)).toBeVisible();
   expect(

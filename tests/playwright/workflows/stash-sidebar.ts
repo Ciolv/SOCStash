@@ -4,13 +4,24 @@
 
 import { expect, type Page } from "@playwright/test";
 
-export async function openStashSidebar(
-  page: Page,
-  navigation: "open" | "reload" = "open",
-) {
+type Navigation = "open" | "reload";
+
+export async function openSidebar(page: Page, navigation: Navigation = "open") {
   await page.bringToFront();
   if (navigation === "reload") await page.reload();
   else await page.goto("/");
+  // Blazor enables Add site after loading translations and registering observers.
+  await expect(
+    page.locator('.managed-sites button[type="submit"]'),
+    "sidebar should enable site management after initialization",
+  ).toBeEnabled({ timeout: 15_000 });
+}
+
+export async function openStashSidebar(
+  page: Page,
+  navigation: Navigation = "open",
+) {
+  await openSidebar(page, navigation);
   await waitForStashReady(page);
 }
 

@@ -27,7 +27,8 @@ Look for `error-context.md` and `trace.zip` in the failing test's directory. Ope
 
 To reproduce the CI run locally with a single worker, run
 `npm run test:browser -- --workers=1 --trace retain-on-failure`. Results are under `.playwright/results/workflows/`.
-Tests that need stash data wait up to 15 seconds for the active stash after opening or reloading a sidebar.
+Sidebar workflows wait up to 15 seconds for Blazor to enable **Add site** after navigation.
+Tests that need stash data also wait up to 15 seconds for the active stash to appear.
 Multi-view stash tests allow 60 seconds overall. Subsequent assertions keep their usual timeout.
 
 ### Collect Firefox workflow coverage

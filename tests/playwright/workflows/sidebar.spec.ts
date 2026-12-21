@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "@playwright/test";
-import { openStashSidebar } from "./stash-sidebar";
+import { openSidebar, openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("the Blazor host renders site management", async ({ page }) => {
-  await page.goto("/");
+  await openSidebar(page);
 
   await expect(
     page.getByRole("heading", { name: "Managed sites", exact: true }),
@@ -209,7 +209,7 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
     { messages, pattern },
   );
   await page.setViewportSize({ width: 196, height: 640 });
-  await page.goto("/");
+  await openSidebar(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export sites" }).press("Enter");
   const path = await (await download).path();
