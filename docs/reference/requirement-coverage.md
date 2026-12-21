@@ -97,14 +97,19 @@ Evidence: [detected pair capture spec][detected-spec], [archived scope][detected
 
 | Requirement      | Clauses          | Status  | Coverage                                                        |
 | ---------------- | ---------------- | ------- | --------------------------------------------------------------- |
-| [CAP-03][cap-03] | §1–7, §9–13, §15 | Partial | Explicit visible pairs and read-only, viewport-bound highlights |
-| [CAP-04][cap-04] | §1–10            | Partial | Pointer and keyboard capture of one pair into the active stash  |
-| [CAP-02][cap-02] | §7               | Partial | Manual capture preserves internal spaces after trimming         |
+| [CAP-03][cap-03] | §1–15            | Partial | Explicit and nearby labels, definition lists, structural rules  |
+| [CAP-04][cap-04] | §1–11            | Partial | Pointer and keyboard capture with rule precedence and fallback  |
+| [CAP-02][cap-02] | §2–4, §7, §10    | Partial | Live control selections, mixed ranges, type and key spacing     |
+| [CAP-05][cap-05] | §1–6             | Partial | String fidelity, declared metadata and stash-local duplicates   |
 | [CAP-06][cap-06] | §6               | Partial | Pair editing preserves internal spaces after trimming           |
 
-Detection covers explicit associations in authorized top-level documents. Proximity heuristics, site
-profiles, frames, shadow roots, and broad table detection remain out of scope. The rendered Firefox
-fixture recorded 7 ms for settled discovery and 46 ms for browser layout in one run.
+The [rendered field change](../../openspec/changes/archive/2026-12-21-extend-rendered-field-capture/proposal.md)
+extends capture in authorized top-level documents. The [manual selection workflows][rendered-tests]
+cover live text controls, mixed selections and password exclusion. The [detection workflows][detected-workflows]
+cover nearby labels, linked values in tables, definitions and declarative rule fallback. No profiles ship.
+The [append tests][detected-core-tests] check type metadata and duplicate handling across capture paths.
+Frames, shadow roots, inaccessible custom widgets and column-header inference are outside this evidence.
+
 The [packaged Firefox ESR checks][detected-findings] verified keyboard capture, restart persistence,
 and blocked capture on unauthorized or revoked hosts. They also recorded prompt loss with a shortened
 background idle timeout. See the [rendered manual capture test][rendered-tests] and
