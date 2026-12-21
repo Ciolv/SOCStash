@@ -26,10 +26,10 @@ and [Firefox ESR verification][activation-evidence]. No requirement below is ful
 | Requirement        | Clauses            | Status          | Coverage                                                 |
 | ------------------ | ------------------ | --------------- | -------------------------------------------------------- |
 | [CAP-01][cap-01]   | §1–2, §5–6, §13–14 | Partial         | Host-wide activation, persistence, removal, revocation   |
-| [CAP-01][cap-01]   | §3–4, §7–8         | Partial         | Toolbar activation and grouped sidebar site controls     |
+| [CAP-01][cap-01]   | §3–4, §7–8         | Implemented     | Host shorthand, explicit patterns and toolbar activation |
 | [CAP-01][cap-01]   | §9–12              | Implemented     | Versioned local export and validated allowlist merge     |
 | [BIND-01][bind-01] | §1–3               | Implemented     | Firefox MV3, optional grants, and native toolbar flow    |
-| [BIND-01][bind-01] | §4–12              | Partial         | Host-wide registration and reload-free lifecycle on ESR  |
+| [BIND-01][bind-01] | §4–12              | Partial         | Exact host registration, grant recovery and teardown     |
 | [BIND-02][bind-02] | §1–3, §5–6         | Partial         | Native sidebar and persisted state for included actions  |
 | [USE-01][use-01]   | §1–14              | Partial         | Minimal stash view, with the limitations described below |
 
@@ -39,9 +39,16 @@ actions in `CAP-01 §8` and the file contract in `§9–12`.
 The [transfer guide](../how-to-guides/transfer-managed-sites.md)
 describes the local permission checks.
 
-Path- and query-constrained entries can be saved but remain inactive. Registration alone does not
-prove exact reload-free activation of already-open documents. Capture and stash workflows were out of
-scope for the activation slice.
+The [activation update](../../openspec/changes/archive/2026-12-21-complete-site-activation/tasks.md)
+adds [shared URL matching](../../tests/vitest/activation-plan.test.ts) for path and query wildcards,
+a [single permission prompt](../../tests/vitest/activation-controls.test.ts) for shorthand,
+and [keyboard submission](../../tests/playwright/workflows/site-activation.spec.ts).
+[Coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale definitions, removal during
+a pending prompt and restoring access to open documents. These tests use controlled browser adapters.
+
+Path, query and port constraints stay inactive under `BIND-01 §5`. The [Firefox ESR probe][activation-evidence]
+shows that a document ID can survive a same-document URL change. Host-wide entries preserve their authorization
+scope through that transition. The new shorthand prompt has no separate packaged ESR verification.
 
 ## Selection capture and analyst stashes
 

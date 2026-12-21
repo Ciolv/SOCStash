@@ -18,7 +18,11 @@ export type FileRequest =
   { type: "sites-import"; raw: string } | { type: "sites-export" };
 export type ActivationRequest =
   | { type: "activation-list" }
-  | { type: "activation-begin"; pattern: string; token: string }
+  | {
+      type: "activation-begin" | "activation-cancel";
+      pattern: string;
+      token: string;
+    }
   | {
       type: "activation-save";
       pattern: string;
@@ -34,6 +38,20 @@ export type Registration = {
   js: string[];
   persistAcrossSessions: false;
   allFrames: false;
+  runAt: "document_idle";
+};
+
+export type RegisteredScript = {
+  id: string;
+  matches?: string[];
+  js?: string[];
+  css?: string[];
+  excludeMatches?: string[];
+  persistAcrossSessions?: boolean;
+  allFrames?: boolean;
+  matchOriginAsFallback?: boolean;
+  runAt?: string;
+  world?: string;
 };
 
 export type Tab = {
@@ -89,7 +107,7 @@ export interface FirefoxApi {
     onRemoved: Signal;
   };
   scripting: {
-    getRegisteredContentScripts(): Promise<{ id: string }[]>;
+    getRegisteredContentScripts(): Promise<RegisteredScript[]>;
     registerContentScripts(scripts: Registration[]): Promise<void>;
     unregisterContentScripts(filter: { ids: string[] }): Promise<void>;
     executeScript(injection: {

@@ -254,7 +254,7 @@ it("limits file operations to the sidebar, rejecting invalid files before storag
   expect(api.scripting.getRegisteredContentScripts).not.toHaveBeenCalled();
 });
 
-it("serializes imports with saves and preserves pending tokens and denials", async () => {
+it("serializes imports with saves without persisting pending tokens", async () => {
   const { coordinator, api } = fixture();
   const saving = coordinator.request({
     type: "activation-save",
@@ -272,13 +272,12 @@ it("serializes imports with saves and preserves pending tokens and denials", asy
   expect(await result).toEqual({ imported: 1, skipped: 1, duplicates: 2 });
   expect((await api.storage.local.get()).siteActivation).toEqual({
     entries: [{ pattern: narrow, denied: true }, { pattern: wide }],
-    pending: { [narrow]: "keep" },
   });
   expect(await coordinator.transfer(input, true)).toMatchObject({
     imported: 0,
     duplicates: 3,
   });
-  expect(api.storage.local.set).toHaveBeenCalledTimes(3);
+  expect(api.storage.local.set).toHaveBeenCalledTimes(2);
   expect(
     JSON.parse(
       String(await coordinator.transfer({ type: "sites-export" }, true)),
@@ -321,4 +320,106 @@ it("reconciles once with local grants, including on restart", async () => {
     "unsupported",
   ]);
   expect(registrations.size).toBe(0);
+});
+
+it("commits both denied shorthand entries in one write after the permission outcome", async () => {
+  const { coordinator, api } = fixture();
+  const prompt = { pattern: "example.test", token: "prompt" };
+  await coordinator.request({ type: "activation-begin", ...prompt });
+  expect(api.storage.local.set).not.toHaveBeenCalled();
+  const views = await coordinator.request({
+    type: "activation-save",
+    ...prompt,
+    granted: false,
+  });
+  expect(views).toMatchObject([
+    { pattern: wide, status: "denied" },
+    { pattern: "http://*.example.test/*", status: "denied" },
+  ]);
+  expect(api.storage.local.set).toHaveBeenCalledOnce();
+  expect(api.scripting.registerContentScripts).not.toHaveBeenCalled();
+});
+
+it("respects removal of one scheme while a shorthand prompt is open", async () => {
+  const { coordinator, grants } = fixture();
+  const prompt = { pattern: "example.test", token: "prompt" };
+  const http = "http://*.example.test/*";
+  await coordinator.request({ type: "activation-save", pattern: wide });
+  await coordinator.request({ type: "activation-begin", ...prompt });
+  await coordinator.request({ type: "activation-remove", pattern: wide });
+  grants.add(wide);
+  grants.add(http);
+  const views = await coordinator.request({
+    type: "activation-save",
+    ...prompt,
+    granted: true,
+  });
+  expect(views).toMatchObject([{ pattern: http, status: "active" }]);
+  expect([...grants]).toEqual([http]);
+});
+
+it("replaces a broader registration with the same ID and retains the corrected definition", async () => {
+  const { coordinator, api, grants, registrations } = fixture();
+  grants.add(narrow);
+  await coordinator.request({ type: "activation-save", pattern: narrow });
+  const registered = registrations.get(registrationId(narrow))!;
+  registered.matches = [wide];
+  await coordinator.request({ type: "activation-list" });
+  expect(
+    api.scripting.unregisterContentScripts,
+  ).toHaveBeenCalledExactlyOnceWith({ ids: [registered.id] });
+  expect(registrations.get(registered.id)).toMatchObject({
+    matches: [narrow],
+    allFrames: false,
+    persistAcrossSessions: false,
+    runAt: "document_idle",
+  });
+  await coordinator.request({ type: "activation-list" });
+  expect(api.scripting.registerContentScripts).toHaveBeenCalledTimes(2);
+});
+
+it("dispatches once to an open top-level document when permission returns", async () => {
+  const { coordinator, api, grants } = fixture();
+  api.tabs.query.mockResolvedValue([
+    { id: 2, url: "https://sub.example.test/" },
+  ]);
+  await coordinator.request({ type: "activation-save", pattern: narrow });
+  expect(api.scripting.executeScript).not.toHaveBeenCalled();
+  grants.add(narrow);
+  await coordinator.request({ type: "activation-list" }, true);
+  await coordinator.request({ type: "activation-list" }, true);
+  expect(api.scripting.executeScript).toHaveBeenCalledOnce();
+});
+
+it("reports an unavailable binding instead of injecting by tab ID", async () => {
+  const { coordinator, api, grants, registrations } = fixture();
+  api.tabs.query.mockResolvedValue([
+    { id: 2, url: "https://sub.example.test/" },
+  ]);
+  api.webNavigation.getFrame.mockResolvedValue({
+    documentId: "",
+    url: "https://sub.example.test/",
+  });
+  grants.add(narrow);
+  const views = await coordinator.request({
+    type: "activation-save",
+    pattern: narrow,
+  });
+  expect(views).toMatchObject([{ pattern: narrow, status: "failed" }]);
+  expect(registrations.size).toBe(0);
+  expect(api.scripting.executeScript).not.toHaveBeenCalled();
+});
+
+it("forgets an interrupted dispatch when access is revoked before a connection opens", async () => {
+  const { coordinator, api, grants } = fixture();
+  api.tabs.query.mockResolvedValue([
+    { id: 2, url: "https://sub.example.test/" },
+  ]);
+  grants.add(narrow);
+  await coordinator.request({ type: "activation-save", pattern: narrow });
+  grants.clear();
+  await coordinator.request({ type: "activation-list" });
+  grants.add(narrow);
+  await coordinator.request({ type: "activation-list" }, true);
+  expect(api.scripting.executeScript).toHaveBeenCalledTimes(2);
 });

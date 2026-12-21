@@ -9,6 +9,7 @@ import {
   observe,
   remove,
   requestAccess,
+  save,
   translate,
 } from "../../src/SOCStash.Firefox/scripts/activation/sidebar.js";
 
@@ -169,4 +170,43 @@ it("releases the local download URL after the click", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("requests both shorthand origins immediately and records one decision", async () => {
+  const request = vi.fn().mockResolvedValue(false);
+  const sendMessage = vi.fn().mockResolvedValue([]);
+  vi.stubGlobal("browser", {
+    permissions: { request },
+    runtime: { sendMessage },
+  });
+  const result = save("EXAMPLE.test");
+  expect(request).toHaveBeenCalledExactlyOnceWith({
+    origins: ["https://*.example.test/*", "http://*.example.test/*"],
+  });
+  await result;
+  expect(sendMessage).toHaveBeenCalledTimes(2);
+  expect(sendMessage).toHaveBeenLastCalledWith({
+    type: "activation-save",
+    pattern: "EXAMPLE.test",
+    token: sendMessage.mock.calls[0][0].token,
+    granted: false,
+  });
+  await expect(save("file:///example")).rejects.toThrow();
+  expect(request).toHaveBeenCalledOnce();
+  expect(sendMessage).toHaveBeenCalledTimes(2);
+});
+
+it("cancels the prompt token if the browser cannot request access", async () => {
+  const request = vi.fn().mockRejectedValue(new Error("Unavailable"));
+  const sendMessage = vi.fn().mockResolvedValue([]);
+  vi.stubGlobal("browser", {
+    permissions: { request },
+    runtime: { sendMessage },
+  });
+  await expect(save(pattern)).rejects.toThrow("Unavailable");
+  expect(sendMessage).toHaveBeenLastCalledWith({
+    type: "activation-cancel",
+    pattern,
+    token: sendMessage.mock.calls[0][0].token,
+  });
 });

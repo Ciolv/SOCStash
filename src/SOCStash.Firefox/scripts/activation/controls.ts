@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import type { EntryView } from "./firefox.js";
-import { parsePattern } from "./plan.js";
+import { expand, parsePattern } from "./plan.js";
 
 export async function translate(keys: string[]) {
   const entries = keys.map(
@@ -35,16 +35,17 @@ export function list(): Promise<EntryView[]> {
   return browser.runtime.sendMessage({ type: "activation-list" });
 }
 
-export function save(pattern: string) {
-  return browser.runtime.sendMessage({ type: "activation-save", pattern });
-}
+export const save = activate;
 
 export function remove(pattern: string) {
   return browser.runtime.sendMessage({ type: "activation-remove", pattern });
 }
 
 export async function activate(pattern: string) {
-  if (!parsePattern(pattern)?.exact) return save(pattern);
+  const origins = expand(pattern);
+  if (!origins.length) throw new Error("Invalid activation pattern.");
+  if (!origins.every((origin) => parsePattern(origin)?.exact))
+    return browser.runtime.sendMessage({ type: "activation-save", pattern });
   // Start the optional host request inside the click, not after reading the active tab or settings.
   const token = crypto.randomUUID();
   const began = browser.runtime.sendMessage({
@@ -52,8 +53,18 @@ export async function activate(pattern: string) {
     pattern,
     token,
   });
-  const permission = browser.permissions.request({ origins: [pattern] });
-  const [, granted] = await Promise.all([began, permission]);
+  let granted: boolean;
+  try {
+    const permission = browser.permissions.request({ origins });
+    [, granted] = await Promise.all([began, permission]);
+  } catch (error) {
+    await browser.runtime.sendMessage({
+      type: "activation-cancel",
+      pattern,
+      token,
+    });
+    throw error;
+  }
   return browser.runtime.sendMessage({
     type: "activation-save",
     pattern,

@@ -79,7 +79,12 @@ it("routes activation commands and reconciles startup, grants, revocation, and s
     type: "activation-remove",
     pattern: "https://example.test/*",
   };
-  await expect(message(command, {})).resolves.toEqual([]);
+  expect(message(command, { url: "https://example.test/" })).toBeUndefined();
+  expect(mocks.request).not.toHaveBeenCalled();
+  mocks.dispatch.mockResolvedValue({ changed: false });
+  await expect(
+    message(command, { url: browser.runtime.getURL("index.html") }),
+  ).resolves.toEqual([]);
   expect(mocks.request).toHaveBeenCalledExactlyOnceWith(command);
   mocks.request.mockClear();
 
@@ -102,8 +107,8 @@ it("routes activation commands and reconciles startup, grants, revocation, and s
   revoke();
   change({ siteActivation: {} }, "local");
   expect(mocks.request.mock.calls).toEqual([
-    [{ type: "activation-list" }, true],
-    ...Array(4).fill([{ type: "activation-list" }]),
+    ...Array(3).fill([{ type: "activation-list" }, true]),
+    ...Array(2).fill([{ type: "activation-list" }]),
   ]);
 });
 
