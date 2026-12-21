@@ -8,6 +8,6 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 1. Query output
 
-- [ ] 1.1 Exercise every registered formatter with shared conformance cases.
-- [ ] 1.2 Bind the reference adapter and derive settings labels from its registrations.
-- [ ] 1.3 Run template, pool and architecture tests and validate the specification.
+- [x] 1.1 Exercise every registered formatter with shared conformance cases.
+- [x] 1.2 Bind the reference adapter and derive settings labels from its registrations.
+- [x] 1.3 Run template, pool and architecture tests and validate the specification.

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 using SOCStash.Core.Templates;
 
@@ -58,13 +59,13 @@ public sealed class QueryTemplateTests
     [InlineData("esql", "\"a\"\t", "\"\\\"a\\\"\\t\"")]
     [InlineData("lucene", "a\"b", "\"a\\\"b\"")]
     public void FormatWholeLiteral(string language, string input, string expected) =>
-        Assert.Equal(expected, QueryLiteral.Format(language, input));
+        Assert.Equal(expected, LanguageRegistry.Format(language, input));
 
     [Fact]
     public void UnsupportedValuesNeverFallBackToRawText()
     {
-        Assert.Throws<FormatException>(() => QueryLiteral.Format("unknown", "example"));
-        Assert.Throws<FormatException>(() => QueryLiteral.Format("kql", "\0"));
+        Assert.Throws<FormatException>(() => LanguageRegistry.Format("unknown", "example"));
+        Assert.Throws<FormatException>(() => LanguageRegistry.Format("kql", "\0"));
     }
 
     [Fact]

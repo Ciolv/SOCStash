@@ -4,6 +4,7 @@
 
 using System.Text;
 using System.Text.Json;
+using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 
 namespace SOCStash.Core.Templates;
@@ -41,7 +42,7 @@ public sealed record QueryTemplate(string Name, string LanguageId, string Body)
         {
             if (part.Key is null) output.Append(part.Source.Replace("\\{{", "{{", StringComparison.Ordinal));
             else if (part.Matches.Length == 0) missing.Add(part.Key);
-            else output.Append(QueryLiteral.Format(LanguageId, part.Selected.Value));
+            else output.Append(LanguageRegistry.Format(LanguageId, part.Selected.Value));
         }
         return (output.ToString(), [.. missing]);
     }
@@ -111,27 +112,4 @@ public sealed record QueryPart(string Source, string? Key, CapturedPair[] Matche
     public bool Ambiguous => Matches.Length > 1;
     public int? Choice { get; set; }
     public CapturedPair Selected => Ambiguous ? Matches.Single(pair => pair.Seq == Choice) : Matches.Single();
-}
-
-public static class QueryLiteral
-{
-    public static string Format(string language, string value)
-    {
-        var result = new StringBuilder("\"");
-        foreach (var ch in value)
-        {
-            result.Append((language, ch) switch
-            {
-                (_, '"') => "\\\"",
-                (_, '\\') => "\\\\",
-                ("kql" or "esql", '\n') => "\\n",
-                ("kql" or "esql", '\r') => "\\r",
-                ("kql" or "esql", '\t') => "\\t",
-                (_, _) when char.IsControl(ch) => throw new FormatException(),
-                _ => ch.ToString()
-            });
-        }
-        if (language is not ("kql" or "lucene" or "esql")) throw new FormatException();
-        return result.Append('"').ToString();
-    }
 }
