@@ -6,7 +6,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Transfer managed sites between Firefox profiles
 
-1. Open the SOCStash sidebar in the source profile. Under **Managed sites**, choose **Export sites**.
+1. Open the SOCStash sidebar in the source profile. Choose **Managed sites** in the application menu,
+   then **Export sites**.
 2. Keep `socstash-sites.json` private. Patterns can include internal addresses and sensitive query values.
    Check the [file contents](../reference/allowlist-format.md) before sharing or importing.
 3. In the destination profile, choose **Import sites** and select the file. Existing sites stay in place.
@@ -21,7 +22,7 @@ Use a compatible extension for newer files. A structurally invalid file leaves t
 
 ## Add or restore a site manually
 
-Use **Enable on this site** in the toolbar popup for the current site. In the sidebar, enter
+Use **Enable on this site** in the toolbar popup for the current site. In **Managed sites**, enter
 `https://example.com/*` to cover just that host on HTTPS. Entering `example.com` includes subdomains
 and requests HTTP and HTTPS access together. Review both origins before approving. You can remove
 each entry separately. After denial or revocation, use **Grant access** on the affected entry.

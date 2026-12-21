@@ -74,11 +74,20 @@ The evidence uses a dedicated Firefox 153.8.0 ESR test profile and does not esta
 ## Firefox sidebar layout refinement
 
 The [archived layout change][layout-proposal] adds inline pairs or an empty state to the active stash row
-and groups each managed site's URL, status, and actions below Stashes. The [rendered sidebar tests][layout-tests]
+and grouped each managed site's URL, status, and actions. The [rendered sidebar tests][layout-tests]
 check narrow reflow and keyboard switching. The [completed verification tasks][layout-tasks] include a packaged
 Firefox ESR check at its 196 px minimum sidebar width. This refines the delivered portions of
 [USE-01][use-01], [STASH-01][stash-01], [STASH-03][stash-03], and [CAP-01][cap-01]
 without changing their partial coverage status. Domain-based grouping and clipboard behavior remain out of scope.
+
+The [investigation workspace](../how-to-guides/use-stash-workspace.md) now groups stash actions in a menu.
+The [stash workflow](../../tests/playwright/workflows/stash-naming.spec.ts) checks keyboard inspection,
+menu dismissal, rename across windows and the field and template layout at 196, 610 and 990 px.
+This extends the evidence for [USE-01][use-01] and [STASH-01][stash-01] within the same partial coverage.
+
+The [preferences workflow](../../tests/playwright/workflows/preferences.spec.ts) checks keyboard navigation,
+managed site and template shortcuts, adaptive preferences and local appearance overrides. The application menu
+now opens **Managed sites** directly or through **Preferences**.
 
 The [large stash workflow](../../tests/playwright/workflows/large-stash.spec.ts) checks
 [USE-01][use-01] §9–11 with 1,000 pairs at 196 px. Firefox skips distant row content and
@@ -160,15 +169,16 @@ Evidence: [pair copy spec][copy-spec], [archived Firefox ESR findings][copy-find
 
 | Requirement        | Clauses       | Status      | Coverage                                                               |
 | ------------------ | ------------- | ----------- | ---------------------------------------------------------------------- |
-| [USE-02][use-02]   | §1–10, §12–14 | Implemented | One literal pair, deferred pointer copy, feedback, and no stash writes |
+| [USE-02][use-02]   | §1–10, §12–14 | Implemented | Separate name, value and pair actions with no stash writes             |
 | [USE-02][use-02]   | §11           | Partial     | Immediate shortcut and native selection precedence on Firefox ESR      |
 | [USE-01][use-01]   | §9, §11–12    | Partial     | Full copy despite truncation at 196 px and native selection preserved  |
 | [BIND-02][bind-02] | §7–8          | Implemented | Panel clipboard writes and failure handling for single-pair copy       |
 | [CAP-05][cap-05]   | §3–5          | Partial     | Pair copy uses committed strings without interpretation                |
 
-Pointer copy uses the specified 500 ms window. A native double-click recognized after that window
-can open the editor after the first click has copied. The packaged Firefox ESR checks verified clipboard
-paste from pointer input and Ctrl+C, and native copying from selected text. Cmd+C routing is covered by
+Pointer copy uses the specified 500 ms window for a field. The pair button and contextual menu copy immediately.
+A native double-click recognized after that window can open the editor after the first click has copied.
+The [rendered workflows][copy-workflows] cover the separate actions, keyboard menu, F2, deletion and undo.
+The archived Firefox ESR findings predate the change to field clicks. Cmd+C routing is covered by
 adapter tests but was not verified in a packaged macOS build. See [active stash bulk copy](#active-stash-bulk-copy)
 for whole-stash copy and [query templates](#query-templates) for formatted queries.
 
@@ -180,6 +190,8 @@ Evidence includes the [query template contract](../../openspec/specs/query-templ
 [rendered workflows](../../tests/playwright/workflows/templates.spec.ts) and
 [download checks](../../tests/vitest/template-download.test.ts).
 The [template guide](../how-to-guides/use-query-templates.md) describes the local file and clipboard flows.
+Sidebar tests cover the three session shortcuts, ten-result name search, copy ranking and independent
+library filter. Browser workflows exercise Preferences navigation and return to the active investigation.
 
 | Requirement | Clauses | Status      | Coverage                                                                |
 | ----------- | ------- | ----------- | ------------------------------------------------------------------------|

@@ -81,7 +81,8 @@ for the division between browser workflow tests and Firefox binding checks.
    for host access yet.
 3. Choose **Enable on this site** and respond to Firefox's permission prompt. Denying
    access leaves an inactive entry. Allowing access activates the displayed host pattern.
-4. Choose **Manage sites** to open the sidebar. Remove the entry and check that the host
+4. Choose **Open SOCStash**, then **Managed sites** from the application menu.
+   Remove the entry and check that the host
    permission is released unless another entry still needs it.
 
 Path- and query-restricted entries can be retained in the sidebar but remain inactive
@@ -93,7 +94,7 @@ until exact reload-free activation is verified.
 2. Hold **Ctrl** when you start selecting ordinary page text. You can release Ctrl after the
    selection gesture starts. Alternatively, select text normally and press **Ctrl+Shift+X**.
 3. Enter a field name in the prompt and press **Enter** or choose **Save**.
-4. Open **Manage sites** from the toolbar and verify that the value appears in the active stash.
+4. Choose **Open SOCStash** from the toolbar and verify that the value appears in the active stash.
 
 Repeat either gesture with the sidebar closed to verify that capture does not depend on it.
 
@@ -136,7 +137,7 @@ or a header shared by several values does not establish a single target. Use man
 
 ### Edit a captured pair
 
-Open the active stash in the sidebar and double-click a key or value, or use its Edit button.
+In the active stash, double-click a key or value, press F2 on a focused field, or choose Edit from its field menu.
 Press Enter to save or Escape to cancel. Tab and Shift+Tab save and move between fields.
 Duplicate edits offer Discard change or Delete this pair. Deletion in this prompt cannot be undone.
 

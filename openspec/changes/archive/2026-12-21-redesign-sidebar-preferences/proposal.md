@@ -18,7 +18,7 @@ Analysts need the investigation visible immediately and settings accessible with
 - Support local System, Light and Dark choices with System as the default.
 - Establish shared green surfaces, symbolic icons, focus treatment and responsive controls across the redesign.
 - Keep existing settings operations and transfer workflows, including CAP-01, STASH-07, GRP-01, GRP-03, LANG-01–04
-  and TPL-01–03 in [requirements](../../../docs/reference/requirements.md).
+  and TPL-01–03 in [requirements](../../../../docs/reference/requirements.md).
 
 ## Capabilities
 
@@ -33,5 +33,5 @@ Analysts need the investigation visible immediately and settings accessible with
 ## Impact
 
 Firefox sidebar components, localized strings, browser appearance storage, shared presentation, navigation tests
-and [coverage evidence](../../../docs/reference/requirement-coverage.md) change. No new host permissions,
+and [coverage evidence](../../../../docs/reference/requirement-coverage.md) change. No new host permissions,
 domain commands or file formats are needed. Sibling changes own workspace interactions and template management UI.

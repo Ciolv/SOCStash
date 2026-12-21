@@ -73,12 +73,12 @@ request to open the sidebar even when the current site is inactive.
 #### Scenario: Inspect and switch stashes without host access
 
 - **WHEN** an analyst opens the sidebar on a site without access or with an empty allowlist
-- **THEN** the grouped list shows each visible stash's display label, pair count, last activity, and an accessible
+- **THEN** the expanded switcher shows each visible stash's display label, pair count, last activity, and an accessible
   active indicator, with pinned stashes first and the existing recency order within each set
 - **AND** one action, available by keyboard, selects any listed stash
-- **AND** Stashes is the first sidebar section, with the creation control grouped with its heading
+- **AND** the active stash switcher and New stash share a workspace header
 - **AND** each stash's label and metadata are grouped in one row
-- **AND** the active stash's own row shows either a clear empty state or numbered, selectable pairs in stored order
+- **AND** the active workspace shows either a clear empty state or numbered, selectable pairs in stored order
 - **AND** inactive rows allow access to their pairs and removal actions without changing the active stash
 - **AND** the included controls remain operable at Firefox's narrowest sidebar width
 
@@ -101,6 +101,20 @@ request to open the sidebar even when the current site is inactive.
 
 - **WHEN** an analyst copies a visible pair while inspecting an active or inactive stash with an empty allowlist
 - **THEN** the sidebar supports pair copy without requesting host access or changing the active stash
+
+#### Scenario: Secondary actions stay out of the working area
+
+- **WHEN** an analyst opens the sidebar
+- **THEN** the active label and available saved URL are visible with other stash summaries collapsed
+- **AND** a keyboard-accessible stash menu groups renaming, pinning, URL actions, clearing and deletion
+- **AND** destructive actions retain their distinct confirmation flows
+
+#### Scenario: Work at different sidebar widths
+
+- **WHEN** the analyst resizes the sidebar
+- **THEN** templates and the stash language selector precede fields in a narrow or medium layout
+- **AND** at wide widths fields and query tools share a row
+- **AND** resizing keeps the same target, drafts and selections
 
 ### Requirement: Create a stash from authorized page content
 

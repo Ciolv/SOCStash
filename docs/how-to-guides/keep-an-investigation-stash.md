@@ -6,12 +6,13 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Keep an investigation stash
 
-Choose **Pin** on a stash row to keep that investigation from expiring. Its row moves above unpinned
-stashes without changing the active investigation. Choose **Pinned** again to unpin it and start a fresh
+Open the stash menu (⋯) and choose **Pin** to prevent expiry. Its row moves above unpinned
+stashes without changing the active investigation. Choose **Unpin** to unpin it and start a fresh
 idle period. Pinning does not prevent deleting pairs or clearing the stash yourself.
 
-To change the idle period for all unpinned stashes in this Firefox profile, open **Stash retention** in
-the sidebar, enter a whole number from 1 to 1440 minutes, and choose **Save**. The default is 180 minutes.
+To change the idle period for all unpinned stashes in this Firefox profile, open the application menu,
+then **Preferences** and **Stash retention**. Enter a whole number from 1 to 1440 minutes and choose **Save**.
+The default is 180 minutes.
 Switching to a stash, capturing or editing a pair, and renaming a stash count as activity. Merely viewing
 or copying does not.
 
@@ -42,7 +43,7 @@ tab's URL, SOCStash records it with the stash. If a stash already has that exact
 fragment, **New stash** and the new-stash shortcut activate that stash instead. On a site the extension cannot
 read, **New stash** still works and tells you that no URL was recorded.
 
-In stash details, use Tab to reach **Set from current tab** or **Edit URL**, then press Enter. The first action
+Open the stash menu and use Tab to reach **Set from current tab** or **Edit URL**, then press Enter. The first action
 requires an enabled, readable tab in the current window. **Edit URL** works without site access. Enter an HTTP
 or HTTPS URL, then press Enter to save or Escape to cancel. Credentials in the address are removed.
 Use **Remove URL** to clear the saved address. Capturing another pair does not fill it in again.

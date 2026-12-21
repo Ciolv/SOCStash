@@ -19,7 +19,7 @@ or another ignored part, choose the stash manually in the sidebar.
 - Choose **Don't ask on this site** to pause all records on this host.
 - Press Escape while a banner button has focus or wait 15 seconds to dismiss it without a pause.
 
-Below **Managed sites**, expand **Resume investigations**. Choose **Ask again** for a muted host,
+Open the application menu, then **Preferences** and **Resume investigations**. Choose **Ask again** for a muted host,
 or change the switch and delay and choose **Save resume settings**. The delay must be a whole
 number from 1 to 720 minutes. Existing temporary pauses keep their original deadline.
 
