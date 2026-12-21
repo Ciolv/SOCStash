@@ -24,8 +24,8 @@ public sealed partial class StashPanelTests
 
         var click = panel.Find(selector).ClickAsync(new());
         var updated = state with { State = state.State with { Stashes = [First with { Pinned = true }, Second] } };
-        pin.SetResult(updated with { Status = "Saved" });
         module.Setup<StashPanel.Snapshot>("read").SetResult(updated);
+        pin.SetResult(updated with { Status = "Saved" });
         await click;
 
         Assert.Equal("Stash 1", panel.Find(".stash-row .stash-display-name").TextContent);

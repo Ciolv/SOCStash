@@ -113,6 +113,17 @@
   padding-inline-start: 1.5rem;
 }
 
+/* Keep markers outside containment so list numbering survives skipped layouts. */
+.stash-pairs:has(> li:nth-child(100)) {
+  padding-inline-start: 5ch;
+}
+
+.stash-pairs:has(> li:nth-child(100)) > li > div {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 12rem;
+  overflow-clip-margin: 4px;
+}
+
 .stash-pairs li + li {
   margin-block-start: 0.25rem;
 }
