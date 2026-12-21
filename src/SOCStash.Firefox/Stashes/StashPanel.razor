@@ -373,7 +373,7 @@
         </div>;
     }
 
-    private RenderFragment Editor(EditSession edit) => @<div class="pair-editor">
+    private RenderFragment Editor(EditSession edit) => @<div @key="edit" class="pair-editor">
         @if (edit.Key)
         {
             <input id="stash-pair-draft" class="edit-field" aria-label="@Label("editKey")"
@@ -412,6 +412,15 @@
 
     private async Task CancelEditAsync()
     {
+        try
+        {
+            if (_module is { } module) await module.InvokeVoidAsync("forgetPair");
+        }
+        catch (JSException)
+        {
+            _error = Label("stashFailed");
+            return;
+        }
         _edit = null;
         await RefreshStashes();
     }
@@ -513,11 +522,15 @@
             _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
             _reference = DotNetObjectReference.Create(this);
             _pairShortcuts = await _module.InvokeAsync<string>("observe", _reference);
+            var pairRecovery = await _module.InvokeAsync<string?>("takePairRecovery");
             var recovery = await _module.InvokeAsync<RenameRecovery?>("takeRenameRecovery");
             var urlRecovery = await _module.InvokeAsync<UrlOutcome?>("takeUrlRecovery");
             await RefreshStashes();
             RecoverRename(recovery);
             RecoverUrl(urlRecovery);
+            if (pairRecovery is not null)
+                _notice = Label(pairRecovery is "InvalidKey" or "EmptyValue" or "Duplicate" or "ValueTooLarge"
+                    ? "editReverted" : "stashFailed");
             await RefreshUrlAvailability();
         }
         catch (JSException)
@@ -548,9 +561,14 @@
                 await module.InvokeVoidAsync("prepareUrlEditor", urlReference, urlDraft.Id.ToString(),
                     urlDraft.Expected);
             }
-            if (_edit is not null && _reference is { } reference)
+            if (_edit is { } edit && _reference is { } reference)
             {
-                await module.InvokeVoidAsync("prepareEditor", reference);
+                await module.InvokeVoidAsync("prepareEditor", reference, edit.StashId.ToString(),
+                    new { seq = edit.Pair.Seq, expectedKey = edit.Pair.Key, expectedValue = edit.Pair.Value }, edit.Key);
+            }
+            else
+            {
+                await module.InvokeVoidAsync("forgetPair");
             }
             if (_confirmDelete is not null)
                 await module.InvokeVoidAsync("showStashDeletion");
