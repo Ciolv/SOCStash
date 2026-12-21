@@ -18,3 +18,15 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 If the file is invalid, check the reported location against the schema. Array indexes start at zero.
 Use a compatible extension for newer files. A structurally invalid file leaves the list untouched.
+
+## Add or restore a site manually
+
+Use **Enable on this site** in the toolbar popup for the current site. In the sidebar, enter
+`https://example.com/*` to cover just that host on HTTPS. Entering `example.com` includes subdomains
+and requests HTTP and HTTPS access together. Review both origins before approving. You can remove
+each entry separately. After denial or revocation, use **Grant access** on the affected entry.
+Restoring permission also activates matching open documents without a reload.
+
+Patterns with a path or query constraint or an explicit port stay visible and inactive. Firefox
+cannot guarantee that a document still has the same path or query when instrumentation starts.
+Avoid broadening a pattern unless you trust the entire scope.

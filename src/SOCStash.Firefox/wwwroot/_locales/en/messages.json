@@ -51,7 +51,7 @@
     "message": "The current site is unavailable."
   },
   "activationHint": {
-    "message": "To enable the current site, open SOCStash from the Firefox toolbar."
+    "message": "Use the toolbar for this site. A bare host includes subdomains on HTTP and HTTPS."
   },
   "sitePattern": {
     "message": "Site pattern"
@@ -84,7 +84,7 @@
     "message": "No sites configured."
   },
   "invalidPattern": {
-    "message": "Enter an HTTP or HTTPS site pattern, such as https://example.com/*."
+    "message": "Enter a host such as example.com or a pattern such as https://example.com/*."
   },
   "captureFieldName": {
     "message": "Field name"

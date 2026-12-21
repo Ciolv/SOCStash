@@ -6,11 +6,13 @@ import type {
   FileRequest,
   EntryView,
   FirefoxApi,
+  RegisteredScript,
   Sender,
   Target,
 } from "./firefox.js";
 import {
   covers,
+  expand,
   matchesDocument,
   parsePattern,
   planActivation,
@@ -25,23 +27,41 @@ import {
   type ImportResult,
 } from "./allowlist.js";
 
-type Settings = { entries: Entry[]; pending: Record<string, string> };
+type Settings = { entries: Entry[] };
 type Connection = { url: string; documentId: string; stop: () => void };
 const settingsKey = "siteActivation";
 const scripts = ["js/capture/detection.js", "js/activation/instrumentation.js"];
 export const instrumentationPort = "site-instrumentation";
 
+function matchesRegistration(script: RegisteredScript, pattern: string) {
+  return (
+    script.matches?.length === 1 &&
+    script.matches[0] === pattern &&
+    script.js?.length === scripts.length &&
+    script.js.every((file, i) => file === scripts[i]) &&
+    !script.css?.length &&
+    !script.excludeMatches?.length &&
+    !script.matchOriginAsFallback &&
+    !script.allFrames &&
+    script.persistAcrossSessions === false &&
+    (script.world ?? "ISOLATED") === "ISOLATED" &&
+    (script.runAt ?? "document_idle") === "document_idle"
+  );
+}
+
 export function createCoordinator(api: FirefoxApi) {
   let queue: Promise<unknown> = Promise.resolve();
   let active: string[] = [];
   const connections = new Set<Connection>();
-  const instrumented = new Set<string>();
+  const instrumented = new Map<string, string>();
   const failures = new Set<string>();
+  // Prompt intent is transient. A restarted background rejects an obsolete response.
+  const pending = new Map<string, string>();
 
   async function load(): Promise<Settings> {
     const data = await api.storage.local.get(settingsKey);
     const saved = data[settingsKey] as Partial<Settings> | undefined;
-    return { entries: saved?.entries ?? [], pending: saved?.pending ?? {} };
+    return { entries: saved?.entries ?? [] };
   }
 
   async function save(settings: Settings) {
@@ -53,6 +73,11 @@ export function createCoordinator(api: FirefoxApi) {
   }
 
   function disconnectUncovered(patterns: string[]) {
+    // Revocation can beat the first port connection after executeScript returns.
+    for (const [id, origin] of instrumented) {
+      if (!patterns.some((pattern) => matchesDocument(pattern, origin)))
+        instrumented.delete(id);
+    }
     for (const connection of connections) {
       if (
         !patterns.some((pattern) => matchesDocument(pattern, connection.url))
@@ -97,6 +122,7 @@ export function createCoordinator(api: FirefoxApi) {
             js: scripts,
             persistAcrossSessions: false,
             allFrames: false,
+            runAt: "document_idle",
           },
         ]);
       }
@@ -120,12 +146,20 @@ export function createCoordinator(api: FirefoxApi) {
       if (failures.has(entry.pattern)) entry.status = "failed";
     }
     const desired = views.filter(({ status }) => status === "active");
-    const previousIds = new Set(previous.map(({ id }) => id));
-    const desiredIds = new Set(
-      desired.map(({ pattern }) => registrationId(pattern)),
+    const desiredIds = new Map(
+      desired.map(({ pattern }) => [registrationId(pattern), pattern]),
     );
-
-    await unregister([...previousIds].filter((id) => !desiredIds.has(id)));
+    const previousIds = new Set<string>();
+    const stale: string[] = [];
+    for (const script of previous) {
+      const pattern = desiredIds.get(script.id);
+      if (pattern && matchesRegistration(script, pattern)) {
+        previousIds.add(script.id);
+      } else {
+        stale.push(script.id);
+      }
+    }
+    await unregister(stale);
     active = desired.map(({ pattern }) => pattern);
     disconnectUncovered(active);
     // Overlapping patterns can target the same document. Apply each before checking the next.
@@ -161,11 +195,12 @@ export function createCoordinator(api: FirefoxApi) {
     );
     for (const { tabId, frame } of targets) {
       if (
-        !frame?.documentId ||
+        !frame ||
         !matchesDocument(pattern, frame.url) ||
         instrumented.has(frame.documentId)
       )
         continue;
+      if (!frame.documentId) throw new Error("Missing document identity.");
       // prettier-ignore
       if (!(await granted(pattern))) //NOSONAR(S9382)
         throw new Error("Host permission changed during activation.");
@@ -177,45 +212,54 @@ export function createCoordinator(api: FirefoxApi) {
       });
       if (results.length !== 1 || results[0].error)
         throw new Error("Instrumentation did not start.");
-      instrumented.add(frame.documentId);
+      instrumented.set(frame.documentId, new URL(frame.url).origin);
     }
   }
 
   async function change(message: ActivationRequest) {
+    if (
+      message.type === "activation-begin" ||
+      message.type === "activation-cancel"
+    ) {
+      const patterns = expand(message.pattern);
+      if (
+        !patterns.length ||
+        !patterns.every((pattern) => parsePattern(pattern)?.exact)
+      )
+        throw new Error("Unverified activation pattern.");
+      for (const pattern of patterns) {
+        if (message.type === "activation-begin")
+          pending.set(pattern, message.token);
+        else if (pending.get(pattern) === message.token)
+          pending.delete(pattern);
+      }
+      return [];
+    }
     const settings = await load();
     let removed: Entry | undefined;
-    if (message.type === "activation-begin") {
-      const parsed = parsePattern(message.pattern);
-      if (!parsed?.exact) throw new Error("Unverified activation pattern.");
-      settings.pending[parsed.pattern] = message.token;
-      await save(settings);
-      return [];
-    } else if (message.type === "activation-save") {
-      const parsed = parsePattern(message.pattern);
-      if (!parsed) throw new Error("Invalid activation pattern.");
-      const { pattern } = parsed;
-      if (message.token && settings.pending[pattern] !== message.token) {
-        await releaseUnusedGrants(settings, pattern);
-        return reconcile(settings, false);
+    if (message.type === "activation-save") {
+      const patterns = expand(message.pattern);
+      if (!patterns.length) throw new Error("Invalid activation pattern.");
+      let changed = false;
+      for (const pattern of patterns) {
+        if (message.token && pending.get(pattern) !== message.token) {
+          await releaseUnusedGrants(settings, pattern);
+          continue;
+        }
+        pending.delete(pattern);
+        failures.delete(pattern);
+        const previous = settings.entries.find(
+          (entry) => entry.pattern === pattern,
+        );
+        const entry = previous ?? { pattern };
+        if (message.granted !== undefined) entry.denied = !message.granted;
+        if (!previous) settings.entries.push(entry);
+        changed = true;
       }
-      delete settings.pending[pattern];
-      failures.delete(pattern);
-      const previous = settings.entries.find(
-        (entry) => entry.pattern === pattern,
-      );
-      const entry = {
-        pattern,
-        denied:
-          message.granted === undefined ? previous?.denied : !message.granted,
-      };
-      settings.entries = [
-        ...settings.entries.filter((item) => item.pattern !== pattern),
-        entry,
-      ];
-      await save(settings);
+      if (changed) await save(settings);
     } else if (message.type === "activation-remove") {
       failures.delete(message.pattern);
-      delete settings.pending[message.pattern];
+      pending.delete(message.pattern);
       removed = settings.entries.find(
         ({ pattern }) => pattern === message.pattern,
       );
@@ -240,7 +284,7 @@ export function createCoordinator(api: FirefoxApi) {
       ...settings.entries
         .map(({ pattern }) => pattern)
         .filter((pattern) => parsePattern(pattern)?.exact),
-      ...Object.keys(settings.pending),
+      ...pending.keys(),
     ];
     const { origins = [] } = await api.permissions.getAll();
     for (const grant of origins) {
@@ -313,7 +357,7 @@ export function createCoordinator(api: FirefoxApi) {
   ) {
     const connection = { url, documentId, stop };
     connections.add(connection);
-    instrumented.add(documentId);
+    instrumented.set(documentId, url);
     void request({ type: "activation-list" }).then(
       () => {
         disconnectUncovered(active);

@@ -212,15 +212,15 @@ browser.runtime.onMessage.addListener((message, sender) => {
   } else if (
     message.type === "activation-list" ||
     message.type === "activation-begin" ||
+    message.type === "activation-cancel" ||
     message.type === "activation-save" ||
     message.type === "activation-remove"
   ) {
-    reply = coordinator.request(message);
     if (
       isSidebar(sender.url) ||
       sender.url === browser.runtime.getURL("popup.html")
     ) {
-      const activation = reply;
+      const activation = coordinator.request(message);
       reply = Promise.all([
         activation,
         retention.run({ type: "stash-sweep" }).catch(console.error),
@@ -279,13 +279,14 @@ browser.runtime.onConnect.addListener((port) => {
   }
 });
 
-browser.runtime.onStartup.addListener(() => {
+function restoreActivation() {
   void coordinator
     .request({ type: "activation-list" }, true)
     .catch(console.error);
-});
-browser.runtime.onInstalled.addListener(reconcile);
-browser.permissions.onAdded.addListener(reconcile);
+}
+browser.runtime.onStartup.addListener(restoreActivation);
+browser.runtime.onInstalled.addListener(restoreActivation);
+browser.permissions.onAdded.addListener(restoreActivation);
 browser.permissions.onRemoved.addListener(reconcile);
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && "siteActivation" in changes) reconcile();
