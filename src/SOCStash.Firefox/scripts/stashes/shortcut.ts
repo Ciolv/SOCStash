@@ -88,12 +88,16 @@ export function createStashShortcut(
       api.tabs.query({ active: true, windowId: invocation.windowId }),
     ]);
     if (
-      invocation.invalidated ||
       tab?.id !== invocation.tabId ||
-      frame?.url !== invocation.url
-    )
+      (tab.windowId !== undefined && tab.windowId !== invocation.windowId) ||
+      (tab.url !== undefined && tab.url !== invocation.url)
+    ) {
+      invalidate(invocation);
       return null;
-    return frame;
+    }
+    return invocation.invalidated || frame?.url !== invocation.url
+      ? null
+      : frame;
   }
 
   async function authorize(page: ActivePage) {
@@ -178,7 +182,7 @@ export function createStashShortcut(
           stashName ??
           api.i18n.getMessage("stashLabel").replace("{0}", String(stashNumber));
         const key = status === "Reused" ? "stashUrlReused" : "stashCreated";
-        text = api.i18n.getMessage(key).replace("{0}", label);
+        text = api.i18n.getMessage(key).replace("{0}", () => label);
         if (!normalized)
           text += " " + api.i18n.getMessage("stashUrlNotRecorded");
         else if (normalized.removedCredentials)

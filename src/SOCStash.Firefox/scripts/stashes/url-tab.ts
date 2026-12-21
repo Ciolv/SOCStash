@@ -25,10 +25,20 @@ export function createUrlTabReader(
   async function observe(windowId: number): Promise<UrlTab | null> {
     try {
       const [tab] = await tabs.query({ active: true, windowId });
-      if (tab?.id === undefined || !tab.url || !(await hasSiteGrant(tab.url)))
+      if (
+        tab?.id === undefined ||
+        (tab.windowId !== undefined && tab.windowId !== windowId) ||
+        !tab.url ||
+        !(await hasSiteGrant(tab.url))
+      )
         return null;
       const [current] = await tabs.query({ active: true, windowId });
-      if (current?.id !== tab.id || current.url !== tab.url) return null;
+      if (
+        current?.id !== tab.id ||
+        (current.windowId !== undefined && current.windowId !== windowId) ||
+        current.url !== tab.url
+      )
+        return null;
       const sanitized = sanitizeStashUrl(tab.url);
       return sanitized && { ...sanitized, tabId: tab.id, windowId };
     } catch {
