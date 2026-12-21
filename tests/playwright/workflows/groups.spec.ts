@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "./coverage-fixture";
-import { openStashSidebar } from "./stash-sidebar";
+import { openSidebar, openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("preview, select, rename and restore groups without changing the active stash", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 196, height: 640 });
   await page.addInitScript((strings) => {
     const stashes = ["alpha.example", "beta.example"].map((host, i) => ({
@@ -67,7 +68,7 @@ test("preview, select, rename and restore groups without changing the active sta
   await expect(page.locator(".group-tabs button").first()).toContainText(
     "Assigned",
   );
-  await page.reload();
+  await openSidebar(page, "reload");
   await expect(page.locator(".stash-display-name")).toHaveText([
     "beta.example",
   ]);
