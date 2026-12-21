@@ -119,6 +119,36 @@
   "stashNew": {
     "message": "New stash"
   },
+  "resumeHeading": {
+    "message": "Resume investigations"
+  },
+  "resumeEnabled": {
+    "message": "Offer to activate a stash when I return to its page"
+  },
+  "resumeMinutes": {
+    "message": "Minutes to wait after Not now (1–720)"
+  },
+  "resumeRestore": {
+    "message": "Ask again on {0}"
+  },
+  "resumeSummary": {
+    "message": "Resume {0}? Pairs: {1}. Last activity: {2}."
+  },
+  "resumeLater": {
+    "message": "Not now"
+  },
+  "resumeMute": {
+    "message": "Don't ask on this site"
+  },
+  "resumeSave": {
+    "message": "Save resume settings"
+  },
+  "resumeSaved": {
+    "message": "Resume settings saved."
+  },
+  "resumeFailed": {
+    "message": "Could not read or save resume settings."
+  },
   "stashLabel": {
     "message": "Stash {0}"
   },

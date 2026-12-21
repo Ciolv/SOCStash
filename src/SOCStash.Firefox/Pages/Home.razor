@@ -71,6 +71,7 @@
                 disabled="@(!Ready || Busy)" @onclick="ExportAsync">@Label("sitesExport")</button>
         <p id="site-result" role="status">@FileNotice</p>
     </section>
+    <ResumeSettings />
 </main>
 
 @code {

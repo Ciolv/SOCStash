@@ -162,7 +162,7 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
     ({ messages, pattern }) => {
       let status = "revoked";
       let saved = false;
-      let refresh = () => {};
+      const listeners = new Set<(changes: object, area: string) => void>();
       const signal = {
         addListener: () => undefined,
         removeListener: () => undefined,
@@ -176,7 +176,12 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
             addListener: (
               listener: (changes: object, area: string) => void,
             ) => {
-              refresh = () => listener({ siteActivation: {} }, "local");
+              listeners.add(listener);
+            },
+            removeListener: (
+              listener: (changes: object, area: string) => void,
+            ) => {
+              listeners.delete(listener);
             },
           },
         },
@@ -195,7 +200,9 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
                 throw new Error("unexpected pattern");
               const imported = saved ? 0 : 1;
               saved = true;
-              refresh();
+              listeners.forEach((listen) =>
+                listen({ siteActivation: {} }, "local"),
+              );
               return { imported, skipped: 0, duplicates: 1 - imported };
             }
             if (type === "activation-save") status = "active";
