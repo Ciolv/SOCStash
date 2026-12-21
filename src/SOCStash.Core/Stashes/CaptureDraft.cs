@@ -4,7 +4,8 @@
 
 namespace SOCStash.Core.Stashes;
 
-public sealed record CaptureDraft(string Key, string Value, string SourceUrl, string PageTitle);
+public sealed record CaptureDraft(
+    string Key, string Value, string SourceUrl, string PageTitle, string? RawType = null, string? TypeCategory = null);
 
 public sealed record DetectedCaptureDraft(
     string Key, string Value, string SourceUrl, string PageTitle, string? RawType, string? TypeCategory);

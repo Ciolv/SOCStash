@@ -97,7 +97,7 @@ until exact reload-free activation is verified.
 
 Repeat either gesture with the sidebar closed to verify that capture does not depend on it.
 
-### Capture an explicitly labeled field
+### Capture a highlighted field
 
 For a local manual test, serve the [capture demo](../../tests/manual/capture-demo.html) from the
 repository root on the HTTP default port:
@@ -111,15 +111,20 @@ toolbar. Keep the server running while testing and stop it with Ctrl+C afterward
 require local permission or be unavailable if another service is using it. Other ports are not supported
 by the current site activation slice.
 
-On an enabled site, hold **Ctrl** to highlight visible fields with an explicit label association.
+On an enabled site, hold **Ctrl** to highlight visible fields.
 Click a highlighted label or value while holding Ctrl to save the pair to the active stash. To use the
 keyboard, press **Ctrl+Shift+Y**, move through the candidate buttons with Tab, and press Enter to capture.
 Escape closes the chooser. A selection drag still opens the manual capture prompt instead.
 
-This slice recognizes explicit labels and `aria-labelledby` associations in the top-level document.
-Fields without a usable association, including candidates requiring proximity guessing, are not highlighted.
-Password, hidden, checkbox, radio, and file inputs are excluded from this slice. Manual selection remains
-available for other content. Captured labels can contain internal spaces.
+Try the demo's **Incident** link. Ctrl-click should capture its text without navigating.
+Explicit labels and `aria-labelledby` take priority over an adjacent unbound label.
+A single definition following a term is eligible too. Password, hidden, checkbox, radio and file inputs
+stay out of the scan. Captured labels can contain internal spaces.
+
+Edit the demo's **Source IP** field. Select part of the current text and press **Ctrl+Shift+X**.
+The prompt should show just that part with a blank key. To check a mixed selection, select from
+**Before** to **After** in the demo. The preview should include the live field value once.
+Save the pair and check that the sidebar shows one value with the original leading zeroes.
 
 ### Edit a captured pair
 

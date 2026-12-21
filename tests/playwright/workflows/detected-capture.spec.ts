@@ -322,3 +322,66 @@ test("shortcut feedback stays non-modal and stops with page authorization", asyn
   });
   await expect(status).toHaveCount(0);
 });
+
+test("nearby labels, wrapped links and definitions use live, single values", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<table><tr><td><label>event.id:</label></td><td><a href="#x">4, 5, 6</a></td></tr></table>' +
+      '<label>user</label><input value="A"><dl><dt>active</dt><dd data-type="boolean">false</dd></dl>' +
+      '<label>ambiguous</label><div><input value="A"><input value="B"></div>' +
+      '<label>decoy</label><input aria-labelledby="real" value="text"><span id="real">correct</span>' +
+      '<label for="other">unrelated</label><input value="ignore">';
+  });
+  await page.keyboard.press("Control+Shift+Y");
+  await expect(page.getByRole("button")).toHaveText([
+    "event.id: 4, 5, 6",
+    "user: A",
+    "active: false",
+    "correct: text",
+  ]);
+  await page.keyboard.press("Escape");
+  await page.keyboard.down("Control");
+  await page.locator("a").click();
+  await page.keyboard.up("Control");
+  expect(page.url()).not.toContain("#x");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toMatchObject([{ detectedDraft: { key: "event.id:", value: "4, 5, 6" } }]);
+});
+
+test("specific matching structural rules win and invalid or missing rules fall back", async ({
+  page,
+}) => {
+  await prepare(page);
+  const keys = await page.evaluate(() => {
+    document.body.innerHTML =
+      '<section><span>Profile</span><em>Specific</em><label for="f">Default</label>' +
+      '<input id="f" value="007"></section>';
+    const detector = Reflect.get(globalThis, "socstashDetection");
+    const rule = {
+      url: "*",
+      container: "section",
+      label: "span",
+      value: "input",
+    };
+    const key = (...rules: unknown[]) =>
+      detector.detectCandidates(document, rules)[0]?.key;
+    return [
+      key(),
+      key({ ...rule, url: "https://elsewhere.test/*" }),
+      key({ ...rule, label: "[" }),
+      key({ ...rule, label: ".missing" }),
+      key(rule, { ...rule, url: "about:*", label: "em" }),
+    ];
+  });
+  expect(keys).toEqual([
+    "Default",
+    "Default",
+    "Default",
+    "Default",
+    "Specific",
+  ]);
+});

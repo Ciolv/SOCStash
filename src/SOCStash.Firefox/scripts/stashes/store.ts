@@ -48,6 +48,8 @@ export type StashRequest =
         value: string;
         sourceUrl: string;
         pageTitle: string;
+        rawType?: string | null;
+        typeCategory?: string | null;
       };
     };
 
@@ -76,7 +78,7 @@ export type CapturedPair = {
   pageTitle: string;
   captureMethod: string;
   modifiedAt?: string | null;
-  declaredType?: { rawType: string | null; category: string } | null;
+  declaredType?: { raw: string | null; category: string } | null;
 };
 
 type Reply = {

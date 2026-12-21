@@ -77,7 +77,8 @@ public sealed class StashCommandsTests
 
         Assert.Equal(second.ActiveId, store.State!.ActiveId);
         var target = store.State.Stashes[appendFirst ? 0 : 1];
-        Assert.Equal(new("event.id", "first\tvalue\nsecond", 1, 1, Start, draft.SourceUrl, "Fixture", "selection"),
+        Assert.Equal(new("event.id", "first\tvalue\nsecond", 1, 1, Start, draft.SourceUrl, "Fixture", "selection",
+            DeclaredType: new(null, "unknown")),
             Assert.Single(target.Pairs));
         Assert.Empty(store.State.Stashes[appendFirst ? 1 : 0].Pairs);
     }

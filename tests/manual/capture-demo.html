@@ -45,6 +45,10 @@ SPDX-License-Identifier: CC0-1.0
           <p class="hint">ARIA label association. Expected key: <code>Host name</code>.</p>
         </div>
         <div class="field">
+          <label>Incident:</label>
+          <a href="#incident">ticket-42</a>
+        </div>
+        <div class="field">
           <label for="empty-field">Empty value:</label>
           <input id="empty-field" type="text" value="">
           <p class="hint">An empty field should not be highlighted until it has a value.</p>
@@ -52,6 +56,7 @@ SPDX-License-Identifier: CC0-1.0
       </section>
       <section>
         <h2>Manual selection</h2>
+        <p>Before <input aria-label="Sample code" type="text" value="007"> After</p>
         <p>Hold Ctrl and drag across <strong>this synthetic alert description</strong>, or select it and press
           <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>, then enter a field name.</p>
       </section>

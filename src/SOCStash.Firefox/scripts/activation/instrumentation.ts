@@ -16,7 +16,10 @@
     key: string;
     text: string;
   };
-  type Detector = { detectCandidates(): Candidate[] };
+  type Detector = {
+    detectCandidates(): Candidate[];
+    shownValue(element: HTMLElement): string;
+  };
   let candidates: Candidate[] = [];
   let overlay: HTMLElement | undefined;
   let observer: MutationObserver | undefined;
@@ -137,14 +140,17 @@
     });
   }
 
-  function typeFor(value: HTMLElement) {
-    const raw = value.getAttribute("type");
+  function typeFor(value: Element | null) {
+    const raw =
+      value?.getAttribute("data-type") ??
+      (value instanceof HTMLInputElement ? value.getAttribute("type") : null);
     if (!raw) return { rawType: null, typeCategory: null };
     return { rawType: raw, typeCategory: categoryFor(raw.toLowerCase()) };
   }
 
   function categoryFor(type: string) {
     if (type === "number" || type === "range") return "number";
+    if (type === "boolean") return "boolean";
     if (["date", "datetime-local", "time", "month", "week"].includes(type))
       return "date";
     if (["text", "search", "email", "url", "tel"].includes(type)) return "text";
@@ -275,15 +281,110 @@
     panel.querySelector("button")?.focus({ preventScroll: true });
   }
 
-  function openPrompt() {
-    const selection = document.getSelection();
-    const value = selection?.toString().trim() ?? "";
-    if (value && selection?.rangeCount && !dismiss) {
-      renderPrompt(value, selection.getRangeAt(0).getBoundingClientRect());
+  // Firefox omits input values and can include a textarea's original text
+  // in a document selection. Walk only mixed ranges, skipping control children.
+  function mixedText(range: Range, detector: Detector) {
+    const walker = document.createTreeWalker(
+      range.commonAncestorContainer,
+      NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+      {
+        acceptNode(node) {
+          if (!range.intersectsNode(node)) return NodeFilter.FILTER_REJECT;
+          if (node instanceof Element) {
+            if (
+              node.matches("script,style,noscript") ||
+              getComputedStyle(node).display === "none"
+            )
+              return NodeFilter.FILTER_REJECT;
+            if (node.matches("input,textarea,select,br"))
+              return NodeFilter.FILTER_ACCEPT;
+            return NodeFilter.FILTER_SKIP;
+          }
+          return node.parentElement?.closest("textarea,select")
+            ? NodeFilter.FILTER_REJECT
+            : NodeFilter.FILTER_ACCEPT;
+        },
+      },
+    );
+    const parts: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node instanceof HTMLElement) {
+        if (
+          node.checkVisibility({
+            opacityProperty: true,
+            visibilityProperty: true,
+          })
+        )
+          parts.push(
+            node instanceof HTMLBRElement ? "\n" : detector.shownValue(node),
+          );
+      } else if (
+        node instanceof Text &&
+        node.parentElement?.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        })
+      ) {
+        const start = node === range.startContainer ? range.startOffset : 0;
+        const end = node === range.endContainer ? range.endOffset : node.length;
+        parts.push(node.data.slice(start, end));
+      }
     }
+    return parts.join("");
   }
 
-  function renderPrompt(value: string, rect: DOMRect) {
+  function selectedContent() {
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLTextAreaElement ||
+      active instanceof HTMLInputElement
+    ) {
+      if (active instanceof HTMLInputElement && active.type === "password")
+        return;
+      const { selectionStart, selectionEnd } = active;
+      if (
+        selectionStart !== null &&
+        selectionEnd !== null &&
+        selectionEnd > selectionStart
+      ) {
+        return {
+          text: active.value.slice(selectionStart, selectionEnd),
+          rect: active.getBoundingClientRect(),
+          declaration: typeFor(active),
+        };
+      }
+    }
+    const selection = document.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    const common = range.commonAncestorContainer;
+    const element = common instanceof Element ? common : common.parentElement;
+    const detector = scope.socstashDetection as Detector | undefined;
+    const mixed =
+      common instanceof Element &&
+      common.querySelector("input,textarea,select");
+    const text =
+      mixed && detector ? mixedText(range, detector) : selection.toString();
+    return {
+      text,
+      rect: range.getBoundingClientRect(),
+      declaration: typeFor(element?.closest("[data-type]") ?? null),
+    };
+  }
+
+  function openPrompt() {
+    if (dismiss || chooser) return;
+    const selected = selectedContent();
+    const value = selected?.text.trim();
+    if (selected && value)
+      renderPrompt(value, selected.rect, selected.declaration);
+  }
+
+  function renderPrompt(
+    value: string,
+    rect: DOMRect,
+    declaration: ReturnType<typeof typeFor>,
+  ) {
     const focus = document.activeElement;
     const { host, panel } = surface(rect);
     const events = new AbortController();
@@ -398,6 +499,7 @@
       const draft = {
         key: trimmedKey,
         value,
+        ...declaration,
         sourceUrl: location.href,
         pageTitle: document.title,
       };
@@ -470,7 +572,10 @@
               event.clientX - pointerStart.x,
               event.clientY - pointerStart.y,
             ) > 4;
-          if (selection && (moved || selection !== pointerStart.selection)) {
+          if (
+            (selection && (moved || selection !== pointerStart.selection)) ||
+            (moved && document.getSelection()?.isCollapsed === false)
+          ) {
             openPrompt();
           } else if (event.ctrlKey && !moved) {
             const within = (rect: DOMRect) =>

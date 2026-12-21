@@ -81,6 +81,24 @@ public sealed class DetectedCaptureTests
         Assert.Empty(state.Stashes[switchFirst ? 0 : 1].Pairs);
     }
 
+    [Theory]
+    [InlineData("Number", "number", "number")]
+    [InlineData("custom", "unrecognized", "unknown")]
+    [InlineData(null, "boolean", "unknown")]
+    public void ManualSelectionPreservesTypeAndVerbatimValue(string? raw, string category, string expected)
+    {
+        var commands = new StashCommands(new FixedClock());
+        var draft = new CaptureDraft("literal:", " 007\t8\n9 ", "url", "page", raw, category);
+        var saved = commands.Append(null, draft);
+        var pair = Assert.Single(saved.State!.Stashes[0].Pairs);
+        Assert.Equal("selection", pair.CaptureMethod);
+        Assert.Equal("literal:", pair.Key);
+        Assert.Equal("007\t8\n9", pair.Value);
+        Assert.Equal(new(raw, expected), pair.DeclaredType);
+        var click = new DetectedCaptureDraft("literal::", draft.Value, "", "", null, null);
+        Assert.Equal(CaptureStatus.Duplicate, commands.AppendDetected(saved.State, click).Status);
+    }
+
     private sealed class FixedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch;
