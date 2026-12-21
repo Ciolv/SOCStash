@@ -329,8 +329,9 @@ test("pointer copy waits 500 ms and discards cancelled or invalidated actions", 
   const value = sidebar.locator(".stash-value");
   await expect(key).toHaveText("original");
   const now = new Date();
-  await sidebar.clock.install({ time: now });
-  await sidebar.clock.pauseAt(new Date(now.getTime() + 100));
+  // Leave time for the Firefox round trip before pausing, even on a busy runner.
+  await sidebar.clock.install({ time: new Date(now.getTime() - 10_000) });
+  await sidebar.clock.pauseAt(now);
   const firstClick = { button: 0, detail: 1 };
 
   await key.dispatchEvent("click", firstClick);
