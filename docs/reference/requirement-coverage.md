@@ -170,7 +170,26 @@ Pointer copy uses the specified 500 ms window. A native double-click recognized 
 can open the editor after the first click has copied. The packaged Firefox ESR checks verified clipboard
 paste from pointer input and Ctrl+C, and native copying from selected text. Cmd+C routing is covered by
 adapter tests but was not verified in a packaged macOS build. See [active stash bulk copy](#active-stash-bulk-copy)
-for whole-stash copy. Template copy remains outside the delivered scope.
+for whole-stash copy and [query templates](#query-templates) for formatted queries.
+
+## Query templates
+
+Evidence includes the [query template contract](../../openspec/specs/query-templates/spec.md),
+[shared rules tests](../../tests/SOCStash.Core.Tests/QueryTemplateTests.cs),
+[sidebar tests](../../tests/SOCStash.Sidebar.Tests/TemplatePanelTests.cs),
+[rendered workflows](../../tests/playwright/workflows/templates.spec.ts) and
+[download checks](../../tests/vitest/template-download.test.ts).
+The [template guide](../how-to-guides/use-query-templates.md) describes the local file and clipboard flows.
+
+| Requirement | Clauses | Status      | Coverage                                                                |
+| ----------- | ------- | ----------- | ---------------------------------------------------------------------- -|
+| TPL-01      | §1–10   | Implemented | Local sources, occurrence picker, formatted copy and manual fallback    |
+| TPL-02      | §1–6    | Implemented | Active pool filtering, full settings library and copy-time checks       |
+| TPL-03      | §1–8    | Implemented | Versioned source files, atomic review and confirmed download on removal |
+| LANG-04     | §6      | Implemented | Initial selection follows the active language until the draft opens     |
+
+Browser tests use rendered Firefox with fixture stash data. The download completion checks simulate Firefox
+events. Native permission prompts, signed package restarts and live SIEM behavior were not verified.
 
 ## Active stash bulk copy
 
