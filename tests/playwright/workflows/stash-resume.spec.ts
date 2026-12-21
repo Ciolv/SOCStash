@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { preferences } from "./preferences";
 import { expect, loadScript, test } from "./coverage-fixture";
 import { openSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
@@ -100,7 +101,7 @@ test("the sidebar restores a muted host and persists a disabled switch", async (
     Reflect.set(globalThis, "settings", saved);
   }, messages);
   await openSidebar(page);
-  await page.getByText("Resume investigations", { exact: true }).click();
+  await preferences(page, "resume");
   const restore = page.getByRole("button", { name: "Ask again on host.test" });
   await restore.click();
   await expect(restore).toHaveCount(0);

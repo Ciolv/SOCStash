@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, test } from "@playwright/test";
+import { openSidebar } from "./stash-sidebar";
+
+test("application menu supports keyboard dismissal and management shortcuts", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 196, height: 640 });
+  await openSidebar(page);
+  const menu = page.locator("#application-menu");
+  const sites = page.locator(".managed-sites");
+  await expect(sites).toBeHidden();
+  await menu.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#manage-templates")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(page.locator("#manage-templates")).toBeHidden();
+  await menu.click();
+  await page.locator("#manage-sites").click();
+  await expect(sites).toBeVisible();
+  await expect(page.locator("#stash-new")).toBeHidden();
+  await page.locator("#workspace-back").click();
+  await expect(sites).toBeHidden();
+  await menu.click();
+  await page.locator("#manage-templates").click();
+  await expect(page.locator("main")).toHaveAttribute("data-view", "templates");
+});
+
+test("preferences adapt to width, follow the OS and persist an explicit choice", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 196, height: 640 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await openSidebar(page);
+  await page.locator("#application-menu").click();
+  await page.locator("#preferences-open").click();
+  const categories = page.locator(".preference-nav");
+  await expect(categories).toBeVisible();
+  await page.locator("[data-destination=appearance]").click();
+  await expect(categories).toBeHidden();
+  const color = () =>
+    page.locator("main").evaluate((el) => getComputedStyle(el).backgroundColor);
+  const light = await color();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(color).not.toBe(light);
+  await page.locator("[data-appearance=light]").click();
+  await expect.poll(color).toBe(light);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+  await page.setViewportSize({ width: 940, height: 700 });
+  await expect(categories).toBeVisible();
+  await expect(page.locator("[data-appearance=light]")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await openSidebar(page, "reload");
+  await expect(page.locator("main")).toHaveAttribute("data-theme", "light");
+  await expect.poll(color).toBe(light);
+});

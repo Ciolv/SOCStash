@@ -29,7 +29,7 @@ public sealed partial class StashPanelTests : BunitContext
         save.SetResult(new(state, false, status));
         var create = module.Setup<StashPanel.Snapshot>("create");
         var panel = Render<StashPanel>();
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find("input.edit-field").Input("draft");
 
         var resolved = false;
@@ -52,7 +52,7 @@ public sealed partial class StashPanelTests : BunitContext
         var save = module.Setup<StashPanel.Snapshot>("edit", _ => true);
         save.SetResult(new(state, false, "Saved"));
         var panel = Render<StashPanel>();
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find("input.edit-field").Input("Source IP");
         panel.Find("input.edit-field").KeyDown(
             new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
@@ -66,7 +66,7 @@ public sealed partial class StashPanelTests : BunitContext
         var module = SetUpModule();
         module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(First.Id, [First]), false));
         var panel = Render<StashPanel>();
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         var input = panel.Find("input.edit-field");
         input.Input("changed");
         input.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
@@ -83,7 +83,7 @@ public sealed partial class StashPanelTests : BunitContext
         var save = module.Setup<StashPanel.Snapshot>("edit", _ => true);
         save.SetResult(new(state, false, "InvalidKey"));
         var panel = Render<StashPanel>();
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find("input.edit-field").Input("bad key");
         panel.Find("input.edit-field").KeyDown(
             new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
@@ -110,7 +110,7 @@ public sealed partial class StashPanelTests : BunitContext
         var empty = First with { Pairs = [] };
         delete.SetResult(new(new(First.Id, [empty]), false, "Saved"));
         var panel = Render<StashPanel>();
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find("input.edit-field").KeyDown(
             new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
         read.SetResult(new(new(First.Id, [empty]), false));
@@ -130,13 +130,13 @@ public sealed partial class StashPanelTests : BunitContext
         edit.SetResult(new(state, false, "Saved"));
         var create = module.Setup<StashPanel.Snapshot>("create");
         var panel = Render<StashPanel>();
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find("input.edit-field").KeyDown(
             new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Tab" });
         Assert.NotEmpty(panel.FindAll("textarea.edit-field"));
         panel.Find("textarea.edit-field").Input("draft");
         edit.SetException(new Microsoft.JSInterop.JSException("failure"));
-        panel.Find(".stash-header > button").Click();
+        panel.Find("#stash-new").Click();
         Assert.Empty(create.Invocations);
         Assert.Equal("draft", panel.Find("textarea.edit-field").GetAttribute("value"));
     }
@@ -150,13 +150,13 @@ public sealed partial class StashPanelTests : BunitContext
         var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
         edit.SetResult(new(state, false, "InvalidKey"));
         var panel = Render<StashPanel>();
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find("input.edit-field").Input("bad key");
         await panel.InvokeAsync(() => panel.Instance.EditorBlurred());
         Assert.Empty(panel.FindAll("input.edit-field"));
         Assert.Equal("field", panel.Find(".stash-key").TextContent);
 
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find("input.edit-field").Input("draft");
         edit.SetException(new Microsoft.JSInterop.JSException("failure"));
         await panel.InvokeAsync(() => panel.Instance.EditorBlurred());
@@ -172,10 +172,10 @@ public sealed partial class StashPanelTests : BunitContext
         var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
         var create = module.Setup<StashPanel.Snapshot>("create");
         var panel = Render<StashPanel>();
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         var pending = panel.Find("input.edit-field").KeyDownAsync(
             new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
-        panel.Find(".stash-header > button").Click();
+        panel.Find("#stash-new").Click();
         Assert.Empty(create.Invocations);
         edit.SetResult(new(state, false, "Saved"));
         await pending;
@@ -191,7 +191,7 @@ public sealed partial class StashPanelTests : BunitContext
         var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
         edit.SetResult(new(state, false, "InvalidKey"));
         var panel = Render<StashPanel>();
-        panel.Find("button.edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         var reverseTab = new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Tab", ShiftKey = true };
         panel.Find("input.edit-field").KeyDown(reverseTab);
         Assert.NotEmpty(panel.FindAll("input.edit-field"));
@@ -228,7 +228,7 @@ public sealed partial class StashPanelTests : BunitContext
 
         read.SetResult(created);
         create.SetResult(created);
-        panel.Find(".stash-header > button").Click();
+        panel.Find("#stash-new").Click();
         Assert.Single(create.Invocations);
         Assert.Equal("Created and activated Stash 2", panel.Find("[role=status]").TextContent);
         Assert.Equal("Empty stash", panel.Find(".stash-row:has([aria-current=true]) .stash-empty").TextContent);
@@ -251,7 +251,7 @@ public sealed partial class StashPanelTests : BunitContext
         create.SetException(new Microsoft.JSInterop.JSException("No reply"));
         var panel = Render<StashPanel>();
 
-        panel.Find(".stash-header > button").Click();
+        panel.Find("#stash-new").Click();
 
         Assert.Equal("Could not confirm", panel.Find("[role=alert]").TextContent);
         Assert.Single(create.Invocations);
@@ -279,7 +279,7 @@ public sealed partial class StashPanelTests : BunitContext
         notificationRead.SetResult(retained ? original : new(new(Second.Id, [Second]), false));
         await Task.WhenAll(click, refresh);
 
-        Assert.Equal(retained ? 1 : 0, panel.FindAll(".pair-delete").Count);
+        Assert.Equal(retained ? 1 : 0, panel.FindAll(".pair-more").Count);
         Assert.Equal("true", panel.Find($"#select-{Second.Id}").GetAttribute("aria-current"));
     }
 
@@ -292,14 +292,14 @@ public sealed partial class StashPanelTests : BunitContext
         var delete = module.Setup<StashPanel.Snapshot>("deletePair", First.Id.ToString(), pair);
         var panel = Render<StashPanel>();
 
-        Assert.Empty(panel.FindAll(".pair-delete"));
-        panel.Find("[aria-expanded=false]").Click();
+        Assert.Empty(panel.FindAll(".pair-more"));
+        panel.Find($"#inspect-{First.Id}").Click();
         read.SetResult(new(new(Second.Id, [First with { Pairs = [] }, Second]), false));
         delete.SetResult(new(new(Second.Id, [First with { Pairs = [] }, Second]), false, "Saved", pair));
         panel.Find(".stash-pairs li").KeyDown("Delete");
 
         Assert.Single(delete.Invocations);
-        Assert.Empty(panel.FindAll(".pair-delete"));
+        Assert.Empty(panel.FindAll(".pair-more"));
         Assert.Equal("Stash 2", panel.Find(".stash-row:has([aria-current=true]) .stash-display-name").TextContent);
         Assert.DoesNotContain(module.Invocations, call => call.Identifier == "select");
     }
@@ -312,7 +312,11 @@ public sealed partial class StashPanelTests : BunitContext
         var read = module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
         var clear = module.Setup<StashPanel.Snapshot>("clearPairs", _ => true);
         var panel = Render<StashPanel>();
-        panel.Find("[aria-expanded=false]").Click();
+        panel.Find("#stash-switcher").Click();
+        Assert.Equal("true", panel.Find("#stash-switcher").GetAttribute("aria-expanded"));
+        panel.Find($"#inspect-{First.Id}").Click();
+        panel.Find($"#actions-{First.Id}").Click();
+        Assert.False(panel.Find($"#menu-{First.Id}").HasAttribute("hidden"));
         panel.Find(".stash-clear").Click();
         Assert.Equal("Clear 1 pairs from Stash 1?", panel.Find("#clear-message").TextContent);
         panel.Find("#cancel-clear").KeyDown("Escape");
@@ -342,8 +346,8 @@ public sealed partial class StashPanelTests : BunitContext
         var updated = First.Pairs[0] with { Key = "updated" };
         var delete = module.Setup<StashPanel.Snapshot>("deletePair", First.Id.ToString(), updated);
         var panel = Render<StashPanel>();
-        panel.Find(".edit-key").Click();
-        panel.Find(".pair-delete").Click();
+        panel.Find(".stash-key").DoubleClick(new());
+        panel.Find(".stash-pairs li").KeyDown("Delete");
         Assert.Empty(delete.Invocations);
         Assert.NotEmpty(panel.FindAll(".edit-field"));
         Assert.Contains("Finish the edit", panel.Markup, StringComparison.Ordinal);
@@ -352,7 +356,7 @@ public sealed partial class StashPanelTests : BunitContext
         edit.SetResult(new(edited, false, "Saved"));
         read.SetResult(new(edited, false));
         delete.SetResult(new(edited, false, "Saved", updated));
-        panel.Find(".pair-delete").Click();
+        panel.Find(".stash-pairs li").KeyDown("Delete");
         Assert.Single(delete.Invocations);
     }
 
@@ -393,14 +397,14 @@ public sealed partial class StashPanelTests : BunitContext
 
         panel.Find(".stash-display-name").DoubleClick();
         panel.Find(".rename-stash-input").Input("bad");
-        panel.Find(".stash-header button").Click();
+        panel.Find("#stash-new").Click();
         Assert.Empty(create.Invocations);
         Assert.Equal("Invalid stash name", panel.Find("#stash-rename-error").TextContent);
 
         await panel.InvokeAsync(() => panel.Instance.RenameBlurred());
         Assert.Empty(panel.FindAll(".rename-stash-input"));
         Assert.Contains("Invalid stash name was discarded", panel.Markup, StringComparison.Ordinal);
-        panel.Find(".stash-header button").Click();
+        panel.Find("#stash-new").Click();
         Assert.Single(create.Invocations);
     }
 
@@ -419,7 +423,7 @@ public sealed partial class StashPanelTests : BunitContext
         panel.Find(".stash-rename").Click();
         panel.Find(".rename-stash-input").Input("Named");
         read.SetResult(new(created, false));
-        panel.Find(".stash-header button").Click();
+        panel.Find("#stash-new").Click();
         var calls = module.Invocations.Select(call => call.Identifier).ToList();
         Assert.True(calls.IndexOf("saveRename") >= 0);
         Assert.True(calls.IndexOf("saveRename") < calls.IndexOf("create"));
@@ -458,7 +462,7 @@ public sealed partial class StashPanelTests : BunitContext
         var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
         edit.SetResult(new(current, false, "InvalidKey"));
         var panel = Render<StashPanel>();
-        panel.Find(".edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find(".stash-rename").Click();
         Assert.Empty(panel.FindAll(".rename-stash-input"));
         Assert.Single(panel.FindAll(".edit-field"));

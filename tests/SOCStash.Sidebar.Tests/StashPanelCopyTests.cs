@@ -12,6 +12,25 @@ namespace SOCStash.Sidebar.Tests;
 
 public sealed partial class StashPanelTests
 {
+    [Theory]
+    [InlineData("key", "field")]
+    [InlineData("value", "007\t{field}\nsecond line")]
+    [InlineData("pair", "field: 007\t{field}\nsecond line")]
+    public async Task FieldActionCopiesExactlyTheRequestedText(string action, string expected)
+    {
+        var module = SetUpModule();
+        var pair = First.Pairs[0] with { Value = "007\t{field}\nsecond line" };
+        var state = new StashState(First.Id, [First with { Pairs = [pair] }]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        var write = module.SetupVoid("writePairText", expected);
+        write.SetVoidResult();
+        var panel = Render<StashPanel>();
+
+        await panel.InvokeAsync(() => panel.Instance.RunFieldAction(First.Id, pair.Seq, action));
+
+        Assert.Single(write.Invocations);
+    }
+
     [Fact]
     public async Task CopyTargetsOneCommittedPairWithoutWritingStashState()
     {
@@ -27,7 +46,7 @@ public sealed partial class StashPanelTests
         var anotherWrite = module.SetupVoid("writePairText", "field: another value");
         anotherWrite.SetVoidResult();
         var panel = Render<StashPanel>();
-        panel.Find(".edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find(".edit-field").Input("unsaved key");
 
         await panel.InvokeAsync(() => panel.Instance.CopyPair(First.Id, committed.Seq));
@@ -64,10 +83,10 @@ public sealed partial class StashPanelTests
         write.SetVoidResult();
         var panel = Render<StashPanel>();
 
-        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "old key", "<saved value>"));
-        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "old value"));
+        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "old key", "<saved value>", "value"));
+        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "old value", "value"));
         Assert.Empty(write.Invocations);
-        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "<saved value>"));
+        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "<saved value>", "value"));
         Assert.Single(write.Invocations);
     }
 

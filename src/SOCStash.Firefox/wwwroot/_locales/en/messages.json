@@ -125,14 +125,80 @@
   "poolSkipped": {
     "message": "The referenced pool is missing or skipped."
   },
+  "applicationMenu": {
+    "message": "Application menu"
+  },
+  "manageTemplates": {
+    "message": "Manage templates"
+  },
+  "preferences": {
+    "message": "Preferences"
+  },
+  "workspace": {
+    "message": "Workspace"
+  },
+  "allPreferences": {
+    "message": "All preferences"
+  },
+  "general": {
+    "message": "General"
+  },
+  "appearance": {
+    "message": "Appearance"
+  },
+  "themeHint": {
+    "message": "System, light or dark"
+  },
+  "investigations": {
+    "message": "Investigations"
+  },
+  "retentionHint": {
+    "message": "Expire inactive stashes"
+  },
+  "resumeHint": {
+    "message": "Offers and muted hosts"
+  },
+  "groupsHint": {
+    "message": "URL matching and settings transfer"
+  },
+  "queries": {
+    "message": "Queries"
+  },
+  "templatesHint": {
+    "message": "Manage, import and export queries"
+  },
+  "poolsHint": {
+    "message": "Languages and defaults"
+  },
+  "captureSettings": {
+    "message": "Capture"
+  },
+  "sitesHint": {
+    "message": "Permissions and site patterns"
+  },
+  "themeSystem": {
+    "message": "System"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "appearanceHint": {
+    "message": "System follows your device as it switches between light and dark."
+  },
+  "themeSaveFailed": {
+    "message": "This appearance applies only until you close the sidebar."
+  },
   "extensionName": {
     "message": "SOCStash"
   },
   "enableOnSite": {
     "message": "Enable on this site"
   },
-  "manageSites": {
-    "message": "Manage sites"
+  "openSidebar": {
+    "message": "Open SOCStash"
   },
   "managedSites": {
     "message": "Managed sites"
@@ -239,6 +305,11 @@
   "captureFailed": {
     "message": "Could not confirm the save. Check the stash before trying again."
   },
+  "stashSwitch": { "message": "Switch stash, active: {0}" },
+  "stashActions": { "message": "Actions for {0}" },
+  "stashUnpin": { "message": "Unpin" },
+  "stashFields": { "message": "Captured fields" },
+  "stashCopyShort": { "message": "Copy all" },
   "stashHeading": {
     "message": "Stashes"
   },
@@ -560,9 +631,6 @@
   "pairDelete": {
     "message": "Delete pair"
   },
-  "pairDeleteNumber": {
-    "message": "Delete pair {0} in {1}"
-  },
   "stashRemovalConflict": {
     "message": "The stash contents changed. Check the current pairs before trying again."
   },
@@ -575,11 +643,50 @@
   "pairCopied": {
     "message": "Copied {0}: {1}."
   },
+  "pairNameCopied": {
+    "message": "Copied name: {0}"
+  },
+  "pairValueCopied": {
+    "message": "Copied value: {0}"
+  },
+  "pairNameCopy": {
+    "message": "Copy field name"
+  },
+  "pairValueCopy": {
+    "message": "Copy value"
+  },
+  "pairCopy": {
+    "message": "Copy pair"
+  },
+  "pairActions": {
+    "message": "Field actions"
+  },
+  "pairSave": {
+    "message": "Save edit"
+  },
   "pairCopyFailed": {
-    "message": "Could not copy the pair. Select the text to copy it manually."
+    "message": "Could not copy. Select the text to copy it manually."
   },
   "stashCopyAll": {
     "message": "Copy all pairs"
+  },
+  "tplSearch": {
+    "message": "Search templates…"
+  },
+  "tplLibrarySearch": {
+    "message": "Search all templates…"
+  },
+  "tplFrequent": {
+    "message": "Most used"
+  },
+  "tplNoResults": {
+    "message": "No matching templates."
+  },
+  "tplResults": {
+    "message": "Search results ({0})"
+  },
+  "tplMore": {
+    "message": "Show more templates"
   },
   "tplTitle": {
     "message": "Query templates"

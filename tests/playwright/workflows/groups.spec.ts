@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { preferences } from "./preferences";
 import { expect, test } from "./coverage-fixture";
 import { openSidebar, openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
@@ -47,7 +48,7 @@ test("preview, select, rename and restore groups without changing the active sta
     });
   }, messages);
   await openStashSidebar(page);
-  await page.locator(".group-settings summary").click();
+  await preferences(page, "groups");
   await page.getByText("Suggest groups from saved URLs").click();
   await expect(page.locator(".group-tabs button")).toHaveCount(1);
   for (const box of await page
@@ -55,6 +56,8 @@ test("preview, select, rename and restore groups without changing the active sta
     .all())
     await box.check();
   await page.getByText("Create selected groups").click();
+  await page.locator("#workspace-back").click();
+  await page.locator("#stash-switcher").click();
   await expect(page.locator(".stash-display-name")).toHaveText([
     "alpha.example",
   ]);
@@ -69,16 +72,30 @@ test("preview, select, rename and restore groups without changing the active sta
     "Assigned",
   );
   await openSidebar(page, "reload");
+  await page.locator("#stash-switcher").click();
   await expect(page.locator(".stash-display-name")).toHaveText([
     "beta.example",
   ]);
-  await page.locator(".group-settings summary").click();
+  await preferences(page, "groups");
   await page.locator("#group-mode").selectOption("vertical-tabs");
+  await page.locator("#workspace-back").click();
+  if (
+    (await page.locator("#stash-switcher").getAttribute("aria-expanded")) ===
+    "false"
+  )
+    await page.locator("#stash-switcher").click();
   await expect(page.locator(".vertical-tabs")).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);
+  await preferences(page, "groups");
   await page.locator("#group-mode").selectOption("all");
+  await page.locator("#workspace-back").click();
+  if (
+    (await page.locator("#stash-switcher").getAttribute("aria-expanded")) ===
+    "false"
+  )
+    await page.locator("#stash-switcher").click();
   await expect(page.locator(".stash-display-name")).toHaveText([
     "beta.example",
     "alpha.example",

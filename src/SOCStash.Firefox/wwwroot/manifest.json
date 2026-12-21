@@ -32,7 +32,7 @@
     }
   },
   "sidebar_action": {
-    "default_title": "__MSG_manageSites__",
+    "default_title": "__MSG_extensionName__",
     "default_panel": "index.html",
     "default_icon": "icon-192.png",
     "open_at_install": false

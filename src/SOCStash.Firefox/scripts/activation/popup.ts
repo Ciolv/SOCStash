@@ -13,7 +13,7 @@ const label = (key: string) => browser.i18n.getMessage(key);
 document.documentElement.lang = browser.i18n.getMessage("@@ui_locale");
 document.title = label("extensionName");
 enable.textContent = label("enableOnSite");
-settings.textContent = label("manageSites");
+settings.textContent = label("openSidebar");
 settings.addEventListener(
   "click",
   () => void browser.sidebarAction.open().catch(showFailure),

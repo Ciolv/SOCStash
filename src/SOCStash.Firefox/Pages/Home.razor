@@ -6,8 +6,80 @@
 
 <PageTitle>@Label("extensionName")</PageTitle>
 
-<main class="activation">
-    <SOCStash.Firefox.Stashes.StashPanel />
+<main class="activation" data-view="@_view" data-theme="@_appearance">
+    <header class="application-bar">
+        <Icon Name="layers" />
+        <strong>@Label("extensionName")</strong>
+        <button type="button" class="icon-button" id="application-menu" popovertarget="application-actions"
+                aria-label="@Label("applicationMenu")" @ref="_menu">
+            <Icon Name="menu" />
+        </button>
+        <div id="application-actions" popover="auto">
+            <button type="button" id="manage-templates" popovertarget="application-actions"
+                    popovertargetaction="hide" @onclick="OpenTemplates">
+                <Icon Name="file-code" /> @Label("manageTemplates")
+            </button>
+            <button type="button" id="manage-sites" popovertarget="application-actions"
+                    popovertargetaction="hide" @onclick='() => Navigate("sites")'>
+                <Icon Name="globe" /> @Label("managedSites")
+            </button>
+            <button type="button" id="preferences-open" popovertarget="application-actions"
+                    popovertargetaction="hide" @onclick='() => Navigate("preferences")'>
+                <Icon Name="settings" /> @Label("preferences")
+            </button>
+        </div>
+    </header>
+    @if (_view != "workspace")
+    {
+        <div class="preference-back">
+            <button type="button" id="workspace-back" @onclick='() => Navigate("workspace")' @ref="_back">
+                <Icon Name="arrow-left" /> @Label("workspace")
+            </button>
+            @if (_view != "preferences")
+            {
+                <button type="button" id="preferences-back" @onclick='() => Navigate("preferences")'>
+                    @Label("allPreferences")
+                </button>
+            }
+        </div>
+        <nav class="preference-nav" aria-label="@Label("preferences")">
+            <h1>@Label("preferences")</h1>
+            @foreach (var group in Destinations.GroupBy(item => item.Group))
+            {
+                <h2>@Label(group.Key)</h2>
+                <div>
+                    @foreach (var item in group)
+                    {
+                        <button type="button" data-destination="@item.View" @onclick="() => Navigate(item.View)"
+                                aria-current="@(_view == item.View ? "page" : null)">
+                            <span class="preference-symbol"><Icon Name="@item.Icon" /></span>
+                            <span>@Label(item.Title)<small>@Label(item.Hint)</small></span>
+                            <Icon Name="chevron-right" />
+                        </button>
+                    }
+                </div>
+            }
+        </nav>
+        @if (_view is "preferences" or "appearance")
+        {
+            <section class="appearance-settings">
+                <h2>@Label("appearance")</h2>
+                <div class="theme-options" role="group" aria-label="@Label("appearance")">
+                    @foreach (var item in Themes)
+                    {
+                        <button type="button" data-appearance="@item.Value"
+                                aria-pressed="@(_appearance == item.Value ? "true" : "false")"
+                                @onclick="() => SetAppearanceAsync(item.Value)">
+                            <Icon Name="@item.Icon" /> @Label(item.Title)
+                        </button>
+                    }
+                </div>
+                <p>@Label("appearanceHint")</p>
+                <p role="status">@_appearanceError</p>
+            </section>
+        }
+    }
+    <SOCStash.Firefox.Stashes.StashPanel OpenTemplates="OpenTemplates" />
     <p role="status">@ShortcutNotice</p>
     @if (Offer is { } offer)
     {
@@ -34,7 +106,7 @@
         <form @onsubmit="AddAsync" @onsubmit:preventDefault>
             <label for="site-pattern">@Label("sitePattern")</label>
             <input id="site-pattern" @bind="Pattern" @bind:event="oninput" required />
-            <button type="submit" disabled="@(!Ready || Busy)">@Label("addSite")</button>
+            <button type="submit" class="primary" disabled="@(!Ready || Busy)">@Label("addSite")</button>
         </form>
         <p role="status">@Error</p>
         @if (Ready && Entries.Length == 0)
@@ -75,8 +147,81 @@
 </main>
 
 @code {
+    private static readonly (string Group, string View, string Icon, string Title, string Hint)[] Destinations =
+    [
+        ("general", "appearance", "sun-moon", "appearance", "themeHint"),
+        ("investigations", "retention", "timer", "stashRetention", "retentionHint"),
+        ("investigations", "resume", "history", "resumeHeading", "resumeHint"),
+        ("investigations", "groups", "folders", "groups", "groupsHint"),
+        ("queries", "templates", "file-code", "tplTitle", "templatesHint"),
+        ("queries", "pools", "languages", "languagePools", "poolsHint"),
+        ("captureSettings", "sites", "globe", "managedSites", "sitesHint")
+    ];
+
+    private static readonly (string Value, string Icon, string Title)[] Themes =
+    [
+        ("system", "monitor", "themeSystem"),
+        ("light", "sun", "themeLight"),
+        ("dark", "moon", "themeDark")
+    ];
+
+    private const string AppearanceKey = "socstash.appearance";
+    private string _view = "workspace";
+    private string _appearance = "system";
+    private string? _appearanceError;
+    private ElementReference _menu;
+    private ElementReference _back;
+    private bool _focusNavigation;
+
+    private void OpenTemplates() => Navigate("templates");
+
+    private void Navigate(string view)
+    {
+        _view = view;
+        _focusNavigation = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusNavigation) return;
+        _focusNavigation = false;
+        await (_view == "workspace" ? _menu : _back).FocusAsync();
+    }
+
+    private async Task RestoreAppearanceAsync()
+    {
+        try
+        {
+            var saved = await Js.InvokeAsync<string?>("localStorage.getItem", AppearanceKey);
+            if (saved is "light" or "dark") _appearance = saved;
+        }
+        catch (JSException)
+        {
+            // Storage can be unavailable in private windows. System remains usable.
+        }
+    }
+
+    private async Task SetAppearanceAsync(string value)
+    {
+        _appearance = value;
+        _appearanceError = null;
+        try
+        {
+            await Js.InvokeVoidAsync("localStorage.setItem", AppearanceKey, value);
+        }
+        catch (JSException)
+        {
+            _appearanceError = Label("themeSaveFailed");
+        }
+    }
+
     private static readonly string[] TextKeys =
     [
+        "applicationMenu", "manageTemplates", "preferences", "workspace", "allPreferences",
+        "general", "appearance", "themeHint", "investigations", "stashRetention", "retentionHint",
+        "resumeHeading", "resumeHint", "groups", "groupsHint", "queries", "tplTitle", "templatesHint",
+        "languagePools", "poolsHint", "captureSettings", "sitesHint", "themeSystem", "themeLight",
+        "themeDark", "appearanceHint", "themeSaveFailed",
         "extensionName", "managedSites", "activationHint", "sitePattern", "addSite", "emptySites",
         "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite",
         "siteActionForPattern", "invalidPattern", "siteUnavailable", "stashShortcutDescription",
@@ -101,6 +246,7 @@
     {
         try
         {
+            await RestoreAppearanceAsync();
             _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/activation/sidebar.js");
             _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
             _reference = DotNetObjectReference.Create(this);

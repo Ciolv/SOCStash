@@ -11,6 +11,8 @@ namespace SOCStash.Firefox.Templates;
 
 public sealed partial class TemplatePanel
 {
+    private string? _settingsNotice;
+    private string? _settingsError;
     private readonly HashSet<QueryTemplate> _selected = [];
     private bool _editing;
     private QueryTemplate? _original;
@@ -33,9 +35,8 @@ public sealed partial class TemplatePanel
         _original = null;
         _name = _languageId = _body = "";
         _deleting = [];
-        _removeLanguage = _error = _notice = null;
+        _removeLanguage = _settingsError = _settingsNotice = null;
         _review = null;
-        _version++;
     }
 
     private void Edit(QueryTemplate? item)
@@ -52,14 +53,14 @@ public sealed partial class TemplatePanel
     {
         if (_original is not null && !_library.Items.Contains(_original))
         {
-            _error = L("tplStale");
+            _settingsError = L("tplStale");
             return;
         }
         var rest = _library.Items.Where(item => item != _original).ToArray();
         var draft = new QueryTemplate(_name, _languageId, _body);
         if (draft.Error(rest, Languages.Keys) is { } error)
         {
-            _error = L(error);
+            _settingsError = L(error);
             return;
         }
         await CommitAsync([.. rest, draft with { Name = _name.Trim() }], L("tplSuccess"));
@@ -91,21 +92,21 @@ public sealed partial class TemplatePanel
         {
             if (export && !await _module!.InvokeAsync<bool>("exportFile", TemplateDocument.Export(reviewed), true))
             {
-                _error = L("tplExportError");
+                _settingsError = L("tplExportError");
                 return;
             }
             await ReadAsync();
             if (id is not null && (Languages.ContainsKey(id) || !reviewed.SequenceEqual(Affected(id))) ||
                 reviewed.Except(_library.Items).Any())
             {
-                _error = L("tplStale");
+                _settingsError = L("tplStale");
                 return;
             }
             await CommitAsync(_library.Items.Except(reviewed).ToArray(), F("tplRemoved", reviewed.Length));
         }
         catch (JSException)
         {
-            _error = L(export ? "tplExportError" : "tplReadError");
+            _settingsError = L(export ? "tplExportError" : "tplReadError");
         }
         finally
         {
@@ -115,14 +116,14 @@ public sealed partial class TemplatePanel
 
     private async Task ExportAsync(IEnumerable<QueryTemplate> scope)
     {
-        _error = _notice = null;
+        _settingsError = _settingsNotice = null;
         try
         {
             await _module!.InvokeAsync<bool>("exportFile", TemplateDocument.Export(scope), false);
         }
         catch (JSException)
         {
-            _error = L("tplExportError");
+            _settingsError = L("tplExportError");
         }
     }
 
@@ -138,7 +139,8 @@ public sealed partial class TemplatePanel
             var file = TemplateDocument.Read((await reader.ReadToEndAsync()).TrimStart('\uFEFF'), Languages.Keys);
             if (file.Error is { } key)
             {
-                _error = (file.Invalid > 0 ? F("tplInvalid", file.Invalid, file.Entry) : L("tplZero")) + " " + L(key);
+                var reason = file.Invalid > 0 ? F("tplInvalid", file.Invalid, file.Entry) : L("tplZero");
+                _settingsError = reason + " " + L(key);
                 return;
             }
             await ReadAsync();
@@ -146,7 +148,7 @@ public sealed partial class TemplatePanel
         }
         catch (Exception ex) when (ex is JSException or IOException or DecoderFallbackException)
         {
-            _error = L("tplZero") + " " + L("tplFile");
+            _settingsError = L("tplZero") + " " + L("tplFile");
         }
         finally
         {
@@ -161,11 +163,13 @@ public sealed partial class TemplatePanel
         var result = F("tplImported", plan.Additions, plan.Replacements);
         if (plan.Additions + plan.Replacements == 0)
         {
+            _settingsError = null;
             _error = null;
             await ReloadTemplates();
-            if (_review != plan || _error is not null) return;
+            if (_error is not null) _settingsError = _error;
+            if (_review != plan || _settingsError is not null) return;
             Cancel();
-            _notice = result;
+            _settingsNotice = result;
             return;
         }
         await CommitAsync(plan.Result(), result);
@@ -174,7 +178,7 @@ public sealed partial class TemplatePanel
     private async Task CommitAsync(QueryTemplate[] items, string success)
     {
         _busy = true;
-        _error = _notice = null;
+        _settingsError = _settingsNotice = null;
         try
         {
             var next = new Library(_library.Revision, items);
@@ -182,14 +186,14 @@ public sealed partial class TemplatePanel
             if (result.Saved)
             {
                 Cancel();
-                _notice = success;
+                _settingsNotice = success;
             }
-            else _error = L("tplStale");
+            else _settingsError = L("tplStale");
             Apply(result.Library);
         }
         catch (JSException)
         {
-            _error = L("tplWriteError");
+            _settingsError = L("tplWriteError");
         }
         finally
         {

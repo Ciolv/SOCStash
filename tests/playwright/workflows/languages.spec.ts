@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { preferences } from "./preferences";
 import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
@@ -64,7 +65,7 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await openStashSidebar(page);
   const selector = page.locator("#stash-language");
   await expect(selector).toBeDisabled();
-  await page.getByText("Language pools", { exact: true }).click();
+  await preferences(page, "pools");
   await page.locator("#new-pool").click();
   await page.locator("#pool-name").fill("Elastic");
   await page.getByLabel("Lucene", { exact: true }).check();
@@ -77,10 +78,11 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await page.locator("#pool-default").selectOption("esql");
   await page.getByRole("button", { name: "Save pool" }).click();
   await expect(selector).toBeEnabled();
-  await page.locator(".group-settings summary").click();
+  await preferences(page, "groups");
   await page.locator("#group-pattern").fill("alpha.example");
   await page.locator("#group-pool").selectOption({ label: "Elastic" });
   await page.getByRole("button", { name: "Add group", exact: true }).click();
+  await page.locator("#workspace-back").click();
   await expect(page.locator("div.language-settings")).toContainText(
     "(inherited)",
   );
@@ -94,9 +96,9 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await expect(page.locator("div.language-settings")).toContainText(
     "(inherited)",
   );
-  await page.getByText("Language pools", { exact: true }).click();
+  await preferences(page, "pools");
   await page.getByRole("button", { name: "Delete pool" }).click();
-  await expect(page.locator("details.language-settings")).toContainText(
+  await expect(page.locator("section.language-settings")).toContainText(
     "alpha.example",
   );
   await page.getByRole("button", { name: "Delete pool" }).last().click();

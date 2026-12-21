@@ -4,45 +4,103 @@
 @using SOCStash.Core.Templates
 
 <div role="group" class="query-library" aria-labelledby="tpl-title">
-    <h2 id="tpl-title">@L("tplTitle")</h2>
+    <div class="workspace-only template-heading">
+        <h2 id="tpl-title">@L("tplTitle")</h2>
+        @LanguageSelector
+    </div>
     @if (_loaded)
     {
-        <div class="site-actions">
-            @foreach (var item in Eligible)
+        var matches = Discover();
+        var library = Filtered.ToArray();
+        <div class="workspace-only">
+            <label class="template-search">
+                <Icon Name="search" />
+                <input id="tpl-search" type="search" autocomplete="off" spellcheck="false"
+                       aria-label="@L("tplSearch")" placeholder="@L("tplSearch")"
+                       @bind="_search" @bind:event="oninput" />
+            </label>
+            @if (!Eligible.Any())
             {
-                var available = Languages.ContainsKey(item.LanguageId);
-                <button type="button" class="template-copy" disabled="@(!available || _busy)"
-                        @onclick="() => CopyAsync(item)" @key="item">@item.Name</button>
-                @if (!available)
+                <p>@L(Language.PoolMembers?.Length == 0 ? "tplEmptyPool" :
+                    _library.Items.Length == 0 ? "tplEmpty" : "tplNoMatch")</p>
+                <button type="button" class="primary" @onclick="OpenSettings">@L("tplSettings")</button>
+            }
+            else
+            {
+                <p class="template-caption" aria-live="polite">
+                    @(string.IsNullOrWhiteSpace(_search) ? L("tplFrequent") :
+                        matches.Length == 0 ? L("tplNoResults") : F("tplResults", matches.Length))
+                </p>
+                @if (matches.Length > 0)
                 {
-                    <span>@L("tplUnavailable") @item.LanguageId</span>
+                    <div class="template-results">
+                        @foreach (var item in matches)
+                        {
+                            var available = Languages.ContainsKey(item.LanguageId);
+                            <button type="button" class="template-copy" disabled="@(!available || _busy)"
+                                    @onclick="() => CopyAsync(item)" @key="item">
+                                <span class="template-symbol"><Icon Name="file-code" /></span>
+                                <span>@item.Name</span>
+                                @if (available)
+                                {
+                                    <Icon Name="copy" />
+                                }
+                                else
+                                {
+                                    <small>@L("tplUnavailable") @item.LanguageId</small>
+                                }
+                            </button>
+                        }
+                    </div>
                 }
             }
         </div>
-        @if (!Eligible.Any())
-        {
-            <p>@L(Language.PoolMembers?.Length == 0 ? "tplEmptyPool" :
-                _library.Items.Length == 0 ? "tplEmpty" : "tplNoMatch")</p>
-        }
-        <details>
-            <summary>@L("tplSettings")</summary>
+        <div class="template-settings">
+            <h2>@L("tplTitle")</h2>
+            <p role="status">@_settingsNotice</p>
+            <p role="alert">@_settingsError</p>
             <fieldset disabled="@_busy">
-                <legend>@L("tplLibrary")</legend>
-                @foreach (var item in Sorted)
+                <legend class="sr-only">@L("tplLibrary")</legend>
+                @if (!_editing && _deleting.Length == 0 && _review is null)
                 {
-                    <div class="template-entry" @key="item">
-                        <label>
-                            <input type="checkbox" checked="@_selected.Contains(item)"
-                                   @onchange="() => Toggle(item)" />
-                            @item.Name · @Languages.GetValueOrDefault(item.LanguageId, item.LanguageId)
-                        </label>
-                        <div class="site-actions">
-                            <button type="button" @onclick="() => Edit(item)">@L("tplEdit")</button>
-                            <button type="button" @onclick="() => AskDelete(item)">@L("tplDelete")</button>
+                    <button type="button" class="primary" @onclick="() => Edit(null)">
+                        <Icon Name="plus" /> @L("tplNew")
+                    </button>
+                    <label class="template-search">
+                        <Icon Name="search" />
+                        <input type="search" autocomplete="off" spellcheck="false"
+                               aria-label="@L("tplLibrarySearch")" placeholder="@L("tplLibrarySearch")"
+                               @bind="_libraryFilter" @bind:event="oninput" />
+                    </label>
+                    @if (library.Length == 0)
+                    {
+                        <p>@L(_library.Items.Length == 0 ? "tplEmpty" : "tplNoResults")</p>
+                    }
+                    @foreach (var item in library.Take(_limit))
+                    {
+                        <div class="template-entry template-row" @key="item">
+                            <label>
+                                <input type="checkbox" checked="@_selected.Contains(item)"
+                                       @onchange="() => Toggle(item)" />
+                                <span>@item.Name
+                                    <small>@Languages.GetValueOrDefault(item.LanguageId, item.LanguageId)</small>
+                                </span>
+                            </label>
+                            <button class="icon-button" type="button" @onclick="() => Edit(item)"
+                                    aria-label="@($"{L("tplEdit")} {item.Name}")" title="@L("tplEdit")">
+                                <Icon Name="pencil" />
+                            </button>
+                            <button class="icon-button danger" type="button" @onclick="() => AskDelete(item)"
+                                    aria-label="@($"{L("tplDelete")} {item.Name}")" title="@L("tplDelete")">
+                                <Icon Name="trash" />
+                            </button>
                         </div>
-                    </div>
+                    }
+                    @if (library.Length > _limit)
+                    {
+                        <button type="button" @onclick="() => _limit += 10">@L("tplMore")</button>
+                    }
                 }
-                <button type="button" @onclick="() => Edit(null)">@L("tplNew")</button>
                 @if (_editing)
                 {
                     <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
@@ -64,7 +122,7 @@
                         </label>
                         <p>@L("tplHint")</p>
                         <div class="site-actions">
-                            <button type="submit">@L("tplSave")</button>
+                            <button type="submit" class="primary">@L("tplSave")</button>
                             <button type="button" @onclick="Cancel">@L("tplCancel")</button>
                         </div>
                     </form>
@@ -148,18 +206,18 @@
                     </div>
                 }
             </fieldset>
-        </details>
+        </div>
     }
     else if (_error is not null)
     {
         <button @onclick="InitializeAsync">@L("tplRetry")</button>
     }
-    <p role="alert">@_error</p>
-    <p role="status">@_notice</p>
+    <p role="alert" class="@(_loaded ? "workspace-only" : "")">@_error</p>
+    <p role="status" class="workspace-only">@_notice</p>
     @if (_manual is not null)
     {
-        <label>@L("tplManual")<textarea readonly rows="4" value="@_manual"></textarea></label>
-        <button @onclick="() => _manual = null">@L("tplClose")</button>
+        <label class="workspace-only">@L("tplManual")<textarea readonly rows="4" value="@_manual"></textarea></label>
+        <button class="workspace-only" @onclick="() => _manual = null">@L("tplClose")</button>
     }
     @if (_picker is { } picker)
     {

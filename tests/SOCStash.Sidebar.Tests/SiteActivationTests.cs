@@ -105,6 +105,7 @@ public sealed class SiteActivationTests : BunitContext
     {
         ComponentFactories.AddStub<SOCStash.Firefox.Stashes.StashPanel>();
         ComponentFactories.AddStub<ResumeSettings>();
+        JSInterop.Setup<string?>("localStorage.getItem", "socstash.appearance").SetResult(null);
         var module = JSInterop.SetupModule("./js/activation/sidebar.js");
         var keys = new[]
         {

@@ -3,8 +3,8 @@
 
 @if (_settings is not null)
 {
-    <details>
-        <summary>@Label("resumeHeading")</summary>
+    <section class="resume-settings">
+        <h2>@Label("resumeHeading")</h2>
         <form @onsubmit="() => Save(null)" @onsubmit:preventDefault>
             <label>
                 <input type="checkbox" style="width:auto;vertical-align:middle" @bind="_settings.Enabled" />
@@ -12,7 +12,7 @@
             </label>
             <label for="resume-minutes">@Label("resumeMinutes")</label>
             <input id="resume-minutes" type="number" min="1" max="720" required @bind="_settings.Minutes" />
-            <button type="submit">@Label("resumeSave")</button>
+            <button type="submit" class="primary">@Label("resumeSave")</button>
         </form>
         @foreach (var host in _settings.Hosts)
         {
@@ -21,7 +21,7 @@
             </button>
         }
         <p role="status">@_notice</p>
-    </details>
+    </section>
 }
 
 @code {

@@ -78,10 +78,11 @@ public partial class StashPanel
     {
         if (_confirmClear != confirmation || !await FinishInterruptionAsync()) return;
         _confirmClear = null;
+        _menuOwner = null;
         var result = await RemoveAsync("clearPairs", confirmation.Id, confirmation.Pairs);
         if (result is not null)
             _notice = Format("stashCleared", DisplayLabel(FindStash(confirmation.Id) ?? confirmation));
-        _focusTarget = ClearControlId(confirmation.Id);
+        _focusTarget = $"actions-{confirmation.Id}";
     }
 
     private string StashControlId(Guid id) => _state?.ActiveId == id ? $"select-{id}" : $"inspect-{id}";

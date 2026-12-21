@@ -18,7 +18,7 @@ public sealed partial class StashPanelTests
         module.Setup<StashPanel.UrlOutcome>("saveStashUrl").SetResult(new("Owned", 2, "Other case"));
         var panel = Render<StashPanel>();
 
-        Assert.True(panel.Find(".stash-url-details button:nth-of-type(2)").HasAttribute("disabled"));
+        Assert.True(panel.Find(".stash-set-tab").HasAttribute("disabled"));
         panel.Find($"#edit-stash-url-{First.Id}").Click();
         Assert.NotEmpty(panel.FindAll(".stash-url-input"));
         await panel.InvokeAsync(() => panel.Instance.UrlEntered());
@@ -59,7 +59,7 @@ public sealed partial class StashPanelTests
         var open = module.Setup<bool>("openStashUrl", saved.Id.ToString(), url).SetResult(false);
         var panel = Render<StashPanel>();
 
-        panel.FindAll(".stash-url-details button").Single(button => button.TextContent.Trim() == "Copy URL").Click();
+        panel.FindAll(".stash-menu button").Single(button => button.TextContent.Trim() == "Copy URL").Click();
         Assert.Single(copy.Invocations);
         Assert.Equal("URL copied.", panel.Find("p[role=status]").TextContent);
         panel.Find(".stash-url-link").Click();

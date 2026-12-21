@@ -17,6 +17,7 @@ export {
 } from "./groups.js";
 export { translate } from "../activation/controls.js";
 import { pairPort } from "./pair-session.js";
+import { observeFieldActions } from "./field-actions.js";
 import type { Port } from "../activation/firefox.js";
 import { renamePort, type RenameMessage } from "./rename-session.js";
 import { shortcutEditorPort } from "./shortcut.js";
@@ -89,6 +90,7 @@ export function observe(listener: Subscriber, ids: string[] = []) {
     { signal: copyEvents.signal },
   );
   observePairClicks(listener, copyEvents.signal);
+  observeStashDisclosures(listener, copyEvents.signal);
   const options = { signal: copyEvents.signal, capture: true };
   document.addEventListener(
     "pointerdown",
@@ -216,12 +218,37 @@ function resolveBlur(listener: Subscriber, method: string) {
   });
 }
 
+function observeStashDisclosures(listener: Subscriber, signal: AbortSignal) {
+  function dismiss(event: Event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (
+      target.closest(".stash-tools, .clear-confirmation, #stash-delete-dialog")
+    )
+      return;
+    const menu = document.querySelector(
+      '.stash-menu-toggle[aria-expanded="true"]',
+    );
+    const outside =
+      event.type === "click" &&
+      !target.closest(".stash-header, #stash-navigation, #pair-actions") &&
+      document.querySelector('#stash-switcher[aria-expanded="true"]') !== null;
+    if (menu || outside)
+      void listener
+        .invokeMethodAsync("DismissStashControls", outside)
+        .catch(() => undefined);
+  }
+  document.addEventListener("click", dismiss, { signal, capture: true });
+  document.addEventListener("focusin", dismiss, { signal });
+}
+
 function observePairClicks(listener: Subscriber, signal: AbortSignal) {
   const pending = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
   function cancelPendingCopies() {
     for (const timer of pending.values()) clearTimeout(timer);
     pending.clear();
   }
+  observeFieldActions(listener, signal, cancelPendingCopies);
 
   document.addEventListener(
     "pointerdown",
@@ -274,6 +301,7 @@ function observePairClicks(listener: Subscriber, signal: AbortSignal) {
           if (
             !key.isConnected ||
             !value.isConnected ||
+            key.closest('[hidden], .activation:not([data-view="workspace"])') ||
             key.textContent !== displayedKey ||
             value.textContent !== displayedValue ||
             document.getSelection()?.isCollapsed === false
@@ -286,6 +314,7 @@ function observePairClicks(listener: Subscriber, signal: AbortSignal) {
               Number(copySequence),
               displayedKey,
               displayedValue,
+              field.dataset.copyField,
             )
             .catch(() => undefined);
         }, pointerCopyDelay),
@@ -405,7 +434,15 @@ export function prepareEditor(
 }
 
 export function focusStashControl(id: string) {
-  document.getElementById(id)?.focus();
+  const control = document.getElementById(id);
+  if (!control) return;
+  if (control.getClientRects().length) control.focus();
+  else {
+    const trigger = control
+      .closest(".stash-tools")
+      ?.querySelector<HTMLElement>(".stash-menu-toggle");
+    (trigger ?? document.getElementById("stash-switcher"))?.focus();
+  }
 }
 
 export function showStashDeletion() {

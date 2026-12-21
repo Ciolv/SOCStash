@@ -141,6 +141,40 @@ test("narrow sidebars rename by identity and refresh committed labels across vie
   for (const page of [first, second]) {
     await page.setViewportSize({ width: 196, height: 640 });
     await openStashSidebar(page);
+    const switcher = page.locator("#stash-switcher");
+    await expect(switcher).toHaveAttribute("aria-expanded", "false");
+    await expect(switcher).toContainText("Stash 1");
+    await expect(page.locator(".group-tabs")).toBeHidden();
+    for (const width of [196, 610, 990]) {
+      await page.setViewportSize({ width, height: 640 });
+      const fields = await page.locator(".fields-heading").boundingBox();
+      const queries = await page.locator(".query-library").boundingBox();
+      expect(fields).not.toBeNull();
+      expect(queries).not.toBeNull();
+      if (width >= 800) expect(queries!.x).toBeGreaterThan(fields!.x);
+      else expect(fields!.y).toBeGreaterThan(queries!.y);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    }
+    await page.setViewportSize({ width: 196, height: 640 });
+    await switcher.press("Enter");
+    await expect(switcher).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator(".group-tabs")).toBeVisible();
+    const actions = page.locator(".stash-header .stash-menu-toggle");
+    await actions.press("Enter");
+    await expect(page.locator(".stash-header .stash-menu")).toBeVisible();
+    await actions.press("Escape");
+    await expect(actions).toBeFocused();
+    await expect(page.locator(".stash-header .stash-menu")).toBeHidden();
+    await actions.click();
+    await page.mouse.click(2, 2);
+    await expect(actions).toHaveAttribute("aria-expanded", "false");
+    await expect(switcher).toHaveAttribute("aria-expanded", "false");
+    await switcher.press("Enter");
+    await page.locator(`#inspect-${secondId}`).press("Enter");
+    await expect(page.locator(".stash-empty")).toBeVisible();
+    await page.locator(`#inspect-${secondId}`).press("Enter");
     await expect(page.locator(`#select-${firstId}`)).toHaveAttribute(
       "aria-current",
       "true",
@@ -151,6 +185,7 @@ test("narrow sidebars rename by identity and refresh committed labels across vie
     ]);
   }
 
+  await first.locator(".stash-row .stash-menu-toggle").press("Enter");
   await first.getByRole("button", { name: "Rename Stash 2" }).press("Enter");
   await second.getByText("Stash 2", { exact: true }).dblclick();
   const draft = first.getByRole("textbox", { name: "Stash name" });
@@ -159,7 +194,7 @@ test("narrow sidebars rename by identity and refresh committed labels across vie
   await expect(competing).toBeFocused();
   await draft.fill("<Incident {2}>");
   await draft.press("Enter");
-  await expect(first.locator(`#rename-${secondId}`)).toBeFocused();
+  await expect(first.locator(".stash-row .stash-menu-toggle")).toBeFocused();
   await expect(first.locator(".stash-display-name").first()).toHaveText(
     "<Incident {2}>",
   );
@@ -172,6 +207,7 @@ test("narrow sidebars rename by identity and refresh committed labels across vie
     "<Incident {2}>",
   );
 
+  await first.locator(".stash-header .stash-menu-toggle").click();
   await first.getByRole("button", { name: "Rename Stash 1" }).click();
   await draft.fill("bad\nname");
   await first.getByRole("button", { name: "New stash" }).click();
@@ -179,9 +215,9 @@ test("narrow sidebars rename by identity and refresh committed labels across vie
   await expect(draft).toHaveValue("bad\nname");
   await draft.fill("<Incident {2}>");
   await draft.press("Enter");
-  await expect(second.getByText("<Incident {2}>", { exact: true })).toHaveCount(
-    2,
-  );
+  await expect(
+    second.locator(".stash-display-name").filter({ hasText: "<Incident {2}>" }),
+  ).toHaveCount(2);
   await expect(first.locator(`#select-${firstId}`)).toHaveAttribute(
     "aria-current",
     "true",

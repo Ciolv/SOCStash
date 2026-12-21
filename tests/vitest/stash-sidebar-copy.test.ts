@@ -93,6 +93,7 @@ it("dispatches bulk copy immediately and cancels older pending pair clicks", () 
     7,
     "event.id",
     text,
+    "value",
   );
   row().focus();
   expect(pressCopy()).toBe(true);
@@ -146,7 +147,7 @@ it("does not intercept unrelated shortcuts or events outside a focused pair", ()
   expect(subscriber.invokeMethodAsync).not.toHaveBeenCalled();
 });
 
-it("copies the same displayed snapshot from either field after 500 ms", async () => {
+it("sends the clicked field and snapshot after 500 ms", async () => {
   observe(subscriber);
   click(key());
   await vi.advanceTimersByTimeAsync(499);
@@ -155,8 +156,8 @@ it("copies the same displayed snapshot from either field after 500 ms", async ()
   click(value());
   await vi.advanceTimersByTimeAsync(500);
   expect(subscriber.invokeMethodAsync.mock.calls).toEqual([
-    ["CopyClickedPair", stashId, 7, "event.id", text],
-    ["CopyClickedPair", stashId, 7, "event.id", text],
+    ["CopyClickedPair", stashId, 7, "event.id", text, "key"],
+    ["CopyClickedPair", stashId, 7, "event.id", text, "value"],
   ]);
 });
 

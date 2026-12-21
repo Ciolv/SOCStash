@@ -88,7 +88,7 @@ public sealed partial class StashPanelTests
         var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
         var deletion = module.Setup<StashPanel.Snapshot>("deleteStash", _ => true);
         var panel = Render<StashPanel>();
-        await panel.Find(".edit-key").ClickAsync();
+        await panel.Find(".stash-key").DoubleClickAsync(new());
         await panel.Find(".edit-field").InputAsync(draft);
 
         await panel.Find(".stash-delete").ClickAsync();
@@ -160,7 +160,7 @@ public sealed partial class StashPanelTests
         var edit = module.Setup<StashPanel.Snapshot>("edit", _ => true);
         edit.SetResult(new(state, false, status));
         var panel = Render<StashPanel>();
-        await panel.Find(".edit-key").ClickAsync();
+        await panel.Find(".stash-key").DoubleClickAsync(new());
         await panel.Find(".edit-field").InputAsync("draft for the surviving stash");
 
         await panel.Find($"#delete-stash-{Second.Id}").ClickAsync();
