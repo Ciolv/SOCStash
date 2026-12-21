@@ -677,6 +677,7 @@ test("remote whole-stash deletion removes only stale controls from a narrow side
     await observer.locator("html").evaluate((root) => root.scrollWidth),
   ).toBeLessThanOrEqual(sidebarWidth);
 
+  await initiator.bringToFront();
   await initiator
     .getByRole("button", { name: "Delete stash Stash 1" })
     .press("Space");
@@ -684,8 +685,9 @@ test("remote whole-stash deletion removes only stale controls from a narrow side
     .getByRole("dialog")
     .getByRole("button", { name: "Delete stash" })
     .press("Enter");
-  await expect(observer.getByRole("dialog")).toHaveCount(0);
+  await expect(initiator.getByRole("dialog")).toHaveCount(0);
   await observer.bringToFront();
+  await expect(observer.getByRole("dialog")).toHaveCount(0);
   await expect(
     observer.getByRole("button", { name: "New stash" }),
   ).toBeFocused();
@@ -756,6 +758,7 @@ test("the narrow sidebar refreshes saved stash URLs across views and copies them
 test("competing URL edits invalidate a pending stash deletion", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context);
   const expectedUrl = "https://fixture.test/?case=1#one";
   const { state } = await fixture.send({

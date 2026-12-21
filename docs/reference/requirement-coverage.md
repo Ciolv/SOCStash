@@ -121,7 +121,10 @@ extends capture in authorized top-level documents. The [manual selection workflo
 cover live text controls, mixed selections and password exclusion. The [detection workflows][detected-workflows]
 cover nearby labels, linked values in tables, definitions and declarative rule fallback. No profiles ship.
 The [append tests][detected-core-tests] check type metadata and duplicate handling across capture paths.
-Frames, shadow roots, inaccessible custom widgets and column-header inference are outside this evidence.
+The [table change](../../openspec/changes/archive/2026-12-21-capture-explicit-table-fields/proposal.md)
+covers CAP-03 §7 and CAP-04 §7 for named headers and one-to-one row or column scopes.
+The [rendered table checks][detected-workflows] include link capture and ambiguous-cell rejection.
+Frames, shadow roots, inaccessible custom widgets and guessed column headers are outside this evidence.
 
 The [packaged Firefox ESR checks][detected-findings] verified keyboard capture, restart persistence,
 and blocked capture on unauthorized or revoked hosts. They also recorded prompt loss with a shortened

@@ -544,6 +544,32 @@
     }
   }
 
+  // Firefox Ctrl-click selects the cell node itself, even without a drag.
+  function selectedCandidateCell(
+    target: EventTarget | null,
+    selection: Selection | null,
+  ) {
+    if (!(target instanceof Element) || !selection) return false;
+    const cell = target.closest("th, td");
+    if (
+      !cell ||
+      !candidates.some(({ label, value }) => label === cell || value === cell)
+    )
+      return false;
+
+    for (let index = 0; index < selection.rangeCount; index++) {
+      const range = selection.getRangeAt(index);
+      if (
+        range.startContainer === cell.parentNode &&
+        range.endContainer === range.startContainer &&
+        range.endOffset === range.startOffset + 1 &&
+        range.startContainer.childNodes[range.startOffset] === cell
+      )
+        return true;
+    }
+    return false;
+  }
+
   function listenForSelection(signal: AbortSignal) {
     const options = { signal };
     document.addEventListener(
@@ -566,18 +592,23 @@
       "pointerup",
       (event) => {
         if (event.isTrusted && modifierLatched && pointerStart) {
-          const selection = document.getSelection()?.toString() ?? "";
+          const selection = document.getSelection();
+          const text = selection?.toString() ?? "";
           const moved =
             Math.hypot(
               event.clientX - pointerStart.x,
               event.clientY - pointerStart.y,
             ) > 4;
+          const dragged = moved && selection?.isCollapsed === false;
+          const changed = text.length > 0 && text !== pointerStart.selection;
+          const ctrlClick = event.ctrlKey && !moved;
           if (
-            (selection && (moved || selection !== pointerStart.selection)) ||
-            (moved && document.getSelection()?.isCollapsed === false)
+            dragged ||
+            (changed &&
+              !(ctrlClick && selectedCandidateCell(event.target, selection)))
           ) {
             openPrompt();
-          } else if (event.ctrlKey && !moved) {
+          } else if (ctrlClick) {
             const within = (rect: DOMRect) =>
               event.clientX >= rect.left &&
               event.clientX <= rect.right &&

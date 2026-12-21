@@ -175,6 +175,75 @@
       : null;
   }
 
+  type Cell = HTMLTableCellElement;
+
+  function indexHeader<T>(index: Map<T, Cell | null>, key: T, header: Cell) {
+    index.set(key, index.has(key) ? null : header);
+  }
+
+  function singleCellValue(cell: Cell) {
+    if (!cell.childElementCount) return true;
+    if (
+      cell.querySelector(
+        "input,textarea,select,button,table,dl,label,[aria-labelledby]",
+      )
+    )
+      return false;
+    const links = cell.querySelectorAll("a");
+    return (
+      !links.length ||
+      (links.length === 1 &&
+        links[0].innerText.trim() === cell.innerText.trim())
+    );
+  }
+
+  function tableAssociations(cells: Cell[], started: number) {
+    const ids = new Map<string, Cell | null>();
+    const rows = new Map<Element, Cell | null>();
+    const columns = new Map<number, Cell | null>();
+    const values: Cell[] = [];
+    let simpleGrid = true;
+    for (const cell of cells) {
+      if (performance.now() - started >= 45) return [];
+      if (cell.colSpan !== 1 || cell.rowSpan !== 1) simpleGrid = false;
+      if (cell.tagName === "TD") {
+        values.push(cell);
+        continue;
+      }
+      if (cell.id) indexHeader(ids, cell.id, cell);
+      if (cell.scope === "row") indexHeader(rows, cell.parentElement!, cell);
+      if (cell.scope === "col") indexHeader(columns, cell.cellIndex, cell);
+    }
+
+    const pairs: Association<HTMLElement>[] = [];
+    for (const value of values) {
+      if (performance.now() - started >= 45) return [];
+      if (value.hasAttribute("aria-labelledby")) continue;
+      let label: Cell | null | undefined;
+      if (value.hasAttribute("headers")) {
+        const id = value.headers.trim();
+        if (!id || /\s/u.test(id)) continue;
+        label = ids.get(id);
+      } else if (simpleGrid) {
+        const row = rows.get(value.parentElement!);
+        const column = columns.get(value.cellIndex);
+        if (row === null || column === null || (row && column)) continue;
+        label = row ?? column;
+        if (
+          label &&
+          !(
+            label.compareDocumentPosition(value) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+          )
+        )
+          continue;
+      }
+      if (label && singleCellValue(value))
+        pairs.push({ label, value, priority: 2 });
+    }
+    return pairs;
+  }
+
   function collectAssociations(
     root: Document,
     started: number,
@@ -200,15 +269,25 @@
       },
     );
     const relations: Association<HTMLElement>[] = [];
+    const tables = new Map<HTMLTableElement, Cell[]>();
     let visited = 0;
+    let node = walker.nextNode();
     for (
-      let node = walker.nextNode();
+      ;
       node && performance.now() - started < 45 && visited < 10_000;
       node = walker.nextNode()
     ) {
       visited++;
       if (!(node instanceof HTMLElement)) continue;
       const element = node;
+      if (element.tagName === "TH" || element.tagName === "TD") {
+        const table = element.closest("table");
+        if (table && element.parentElement?.tagName === "TR") {
+          const cells = tables.get(table) ?? [];
+          cells.push(element as Cell);
+          tables.set(table, cells);
+        }
+      }
       if (rules.length) {
         const label = profileLabel(element, rules);
         if (label) relations.push({ label, value: element, priority: -1 });
@@ -233,6 +312,13 @@
         const label = root.getElementById(ids[0]);
         if (label instanceof HTMLElement)
           relations.push({ label, value: element, priority: 2 });
+      }
+    }
+    // A truncated walk can omit a competing header or another value for the same header.
+    if (!node) {
+      for (const cells of tables.values()) {
+        if (performance.now() - started >= 45) break;
+        relations.push(...tableAssociations(cells, started));
       }
     }
     return relations;
