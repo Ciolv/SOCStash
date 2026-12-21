@@ -45,7 +45,8 @@ public sealed partial class StashPanelTests
     public async Task ConfirmationReportsTheCommittedOutcomeWithoutUndo(string status)
     {
         var module = SetUpModule();
-        var original = new StashState(First.Id, [First]);
+        var owner = First with { CreationUrl = "https://example.test/#one", CreationUrlSource = "observed" };
+        var original = new StashState(First.Id, [owner]);
         var read = module.Setup<StashPanel.Snapshot>("read");
         read.SetResult(new(original, false));
         var deletion = module.Setup<StashPanel.Snapshot>("deleteStash", _ => true);
@@ -61,7 +62,8 @@ public sealed partial class StashPanelTests
 
         var command = Assert.Single(deletion.Invocations).Arguments;
         Assert.Equal(First.Id.ToString(), command[0]);
-        Assert.Equal(new StashDeletion(First.Name, First.Pinned, First.Pairs, true), command[1]);
+        Assert.Equal(new StashDeletion(owner.Name, owner.Pinned, owner.Pairs, true,
+            owner.CreationUrl, owner.CreationUrlSource), command[1]);
         Assert.Empty(panel.FindAll("dialog, .undo-toast"));
         Assert.Equal(saved ? "Created and activated Stash 2" : "", panel.Find("[role=status]").TextContent);
         Assert.Equal(status switch

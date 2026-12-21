@@ -254,3 +254,28 @@ it("announces the committed owner's name on reuse and handles unreadable tab met
     "Created Stash 7 No URL recorded",
   );
 });
+
+it("preserves literal replacement tokens in the reused stash name", async () => {
+  const { shortcut, feedback, retention } = setup();
+  const stashName = "Record $& $$";
+  retention.run.mockResolvedValueOnce({
+    status: "Reused",
+    stashName,
+    stashNumber: 7,
+  });
+  await shortcut.invoke(shortcutName, tab);
+  expect(feedback).toHaveBeenCalledExactlyOnceWith(
+    "original",
+    `${stashName} is already active`,
+  );
+});
+
+it("does not commit when tab metadata changes ahead of the navigation frame", async () => {
+  const { api, shortcut, retention } = setup();
+  api.tabs.query
+    .mockResolvedValueOnce([tab])
+    .mockResolvedValue([{ ...tab, url: tab.url + "#next" }]);
+  await shortcut.invoke(shortcutName, tab);
+  expect(retention.run).not.toHaveBeenCalled();
+  expect(shortcut.readOffer(tab.windowId)).toBeNull();
+});

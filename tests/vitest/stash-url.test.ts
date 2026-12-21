@@ -88,3 +88,18 @@ it("discards a tab that changes while its grant is being resolved", async () => 
   grant.resolve(true);
   expect(await observation).toBeNull();
 });
+
+it.each([0, 1])(
+  "discards a tab from another window at lookup %i",
+  async (index) => {
+    const tab = { id: 8, windowId: 2, url: "https://allowed.test/" };
+    const query = vi.fn().mockResolvedValue([tab]);
+    if (index === 1) query.mockResolvedValueOnce([tab]);
+    query.mockResolvedValueOnce([{ ...tab, windowId: 3 }]);
+    const reader = createUrlTabReader(
+      { query } as unknown as FirefoxApi["tabs"],
+      async () => true,
+    );
+    expect(await reader.observe(2)).toBeNull();
+  },
+);
