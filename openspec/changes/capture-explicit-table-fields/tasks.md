@@ -8,5 +8,5 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 1. Table associations
 
-- [ ] 1.1 Exercise named, scoped, linked and ambiguous cells in rendered Firefox.
-- [ ] 1.2 Implement bounded table association lookup and verify discovery and capture regressions.
+- [x] 1.1 Exercise named, scoped, linked and ambiguous cells in rendered Firefox.
+- [x] 1.2 Implement bounded table association lookup and verify discovery and capture regressions.

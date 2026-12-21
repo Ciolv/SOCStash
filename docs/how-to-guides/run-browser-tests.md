@@ -126,6 +126,14 @@ The prompt should show just that part with a blank key. To check a mixed selecti
 **Before** to **After** in the demo. The preview should include the live field value once.
 Save the pair and check that the sidebar shows one value with the original leading zeroes.
 
+### Check declared result fields
+
+In the demo's **Result table**, Ctrl-click **alert-007**. Check for one **Record** pair and confirm
+the browser stays on the page. Press **Ctrl+Shift+Y** and choose **Severity** to save **High**.
+
+Table detection requires one named header or one explicit row or column scope. An unlabelled position
+or a header shared by several values does not establish a single target. Use manual selection there.
+
 ### Edit a captured pair
 
 Open the active stash in the sidebar and double-click a key or value, or use its Edit button.
