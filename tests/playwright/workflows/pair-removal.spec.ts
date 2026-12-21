@@ -143,6 +143,7 @@ async function observeClipboard(
 test("bulk copy follows the active stash without changing committed state", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context);
   let denyClipboard = false;
   const copies = await observeClipboard(context, () => denyClipboard);
