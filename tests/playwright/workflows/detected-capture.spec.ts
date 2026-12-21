@@ -5,10 +5,14 @@ import type { Page } from "@playwright/test";
 import { expect, loadScript, test } from "./coverage-fixture";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
-async function prepare(page: Page) {
-  await page.setContent(
-    '<label for="ip">Source IP:</label><input id="ip" value="10.0.0.1">',
-  );
+const tableRow =
+  '<table><tbody><tr><th scope="row">source.ip</th><td>192.0.2.42</td></tr></tbody></table>';
+
+async function prepare(
+  page: Page,
+  html = '<label for="ip">Source IP:</label><input id="ip" value="10.0.0.1">',
+) {
+  await page.setContent(html);
   await page.evaluate((strings) => {
     Reflect.set(globalThis, "captured", []);
     Reflect.set(globalThis, "browser", {
@@ -62,26 +66,52 @@ test("modifier highlights and captures an explicitly labeled value", async ({
   await page.keyboard.up("Control");
 });
 
-test("dragging a selection over a candidate opens manual capture instead of capturing the pair", async ({
-  page,
-}) => {
-  await prepare(page);
-  const box = await page.locator("label").boundingBox();
-  if (!box) throw new Error("Missing label geometry");
-  await page.keyboard.down("Control");
-  await page.mouse.move(box.x + 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, {
-    steps: 8,
+for (const cell of ["th", "td"]) {
+  test(`Ctrl-click on a table ${cell} captures the entire pair`, async ({
+    page,
+  }) => {
+    await prepare(page, tableRow);
+    await page.keyboard.down("Control");
+    await page.locator(cell).click();
+    await page.keyboard.up("Control");
+    await expect(page.getByRole("textbox", { name: "Field name" })).toHaveCount(
+      0,
+    );
+    expect(
+      await page.evaluate(() => Reflect.get(globalThis, "captured")),
+    ).toMatchObject([
+      {
+        type: "stash-append-detected",
+        detectedDraft: { key: "source.ip", value: "192.0.2.42" },
+      },
+    ]);
   });
-  await page.mouse.up();
-  await page.keyboard.up("Control");
-  await expect(page.getByRole("textbox", { name: "Field name" })).toBeVisible();
-  expect(
-    await page.evaluate(() => Reflect.get(globalThis, "captured").length),
-  ).toBe(0);
-  await page.getByRole("textbox", { name: "Field name" }).press("Escape");
-});
+}
+
+for (const target of ["label", "td"]) {
+  test(`Ctrl-drag over a ${target} opens manual capture instead of capturing the pair`, async ({
+    page,
+  }) => {
+    await prepare(page, target === "td" ? tableRow : undefined);
+    const box = await page.locator(target).boundingBox();
+    if (!box) throw new Error("Missing target geometry");
+    await page.keyboard.down("Control");
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, {
+      steps: 8,
+    });
+    await page.mouse.up();
+    await page.keyboard.up("Control");
+    await expect(
+      page.getByRole("textbox", { name: "Field name" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => Reflect.get(globalThis, "captured").length),
+    ).toBe(0);
+    await page.getByRole("textbox", { name: "Field name" }).press("Escape");
+  });
+}
 
 test("chooser cancellation restores focus and scripted events do not capture", async ({
   page,
