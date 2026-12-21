@@ -182,7 +182,7 @@ Evidence includes the [query template contract](../../openspec/specs/query-templ
 The [template guide](../how-to-guides/use-query-templates.md) describes the local file and clipboard flows.
 
 | Requirement | Clauses | Status      | Coverage                                                                |
-| ----------- | ------- | ----------- | ---------------------------------------------------------------------- -|
+| ----------- | ------- | ----------- | ------------------------------------------------------------------------|
 | TPL-01      | §1–10   | Implemented | Local sources, occurrence picker, formatted copy and manual fallback    |
 | TPL-02      | §1–6    | Implemented | Active pool filtering, full settings library and copy-time checks       |
 | TPL-03      | §1–8    | Implemented | Versioned source files, atomic review and confirmed download on removal |
@@ -207,6 +207,14 @@ Evidence: [pair copy spec][copy-spec], [archived Firefox ESR findings][bulk-copy
 Packaged Firefox ESR verification confirmed keyboard copy and exact paste without host access or changes
 to the host selection. Controlled adapter tests exercised clipboard rejection. The package check did not
 cover signed installation or other operating systems.
+
+## Query output adapters
+
+The [query adapter contract](../../openspec/specs/query-adapters/spec.md) covers the MVP registry
+and Elastic reference adapter in the [implementation groups](requirements.md#implementation-groups).
+The [conformance tests](../../tests/SOCStash.Core.Tests/QueryAdapterTests.cs) exercise whole-value
+formatting and rejection for every registered ID. KQL, Lucene and ES|QL share a quoted string
+contract. The extension does not execute queries. No live Elastic server was used for these tests.
 
 ## Language pools and stash overrides
 

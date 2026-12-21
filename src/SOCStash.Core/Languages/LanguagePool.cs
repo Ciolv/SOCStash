@@ -2,19 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-using System.Collections.Frozen;
-
 namespace SOCStash.Core.Languages;
-
-public static class LanguageRegistry
-{
-    public static IReadOnlyDictionary<string, string> Labels { get; } = new Dictionary<string, string>
-    {
-        ["kql"] = "Kibana Query Language",
-        ["lucene"] = "Lucene",
-        ["esql"] = "ES|QL"
-    }.ToFrozenDictionary(StringComparer.Ordinal);
-}
 
 public sealed record LanguagePool(string Id, string Name, string[] Members, string? DefaultId);
 
