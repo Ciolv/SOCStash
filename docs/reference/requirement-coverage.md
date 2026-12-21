@@ -280,6 +280,23 @@ Two native Firefox ESR windows verified that deleting an inactive pinned stash p
 and deleting the active stash creates a replacement. Reopen, restart, and capture into the replacement were
 verified with an unsigned Linux package. The general pair editor teardown gap remains unchanged.
 
+## URL groups and aliases
+
+[Group contract](../../openspec/specs/stash-groups/spec.md),
+[URL precedence and settings tests](../../tests/vitest/groups.test.ts) and
+[Firefox workflow](../../tests/playwright/workflows/groups.spec.ts) cover grouping independently of host access.
+
+| Requirement | Clauses | Status      | Coverage                                                                  |
+| ----------- | ------- | ----------- | ------------------------------------------------------------------------- |
+| GRP-02      | §1–16   | Implemented | Derived groups, explicit settings, ordered badges and host preview        |
+| GRP-03      | §1–11   | Partial     | Trimmed aliases, collisions, pattern edits and versioned settings files   |
+| GRP-04      | §1–13   | Partial     | Three layouts, active tracking, keyboard navigation and selection         |
+| STASH-01    | §3, §5  | Implemented | Reachable groups, pinned and recent stashes first                         |
+| USE-01      | §3, §7  | Partial     | Grouped lists with settings refresh across open views                     |
+
+The settings file includes retention and resume preferences. Language assignments require the language pool feature.
+Large group counts and native multi-window interactions have not been verified on packaged Firefox ESR.
+
 ## Stash creation URLs
 
 Evidence: [creation URL spec][url-spec], [archived Firefox ESR findings][stash-url-findings],

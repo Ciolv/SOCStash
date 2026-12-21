@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["version", "mode", "selected", "groups"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "mode": { "enum": ["horizontal-tabs", "vertical-tabs", "all"] },
+    "selected": { "type": "string" },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "pattern"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9-]+$", "not": { "const": "ungrouped" } },
+          "pattern": { "type": "string", "minLength": 1 },
+          "alias": { "type": "string" }
+        }
+      }
+    },
+    "idleMinutes": { "type": "integer", "minimum": 1, "maximum": 1440 },
+    "resume": {
+      "type": "object",
+      "required": ["enabled", "minutes", "hosts"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "minutes": { "type": "integer", "minimum": 1, "maximum": 720 },
+        "hosts": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

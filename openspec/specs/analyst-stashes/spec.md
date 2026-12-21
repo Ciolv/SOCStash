@@ -73,7 +73,7 @@ request to open the sidebar even when the current site is inactive.
 #### Scenario: Inspect and switch stashes without host access
 
 - **WHEN** an analyst opens the sidebar on a site without access or with an empty allowlist
-- **THEN** the flat stash list shows each stash's display label, pair count, last activity, and a visible and accessible
+- **THEN** the grouped list shows each visible stash's display label, pair count, last activity, and an accessible
   active indicator, with pinned stashes first and the existing recency order within each set
 - **AND** one action, available by keyboard, selects any listed stash
 - **AND** Stashes is the first sidebar section, with the creation control grouped with its heading
@@ -94,7 +94,7 @@ request to open the sidebar even when the current site is inactive.
 
 - **WHEN** an analyst activates another stash from the sidebar
 - **THEN** the active indicator and inline contents reflect the newly active stash
-- **AND** the previous stash retains its summary but no longer shows its contents
+- **AND** the previous stash retains its summary when listed but no longer shows its contents
 - **AND** the keyboard focus indicator remains distinct from the active indicator
 
 #### Scenario: Copy from visible stash details without host access

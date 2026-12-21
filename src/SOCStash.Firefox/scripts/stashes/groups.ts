@@ -1,0 +1,394 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expand, matchesDocument } from "../activation/plan.js";
+
+export type Group = {
+  id: string;
+  pattern: string;
+  alias?: string;
+  poolId?: string;
+};
+export type Settings = {
+  version: 1;
+  groups: Group[];
+  mode: string;
+  selected: string;
+  [key: string]: unknown;
+};
+type Source = {
+  id: string;
+  creationUrl?: string | null;
+  captureCount?: number;
+};
+export type State = { activeId: string; stashes: Source[] };
+export const settingsKey = "socstashSettings";
+const modes = ["horizontal-tabs", "vertical-tabs", "all"];
+const fallback = "ungrouped";
+
+function rank(pattern: string) {
+  const start = pattern.indexOf("://") + 3;
+  const path = pattern.indexOf("/", start);
+  const literal = (s: string) => s.replaceAll("*", "").length;
+  return {
+    pattern,
+    host: literal(pattern.slice(start, path)),
+    path: literal(pattern.slice(path)),
+    stars: pattern.length - literal(pattern),
+  };
+}
+
+function matcher(groups: Group[]) {
+  const entries = groups
+    .flatMap((group) =>
+      expand(group.pattern).map((pattern) => ({ ...rank(pattern), group })),
+    )
+    .sort(
+      (a, b) =>
+        b.host - a.host ||
+        b.path - a.path ||
+        a.stars - b.stars ||
+        (a.pattern < b.pattern ? -1 : 1),
+    );
+  return (url?: string | null) =>
+    url
+      ? entries.find((entry) => matchesDocument(entry.pattern, url))?.group
+      : undefined;
+}
+
+export function groupFor(groups: Group[], url?: string | null) {
+  return matcher(groups)(url);
+}
+
+export function groupLabel(groups: Group[], group: Group) {
+  if (!group.alias) return group.pattern;
+  return groups.some(
+    (other) => other.id !== group.id && other.alias === group.alias,
+  )
+    ? group.alias + " (" + group.pattern + ")"
+    : group.alias;
+}
+
+class Invalid extends Error {
+  constructor(
+    readonly key: string,
+    readonly conflict = "",
+  ) {
+    super(key + " " + conflict);
+  }
+}
+
+export function saveGroup(
+  groups: Group[],
+  id: string,
+  pattern: string,
+  alias: string,
+) {
+  const entries = expand(pattern);
+  const prior = groups.find((g) => g.id === id);
+  if (!entries.length || (id && !prior)) throw new Invalid("groupInvalid");
+  if (/[\r\n\u2028\u2029]/.test(alias) || Array.from(alias.trim()).length > 64)
+    throw new Invalid("groupAliasInvalid");
+  const conflict = groups.find(
+    (g) =>
+      g.id !== id && expand(g.pattern).some((entry) => entries.includes(entry)),
+  );
+  if (conflict)
+    throw new Invalid("groupConflict", groupLabel(groups, conflict));
+  const saved = {
+    ...prior,
+    id: id || crypto.randomUUID(),
+    pattern: entries.length === 1 ? entries[0] : pattern.trim().toLowerCase(),
+    alias: alias.trim() || undefined,
+  };
+  if (prior) groups[groups.indexOf(prior)] = saved;
+  else groups.push(saved);
+}
+
+export function suggestions(groups: Group[], stashes: Source[]) {
+  const hosts = new Set(
+    stashes.flatMap((s) => URL.parse(s.creationUrl ?? "")?.hostname ?? []),
+  );
+  return Array.from(hosts).flatMap((pattern) => {
+    const trial = [...groups];
+    try {
+      saveGroup(trial, "", pattern, "");
+    } catch {
+      return [];
+    }
+    const match = matcher(trial);
+    return [
+      {
+        pattern,
+        count: stashes.filter((s) => match(s.creationUrl) === trial.at(-1))
+          .length,
+      },
+    ];
+  });
+}
+
+export function project(settings: Settings, state: State) {
+  const { groups, mode } = settings;
+  const match = matcher(groups);
+  const view = [...groups, { id: fallback, pattern: "" }].map((g) => ({
+    ...g,
+    label: groupLabel(groups, g),
+    members: [] as string[],
+  }));
+  const lookup = new Map(view.map((g) => [g.id, g]));
+  for (const stash of state.stashes) {
+    const owner = match(stash.creationUrl)?.id ?? fallback;
+    lookup.get(owner)?.members.push(stash.id);
+  }
+  const active =
+    view.find((g) => g.members.includes(state.activeId))?.id ?? fallback;
+  const selected = lookup.get(settings.selected)?.members.length
+    ? settings.selected
+    : active;
+  return { groups: view, mode, selected, active };
+}
+
+export async function readSettings(): Promise<Settings> {
+  const data = await browser.storage?.local?.get(settingsKey);
+  return (
+    (data?.[settingsKey] as Settings | undefined) ?? {
+      version: 1,
+      groups: [],
+      mode: modes[0],
+      selected: "",
+    }
+  );
+}
+
+export async function updateSettings(
+  edit: (settings: Settings) => void,
+): Promise<Settings> {
+  return navigator.locks.request(settingsKey, async () => {
+    const settings = await readSettings();
+    edit(settings);
+    await browser.storage.local.set({ [settingsKey]: settings });
+    return settings;
+  });
+}
+
+// Record a deliberate selection against the active investigation. A capture
+// while all views were closed must still reveal the destination on reopen.
+export async function projectGroups(state: State) {
+  const settings = await readSettings();
+  const view = project(settings, state);
+  const current = state.stashes.find((s) => s.id === state.activeId);
+  const marker =
+    state.activeId + "/" + (current?.captureCount ?? 0) + "/" + view.active;
+  if (settings.follow && settings.follow !== marker)
+    view.selected = view.active;
+  return { ...view, marker };
+}
+
+export function observeGroups(refresh: () => void, signal: AbortSignal) {
+  // Measure only the sidebar. A column fits as many rotated labels as its
+  // height permits, then another column grows into the half-width budget.
+  const layout = () => {
+    const tabs = document.querySelector<HTMLElement>(
+      ".vertical-tabs .group-tabs",
+    );
+    if (!tabs || !tabs.parentElement) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const capacity = Math.max(1, Math.floor(tabs.clientHeight / (10.25 * rem)));
+    const columns = Math.max(
+      1,
+      Math.floor(
+        (tabs.parentElement.clientWidth / 2 - 0.5 * rem) / (2.65 * rem),
+      ),
+    );
+    const needed = Math.ceil(tabs.childElementCount / capacity);
+    const width = Math.min(columns, needed);
+    tabs.style.setProperty("--columns", String(Math.max(1, width)));
+  };
+  if (typeof ResizeObserver !== "undefined" && document.body) {
+    const resize = new ResizeObserver(layout);
+    resize.observe(document.body);
+    const changes = new MutationObserver(layout);
+    changes.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    signal.addEventListener("abort", () => {
+      resize.disconnect();
+      changes.disconnect();
+    });
+  }
+  const changed = (changes: Record<string, unknown>, area: string) => {
+    if (area === "local" && settingsKey in changes) refresh();
+  };
+  browser.storage?.onChanged?.addListener(changed);
+  signal.addEventListener("abort", () =>
+    browser.storage?.onChanged?.removeListener?.(changed),
+  );
+}
+
+type Command = {
+  action: string;
+  id: string;
+  pattern: string;
+  alias: string;
+  patterns: string[];
+  marker: string;
+};
+export async function changeGroup(command: Command) {
+  try {
+    await updateSettings((settings) => {
+      const { id, pattern, alias, action, patterns, marker } = command;
+      if (action === "save") saveGroup(settings.groups, id, pattern, alias);
+      else if (action === "remove")
+        settings.groups = settings.groups.filter((g) => g.id !== id);
+      else if (action === "mode" && modes.includes(id)) settings.mode = id;
+      else if (action === "select") {
+        settings.selected = id;
+        settings.follow = marker;
+      } else if (action === "create") {
+        for (const host of patterns) saveGroup(settings.groups, "", host, "");
+      } else throw new Invalid("groupInvalid");
+    });
+    return null;
+  } catch (error) {
+    if (error instanceof Invalid)
+      return { key: error.key, conflict: error.conflict };
+    throw error;
+  }
+}
+
+export function validateSettings(value: unknown) {
+  const data = value as Settings;
+  if (
+    !data ||
+    data.version !== 1 ||
+    !modes.includes(data.mode) ||
+    typeof data.selected !== "string" ||
+    !Array.isArray(data.groups) ||
+    Object.keys(data).some(
+      (k) =>
+        ![
+          "version",
+          "mode",
+          "groups",
+          "selected",
+          "idleMinutes",
+          "resume",
+        ].includes(k),
+    )
+  )
+    throw new Invalid("groupInvalid");
+  const checked: Group[] = [];
+  for (const group of data.groups) {
+    if (
+      !group ||
+      typeof group.id !== "string" ||
+      !/^[a-zA-Z0-9-]+$/.test(group.id) ||
+      group.id === fallback ||
+      typeof group.pattern !== "string" ||
+      (group.alias !== undefined && typeof group.alias !== "string") ||
+      Object.keys(group).some((k) => !["id", "pattern", "alias"].includes(k)) ||
+      checked.some((g) => g.id === group.id)
+    )
+      throw new Invalid("groupInvalid");
+    saveGroup(checked, "", group.pattern, group.alias ?? "");
+    checked[checked.length - 1].id = group.id;
+  }
+  const idle = data.idleMinutes;
+  if (
+    idle !== undefined &&
+    (typeof idle !== "number" ||
+      !Number.isInteger(idle) ||
+      idle < 1 ||
+      idle > 1440)
+  )
+    throw new Invalid("groupInvalid");
+  const resume = data.resume as
+    { enabled: boolean; minutes: number; hosts: string[] } | undefined;
+  if (
+    resume !== undefined &&
+    (!resume ||
+      typeof resume.enabled !== "boolean" ||
+      !Number.isInteger(resume.minutes) ||
+      resume.minutes < 1 ||
+      resume.minutes > 720 ||
+      !Array.isArray(resume.hosts) ||
+      resume.hosts.some(
+        (host) =>
+          typeof host !== "string" ||
+          URL.parse("https://" + host)?.hostname !== host,
+      ) ||
+      Object.keys(resume).some(
+        (k) => !["enabled", "minutes", "hosts"].includes(k),
+      ))
+  )
+    throw new Invalid("groupInvalid");
+  return { ...data, groups: checked };
+}
+
+export async function downloadSettings() {
+  const data = await readSettings();
+  delete data.follow;
+  data.idleMinutes =
+    (await browser.storage.local.get("stashIdleMinutes")).stashIdleMinutes ??
+    180;
+  data.resume = (await browser.storage.local.get("resumeSettings"))
+    .resumeSettings ?? { enabled: true, minutes: 10, hosts: [] };
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+  );
+  link.download = "socstash-settings-v1.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+let pending: Settings | undefined;
+export async function reviewSettings(input: HTMLInputElement) {
+  pending = undefined;
+  const file = input.files?.[0];
+  if (!file) return null;
+  input.value = "";
+  try {
+    pending = validateSettings(JSON.parse(await file.text()));
+    return {
+      patterns: pending.groups.map(
+        (g) => groupLabel(pending!.groups, g) + " · " + g.pattern,
+      ),
+      idleMinutes: pending.idleMinutes,
+    };
+  } catch (error) {
+    return {
+      patterns: [],
+      error:
+        error instanceof Invalid
+          ? error.conflict || "groupInvalid"
+          : "groupInvalid",
+    };
+  }
+}
+
+export async function importSettings() {
+  const data = pending;
+  if (!data) throw new Invalid("groupInvalid");
+  await navigator.locks.request(settingsKey, async () => {
+    const { idleMinutes, resume, ...settings } = data;
+    await browser.storage.local.set({
+      [settingsKey]: settings,
+      ...(idleMinutes ? { stashIdleMinutes: idleMinutes } : {}),
+      ...(resume ? { resumeSettings: resume } : {}),
+    });
+  });
+  pending = undefined;
+}
+
+export function focusGroup(id: string, scroll: boolean) {
+  const node = document.getElementById(id);
+  if (scroll && node && node.parentElement) {
+    const list = node.parentElement;
+    list.scrollTop +=
+      node.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  } else node?.focus();
+}

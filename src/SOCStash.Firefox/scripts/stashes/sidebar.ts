@@ -1,6 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { observeGroups, projectGroups, type State } from "./groups.js";
+export {
+  changeGroup,
+  suggestions,
+  downloadSettings,
+  reviewSettings,
+  importSettings,
+  focusGroup,
+} from "./groups.js";
 export { translate } from "../activation/controls.js";
 import { pairPort } from "./pair-session.js";
 import type { Port } from "../activation/firefox.js";
@@ -120,6 +129,7 @@ export function observe(listener: Subscriber) {
     signal: copyEvents.signal,
   });
   if (typeof browser !== "undefined") {
+    observeGroups(refreshView, copyEvents.signal);
     observeUrlAvailability(listener, copyEvents.signal);
     refresh = (message) => {
       if (message.type === "stash-changed") refreshView();
@@ -417,7 +427,12 @@ export function focusAfterStashRemoval(ids: string[]) {
 export async function read() {
   if (typeof browser === "undefined") return null;
   const windowId = (await browser.windows?.getCurrent())?.id;
-  return browser.runtime.sendMessage({ type: "stash-read", windowId });
+  const reply = (await browser.runtime.sendMessage({
+    type: "stash-read",
+    windowId,
+  })) as { state: State } | null;
+  if (!reply?.state || !browser.storage?.local) return reply;
+  return { ...reply, groupView: await projectGroups(reply.state) };
 }
 
 export function create(observation: UrlTab | null) {
