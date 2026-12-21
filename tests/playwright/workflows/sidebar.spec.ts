@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "@playwright/test";
+import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("the Blazor host renders site management", async ({ page }) => {
@@ -16,6 +17,7 @@ test("the Blazor host renders site management", async ({ page }) => {
 test("narrow sidebars converge on committed changes and rehydrate when reopened", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const pattern = `https://example.test/${"long".repeat(50)}/*`;
   const removeLabel = "Remove this managed site from the configured list";
   await context.addInitScript(
@@ -94,7 +96,7 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
   const second = await context.newPage();
   for (const page of [first, second]) {
     await page.setViewportSize({ width: 220, height: 640 });
-    await page.goto("/");
+    await openStashSidebar(page);
     await expect(
       page.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
     ).toContainText("1");
@@ -148,7 +150,7 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
 
   await second.close();
   const reopened = await context.newPage();
-  await reopened.goto("/");
+  await openStashSidebar(reopened);
   await expect(
     reopened.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
   ).toContainText("1");

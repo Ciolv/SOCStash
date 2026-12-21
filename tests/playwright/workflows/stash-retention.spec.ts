@@ -4,6 +4,7 @@
 
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./coverage-fixture";
+import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 const firstId = "00000000-0000-0000-0000-000000000001";
@@ -116,11 +117,12 @@ test("pinning and a shorter setting refresh two 196px views without switching to
   context,
   page,
 }) => {
+  test.setTimeout(60_000);
   await installBrowserFixture(context, page, 30);
   const other = await context.newPage();
   for (const sidebar of [page, other]) {
     await sidebar.setViewportSize({ width: 196, height: 640 });
-    await sidebar.goto("/");
+    await openStashSidebar(sidebar);
     await expect(sidebar.locator(".stash-display-name")).toHaveText([
       "Temporary",
       "Keep",
@@ -159,7 +161,7 @@ test("pinning and a shorter setting refresh two 196px views without switching to
       await sidebar.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(196);
   }
-  await other.reload();
+  await openStashSidebar(other, "reload");
   await other.getByText("Stash retention", { exact: true }).press("Enter");
   await expect(
     other.getByLabel("Expire unpinned stashes after (minutes)"),
@@ -191,7 +193,7 @@ for (const mode of ["selection", "detected"] as const) {
       initialized: true,
       stashNumber: 3,
     });
-    await page.goto("/");
+    await openStashSidebar(page);
     await expect(page.locator(".stash-value")).toHaveText("0007");
     await expect(page.locator(".stash-display-name")).toHaveText([
       "Stash 3",

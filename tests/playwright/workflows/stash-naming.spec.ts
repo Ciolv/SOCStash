@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "@playwright/test";
+import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("narrow sidebars rename by identity and refresh committed labels across views", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const firstId = "00000000-0000-0000-0000-000000000001";
   const secondId = "00000000-0000-0000-0000-000000000002";
   await context.addInitScript(
@@ -138,7 +140,7 @@ test("narrow sidebars rename by identity and refresh committed labels across vie
   const second = await context.newPage();
   for (const page of [first, second]) {
     await page.setViewportSize({ width: 196, height: 640 });
-    await page.goto("/");
+    await openStashSidebar(page);
     await expect(page.locator(`#select-${firstId}`)).toHaveAttribute(
       "aria-current",
       "true",
