@@ -522,9 +522,9 @@
             _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
             _reference = DotNetObjectReference.Create(this);
             _pairShortcuts = await _module.InvokeAsync<string>("observe", _reference);
-            var pairRecovery = await _module.InvokeAsync<string?>("takePairRecovery");
             var recovery = await _module.InvokeAsync<RenameRecovery?>("takeRenameRecovery");
             var urlRecovery = await _module.InvokeAsync<UrlOutcome?>("takeUrlRecovery");
+            var pairRecovery = await _module.InvokeAsync<string?>("takePairRecovery");
             await RefreshStashes();
             RecoverRename(recovery);
             RecoverUrl(urlRecovery);
