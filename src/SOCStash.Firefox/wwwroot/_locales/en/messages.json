@@ -11,6 +11,36 @@
   "managedSites": {
     "message": "Managed sites"
   },
+  "sitesImport": {
+    "message": "Import sites"
+  },
+  "sitesExport": {
+    "message": "Export sites"
+  },
+  "sitesPrivacy": {
+    "message": "Files may include sensitive URLs and queries. Sites with access can activate on import."
+  },
+  "sitesInvalid": {
+    "message": "Invalid sites file."
+  },
+  "sitesNewer": {
+    "message": "This file was created by a newer version."
+  },
+  "sitesCounts": {
+    "message": "Imported {0}, skipped {1}, duplicates {2}."
+  },
+  "sitesActivationFailed": {
+    "message": "Some sites could not be activated."
+  },
+  "sitesReadFailed": {
+    "message": "Could not read the file or save the sites."
+  },
+  "sitesExportFailed": {
+    "message": "Could not export sites."
+  },
+  "sitesDownload": {
+    "message": "Download requested."
+  },
   "siteEnabled": {
     "message": "Enabled"
   },

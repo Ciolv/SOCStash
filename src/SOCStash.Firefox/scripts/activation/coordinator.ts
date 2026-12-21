@@ -3,6 +3,7 @@
 
 import type {
   ActivationRequest,
+  FileRequest,
   EntryView,
   FirefoxApi,
   Sender,
@@ -16,6 +17,13 @@ import {
   registrationId,
   type Entry,
 } from "./plan.js";
+
+import {
+  exportFile,
+  mergePatterns,
+  parseFile,
+  type ImportResult,
+} from "./allowlist.js";
 
 type Settings = { entries: Entry[]; pending: Record<string, string> };
 type Connection = { url: string; documentId: string; stop: () => void };
@@ -252,15 +260,49 @@ export function createCoordinator(api: FirefoxApi) {
     }
   }
 
+  async function importSites(raw: string): Promise<ImportResult> {
+    const document = parseFile(raw);
+    if ("error" in document) return document;
+    const settings = await load();
+    const { entries, counts } = mergePatterns(
+      settings.entries,
+      document.entries,
+    );
+    if (!counts.imported) return counts;
+    const updated = { ...settings, entries };
+    await save(updated);
+    try {
+      const views = await reconcile(updated, true);
+      if (views.some((view) => view.status === "failed"))
+        return { ...counts, activationFailed: true };
+      return counts;
+    } catch {
+      return { ...counts, activationFailed: true };
+    }
+  }
+
+  function enqueue<T>(operation: () => Promise<T>) {
+    const result = queue.then(operation);
+    queue = result.catch(() => undefined);
+    return result;
+  }
+
+  function transfer(message: FileRequest, fromSidebar: boolean) {
+    if (!fromSidebar) return;
+    return enqueue<string | ImportResult>(async () =>
+      message.type === "sites-export"
+        ? exportFile((await load()).entries)
+        : importSites(message.raw),
+    );
+  }
+
   function request(
     message: ActivationRequest,
     existing = false,
   ): Promise<EntryView[]> {
-    const result = queue.then(async () =>
+    return enqueue(async () =>
       existing ? reconcile(await load(), true) : change(message),
     );
-    queue = result.catch(() => undefined);
-    return result;
   }
 
   function connect(
@@ -322,10 +364,8 @@ export function createCoordinator(api: FirefoxApi) {
         (await hasCaptureGrant(frame.url))
       );
     };
-    const result = queue.then(() => operation(authorize));
-    queue = result.catch(() => undefined);
-    return result;
+    return enqueue(() => operation(authorize));
   }
 
-  return { request, connect, capture, hasCaptureGrant, hasSiteGrant };
+  return { transfer, request, connect, capture, hasCaptureGrant, hasSiteGrant };
 }

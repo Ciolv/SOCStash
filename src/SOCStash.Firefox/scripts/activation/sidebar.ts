@@ -85,3 +85,28 @@ export function unobserve() {
   browser.runtime.onMessage?.removeListener(shortcutListener);
   shortcutListener = undefined;
 }
+
+export async function importSites(input: HTMLInputElement) {
+  const file = input.files?.[0];
+  if (!file) return null;
+  input.value = "";
+  return browser.runtime.sendMessage({
+    type: "sites-import",
+    raw: await file.text(),
+  });
+}
+
+export async function exportSites() {
+  const raw = await browser.runtime.sendMessage({ type: "sites-export" });
+  if (typeof raw !== "string") throw new Error("Missing site list.");
+  const link = document.createElement("a");
+  link.download = "socstash-sites.json";
+  link.href = URL.createObjectURL(
+    new Blob([raw], { type: "application/json" }),
+  );
+  try {
+    link.click();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+}

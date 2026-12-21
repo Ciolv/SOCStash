@@ -63,6 +63,13 @@
                 </div>
             </article>
         }
+        <p id="file-guidance">@Label("sitesPrivacy")</p>
+        <label for="import-sites">@Label("sitesImport")</label>
+        <input id="import-sites" type="file" accept=".json,application/json" @ref="_file"
+               aria-describedby="file-guidance" disabled="@(!Ready || Busy)" @onchange="ImportAsync" />
+        <button id="export-sites" type="button" aria-describedby="file-guidance"
+                disabled="@(!Ready || Busy)" @onclick="ExportAsync">@Label("sitesExport")</button>
+        <p id="site-result" role="status">@FileNotice</p>
     </section>
 </main>
 
@@ -72,7 +79,9 @@
         "extensionName", "managedSites", "activationHint", "sitePattern", "addSite", "emptySites",
         "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite",
         "siteActionForPattern", "invalidPattern", "siteUnavailable", "stashShortcutDescription",
-        "stashShortcutEnable", "stashShortcutRestore", "stashShortcutUnavailable", "stashCancel"
+        "stashShortcutEnable", "stashShortcutRestore", "stashShortcutUnavailable", "stashCancel",
+        "sitesImport", "sitesExport", "sitesPrivacy", "sitesInvalid", "sitesNewer", "sitesCounts",
+        "sitesActivationFailed", "sitesReadFailed", "sitesExportFailed", "sitesDownload"
     ];
 
     private IJSObjectReference? _module;
@@ -206,6 +215,50 @@
     private string SiteActionLabel(string action, string pattern) =>
         string.Format(System.Globalization.CultureInfo.CurrentCulture, Label("siteActionForPattern"),
             Label(action), pattern);
+
+    private ElementReference _file;
+    private string? FileNotice { get; set; }
+    public sealed record FileResult(int Imported, int Skipped, int Duplicates, bool ActivationFailed,
+        string? Error, string? Location);
+
+    private Task ImportAsync() => FileActionAsync(true);
+    private Task ExportAsync() => FileActionAsync(false);
+
+    private async Task FileActionAsync(bool import)
+    {
+        if (_module is not { } module || Busy) return;
+        Busy = true;
+        FileNotice = null;
+        try
+        {
+            if (!import)
+            {
+                await module.InvokeVoidAsync("exportSites");
+                FileNotice = Label("sitesDownload");
+                return;
+            }
+
+            var result = await module.InvokeAsync<FileResult?>("importSites", _file);
+            if (result is null) return;
+            if (result.Error is { } error)
+            {
+                FileNotice = $"{Label(error)} {result.Location}".TrimEnd();
+                return;
+            }
+
+            FileNotice = string.Format(System.Globalization.CultureInfo.CurrentCulture, Label("sitesCounts"),
+                result.Imported, result.Skipped, result.Duplicates);
+            if (result.ActivationFailed) FileNotice += " " + Label("sitesActivationFailed");
+        }
+        catch (JSException)
+        {
+            FileNotice = Label(import ? "sitesReadFailed" : "sitesExportFailed");
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
 
     private async Task AddAsync()
     {

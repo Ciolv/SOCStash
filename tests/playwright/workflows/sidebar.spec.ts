@@ -153,3 +153,80 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
     reopened.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
   ).toContainText("1");
 });
+
+test("site files round trip by keyboard at minimum width", async ({ page }) => {
+  const pattern = "https://alerts.example/*";
+  await page.addInitScript(
+    ({ messages, pattern }) => {
+      let status = "revoked";
+      let saved = false;
+      let refresh = () => {};
+      const signal = {
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      };
+      Reflect.set(globalThis, "browser", {
+        i18n: {
+          getMessage: (key: keyof typeof messages) => messages[key].message,
+        },
+        storage: {
+          onChanged: {
+            addListener: (
+              listener: (changes: object, area: string) => void,
+            ) => {
+              refresh = () => listener({ siteActivation: {} }, "local");
+            },
+          },
+        },
+        permissions: {
+          onAdded: signal,
+          onRemoved: signal,
+          request: async () => true,
+        },
+        runtime: {
+          onMessage: signal,
+          sendMessage: async ({ type, raw }: { type: string; raw: string }) => {
+            if (type === "sites-export")
+              return JSON.stringify({ schemaVersion: 1, entries: [pattern] });
+            if (type === "sites-import") {
+              if (JSON.parse(raw).entries[0] !== pattern)
+                throw new Error("unexpected pattern");
+              const imported = saved ? 0 : 1;
+              saved = true;
+              refresh();
+              return { imported, skipped: 0, duplicates: 1 - imported };
+            }
+            if (type === "activation-save") status = "active";
+            if (type === "activation-list" || type === "activation-save")
+              return saved ? [{ pattern, status }] : [];
+            return null;
+          },
+        },
+      });
+    },
+    { messages, pattern },
+  );
+  await page.setViewportSize({ width: 196, height: 640 });
+  await page.goto("/");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export sites" }).press("Enter");
+  const path = await (await download).path();
+  const input = page.getByLabel("Import sites");
+  await input.setInputFiles(path);
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Imported 1, skipped 0, duplicates 0." }),
+  ).toBeVisible();
+  await input.setInputFiles(path);
+  await expect(page.locator("#site-result")).toHaveText(
+    "Imported 0, skipped 0, duplicates 1.",
+  );
+  await page
+    .getByRole("button", { name: "Grant access: " + pattern })
+    .press("Enter");
+  await expect(page.locator(".site-state")).toHaveText("Enabled");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+});

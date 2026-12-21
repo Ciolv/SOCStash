@@ -782,3 +782,4 @@ StrykerOutput/
 artifacts/*
 !artifacts/sbom/
 *.pem
+/src/SOCStash.Firefox/scripts/activation/validate-allowlist.js

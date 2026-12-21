@@ -5,6 +5,7 @@
     "module": "ES2022",
     "moduleResolution": "Bundler",
     "strict": true,
+    "allowJs": true,
     "noEmitOnError": true,
     "rootDir": "./scripts",
     "outDir": "./wwwroot/js"

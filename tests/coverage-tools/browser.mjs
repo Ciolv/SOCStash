@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: CC0-1.0
 
-import { glob, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, glob, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { createInstrumenter } from "@vitest/istanbul-lib-instrument";
 import {
@@ -32,3 +32,5 @@ for await (const source of glob(`${scriptRoot}/**/*.ts`)) {
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, instrumenter.instrumentSync(code, file, map));
 }
+const validator = "activation/validate-allowlist.js";
+await copyFile(join(scriptRoot, validator), join(instrumentedRoot, validator));

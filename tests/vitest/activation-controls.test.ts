@@ -4,6 +4,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
   list,
+  importSites,
+  exportSites,
   observe,
   remove,
   requestAccess,
@@ -127,4 +129,44 @@ it("refreshes the sidebar for grant, revocation, and local activation changes on
     ["RefreshShortcut"],
     ["RefreshShortcutBinding"],
   ]);
+});
+
+it("leaves cancellation alone and resets selection even on read failure", async () => {
+  const sendMessage = vi.fn();
+  vi.stubGlobal("browser", { runtime: { sendMessage } });
+  const input = { value: "file", files: [] } as unknown as HTMLInputElement;
+  expect(await importSites(input)).toBeNull();
+  const text = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("read"))
+    .mockResolvedValue("data");
+  Object.assign(input, { files: [{ text }] });
+  await expect(importSites(input)).rejects.toThrow("read");
+  expect(input.value).toBe("");
+  expect(sendMessage).not.toHaveBeenCalled();
+  await importSites(input);
+  expect(sendMessage).toHaveBeenCalledWith({
+    type: "sites-import",
+    raw: "data",
+  });
+});
+
+it("releases the local download URL after the click", async () => {
+  const click = vi.fn();
+  const revokeObjectURL = vi.fn();
+  vi.stubGlobal("browser", { runtime: { sendMessage: async () => "{}" } });
+  vi.stubGlobal("URL", {
+    createObjectURL: () => "blob:sites",
+    revokeObjectURL,
+  });
+  vi.stubGlobal("document", { createElement: () => ({ click }) });
+  vi.useFakeTimers();
+  try {
+    await exportSites();
+    expect(click).toHaveBeenCalledOnce();
+    vi.runAllTimers();
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:sites");
+  } finally {
+    vi.useRealTimers();
+  }
 });
