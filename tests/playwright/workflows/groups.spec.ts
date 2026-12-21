@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, test } from "./coverage-fixture";
+import { openStashSidebar } from "./stash-sidebar";
+import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+
+test("preview, select, rename and restore groups without changing the active stash", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 196, height: 640 });
+  await page.addInitScript((strings) => {
+    const stashes = ["alpha.example", "beta.example"].map((host, i) => ({
+      id: "00000000-0000-0000-0000-00000000000" + (i + 1),
+      number: i + 1,
+      name: host,
+      lastActivityAt: new Date(2026, 1, i + 1).toISOString(),
+      pairs: [],
+      creationUrl: "https://" + host + "/",
+    }));
+    const signal = { addListener() {}, removeListener() {} };
+    Reflect.set(globalThis, "browser", {
+      i18n: { getMessage: (key: keyof typeof strings) => strings[key].message },
+      storage: {
+        onChanged: signal,
+        local: {
+          get: async (key: string) => ({
+            [key]: JSON.parse(localStorage.getItem(key) ?? "null"),
+          }),
+          set: async (values: Record<string, unknown>) => {
+            for (const [key, value] of Object.entries(values))
+              localStorage.setItem(key, JSON.stringify(value));
+          },
+        },
+      },
+      permissions: { onAdded: signal, onRemoved: signal },
+      runtime: {
+        onMessage: signal,
+        async sendMessage(command: { type: string }) {
+          if (command.type === "activation-list") return [];
+          if (command.type === "stash-read")
+            return { state: { activeId: stashes[0].id, stashes } };
+          return null;
+        },
+      },
+    });
+  }, messages);
+  await openStashSidebar(page);
+  await page.locator(".group-settings summary").click();
+  await page.getByText("Suggest groups from saved URLs").click();
+  await expect(page.locator(".group-tabs button")).toHaveCount(1);
+  for (const box of await page
+    .locator(".group-settings input[type=checkbox]")
+    .all())
+    await box.check();
+  await page.getByText("Create selected groups").click();
+  await expect(page.locator(".stash-display-name")).toHaveText([
+    "alpha.example",
+  ]);
+  await page.locator(".group-tabs button").last().press("Home");
+  await expect(page.locator(".stash-display-name")).toHaveText([
+    "beta.example",
+  ]);
+  await page.locator(".group-tabs button").first().press("F2");
+  await page.locator("#group-inline").fill("Assigned");
+  await page.locator("#group-inline").press("Enter");
+  await expect(page.locator(".group-tabs button").first()).toContainText(
+    "Assigned",
+  );
+  await page.reload();
+  await expect(page.locator(".stash-display-name")).toHaveText([
+    "beta.example",
+  ]);
+  await page.locator(".group-settings summary").click();
+  await page.locator("#group-mode").selectOption("vertical-tabs");
+  await expect(page.locator(".vertical-tabs")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+  await page.locator("#group-mode").selectOption("all");
+  await expect(page.locator(".stash-display-name")).toHaveText([
+    "beta.example",
+    "alpha.example",
+  ]);
+  await expect(
+    page.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
+  ).toHaveText("alpha.example");
+});

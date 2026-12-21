@@ -164,6 +164,81 @@
   "stashPinned": {
     "message": "Pinned"
   },
+  "groups": {
+    "message": "Stash groups"
+  },
+  "groupMode": {
+    "message": "Group layout"
+  },
+  "groupVertical": {
+    "message": "Vertical tabs"
+  },
+  "groupHorizontal": {
+    "message": "Horizontal tabs"
+  },
+  "groupAll": {
+    "message": "All groups"
+  },
+  "groupNone": {
+    "message": "Ungrouped"
+  },
+  "groupEdit": {
+    "message": "Edit group"
+  },
+  "groupRemove": {
+    "message": "Remove group"
+  },
+  "groupPattern": {
+    "message": "Host or URL pattern"
+  },
+  "groupAlias": {
+    "message": "Alias (optional)"
+  },
+  "groupAdd": {
+    "message": "Add group"
+  },
+  "groupSave": {
+    "message": "Save group"
+  },
+  "groupPreview": {
+    "message": "Suggest groups from saved URLs"
+  },
+  "groupNoHosts": {
+    "message": "No new hosts to suggest."
+  },
+  "groupConfirm": {
+    "message": "Create selected groups"
+  },
+  "groupExport": {
+    "message": "Export settings"
+  },
+  "groupImport": {
+    "message": "Import settings"
+  },
+  "groupReplace": {
+    "message": "Replace group settings and apply imported preferences? This may change when stashes expire."
+  },
+  "groupApply": {
+    "message": "Replace settings"
+  },
+  "groupCollision": {
+    "message": "This alias is in use. Both labels will include their pattern."
+  },
+  "groupActive": {
+    "message": "Contains active stash"
+  },
+  "groupInvalid": {
+    "message": "Enter a valid host or HTTP(S) URL pattern."
+  },
+  "groupAliasInvalid": {
+    "message": "Use up to 64 characters without line breaks."
+  },
+  "groupConflict": {
+    "message": "This pattern already belongs to {0}."
+  },
+  "groupFileInvalid": {
+    "message": "Invalid or unsupported settings file."
+  },
   "stashRetention": {
     "message": "Stash retention"
   },

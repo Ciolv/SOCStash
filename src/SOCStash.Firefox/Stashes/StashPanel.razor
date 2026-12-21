@@ -97,10 +97,137 @@
                 }
             </form>
         </details>
-        <ul class="stash-list" aria-label="@Label("stashHeading")">
-            @foreach (var stash in state.Stashes.OrderByDescending(stash => stash.Pinned)
-                .ThenByDescending(stash => stash.LastActivityAt)
-                .ThenByDescending(stash => stash.Number))
+        <details class="group-settings">
+            <summary>@Label("groups")</summary>
+            <fieldset disabled="@(_edit is not null || _savingGroup)">
+                <label for="group-mode">@Label("groupMode")</label>
+                <select id="group-mode" value="@_mode"
+                        @onchange='e => ChangeGroupAsync("mode", e.Value?.ToString() ?? "")'>
+                    <option value="horizontal-tabs">@Label("groupHorizontal")</option>
+                    <option value="vertical-tabs">@Label("groupVertical")</option>
+                    <option value="all">@Label("groupAll")</option>
+                </select>
+                @foreach (var entry in _groups.Where(g => g.Pattern.Length > 0))
+                {
+                    <div class="group-definition" @key="entry.Id">
+                        <strong>@GroupName(entry)</strong>
+                        @if (entry.Alias is not null)
+                        {
+                            <div>@entry.Pattern</div>
+                        }
+                        <div class="site-actions">
+                            <button type="button" @onclick="() => EditGroup(entry)">@Label("groupEdit")</button>
+                            <button type="button" @onclick='() => ChangeGroupAsync("remove", entry.Id)'>
+                                @Label("groupRemove")
+                            </button>
+                        </div>
+                    </div>
+                }
+                @if (_inline is null)
+                {
+                    <form @onsubmit='() => ChangeGroupAsync("save", _groupId)' @onsubmit:preventDefault>
+                        <label for="group-pattern">@Label("groupPattern")</label>
+                        <input id="group-pattern" @bind="_pattern" @bind:event="oninput" required />
+                        <label for="group-alias">@Label("groupAlias")</label>
+                        <input id="group-alias" @bind="_alias" @bind:event="oninput" />
+                        <div class="site-actions">
+                            <button type="submit">@Label(_groupId == "" ? "groupAdd" : "groupSave")</button>
+                            <button type="button" @onclick="() => EditGroup()">@Label("stashCancel")</button>
+                        </div>
+                    </form>
+                }
+                <button type="button" @onclick="PreviewAsync">@Label("groupPreview")</button>
+                @if (_preview is not null)
+                {
+                    @if (_preview.Length == 0)
+                    {
+                        <p>@Label("groupNoHosts")</p>
+                    }
+                    @foreach (var item in _preview)
+                    {
+                        <label>
+                            <input type="checkbox" checked="@_chosen.Contains(item.Pattern)"
+                                   @onchange="e => { if (e.Value is true) _chosen.Add(item.Pattern);
+                                        else _chosen.Remove(item.Pattern); }" />
+                            @item.Pattern (@item.Count)
+                        </label>
+                    }
+                    <button type="button" disabled="@(_chosen.Count == 0)"
+                            @onclick='() => ChangeGroupAsync("create", "")'>@Label("groupConfirm")</button>
+                }
+                <button type="button"
+                        @onclick='() => RunGroupAsync(() => GroupCallAsync<object?>("downloadSettings"))'>
+                    @Label("groupExport")
+                </button>
+                <label for="group-file">@Label("groupImport")</label>
+                <input id="group-file" type="file" accept=".json" @ref="_file" @onchange="ReviewAsync" />
+                @if (_review is { } review)
+                {
+                    <p>@Label("groupReplace")</p>
+                    @foreach (var pattern in review.Patterns)
+                    {
+                        <div>@pattern</div>
+                    }
+                    @if (review.IdleMinutes is { } minutes)
+                    {
+                        <p>@Label("stashIdleMinutes") @minutes</p>
+                    }
+                    <button type="button" @onclick="ImportAsync">@Label("groupApply")</button>
+                    <button type="button" @onclick="() => _review = null">@Label("stashCancel")</button>
+                }
+            </fieldset>
+        </details>
+        @if (_alias.Trim().Length > 0 && _groups.Any(g => g.Id != _groupId && g.Alias == _alias.Trim()))
+        {
+            <p role="status">@Label("groupCollision")</p>
+        }
+        @if (_groupError is not null)
+        {
+            <p role="alert">@_groupError</p>
+        }
+        <div class="group-layout @_mode">
+            <nav aria-label="@Label("groups")" class="group-tabs">
+                @foreach (var bucket in _sections)
+                {
+                    var g = bucket.Group;
+                    @if (_inline == g.Id)
+                    {
+                        <input id="group-inline" aria-label="@Label("groupAlias")"
+                               @bind="_alias" @bind:event="oninput" @onkeydown="AliasKeyAsync" />
+                    }
+                    else
+                    {
+                        <button type="button" id="@($"group-{g.Id}")" title="@g.Pattern" @key="g.Id"
+                                aria-pressed="@(_mode == "all" ? null : g.Id == _selected ? "true" : "false")"
+                                aria-keyshortcuts="@(g.Pattern.Length > 0 ? "F2" : null)"
+                                disabled="@(_edit is not null)"
+                                @onclick="() => ChooseGroupAsync(g)"
+                                @ondblclick="() => { if (g.Pattern.Length > 0) EditGroup(g, true); }"
+                                @onkeydown="args => NavigateGroupAsync(args, g)">
+                            @GroupName(g) (@g.Members.Length)
+                            @if (bucket.Pinned)
+                            {
+                                <span>@Label("stashPinned")</span>
+                            }
+                            @if (_activeGroup == g.Id)
+                            {
+                                <span>@Label("groupActive")</span>
+                            }
+                        </button>
+                    }
+                }
+            </nav>
+            <div class="group-rows">
+        @foreach (var bucket in _sections.Where(b => _mode == "all" || b.Group.Id == _selected))
+        {
+            @if (_mode == "all")
+            {
+                <h2 id="@($"section-{bucket.Group.Id}")" title="@bucket.Group.Pattern">
+                    @GroupName(bucket.Group)
+                </h2>
+            }
+        <ul class="stash-list" aria-label="@Label("stashHeading")" @key="bucket.Group.Id">
+            @foreach (var stash in bucket.Rows)
             {
                 var active = stash.Id == state.ActiveId;
                 var inspected = !active && _inspectedStash == stash.Id;
@@ -275,6 +402,9 @@
                 </li>
             }
         </ul>
+        }
+            </div>
+        </div>
     }
     @if (_confirmClear is { } confirmation)
     {
@@ -319,6 +449,11 @@
 @code {
     private static readonly string[] TextKeys =
     [
+        "groups", "groupMode", "groupVertical", "groupHorizontal", "groupAll",
+        "groupNone", "groupEdit", "groupRemove", "groupPattern", "groupAlias",
+        "groupAdd", "groupSave", "groupPreview", "groupNoHosts", "groupConfirm",
+        "groupExport", "groupImport", "groupReplace", "groupApply", "groupCollision",
+        "groupActive", "groupInvalid", "groupAliasInvalid", "groupConflict", "groupFileInvalid",
         "stashHeading", "stashNew", "stashLabel", "stashPairCount", "stashEmpty",
         "stashActivate", "stashSelectName", "stashRename", "stashRenameFor", "stashName",
         "stashRenameInvalid", "stashRenameReverted", "stashRenameConflict", "stashPairs", "stashCreated",
@@ -531,6 +666,11 @@
         if (_module is not { } module) return;
         try
         {
+            if (_groupFocus is { } focus)
+            {
+                _groupFocus = null;
+                await module.InvokeVoidAsync("focusGroup", focus, false);
+            }
             if (_focusTarget is { } target)
             {
                 _focusTarget = null;
@@ -598,6 +738,7 @@
             var knownActive = FindStash(result.State.ActiveId) is not null;
             var removed = RemoveUnavailableStashControls(result.State);
             ApplySnapshot(result.State);
+            RefreshGroups(result.GroupView);
             ReadRetention(result.IdleMinutes);
             ScheduleExpiry(result.NextExpiry);
             if (result.Initialized || (!knownActive && oldActive is { } id && FindStash(id) is null &&
@@ -723,5 +864,6 @@
 
     public sealed record Snapshot(
         StashState State, bool Initialized, string? Status = null, CapturedPair? RemovedPair = null,
-        int? IdleMinutes = null, DateTimeOffset? NextExpiry = null, bool RemovedCredentials = false);
+        int? IdleMinutes = null, DateTimeOffset? NextExpiry = null, bool RemovedCredentials = false,
+        GroupView? GroupView = null);
 }

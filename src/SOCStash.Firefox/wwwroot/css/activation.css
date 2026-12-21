@@ -229,3 +229,90 @@
 .stash-retention input {
   inline-size: 7ch;
 }
+
+.group-settings {
+  margin-block: 0.5rem;
+}
+
+.group-settings fieldset,
+.group-settings form,
+.group-definition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.5rem 0;
+  border: none;
+}
+
+.group-settings select {
+  font: inherit;
+  min-block-size: 2rem;
+  max-inline-size: 100%;
+}
+
+.group-settings input[type="checkbox"] {
+  width: auto;
+  vertical-align: middle;
+}
+
+.group-tabs {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  margin-block-start: 0.5rem;
+}
+
+.group-tabs button {
+  overflow-wrap: anywhere;
+  flex: 1 1 7rem;
+  min-inline-size: 0;
+  padding: 0.4rem;
+}
+
+.group-tabs button[aria-pressed="true"] {
+  font-weight: bold;
+  border-block-end: 0.2rem solid Highlight;
+}
+
+.group-layout.vertical-tabs {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.25rem;
+}
+
+.vertical-tabs .group-tabs {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  grid-auto-rows: minmax(10rem, 1fr);
+  inline-size: calc(var(--columns, 1) * 2.65rem);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  block-size: max(10rem, 60vh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.25rem;
+}
+
+.vertical-tabs .group-tabs button {
+  writing-mode: vertical-rl;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  max-block-size: none;
+  padding: 0.125rem;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.group-rows {
+  min-inline-size: 0;
+}
+
+.all .group-rows {
+  max-block-size: 65vh;
+  overflow-y: auto;
+}
