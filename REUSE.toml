@@ -10,3 +10,8 @@ version = 1
 path = "artifacts/sbom/*"
 SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ".agents/skills/.openspec-target"
+SPDX-FileCopyrightText = "2025 FISSION AI INC"
+SPDX-License-Identifier = "MIT"
