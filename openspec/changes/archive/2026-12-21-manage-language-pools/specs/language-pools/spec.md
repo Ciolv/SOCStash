@@ -1,0 +1,55 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+## Purpose
+
+Share registered query languages across URL groups and let analysts override the inherited choice per stash.
+
+## ADDED Requirements
+
+### Requirement: Manage local pools and defaults
+
+The extension SHALL validate trimmed unique pool names, registered members and defaults under LANG-01 and LANG-02.
+It SHALL save a pool with its default and remove deleted pools and their assignments together.
+
+#### Scenario: An automatic default becomes ambiguous
+
+- **WHEN** a second member is added after a sole member was selected automatically
+- **THEN** the analyst must explicitly choose a default before saving
+
+#### Scenario: A language is withdrawn
+
+- **WHEN** a pool contains an unavailable language
+- **THEN** reconcile it before rendering, report removals and retain the pool and its assignments
+
+### Requirement: Assign and transfer pools
+
+The extension SHALL save optional pool IDs on configured groups and review settings imports under LANG-03.
+
+#### Scenario: Name collision
+
+- **WHEN** an imported pool has a new ID but shares a saved name after ID updates
+- **THEN** require a choice to skip or replace the local definition while retaining its ID
+
+#### Scenario: Settings changed during review
+
+- **WHEN** saved settings change before confirmation
+- **THEN** rebuild the review and require fresh confirmation
+
+### Requirement: Derive the effective language
+
+The extension SHALL offer registered pool members, or the union when unassigned, and prefer an eligible
+stash override to a live pool default under LANG-04. Choices SHALL leave expiry unchanged.
+
+#### Scenario: The assigned pool is empty
+
+- **WHEN** a pool loses its last member
+- **THEN** disable the selector, explain why and clear invalid overrides even on inactive stashes
+
+#### Scenario: Reset an override
+
+- **WHEN** an analyst resets a stash override
+- **THEN** use the current pool default or show that there is no default

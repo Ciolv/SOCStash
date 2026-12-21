@@ -6,6 +6,7 @@ using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 
 namespace SOCStash.Firefox.Stashes;
@@ -53,6 +54,9 @@ public static partial class StashDispatch
             "stash-read" => new(Commands.Read(state), Initialized: state is null),
             "stash-peek" => new(state ?? new StashState(Guid.Empty, [])),
             "stash-create" => Create(state, command.CreationUrl),
+            "stash-language" => state is not null && command.Language?.Apply(state, command.Id) is { } updated
+                ? new(updated, "Saved")
+                : new(state, "Conflict"),
             "stash-url-edit" => EditUrl(state, command),
             "stash-url-read" => ReadUrl(state, command),
             "stash-select" => new(Commands.Select(state ?? throw new InvalidOperationException(), command.Id)),
@@ -167,7 +171,8 @@ internal sealed record RenameDraft(string? ExpectedName, string Name);
 internal sealed record UrlEditDraft(string? ExpectedUrl, string? ExpectedSource, string? Url);
 internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft, EditDraft? Edit,
     DetectedCaptureDraft? DetectedDraft, CapturedPair? Pair, IReadOnlyList<CapturedPair>? Pairs, RenameDraft? Rename,
-    bool? Pinned, int IdleMinutes, StashDeletion? Deletion, string? CreationUrl, UrlEditDraft? UrlEdit);
+    bool? Pinned, int IdleMinutes, StashDeletion? Deletion, string? CreationUrl, UrlEditDraft? UrlEdit,
+    LanguageEdit? Language);
 
 internal sealed record ResumeOffer(Guid Id, int Number, string? Name, int Count, DateTimeOffset Activity);
 

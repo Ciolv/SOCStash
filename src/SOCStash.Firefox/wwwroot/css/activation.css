@@ -241,12 +241,12 @@
   inline-size: 7ch;
 }
 
-.group-settings {
+:is(.group-settings, .language-settings) {
   margin-block: 0.5rem;
 }
 
-.group-settings fieldset,
-.group-settings form,
+:is(.group-settings, .language-settings) fieldset,
+:is(.group-settings, .language-settings) form,
 .group-definition {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -257,13 +257,13 @@
   border: none;
 }
 
-.group-settings select {
+:is(.group-settings, .language-settings) select {
   font: inherit;
   min-block-size: 2rem;
   max-inline-size: 100%;
 }
 
-.group-settings input[type="checkbox"] {
+:is(.group-settings, .language-settings) input[type="checkbox"] {
   width: auto;
   vertical-align: middle;
 }

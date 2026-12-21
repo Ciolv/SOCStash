@@ -199,7 +199,10 @@ browser.runtime.onMessage.addListener((message, sender) => {
         });
       })();
     }
-  } else if (message.type === "stash-delete-whole") {
+  } else if (
+    message.type === "stash-delete-whole" ||
+    message.type === "stash-language"
+  ) {
     if (isSidebar(sender.url)) reply = retention.run(message);
   } else if (
     message.type === "stash-read" ||

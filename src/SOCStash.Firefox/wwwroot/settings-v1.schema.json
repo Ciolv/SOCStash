@@ -7,6 +7,20 @@
     "version": { "type": "integer", "const": 1 },
     "mode": { "enum": ["horizontal-tabs", "vertical-tabs", "all"] },
     "selected": { "type": "string" },
+    "pools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "members", "defaultId"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "members": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+          "defaultId": { "type": ["string", "null"], "minLength": 1 }
+        }
+      }
+    },
     "groups": {
       "type": "array",
       "items": {
@@ -16,7 +30,8 @@
         "properties": {
           "id": { "type": "string", "pattern": "^[a-zA-Z0-9-]+$", "not": { "const": "ungrouped" } },
           "pattern": { "type": "string", "minLength": 1 },
-          "alias": { "type": "string" }
+          "alias": { "type": "string" },
+          "poolId": { "type": "string", "minLength": 1 }
         }
       }
     },

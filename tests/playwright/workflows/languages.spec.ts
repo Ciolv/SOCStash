@@ -1,0 +1,104 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, test } from "./coverage-fixture";
+import { openStashSidebar } from "./stash-sidebar";
+import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+
+test("pool assignment, overrides, reset and deletion survive sidebar reads", async ({
+  page,
+}) => {
+  await page.addInitScript((strings) => {
+    const signal = { addListener() {}, removeListener() {} };
+    const id = "00000000-0000-0000-0000-000000000001";
+    Reflect.set(globalThis, "browser", {
+      i18n: { getMessage: (key: keyof typeof strings) => strings[key].message },
+      storage: {
+        onChanged: signal,
+        local: {
+          get: async (key: string) => ({
+            [key]: JSON.parse(localStorage.getItem(key) ?? "null"),
+          }),
+          set: async (values: Record<string, unknown>) => {
+            for (const [key, value] of Object.entries(values))
+              localStorage.setItem(key, JSON.stringify(value));
+          },
+        },
+      },
+      permissions: { onAdded: signal, onRemoved: signal },
+      runtime: {
+        onMessage: signal,
+        async sendMessage(command: {
+          type: string;
+          language: { id: string | null };
+        }) {
+          if (command.type === "activation-list") return [];
+          if (command.type === "stash-language") {
+            localStorage.setItem("choice", JSON.stringify(command.language.id));
+            return { status: "Saved" };
+          }
+          if (command.type === "stash-read")
+            return {
+              state: {
+                activeId: id,
+                stashes: [
+                  {
+                    id,
+                    number: 1,
+                    creationUrl: "https://alpha.example/",
+                    pairs: [],
+                    lastActivityAt: "2026-01-02T00:00:00Z",
+                    languageOverrideId: JSON.parse(
+                      localStorage.getItem("choice") ?? "null",
+                    ),
+                  },
+                ],
+              },
+            };
+          return null;
+        },
+      },
+    });
+  }, messages);
+  await openStashSidebar(page);
+  const selector = page.locator("#stash-language");
+  await expect(selector).toBeDisabled();
+  await page.getByText("Language pools", { exact: true }).click();
+  await page.locator("#new-pool").click();
+  await page.locator("#pool-name").fill("Elastic");
+  await page.getByLabel("Lucene", { exact: true }).check();
+  await expect(page.locator("#pool-default")).toHaveValue("lucene");
+  await page.getByLabel("ES|QL", { exact: true }).check();
+  await page.getByRole("button", { name: "Save pool" }).click();
+  await expect(page.locator(".stash-panel [role=alert]")).toContainText([
+    "Choose a default language.",
+  ]);
+  await page.locator("#pool-default").selectOption("esql");
+  await page.getByRole("button", { name: "Save pool" }).click();
+  await expect(selector).toBeEnabled();
+  await page.locator(".group-settings summary").click();
+  await page.locator("#group-pattern").fill("alpha.example");
+  await page.locator("#group-pool").selectOption({ label: "Elastic" });
+  await page.getByRole("button", { name: "Add group", exact: true }).click();
+  await expect(page.locator("div.language-settings")).toContainText(
+    "(inherited)",
+  );
+  await selector.selectOption("lucene");
+  await expect(page.locator("div.language-settings")).toContainText(
+    "(override)",
+  );
+  await openStashSidebar(page, "reload");
+  await expect(selector).toHaveValue("lucene");
+  await selector.selectOption("");
+  await expect(page.locator("div.language-settings")).toContainText(
+    "(inherited)",
+  );
+  await page.getByText("Language pools", { exact: true }).click();
+  await page.getByRole("button", { name: "Delete pool" }).click();
+  await expect(page.locator("details.language-settings")).toContainText(
+    "alpha.example",
+  );
+  await page.getByRole("button", { name: "Delete pool" }).last().click();
+  await expect(selector).toBeDisabled();
+});
