@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
-import { parsePattern, type Entry } from "./plan.js";
+import { expand, type Entry } from "./plan.js";
 import type { ValidateFunction } from "ajv";
 import generated from "./validate-allowlist.js";
 const validate = generated as ValidateFunction<Document>;
@@ -42,23 +42,6 @@ export function parseFile(raw: string): Document | FileError {
   if (validate(data)) return data as Document;
   const issue = validate.errors?.[0];
   return { error: "sitesInvalid", location: issue?.instancePath || "/" };
-}
-
-function expand(value: string) {
-  const parsed = parsePattern(value);
-  if (parsed) return [parsed.pattern];
-  const host = value.trim();
-  if (
-    !/^[a-z0-9.-]+$/i.test(host) ||
-    host
-      .split(".")
-      .some((part) => !part || part.startsWith("-") || part.endsWith("-"))
-  )
-    return [];
-  const patterns = ["https", "http"].map((scheme) =>
-    parsePattern(`${scheme}://*.${host}/*`),
-  );
-  return patterns.flatMap((item) => (item ? [item.pattern] : []));
 }
 
 export function mergePatterns(existing: Entry[], input: string[]) {
