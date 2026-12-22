@@ -82,11 +82,25 @@ function repair(settings: Settings) {
 
 // Keep failed invalidations ineffective until the original value has been removed.
 const retryKey = "socstashPendingLanguageClears";
-let unsaved = new Map<string, string>();
+let unsaved: Map<string, string> | undefined;
+
+// This runs in the extension sidebar, never in the captured page.
+function fallbackSnapshot(): unknown {
+  try {
+    const raw = globalThis.localStorage?.getItem(retryKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 async function pendingClears() {
+  const snapshot = fallbackSnapshot();
+  const recovering = Array.isArray(snapshot);
   const local = browser.storage?.local;
-  const entries = (await local?.get(retryKey))?.[retryKey];
+  const entries = recovering
+    ? snapshot
+    : (await local?.get(retryKey))?.[retryKey];
   const pending = new Map<string, string>();
   if (Array.isArray(entries)) {
     for (const pair of entries) {
@@ -99,7 +113,7 @@ async function pendingClears() {
         pending.set(pair[0], pair[1]);
     }
   }
-  return pending;
+  return { saved: pending, recovering };
 }
 
 export async function languageView(current: Settings, state: State) {
@@ -124,8 +138,8 @@ export async function languageView(current: Settings, state: State) {
   }
 
   const reconcile = async () => {
-    const saved = await pendingClears();
-    const invalidated = new Map([...saved, ...unsaved]);
+    const { saved, recovering } = await pendingClears();
+    const invalidated = unsaved ?? saved;
     const remaining = new Map<string, string>();
     for (const stash of state.stashes) {
       const value = stash.languageOverrideId;
@@ -155,7 +169,7 @@ export async function languageView(current: Settings, state: State) {
         notices.push({ key: "poolFailed", args: [] });
       }
     }
-    await savePending(saved, remaining);
+    await savePending(saved, remaining, recovering);
   };
   if (navigator.locks) await navigator.locks.request(retryKey, reconcile);
   else await reconcile();
@@ -165,9 +179,11 @@ export async function languageView(current: Settings, state: State) {
 async function savePending(
   saved: Map<string, string>,
   remaining: Map<string, string>,
+  recovering: boolean,
 ) {
-  unsaved = new Map();
+  unsaved = undefined;
   if (
+    !recovering &&
     saved.size === remaining.size &&
     [...remaining].every(([id, value]) => saved.get(id) === value)
   )
@@ -175,7 +191,23 @@ async function savePending(
   try {
     await browser.storage.local.set({ [retryKey]: [...remaining] });
   } catch {
-    // The failed stash write already produced a notice. Retain the retry in this view.
+    saveFallback(remaining);
+    return;
+  }
+  if (recovering) {
+    try {
+      globalThis.localStorage.removeItem(retryKey);
+    } catch {
+      saveFallback(remaining);
+    }
+  }
+}
+
+function saveFallback(remaining: Map<string, string>) {
+  try {
+    // Even an empty snapshot supersedes stale retries in extension storage.
+    globalThis.localStorage.setItem(retryKey, JSON.stringify([...remaining]));
+  } catch {
     unsaved = remaining;
   }
 }

@@ -215,3 +215,39 @@ it("retains a failed clear in the open sidebar when both writes fail", async () 
   expect(state.stashes[0].languageOverrideId).toBeNull();
   expect(sendMessage).toHaveBeenCalledTimes(2);
 });
+
+it.each([true, false])(
+  "recovers the latest retry snapshot after reopening (pending %s)",
+  async (pending) => {
+    const saved = structuredClone(local);
+    const { sendMessage, set } = stub(saved);
+    const key = "socstashPendingLanguageClears";
+    const disk = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (id: string) => disk.get(id) ?? null,
+      setItem: (id: string, data: string) => disk.set(id, data),
+      removeItem: (id: string) => disk.delete(id),
+    });
+    const state = {
+      activeId: "active",
+      stashes: [{ id: "active", languageOverrideId: "esql", name: "Private" }],
+    };
+    if (pending) sendMessage.mockRejectedValueOnce(new Error("write failed"));
+    else
+      browser.storage.local.get = async () => ({ [key]: [["active", "esql"]] });
+    set.mockRejectedValueOnce(new Error("quota"));
+    await languageView(saved, structuredClone(state));
+    expect(disk.get(key)).toBe(
+      JSON.stringify(pending ? [["active", "esql"]] : []),
+    );
+    vi.resetModules();
+    const reopened =
+      await import("../../src/SOCStash.Firefox/scripts/stashes/language-settings");
+    reopened.setRegistry(ids);
+    saved.pools![0].members.push("esql");
+    await reopened.languageView(saved, state);
+    expect(state.stashes[0].languageOverrideId).toBe(pending ? null : "esql");
+    expect(set).toHaveBeenLastCalledWith({ [key]: [] });
+    expect(disk.size).toBe(0);
+  },
+);
