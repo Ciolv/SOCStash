@@ -53,7 +53,7 @@ export function planSettings(
     if (group.id === incoming.selected) selected = merged.id;
     const pool = plan.pools.find((p) => p.id === merged.poolId)?.name;
     return {
-      pattern: groupReference(group),
+      pattern: groupReference(merged),
       unchanged: !!existing,
       pool,
       missing: !existing && group.poolId !== undefined && !poolId,

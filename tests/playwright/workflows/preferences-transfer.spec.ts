@@ -133,6 +133,19 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await expect(panel.getByRole("alert")).toContainText("/templates");
   await review({ ...file, settings: { ...file.settings, pools: [{}] } });
   await expect(panel.getByRole("alert")).toContainText("/settings/pools");
+  await review({
+    ...file,
+    settings: {
+      ...file.settings,
+      pools: [...file.settings.pools, ...file.settings.pools],
+    },
+  });
+  const alert = panel.getByRole("alert");
+  await expect(alert).toContainText("/settings/pools");
+  await expect(alert).toContainText(
+    "Repeated pool name or ID, with conflicting file entries elastic (1, 2).",
+  );
+  await expect(apply).toBeHidden();
   await review(file);
   await expect(apply).toBeEnabled();
   await expect(panel).toContainText("Operations (siem.example.org)");
@@ -220,9 +233,16 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   file.settings.idleMinutes = 1;
   file.settings.pools[0].id = "other";
   file.settings.groups[0].poolId = "other";
+  file.settings.groups[0].alias = "Discarded";
   file.templates.templates[0].body = "new text";
   await review(file);
   await expect(apply).toBeDisabled();
+  const kept = preview
+    .locator("article")
+    .filter({ hasText: "Keep existing group" });
+  await expect(kept.locator("strong")).toHaveText(
+    "Operations (siem.example.org)",
+  );
   await expect(preview.locator(".warning").getByRole("checkbox")).toBeVisible();
   await panel.getByLabel("Resolve conflict").selectOption("Replace");
   await panel.getByLabel("Choose an action").selectOption("override");

@@ -8,12 +8,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 1. Group identity
 
-- [ ] 1.1 Use the merged group in review rows and test retained groups with and without a saved alias.
+- [x] 1.1 Use the merged group in review rows and test retained groups with and without a saved alias.
 
 ## 2. Pool diagnostics
 
-- [ ] 2.1 Preserve duplicate details and test ID and name conflicts in full Preferences.
-- [ ] 2.2 Show localized details and check the alert and retained alias in the Firefox transfer workflow.
+- [x] 2.1 Preserve duplicate details and test ID and name conflicts in full Preferences.
+- [x] 2.2 Show localized details and check the alert and retained alias in the Firefox transfer workflow.
 
 ## Workflow follow-up
 
