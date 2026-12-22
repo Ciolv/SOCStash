@@ -1,0 +1,136 @@
+/* SPDX-FileCopyrightText: 2026 Ciolv
+ * SPDX-License-Identifier: EUPL-1.2 */
+
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#182d26, #eaf6f0);
+  --quiet: light-dark(#52665f, #aabfb6);
+  --base: light-dark(#f3f7f5, #101a17);
+  --paper: light-dark(#fff, #1b2925);
+  --line: light-dark(#dbe6e0, #34463f);
+  --brand: light-dark(#08744c, #76e1ad);
+  --soft: light-dark(#dcf4e7, #203f33);
+  --danger: light-dark(#a32c35, #ffaaa5);
+  --radius: 0.875rem;
+  background: var(--base);
+  color: var(--ink);
+}
+
+:root:has(.activation[data-theme="light"]) { color-scheme: light; }
+:root:has(.activation[data-theme="dark"]) { color-scheme: dark; }
+
+body { margin: 0; }
+
+main.activation {
+  color-scheme: inherit;
+  background: var(--base);
+  color: var(--ink);
+  font: 0.875rem/1.4 system-ui, sans-serif;
+  padding: 0 clamp(0.5rem, 4vw, 1rem) 1rem;
+  max-inline-size: 80rem;
+  margin-inline: auto;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.symbolic { flex: none; vertical-align: middle; pointer-events: none; }
+:where(h1, h2, h3, p) { margin-block: 0.5rem; }
+:where(h2, h3) { font-size: 1rem; font-weight: 650; }
+:where(section, article, form, fieldset, button, input, select, textarea) { min-inline-size: 0; }
+:where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  border-radius: 0.5rem;
+  max-inline-size: 100%;
+}
+
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  padding: 0.45rem 0.6rem;
+  background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--quiet) 75%, var(--paper));
+}
+
+:where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--brand); }
+:where(button, select):enabled, summary { cursor: pointer; }
+:where(button) {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 0.25rem 0.5rem;
+}
+:where(button:enabled:hover, summary:hover) { background: var(--soft); color: var(--brand); }
+:disabled { opacity: 0.65; }
+.icon-button { display: inline-grid; place-items: center; padding: 0.375rem; min-inline-size: 2rem; }
+.primary { background: var(--soft); color: var(--brand); font-weight: 600; }
+.danger, [role="alert"] { color: var(--danger); }
+.activation :is(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (forced-colors: active) {
+  .activation :focus-visible { outline-color: Highlight !important; }
+}
+
+/* Keep the copy confirmation visible even when the analyst is deep in a stash. */
+.pair-copy-status:not(:empty) {
+  position: fixed;
+  inset-block-end: 0.75rem;
+  inset-inline: 0.5rem;
+  z-index: 3;
+  pointer-events: none;
+  margin: 0 auto;
+  inline-size: fit-content;
+  max-inline-size: min(28rem, 100% - 1rem);
+  border-radius: 0.625rem;
+  padding: 0.6rem 0.875rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8125rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.activation .undo-toast {
+  border-radius: var(--radius);
+  background: var(--paper);
+  border-color: var(--line);
+  padding: 0.625rem;
+}
+
+.activation .undo-toast button { color: var(--brand); }
+
+.resume-banner {
+  position: sticky;
+  inset-block-start: 0.25rem;
+  z-index: 3;
+  grid-column: 1 / -1;
+  max-block-size: 55vh;
+  overflow: auto;
+  margin-block-end: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 8%);
+}
+.resume-banner [role="status"] { padding-inline-end: 2rem; }
+.resume-banner strong svg { color: var(--brand); margin-inline-end: 0.25rem; }
+.resume-banner small { display: block; color: var(--quiet); font-size: 0.8rem; margin-block-start: 0.2rem; }
+.resume-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-block-start: 0.5rem; }
+.resume-actions .primary { color: var(--paper); background: var(--brand); }
+.resume-banner .icon-button { position: absolute; inset-block-start: 0.4rem; inset-inline-end: 0.4rem; }
+@media (width >= 800px) {
+  .activation:has(.resume-banner) > .preference-nav { grid-row: 4 / span 6; }
+}

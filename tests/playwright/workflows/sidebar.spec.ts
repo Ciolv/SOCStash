@@ -2,12 +2,22 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { expectFileActions, expectSettingsAction } from "./preferences";
 import { openSidebar, openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
-test("the Blazor host renders site management", async ({ page }) => {
+async function openManagedSites(page: Page) {
+  await page.locator("#application-menu").press("Enter");
+  await page.locator("#manage-sites").press("Enter");
+  await expect(page.locator(".managed-sites")).toBeVisible();
+}
+
+test("the Blazor host renders site management through the application menu", async ({
+  page,
+}) => {
   await openSidebar(page);
+  await openManagedSites(page);
 
   await expect(
     page.getByRole("heading", { name: "Managed sites", exact: true }),
@@ -97,27 +107,23 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
   for (const page of [first, second]) {
     await page.setViewportSize({ width: 220, height: 640 });
     await openStashSidebar(page);
-    await expect(
-      page.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
-    ).toContainText("1");
-    const sections = page.getByRole("main").getByRole("region");
-    await expect(sections.nth(0)).toHaveAccessibleName("Stashes");
-    await expect(sections.nth(1)).toHaveAccessibleName("Managed sites");
-    const entry = sections.nth(1).getByRole("article", { name: pattern });
+    await expect(page.locator("#stash-switcher")).toContainText("1");
+    await expect(page.locator(".stash-panel")).toHaveAccessibleName(/Stash 1/);
+    await openManagedSites(page);
+    const sites = page.getByRole("region", { name: "Managed sites" });
+    const entry = sites.getByRole("article", { name: pattern });
     await expect(entry.getByText(pattern, { exact: true })).toBeVisible();
     await expect(entry.getByText("Enabled", { exact: true })).toBeVisible();
     const remove = entry.getByRole("button", {
       name: `${removeLabel}: ${pattern}`,
     });
-    await sections
-      .nth(1)
-      .getByRole("button", { name: "Add site" })
-      .press("Tab");
+    await sites.getByRole("button", { name: "Add site" }).press("Tab");
     await expect(remove).toBeFocused();
-    const activeRow = page
-      .locator(".stash-row")
-      .filter({ has: page.locator("[aria-current=true]") });
-    const value = activeRow.locator(".stash-value");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(220);
+    await page.locator("#workspace-back").click();
+    const value = page.locator(".stash-value:visible");
     await expect(value).toHaveText("x".repeat(200));
     expect(
       await value.evaluate((element) => getComputedStyle(element).userSelect),
@@ -128,36 +134,29 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
   }
   await first.getByRole("button", { name: "New stash" }).press("Enter");
   for (const page of [first, second]) {
-    await expect(
-      page.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
-    ).toContainText("2");
+    await expect(page.locator("#stash-switcher")).toContainText("2");
     await expect(page.locator(".stash-value")).toHaveCount(0);
   }
-  const previous = first.getByRole("button", { name: /^Stash 1\b/ });
-  await previous.focus();
+  const switcher = first.locator("#stash-switcher");
+  await switcher.press("Enter");
+  const previous = first
+    .locator(".stash-select")
+    .and(first.getByRole("button", { name: /^Stash 1\b/ }));
   await previous.press("Enter");
-  await expect(
-    first.locator(".stash-row").first().getByRole("button").first(),
-  ).toBeFocused();
-  await expect(previous).toBeFocused();
-  await expect(previous).toHaveAttribute("aria-current", "true");
-  await expect(
-    first
-      .locator(".stash-row")
-      .filter({ has: previous })
-      .locator(".stash-value"),
-  ).toHaveCount(1);
-
+  await expect(switcher).toBeFocused();
+  await expect(switcher).toHaveAttribute("aria-expanded", "false");
+  await expect(switcher).toContainText("1");
+  await expect(first.locator(".stash-value:visible")).toHaveText(
+    "x".repeat(200),
+  );
   await second.close();
   const reopened = await context.newPage();
   await openStashSidebar(reopened);
-  await expect(
-    reopened.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
-  ).toContainText("1");
+  await expect(reopened.locator("#stash-switcher")).toContainText("1");
 });
 
 test("site files round trip by keyboard at minimum width", async ({ page }) => {
-  const pattern = "https://alerts.example/*";
+  const pattern = "https://alerts.production-security-operations.example/*";
   await page.addInitScript(
     ({ messages, pattern }) => {
       let status = "revoked";
@@ -217,6 +216,8 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   );
   await page.setViewportSize({ width: 196, height: 640 });
   await openSidebar(page);
+  await openManagedSites(page);
+  await expectFileActions(page.locator(".managed-sites"), "Import sites");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export sites" }).press("Enter");
   const path = await (await download).path();
@@ -238,4 +239,22 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);
+  const remove = page.getByRole("button", { name: "Remove: " + pattern });
+  await expectSettingsAction(remove);
+  const row = page.getByRole("article", { name: pattern });
+  const url = row.locator(".site-pattern");
+  const narrowHeight = await url.evaluate((element) => element.clientHeight);
+  await page.setViewportSize({ width: 528, height: 640 });
+  expect(await url.evaluate((element) => element.clientHeight)).toBeLessThan(
+    narrowHeight,
+  );
+  const centers = await Promise.all(
+    [url, row.locator(".site-state"), remove].map((item) =>
+      item.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.y + rect.height / 2;
+      }),
+    ),
+  );
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(5);
 });

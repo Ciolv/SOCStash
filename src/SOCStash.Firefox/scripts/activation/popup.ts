@@ -1,51 +1,76 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
-import { activate } from "./controls.js";
+import { activate, translate } from "./controls.js";
 import { patternForUrl } from "./plan.js";
 
 const enable = document.querySelector<HTMLButtonElement>("#enable")!;
 const settings = document.querySelector<HTMLButtonElement>("#settings")!;
 const output = document.querySelector<HTMLElement>("#outcome")!;
 const site = document.querySelector<HTMLElement>("#site")!;
-const label = (key: string) => browser.i18n.getMessage(key);
 
-document.documentElement.lang = browser.i18n.getMessage("@@ui_locale");
-document.title = label("extensionName");
-enable.textContent = label("enableOnSite");
-settings.textContent = label("manageSites");
-settings.addEventListener(
-  "click",
-  () => void browser.sidebarAction.open().catch(showFailure),
-);
-
-function showFailure() {
-  output.textContent = label("failed");
+try {
+  const appearance = localStorage.getItem("socstash.appearance");
+  if (appearance === "light" || appearance === "dark") {
+    document.querySelector("main")!.dataset.theme = appearance;
+  }
+} catch {
+  // The shared stylesheet follows the system if storage is unavailable.
 }
+
+document.documentElement.lang = browser.i18n
+  .getMessage("@@ui_locale")
+  .replace("_", "-");
+const labels = await translate([
+  "extensionName",
+  "enableOnSite",
+  "openSidebar",
+  "openSidebarFailed",
+  "siteUnavailable",
+  "active",
+  "denied",
+  "unsupported",
+  "revoked",
+  "failed",
+]);
+document.title = labels.extensionName;
+document.querySelector("#product")!.textContent = labels.extensionName;
+enable.textContent = labels.enableOnSite;
+settings.textContent = labels.openSidebar;
+settings.hidden = false;
+settings.addEventListener("click", () => {
+  void browser.sidebarAction.open().catch(() => {
+    output.textContent = labels.openSidebarFailed;
+  });
+});
 
 async function prepare() {
   // Opening the toolbar popup grants activeTab. Only retain the scheme and authority.
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   const pattern = patternForUrl(tab?.url);
   if (!pattern) {
-    output.textContent = label("siteUnavailable");
+    output.textContent = labels.siteUnavailable;
     return;
   }
   site.textContent = pattern;
+  document.querySelector<HTMLElement>(".site")!.hidden = false;
+  enable.hidden = false;
   enable.disabled = false;
   enable.addEventListener("click", async () => {
     enable.disabled = true;
+    output.textContent = "";
     try {
       const entries = await activate(pattern);
-      output.textContent = label(
-        entries.find((entry) => entry.pattern === pattern)?.status ?? "failed",
-      );
+      const status = entries.find((entry) => entry.pattern === pattern)?.status;
+      output.textContent = labels[status ?? "failed"];
     } catch {
-      showFailure();
+      output.textContent = labels.failed;
     } finally {
       enable.disabled = false;
     }
   });
 }
 
-void prepare().catch(showFailure);
+void prepare().catch(() => {
+  output.textContent = labels.failed;
+});

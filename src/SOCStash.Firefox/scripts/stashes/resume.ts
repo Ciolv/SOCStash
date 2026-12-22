@@ -11,6 +11,7 @@ import type { createStashRetention } from "./retention.js";
 
 export { translate } from "../activation/controls.js";
 
+export const resumePort = "stash-resume:";
 export type ResumeMessage =
   | { type: "resume-hide" }
   | {
@@ -31,6 +32,8 @@ type Session = { opened?: string; later: Record<string, number> };
 type Offer = {
   token: string;
   port: Port;
+  windowId: number;
+  documentId: string;
   id: string;
   until: number;
   url: string;
@@ -95,8 +98,8 @@ export function observeResume(
   api: FirefoxApi,
   allowed: (url: string) => Promise<boolean>,
   retention: ReturnType<typeof createStashRetention>,
-  instruments: Map<string, Set<Port>>,
 ) {
+  const sidebars = new Map<number, Port>();
   const pending = new Map<number, NavigationEvent>();
   const offers = new Map<number, Offer>();
   const session = api.storage.session;
@@ -129,32 +132,51 @@ export function observeResume(
     for (const id of offers.keys()) hide(id);
   }
 
-  async function current(tabId: number, documentId: string, url: string) {
+  async function current(
+    tabId: number,
+    {
+      documentId,
+      url,
+      windowId,
+      port,
+    }: Pick<Offer, "documentId" | "url" | "windowId" | "port">,
+  ) {
     if (!enabled) return false;
     const frame = await api.webNavigation.getFrame({ tabId, frameId: 0 });
+    if (
+      frame?.documentId !== documentId ||
+      frame.url !== url ||
+      !(await allowed(url))
+    )
+      return false;
+    const tab = await api.tabs.get(tabId);
     return (
-      frame?.documentId === documentId &&
-      frame.url === url &&
-      (await allowed(url))
+      tab.active === true &&
+      tab.windowId === windowId &&
+      sidebars.get(windowId) === port
     );
   }
 
   async function offer(tabId: number, event?: NavigationEvent) {
     if (!enabled) return;
     const tab = await api.tabs.get(tabId);
-    if (!tab.url || !(await allowed(tab.url))) return;
+    const { windowId } = tab;
+    // A commit can reach Firefox before tabs.get reflects the new URL.
+    const expectedUrl = event?.url ?? tab.url;
+    if (
+      !tab.active ||
+      windowId === undefined ||
+      !expectedUrl ||
+      !(await allowed(expectedUrl))
+    )
+      return;
     const frame = await api.webNavigation.getFrame({ tabId, frameId: 0 });
     if (
       !frame ||
-      frame.url !== tab.url ||
-      (event &&
-        ((event.documentId && event.documentId !== frame.documentId) ||
-          event.url !== frame.url))
+      frame.url !== expectedUrl ||
+      (event?.documentId && event.documentId !== frame.documentId)
     )
       return;
-    const port = instruments.get(frame.documentId)?.values().next().value;
-    if (!port || port.sender?.tab?.id !== tabId) return;
-    pending.delete(tabId);
     const { url, documentId } = frame;
     const parsed = URL.parse(url);
     if (!parsed) return;
@@ -163,10 +185,21 @@ export function observeResume(
     const data = await load(tabId);
     const key = parsed.hostname + parsed.pathname + parsed.hash;
     if (data.opened || data.later[key] > Date.now()) return;
+    const port = sidebars.get(windowId);
+    if (!port) {
+      // Only a recent eligible event can produce an offer when the sidebar first opens.
+      const waiting = { tabId, frameId: 0, url, documentId };
+      pending.set(windowId, waiting);
+      setTimeout(() => {
+        if (pending.get(windowId) === waiting) pending.delete(windowId);
+      }, 15000);
+      return;
+    }
     const previous = offers.get(tabId);
     if (
       previous?.port === port &&
       previous.url === url &&
+      previous.documentId === documentId &&
       previous.until > Date.now()
     )
       return;
@@ -175,7 +208,8 @@ export function observeResume(
       type: "stash-offer",
       creationUrl: url,
     });
-    if (!offer || !(await current(tabId, documentId, url))) return;
+    if (!offer || !(await current(tabId, { documentId, url, windowId, port })))
+      return;
     const token = crypto.randomUUID();
     const label =
       offer.name ??
@@ -193,6 +227,8 @@ export function observeResume(
     offers.set(tabId, {
       token,
       port,
+      windowId,
+      documentId,
       id: offer.id,
       url,
       until: Date.now() + 15000,
@@ -203,15 +239,17 @@ export function observeResume(
     port: Port,
     reply: Extract<ResumeMessage, { type: "resume-answer" }>,
   ) {
-    const tabId = port.sender?.tab?.id;
-    const documentId = port.sender?.documentId;
-    if (tabId === undefined || !documentId) return;
-    const offer = offers.get(tabId);
-    if (offer?.port !== port || offer.token !== reply.token) return;
+    const entry = [...offers].find(
+      ([, candidate]) =>
+        candidate.port === port && candidate.token === reply.token,
+    );
+    if (!entry) return;
+    const [tabId, offer] = entry;
     offers.delete(tabId);
     if (reply.action === "dismiss" || offer.until < Date.now()) return;
     const { url, id } = offer;
-    const authorized = () => current(tabId, documentId, url);
+    const authorized = async () =>
+      (await current(tabId, offer)) && offer.until > Date.now();
     if (!(await authorized())) return;
     const settings = await readResumeSettings(api.storage.local);
     const { hostname, pathname, hash } = new URL(url);
@@ -237,13 +275,18 @@ export function observeResume(
     }
   }
 
+  function withdraw(tabId: number) {
+    hide(tabId);
+    for (const [windowId, event] of pending)
+      if (event.tabId === tabId) pending.delete(windowId);
+  }
+
   function committed(event: NavigationEvent) {
     if (event.frameId !== 0) return;
     return enqueue(async () => {
       if (!enabled) return;
       const { tabId, url } = event;
-      hide(tabId);
-      pending.delete(tabId);
+      withdraw(tabId);
       const data = await load(tabId);
       if (data.opened) {
         if (url === "about:blank") return;
@@ -251,30 +294,33 @@ export function observeResume(
         delete data.opened;
         await session.set({ [sessionKey(tabId)]: data });
       }
-      if (!URL.canParse(url) || !/^https?:/.test(url) || !(await allowed(url)))
-        return;
-      pending.set(tabId, event);
-      // A late reconnect or a newly granted site is not a new navigation.
-      setTimeout(() => {
-        if (pending.get(tabId) === event) pending.delete(tabId);
-      }, 15000);
+      if (!URL.canParse(url) || !/^https?:/.test(url)) return;
       await offer(tabId, event);
     });
   }
 
-  const activated = ({ tabId }: { tabId: number }) =>
-    enqueue(() => offer(tabId));
+  const activated = ({
+    tabId,
+    windowId,
+  }: {
+    tabId: number;
+    windowId: number;
+  }) =>
+    enqueue(async () => {
+      pending.delete(windowId);
+      for (const [id, previous] of offers)
+        if (previous.windowId === windowId && id !== tabId) hide(id);
+      await offer(tabId);
+    });
   const removed = (tabId: number) =>
     enqueue(async () => {
-      pending.delete(tabId);
-      offers.delete(tabId);
+      withdraw(tabId);
       await session.remove(sessionKey(tabId));
     });
   function navigated({ tabId, frameId }: NavigationEvent) {
     if (frameId !== 0) return;
     return enqueue(async () => {
-      pending.delete(tabId);
-      hide(tabId);
+      withdraw(tabId);
     });
   }
   function listen(on: boolean) {
@@ -293,7 +339,11 @@ export function observeResume(
       pending.clear();
     }
     for (const [id, offer] of offers)
-      if (!enabled || settings.hosts.includes(new URL(offer.url).hostname))
+      if (
+        !enabled ||
+        settings.hosts.includes(new URL(offer.url).hostname) ||
+        !(await allowed(offer.url))
+      )
         hide(id);
   }
 
@@ -303,21 +353,23 @@ export function observeResume(
   return {
     clearOffers,
     refresh: () => enqueue(refresh),
-    connect(port: Port) {
-      const tabId = port.sender?.tab?.id;
-      if (tabId === undefined) return;
+    connect(port: Port, windowId: number) {
+      sidebars.set(windowId, port);
       port.onMessage.addListener((message) => {
         if (enabled && message.type === "resume-answer")
           void enqueue(() => answer(port, message));
       });
       port.onDisconnect.addListener(() => {
-        if (offers.get(tabId)?.port === port) offers.delete(tabId);
+        if (sidebars.get(windowId) === port) sidebars.delete(windowId);
+        for (const [id, offer] of offers)
+          if (offer.port === port) offers.delete(id);
       });
-      if (enabled)
-        void enqueue(async () => {
-          const event = pending.get(tabId);
-          if (event) await offer(tabId, event);
-        });
+      void enqueue(async () => {
+        if (!enabled || sidebars.get(windowId) !== port) return;
+        const event = pending.get(windowId);
+        pending.delete(windowId);
+        if (event) await offer(event.tabId, event);
+      });
     },
     async open(options: { windowId: number; active: boolean; url: string }) {
       // Queue the create call itself so early activation and commit events cannot race its returned ID.

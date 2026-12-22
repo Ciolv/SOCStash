@@ -65,7 +65,7 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
       .locator(".stash-value")
       .evaluate((element) => getComputedStyle(element).userSelect),
   ).not.toBe("none");
-  await page.getByRole("button", { name: "Edit key" }).click();
+  await page.locator(".stash-key").press("F2");
   const key = page.getByRole("textbox", { name: "Edit key" });
   await expect(key).toBeFocused();
   expect(
@@ -161,6 +161,7 @@ test("views preserve a draft on failure and converge after a successful edit", a
   await openStashSidebar(first);
   await openStashSidebar(second);
   await first.evaluate(() => sessionStorage.setItem("fail-edit", "yes"));
+  await first.getByRole("button", { name: "Field actions" }).click();
   await first.getByRole("button", { name: "Edit key" }).click();
   const input = first.getByRole("textbox", { name: "Edit key" });
   await input.fill("changed");

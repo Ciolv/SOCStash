@@ -163,8 +163,8 @@ test("bulk copy follows the active stash without changing committed state", asyn
   const bulk = sidebar.getByRole("button", { name: "Copy all pairs" });
   await expect(bulk).toBeVisible();
   const { state: beforeCopy } = await fixture.send({ type: "stash-read" });
-  const active = sidebar.locator(".stash-row button[aria-current=true]");
-  await active.focus();
+  const actions = sidebar.locator(".stash-header .stash-menu-toggle");
+  await actions.press("Enter");
   await sidebar.keyboard.press("Tab");
   await expect(
     sidebar.getByRole("button", { name: "Pin Stash 1" }),
@@ -174,12 +174,10 @@ test("bulk copy follows the active stash without changing committed state", asyn
     sidebar.getByRole("button", { name: "Rename Stash 1" }),
   ).toBeFocused();
   await sidebar.keyboard.press("Tab");
-  await expect(
-    sidebar.getByRole("button", { name: "Delete stash Stash 1" }),
-  ).toBeFocused();
-  await sidebar.keyboard.press("Tab");
   await expect(sidebar.getByRole("button", { name: "Edit URL" })).toBeFocused();
-  await sidebar.keyboard.press("Tab");
+  await sidebar.keyboard.press("Escape");
+  await expect(actions).toBeFocused();
+  await bulk.focus();
   await expect(bulk).toBeFocused();
   await sidebar.keyboard.press("Space");
   const expected = `field: ${value}\nfield: fixture-value`;
@@ -196,6 +194,7 @@ test("bulk copy follows the active stash without changing committed state", asyn
 
   await fixture.send({ type: "stash-create" });
   await expect(bulk).toHaveCount(0);
+  await sidebar.locator("#stash-switcher").click();
   await sidebar
     .getByRole("button", { name: "Show pairs in Stash 1" })
     .press("Enter");
@@ -281,7 +280,7 @@ test("keyboard copy preserves the full pair and yields to native copy", async ({
   const documentRoot = primary.locator("html");
   await expect(documentRoot).toHaveAttribute("data-native-copies", "1");
   await primary.evaluate(() => document.getSelection()?.removeAllRanges());
-  await pair.getByRole("button", { name: "Edit value" }).click();
+  await field.press("F2");
   const editor = primary.getByRole("textbox", { name: "Edit value" });
   await expect(editor).toBeFocused();
   await editor.evaluate((input: HTMLTextAreaElement) =>
@@ -294,6 +293,7 @@ test("keyboard copy preserves the full pair and yields to native copy", async ({
   expect(copies).toEqual([`${key}: ${value}`]);
 
   await fixture.send({ type: "stash-create" });
+  await primary.locator("#stash-switcher").click();
   await primary
     .getByRole("button", { name: "Show pairs in Stash 1" })
     .press("Enter");
@@ -311,7 +311,7 @@ test("keyboard copy preserves the full pair and yields to native copy", async ({
     await primary.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(sidebarWidth);
 
-  await expect(pair.locator(".pair-delete")).toBeEnabled();
+  await expect(pair.locator(".pair-more")).toBeEnabled();
   await pair.press("Delete");
   await expect(pair).toHaveCount(0);
   await expect(primary.locator(".undo-toast")).toHaveCount(1);
@@ -329,15 +329,16 @@ test("pointer copy waits 500 ms and discards cancelled or invalidated actions", 
   const value = sidebar.locator(".stash-value");
   await expect(key).toHaveText("original");
   const now = new Date();
-  await sidebar.clock.install({ time: now });
-  await sidebar.clock.pauseAt(new Date(now.getTime() + 100));
+  // Leave time for the Firefox round trip before pausing, even on a busy runner.
+  await sidebar.clock.install({ time: new Date(now.getTime() - 10_000) });
+  await sidebar.clock.pauseAt(now);
   const firstClick = { button: 0, detail: 1 };
 
   await key.dispatchEvent("click", firstClick);
   await sidebar.clock.runFor(499);
   expect(copies).toEqual([]);
   await sidebar.clock.runFor(1);
-  await expect.poll(() => copies.slice()).toEqual(["original: fixture-value"]);
+  await expect.poll(() => copies.slice()).toEqual(["original"]);
 
   await key.dispatchEvent("click", firstClick);
   await sidebar.clock.runFor(499);
@@ -368,6 +369,7 @@ test("pointer copy waits 500 ms and discards cancelled or invalidated actions", 
   await sidebar.clock.runFor(500);
   expect(copies).toHaveLength(1);
 
+  await sidebar.locator("#stash-switcher").click();
   await sidebar
     .getByRole("button", { name: "Show pairs in Stash 1" })
     .press("Enter");
@@ -403,11 +405,13 @@ test("pointer gestures copy either field without consuming editing, selection, o
   const key = sidebar.locator(".stash-key");
   const value = sidebar.locator(".stash-value");
   await key.click();
-  await expect.poll(() => copies.slice()).toEqual(["field: fixture-value"]);
+  await expect.poll(() => copies.slice()).toEqual(["field"]);
   await value.click();
+  await expect.poll(() => copies.slice()).toEqual(["field", "fixture-value"]);
+  await sidebar.getByRole("button", { name: "Copy pair", exact: true }).click();
   await expect
     .poll(() => copies.slice())
-    .toEqual(Array(2).fill("field: fixture-value"));
+    .toEqual(["field", "fixture-value", "field: fixture-value"]);
 
   await key.dblclick();
   const editor = sidebar.getByRole("textbox", { name: "Edit key" });
@@ -432,6 +436,7 @@ test("pointer gestures copy either field without consuming editing, selection, o
   expect(
     await sidebar.evaluate(() => document.getSelection()?.toString()),
   ).not.toBe("");
+  await sidebar.getByRole("button", { name: "Field actions" }).click();
   await sidebar.getByRole("button", { name: "Edit value" }).click();
   const valueEditor = sidebar.getByRole("textbox", { name: "Edit value" });
   await expect(valueEditor).toBeFocused();
@@ -441,7 +446,82 @@ test("pointer gestures copy either field without consuming editing, selection, o
   await value.click();
   await expect
     .poll(() => copies.slice())
-    .toEqual(Array(3).fill("field: fixture-value"));
+    .toEqual([
+      "field",
+      "fixture-value",
+      "field: fixture-value",
+      "fixture-value",
+    ]);
+});
+
+test("right-click stays open after release and follows the field click within the sidebar", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  await fixture.capture("source.ip");
+  const sidebar = await fixture.open();
+  const menu = sidebar.locator("#pair-actions");
+  const value = sidebar.locator(".stash-value");
+  await sidebar.setViewportSize({ width: 196, height: 730 });
+  await value.hover();
+  await sidebar.mouse.down({ button: "right" });
+  await sidebar.mouse.up({ button: "right" });
+  await expect(menu).toBeVisible();
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await sidebar.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
+  await sidebar.setViewportSize({ width: 560, height: 980 });
+  for (const field of [sidebar.locator(".stash-key"), value]) {
+    const { x, y } = await field.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: Math.floor(rect.left + 5), y: Math.floor(rect.top + 6) };
+    });
+    await sidebar.mouse.move(x, y);
+    await sidebar.mouse.down({ button: "right" });
+    await sidebar.mouse.move(x + 10, y + 2);
+    await sidebar.mouse.up({ button: "right" });
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    expect(Math.abs(box!.x - x)).toBeLessThanOrEqual(4);
+    expect(Math.abs(box!.y - y)).toBeLessThanOrEqual(4);
+    await sidebar.mouse.click(2, 2);
+    await expect(menu).toBeHidden();
+  }
+});
+
+test("field actions support focused copy, selection, editing and undo", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const copies = await observeClipboard(context);
+  await fixture.capture("source.ip");
+  const sidebar = await fixture.open();
+  const field = sidebar.locator(".stash-value");
+  const menu = sidebar.locator("#pair-actions");
+  await field.press("Shift+F10");
+  await expect(menu.getByText("Copy field name")).toBeFocused();
+  await sidebar.keyboard.press("ArrowDown");
+  await sidebar.keyboard.press("Enter");
+  await expect.poll(() => copies.slice()).toEqual(["fixture-value"]);
+  await field.click({ button: "right" });
+  await menu.getByText("Edit value").click();
+  const editor = sidebar.locator(".edit-field");
+  await editor.fill("192.0.2.4");
+  await sidebar.getByRole("button", { name: "Save edit" }).click();
+  await expect(field).toHaveText("192.0.2.4");
+  await field.press("F2");
+  await editor.fill("192.0.2.5");
+  await sidebar
+    .locator(".pair-editor")
+    .getByRole("button", { name: "Cancel" })
+    .click();
+  await expect(field).toHaveText("192.0.2.4");
+  await sidebar.locator(".pair-more").click();
+  await menu.getByText("Delete pair").click();
+  await sidebar.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(field).toHaveText("192.0.2.4");
+  expect(copies).toEqual(["fixture-value"]);
 });
 
 test("keyboard delete, reordered undo and recapture replacement persist across narrow sidebar views", async ({
@@ -461,13 +541,17 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
   const pairs = primary.locator(".stash-pairs li");
   const observedPairs = observing.locator(".stash-pairs li");
   await expect(primary.locator(".stash-key")).toHaveText(keys);
-  await expect(pairs.first().locator(".pair-delete")).toHaveText("Delete pair");
+  await pairs.first().locator(".pair-more").click();
+  await expect(primary.locator('[data-field-action="delete"]')).toHaveText(
+    "Delete pair",
+  );
+  await primary.keyboard.press("Escape");
 
   await pairs.first().focus();
   for (const [index, key] of ["one", "two", "three"].entries()) {
     const pair = pairs.first();
     await expect(pair.locator(".stash-key")).toHaveText(key);
-    await expect(pair.locator(".pair-delete")).toBeEnabled();
+    await expect(pair.locator(".pair-more")).toBeEnabled();
     await expect(pair).toBeFocused();
     await primary.keyboard.press("Delete");
     // The pair list can refresh before the delete handler adds its undo and moves focus.
@@ -522,6 +606,7 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
     "tail",
   ]);
 
+  await primary.locator(".stash-header .stash-menu-toggle").click();
   const clear = primary.locator(".stash-clear");
   await expect(clear).toBeEnabled();
   await clear.press("Enter");
@@ -555,13 +640,14 @@ test("inactive stash deletion and toast overflow stay usable without activation 
   const { state } = await fixture.send({ type: "stash-create" });
   const primary = await fixture.open();
   const pairs = primary.locator(".stash-pairs li");
+  await primary.locator("#stash-switcher").click();
   await primary
     .getByRole("button", { name: "Show pairs in Stash 1" })
     .press("Enter");
   await expect(pairs).toHaveCount(7);
   for (let count = 6; count >= 0; count--) {
     const pair = pairs.first();
-    await expect(pair.locator(".pair-delete")).toBeEnabled();
+    await expect(pair.locator(".pair-more")).toBeEnabled();
     await pair.press("Delete");
     await expect(pairs).toHaveCount(count);
   }
@@ -583,6 +669,7 @@ test("inactive stash deletion and toast overflow stay usable without activation 
   await expect(
     primary.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
   ).toContainText("Stash 2");
+  await primary.locator("#stash-switcher").click();
   await primary
     .getByRole("button", { name: "Show pairs in Stash 1" })
     .press("Enter");
@@ -600,8 +687,9 @@ test("whole-stash confirmation preserves a real field draft until commit", async
   await fixture.capture("original");
   const sidebar = await fixture.open();
   const field = sidebar.getByRole("textbox", { name: "Edit key" });
-  await sidebar.getByRole("button", { name: "Edit key" }).click();
+  await sidebar.locator(".stash-key").press("F2");
   await field.fill("unsaved");
+  await sidebar.locator(".stash-header .stash-menu-toggle").click();
   const remove = sidebar.getByRole("button", { name: "Delete stash Stash 1" });
   const dialog = sidebar.getByRole("dialog");
   await remove.click();
@@ -614,11 +702,12 @@ test("whole-stash confirmation preserves a real field draft until commit", async
   const { state } = await fixture.send({ type: "stash-read" });
   expect(state.stashes[0].pairs[0].key).toBe("original");
 
+  await sidebar.locator(".stash-header .stash-menu-toggle").click();
   await remove.click();
   await dialog.getByRole("button", { name: "Delete stash" }).press("Enter");
   await expect(field).toHaveCount(0);
-  await expect(sidebar.locator("[aria-current=true]")).toHaveAccessibleName(
-    "Stash 2: Active",
+  await expect(sidebar.locator("#stash-switcher")).toHaveAccessibleName(
+    "Switch stash, active: Stash 2",
   );
 });
 
@@ -638,15 +727,26 @@ test("remote whole-stash deletion removes only stale controls from a narrow side
   const initiator = await fixture.open();
   await observer.bringToFront();
 
+  await observer.locator("#stash-switcher").click();
   await observer
     .getByRole("button", { name: "Show pairs in Stash 1" })
     .press("Enter");
   await observer
-    .getByRole("button", { name: "Delete pair 1 in Stash 2" })
+    .locator(".stash-pairs li")
+    .filter({ hasText: "removed-from-survivor" })
+    .locator(".pair-more")
+    .click();
+  await observer
+    .getByRole("button", { name: "Delete pair", exact: true })
     .click();
   await expect(observer.locator(".undo-toast")).toHaveCount(1);
   await observer
-    .getByRole("button", { name: "Delete pair 1 in Stash 1" })
+    .locator(".stash-pairs li")
+    .filter({ hasText: "removed-from-target" })
+    .locator(".pair-more")
+    .click();
+  await observer
+    .getByRole("button", { name: "Delete pair", exact: true })
     .click();
   await expect(observer.locator(".undo-toast")).toHaveCount(2);
 
@@ -667,6 +767,7 @@ test("remote whole-stash deletion removes only stale controls from a narrow side
       () => typeof Reflect.get(window, "pendingPairCopy"),
     ),
   ).toBe("function");
+  await observer.locator(".stash-row .stash-menu-toggle").click();
   await observer
     .getByRole("button", { name: "Delete stash Stash 1" })
     .press("Enter");
@@ -678,6 +779,8 @@ test("remote whole-stash deletion removes only stale controls from a narrow side
   ).toBeLessThanOrEqual(sidebarWidth);
 
   await initiator.bringToFront();
+  await initiator.locator("#stash-switcher").click();
+  await initiator.locator(".stash-row .stash-menu-toggle").click();
   await initiator
     .getByRole("button", { name: "Delete stash Stash 1" })
     .press("Space");
@@ -721,6 +824,8 @@ test("the narrow sidebar refreshes saved stash URLs across views and copies them
   const url = `https://fixture.test/${"long".repeat(90)}?a=1&b=2#event`;
 
   await fixture.capture("original", url);
+  await first.locator(".stash-header .stash-menu-toggle").click();
+  await second.locator(".stash-header .stash-menu-toggle").click();
   await expect(first.getByText("No investigation URL.")).toBeVisible();
   await expect(second.getByText("No investigation URL.")).toBeVisible();
 
@@ -743,6 +848,7 @@ test("the narrow sidebar refreshes saved stash URLs across views and copies them
           getComputedStyle(element).textOverflow === "ellipsis",
       ),
   ).toBe(true);
+  await second.locator(".stash-header .stash-menu-toggle").click();
   const copy = second.getByRole("button", { name: "Copy URL", exact: true });
   await copy.focus();
   await second.keyboard.press("Enter");
@@ -767,6 +873,7 @@ test("competing URL edits invalidate a pending stash deletion", async ({
   });
   const id = state.activeId;
   const sidebar = await fixture.open();
+  await sidebar.locator(".stash-header .stash-menu-toggle").click();
   const remove = sidebar.locator(`#delete-stash-${id}`);
   const confirm = sidebar
     .getByRole("dialog")

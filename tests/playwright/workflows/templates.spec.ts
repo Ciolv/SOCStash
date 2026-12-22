@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "./coverage-fixture";
+import { expectFileActions, expectSettingsAction } from "./preferences";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
@@ -62,15 +63,32 @@ test("copies independent occurrences and keeps source after reload", async ({
   await page.setViewportSize({ width: 196, height: 700 });
   await openStashSidebar(page);
   const panel = page.locator(".query-library");
-  await panel.getByText("Template settings").click();
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-templates").click();
+  await expect(panel.locator(".template-settings")).toBeVisible();
+  await expect(panel.locator("#tpl-search")).toBeHidden();
   await panel.getByText("New template").click();
   await panel.getByLabel("Template name").fill("Address");
-  await panel.getByLabel("Query language").selectOption("kql");
+  await panel.locator("#tpl-language").selectOption("kql");
   await panel.getByLabel("Query source").fill("{{");
   await panel.getByText("Save template").click();
   await expect(panel.getByRole("alert")).toContainText("braces");
   await panel.getByLabel("Query source").fill("a:{{ip}} b:{{ip}} {{unknown}}");
   await panel.getByText("Save template").click();
+  await expect(panel.locator(".template-entry")).toHaveCount(1);
+  await expectFileActions(panel, "Import templates");
+  const selected = panel.getByRole("button", { name: "Export selected" });
+  await expectSettingsAction(selected);
+  await expect(selected).toBeDisabled();
+  await panel.getByRole("checkbox").check();
+  await expect(selected).toBeEnabled();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+  await page.locator("#workspace-back").click();
+  await panel.locator("#tpl-search").fill("missing");
+  await expect(panel.locator(".template-copy")).toHaveCount(0);
+  await panel.locator("#tpl-search").fill("add");
   const copy = panel.getByRole("button", { name: "Address", exact: true });
   await expect(copy).toBeVisible();
   await openStashSidebar(page, "reload");
@@ -100,7 +118,10 @@ test("reviews conflicts and offers exact text on clipboard rejection", async ({
   test.setTimeout(60_000);
   await openStashSidebar(page);
   const panel = page.locator(".query-library");
-  await panel.getByText("Template settings").click();
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-templates").click();
+  await expect(panel.locator(".template-settings")).toBeVisible();
+  await expect(panel.locator("#tpl-search")).toBeHidden();
   const load = (body: string) =>
     panel.locator('input[type="file"]').setInputFiles({
       name: "templates.json",
@@ -123,6 +144,7 @@ test("reviews conflicts and offers exact text on clipboard rejection", async ({
   await confirm.click();
   await expect(panel.getByRole("status")).toContainText("replaced 1");
   await page.evaluate(() => sessionStorage.setItem("reject", "1"));
+  await page.locator("#workspace-back").click();
   await panel.getByRole("button", { name: "Sample", exact: true }).click();
   await expect(panel.getByLabel("Select and copy manually")).toHaveValue(
     "second",
@@ -135,7 +157,10 @@ test("rejects stale library writes and refreshes an open conflict", async ({
   test.setTimeout(60_000);
   await openStashSidebar(page);
   const panel = page.locator(".query-library");
-  await panel.getByText("Template settings").click();
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-templates").click();
+  await expect(panel.locator(".template-settings")).toBeVisible();
+  await expect(panel.locator("#tpl-search")).toBeHidden();
   const write = async (body: string, revision: number) =>
     page.evaluate(
       async ({ body, revision }) => {
@@ -173,6 +198,7 @@ test("rejects stale library writes and refreshes an open conflict", async ({
   expect(await write("stale", 1)).toBe(false);
   await expect(confirm).toBeDisabled();
   await expect(panel.getByRole("alert")).toContainText("library changed");
+  await page.locator("#workspace-back").click();
   await panel.locator(".template-copy").click();
   await expect(panel.getByRole("status")).toContainText("Copied");
   expect(await page.evaluate(() => sessionStorage.getItem("copied"))).toBe(

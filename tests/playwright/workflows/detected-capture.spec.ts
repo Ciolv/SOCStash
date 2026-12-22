@@ -46,12 +46,49 @@ async function prepare(
   await loadScript(page, "activation/instrumentation.js");
 }
 
+test("Ctrl outlines adapt to the browser and the page without obscuring text", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await prepare(page);
+  await page.keyboard.down("Control");
+  const ring = page.locator("div[aria-hidden=true] >> css=div").first();
+  await expect(ring).toHaveCSS("border-top-color", "rgb(118, 225, 173)");
+  await expect(ring).toHaveCSS("pointer-events", "none");
+  await expect(ring).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(ring).not.toHaveCSS("border-radius", "0px");
+  await expect(ring).not.toHaveCSS("box-shadow", "none");
+  await page.evaluate(() => {
+    document.documentElement.style.colorScheme = "light";
+  });
+  await expect(ring).toHaveCSS("border-top-color", "rgb(8, 116, 76)");
+  await page.keyboard.up("Control");
+  await expect(ring).toHaveCount(0);
+});
+
+test("Ctrl outlines retain a system boundary in forced colors", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await prepare(page);
+  await page.keyboard.down("Control");
+  const ring = page.locator("div[aria-hidden=true] >> css=div").first();
+  await expect(ring).toHaveCSS("border-top-width", "2px");
+  await expect(ring).toHaveCSS(
+    "border-top-color",
+    await page
+      .locator("label")
+      .evaluate((label) => getComputedStyle(label).color),
+  );
+  await page.keyboard.up("Control");
+});
+
 test("modifier highlights and captures an explicitly labeled value", async ({
   page,
 }) => {
   await prepare(page);
   await page.keyboard.down("Control");
-  const outlines = page.locator("div >> css=div[style*='border: 2px solid']");
+  const outlines = page.locator("div[aria-hidden=true] >> css=div");
   await expect(outlines.first()).toBeVisible();
   await page.locator("label").click();
   await expect
@@ -191,7 +228,7 @@ test("highlights follow DOM changes and disappear on revocation", async ({
 }) => {
   await prepare(page);
   await page.keyboard.down("Control");
-  const outlines = page.locator("div >> css=div[style*='border: 2px solid']");
+  const outlines = page.locator("div[aria-hidden=true] >> css=div");
   await expect(outlines.first()).toBeVisible();
   await page.locator("input").evaluate((element: HTMLInputElement) => {
     element.value = "";
@@ -279,7 +316,7 @@ test("highlights re-anchor on scroll and resize without modifying page elements"
     .locator("label")
     .evaluate((element) => element.outerHTML);
   await page.keyboard.down("Control");
-  const outlines = page.locator("div >> css=div[style*='border: 2px solid']");
+  const outlines = page.locator("div[aria-hidden=true] >> css=div");
   await expect(outlines.first()).toBeVisible();
   const first = await outlines.first().boundingBox();
   await page.evaluate(() => scrollTo(0, 100));
@@ -301,7 +338,7 @@ test("separated label and value use separate outlines", async ({ page }) => {
     element.style.marginLeft = "100px";
   });
   await page.keyboard.down("Control");
-  const outlines = page.locator("div >> css=div[style*='border: 2px solid']");
+  const outlines = page.locator("div[aria-hidden=true] >> css=div");
   await expect(outlines).toHaveCount(2);
   await page.keyboard.up("Control");
   await expect(outlines).toHaveCount(0);

@@ -43,6 +43,8 @@ The [activation update](../../openspec/changes/archive/2026-12-21-complete-site-
 adds [shared URL matching](../../tests/vitest/activation-plan.test.ts) for path and query wildcards,
 a [single permission prompt](../../tests/vitest/activation-controls.test.ts) for shorthand,
 and [keyboard submission](../../tests/playwright/workflows/site-activation.spec.ts).
+[Toolbar tests](../../tests/playwright/workflows/popup.spec.ts) cover activation scope, keyboard access,
+fallback labels, unavailable sites and appearance in Firefox.
 [Coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale definitions, removal during
 a pending prompt and restoring access to open documents. These tests use controlled browser adapters.
 
@@ -55,6 +57,7 @@ scope through that transition. The new shorthand prompt has no separate packaged
 Evidence: [selection capture spec][capture-spec], [analyst stashes spec][stashes-spec],
 [archived slice][capture-proposal], [Firefox ESR and interruption checks][capture-evidence],
 [shared rules tests][core-tests], [sidebar tests][sidebar-tests], and [rendered workflow tests][rendered-tests].
+Firefox tests cover placement, theme, keyboard cancellation and saving the full value from a shortened preview.
 These rows cover only this slice, not full requirements.
 
 | Requirement          | Clauses      | Status  | Coverage                                                              |
@@ -74,11 +77,23 @@ The evidence uses a dedicated Firefox 153.8.0 ESR test profile and does not esta
 ## Firefox sidebar layout refinement
 
 The [archived layout change][layout-proposal] adds inline pairs or an empty state to the active stash row
-and groups each managed site's URL, status, and actions below Stashes. The [rendered sidebar tests][layout-tests]
+and grouped each managed site's URL, status, and actions. The [rendered sidebar tests][layout-tests]
 check narrow reflow and keyboard switching. The [completed verification tasks][layout-tasks] include a packaged
 Firefox ESR check at its 196 px minimum sidebar width. This refines the delivered portions of
 [USE-01][use-01], [STASH-01][stash-01], [STASH-03][stash-03], and [CAP-01][cap-01]
 without changing their partial coverage status. Domain-based grouping and clipboard behavior remain out of scope.
+
+The [investigation workspace](../how-to-guides/use-stash-workspace.md) now groups stash actions in a menu.
+The [stash workflow](../../tests/playwright/workflows/stash-naming.spec.ts) checks keyboard inspection,
+menu dismissal, rename across windows and the field and template layout at 196, 610 and 990 px.
+This extends the evidence for [USE-01][use-01] and [STASH-01][stash-01] within the same partial coverage.
+
+The [preferences workflow](../../tests/playwright/workflows/preferences.spec.ts) checks keyboard navigation,
+managed site and template shortcuts, adaptive preferences and local appearance overrides. The application menu
+now opens **Managed sites** directly or through **Preferences**.
+The [language workflow](../../tests/playwright/workflows/languages.spec.ts) checks labeled pool and group details.
+The [site](../../tests/playwright/workflows/sidebar.spec.ts) and
+[template](../../tests/playwright/workflows/templates.spec.ts) workflows check management and transfer controls.
 
 The [large stash workflow](../../tests/playwright/workflows/large-stash.spec.ts) checks
 [USE-01][use-01] §9–11 with 1,000 pairs at 196 px. Firefox skips distant row content and
@@ -120,6 +135,7 @@ The [rendered field change](../../openspec/changes/archive/2026-12-21-extend-ren
 extends capture in authorized top-level documents. The [manual selection workflows][rendered-tests]
 cover live text controls, mixed selections and password exclusion. The [detection workflows][detected-workflows]
 cover nearby labels, linked values in tables, definitions and declarative rule fallback. No profiles ship.
+Firefox tests check Ctrl outlines on light and dark surfaces and with forced colors enabled.
 The [append tests][detected-core-tests] check type metadata and duplicate handling across capture paths.
 The [table change](../../openspec/changes/archive/2026-12-21-capture-explicit-table-fields/proposal.md)
 covers CAP-03 §7 and CAP-04 §7 for named headers and one-to-one row or column scopes.
@@ -160,15 +176,16 @@ Evidence: [pair copy spec][copy-spec], [archived Firefox ESR findings][copy-find
 
 | Requirement        | Clauses       | Status      | Coverage                                                               |
 | ------------------ | ------------- | ----------- | ---------------------------------------------------------------------- |
-| [USE-02][use-02]   | §1–10, §12–14 | Implemented | One literal pair, deferred pointer copy, feedback, and no stash writes |
+| [USE-02][use-02]   | §1–10, §12–14 | Implemented | Separate name, value and pair actions with no stash writes             |
 | [USE-02][use-02]   | §11           | Partial     | Immediate shortcut and native selection precedence on Firefox ESR      |
 | [USE-01][use-01]   | §9, §11–12    | Partial     | Full copy despite truncation at 196 px and native selection preserved  |
 | [BIND-02][bind-02] | §7–8          | Implemented | Panel clipboard writes and failure handling for single-pair copy       |
 | [CAP-05][cap-05]   | §3–5          | Partial     | Pair copy uses committed strings without interpretation                |
 
-Pointer copy uses the specified 500 ms window. A native double-click recognized after that window
-can open the editor after the first click has copied. The packaged Firefox ESR checks verified clipboard
-paste from pointer input and Ctrl+C, and native copying from selected text. Cmd+C routing is covered by
+Pointer copy uses the specified 500 ms window for a field. The pair button and contextual menu copy immediately.
+A native double-click recognized after that window can open the editor after the first click has copied.
+The [rendered workflows][copy-workflows] cover the separate actions, keyboard menu, F2, deletion and undo.
+The archived Firefox ESR findings predate the change to field clicks. Cmd+C routing is covered by
 adapter tests but was not verified in a packaged macOS build. See [active stash bulk copy](#active-stash-bulk-copy)
 for whole-stash copy and [query templates](#query-templates) for formatted queries.
 
@@ -180,6 +197,8 @@ Evidence includes the [query template contract](../../openspec/specs/query-templ
 [rendered workflows](../../tests/playwright/workflows/templates.spec.ts) and
 [download checks](../../tests/vitest/template-download.test.ts).
 The [template guide](../how-to-guides/use-query-templates.md) describes the local file and clipboard flows.
+Sidebar tests cover the three session shortcuts, ten-result name search, copy ranking and independent
+library filter. Browser workflows exercise Preferences navigation and return to the active investigation.
 
 | Requirement | Clauses | Status      | Coverage                                                                |
 | ----------- | ------- | ----------- | ------------------------------------------------------------------------|
@@ -271,7 +290,7 @@ Evidence: [analyst stashes spec][stashes-spec], [archived verification][retentio
 | Requirement          | Clauses         | Status      | Coverage                                                  |
 | -------------------- | --------------- | ----------- | --------------------------------------------------------- |
 | [STASH-07][stash-07] | §1–2, §4, §6–12 | Implemented | 1–1,440 minute idle expiry and silent removal             |
-| [STASH-07][stash-07] | §3              | Partial     | Activity in delivered stash workflows, no resume offer    |
+| [STASH-07][stash-07] | §3              | Partial     | Activity includes accepting a resume offer                |
 | [STASH-07][stash-07] | §5              | Partial     | Checks on stash access, capture, and open sidebar refresh |
 | [STASH-08][stash-08] | §1, §3–7        | Implemented | Durable pins, reset on unpin, pinned-first order          |
 | [STASH-08][stash-08] | §2              | Partial     | Pin protects from expiry, not pair removal or clear       |
@@ -357,7 +376,7 @@ Evidence: [creation URL spec][url-spec], [archived Firefox ESR findings][stash-u
 | [STASH-10][stash-10] | §9–13         | Implemented     | Same-window open, access checks, durable read-only URL     |
 | [STASH-04][stash-04] | §4, §7        | Implemented     | Reuse activates the existing owner and confirms its label  |
 | [BIND-03][bind-03]   | §1–3, §9      | Partial         | Window-scoped tab metadata and persistent host grants      |
-| [BIND-03][bind-03]   | §4–6          | Implemented     | Tab and document events, shadow banner, tab exclusion      |
+| [BIND-03][bind-03]   | §4–6          | Implemented     | Tab and document events, sidebar offer, tab exclusion      |
 | [BIND-03][bind-03]   | §8            | Partial         | Local switch, suppression interval and muted hosts         |
 | [GRP-01][resume-id]  | §1–14         | Partial         | Offer and activate one unambiguous record on managed sites |
 | [USE-01][use-01]     | §3, §6–9, §11 | Partial         | URL actions, live updates, and keyboard use at 196 px      |
@@ -373,9 +392,9 @@ Exact URL owners may differ only by query, so an ambiguous record has no offer.
 [Match tests](../../tests/SOCStash.Core.Tests/Stashes/StashResumeTests.cs) and
 [activation tests](../../tests/SOCStash.Sidebar.Tests/ResumeDispatchTests.cs) cover eligibility and
 transaction checks. [Adapter tests](../../tests/vitest/stash-resume.test.ts) exercise tab events,
-permissions and suppression. [Rendered tests](../../tests/playwright/workflows/stash-resume.spec.ts)
-exercise the keyboard, timeout and settings. Placement avoids standard controls in available corners.
-Packaged multi-window delivery and arbitrary custom page controls have not been verified.
+window routing, expiry, grants and suppression. [Rendered tests](../../tests/playwright/workflows/stash-resume.spec.ts)
+exercise keyboard operation, reconnection and settings in the sidebar.
+Packaged multi-window delivery has not been verified.
 See the [resume guide](../how-to-guides/resume-an-investigation.md).
 
 [resume-id]: requirements.md#grp-01-offer-to-resume-a-stash-on-return-to-its-site

@@ -35,6 +35,14 @@ public partial class StashPanel
         }
     }
 
+    private string DefaultLanguageLabel(LanguageContext language)
+    {
+        var poolId = _groups.FirstOrDefault(group => group.Id == _activeGroup)?.PoolId;
+        var pool = _pools.FirstOrDefault(item => item.Id == poolId);
+        var label = ShortLanguage(language.EffectiveId);
+        return pool is null ? label : $"{pool.Name} · {label}";
+    }
+
     private async Task<LanguageContext> ReadLanguageAsync()
     {
         if (!await RefreshSnapshotAsync()) throw new JSException("Unable to read languages.");
@@ -50,6 +58,8 @@ public partial class StashPanel
 
     private string FormatNotices(PoolNotice[] notices) =>
         string.Join(" ", notices.Select(n => Format(n.Key, n.Args)));
+
+    private string ShortLanguage(string? id) => id == "kql" ? "KQL" : Registered(id);
 
     private string Registered(string? id) =>
         id is not null && LanguageRegistry.Labels.TryGetValue(id, out var value) ? value : Label("poolNoDefault");

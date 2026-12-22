@@ -16,6 +16,8 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     [Parameter, EditorRequired] public Stash Active { get; set; } = default!;
     [Parameter, EditorRequired] public LanguageContext Language { get; set; } = default!;
     [Parameter, EditorRequired] public Func<Task<LanguageContext>> ReadLanguage { get; set; } = default!;
+    [Parameter] public RenderFragment? LanguageSelector { get; set; }
+    [Parameter] public EventCallback OpenSettings { get; set; }
     [Inject] private IJSRuntime Js { get; set; } = default!;
 
     public sealed record Library(int Revision, QueryTemplate[] Items);
@@ -34,7 +36,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         "tplFile", "tplNewer", "tplInvalid", "tplImported", "tplStale", "tplRemoved", "tplWriteError", "tplReadError",
         "tplChanged", "tplIneligible", "tplFormat", "tplBlank", "tplCopied", "tplMissing", "tplRejected",
         "tplExportError",
-        "tplSuccess", "tplZero"
+        "tplSuccess", "tplZero", "tplSearch", "tplFrequent", "tplResults", "tplNoResults", "tplLibrarySearch", "tplMore"
     ];
     private Dictionary<string, string> _strings = [];
     private string L(string key) => _strings.GetValueOrDefault(key, key);
@@ -45,6 +47,25 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private IEnumerable<QueryTemplate> Sorted =>
         _library.Items.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase);
     private IEnumerable<QueryTemplate> Eligible => Sorted.Where(item => item.Eligible(Language.PoolMembers));
+    private readonly Dictionary<QueryTemplate, int> _copies = [];
+    private string _search = "";
+    private string _libraryFilter = "";
+    private int _limit = 10;
+    private IEnumerable<QueryTemplate> Filtered => Sorted.Where(item =>
+        item.Name.Contains(_libraryFilter.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private QueryTemplate[] Discover()
+    {
+        var term = _search.Trim();
+        if (term.Length == 0)
+            return Eligible.OrderByDescending(item => _copies.GetValueOrDefault(item)).Take(3).ToArray();
+
+        const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
+        return Eligible.Where(item => item.Name.Contains(term, comparison))
+            .OrderByDescending(item => item.Name.Equals(term, comparison))
+            .ThenByDescending(item => item.Name.StartsWith(term, comparison))
+            .Take(10).ToArray();
+    }
 
     private bool _busy;
     private bool _loaded;
@@ -123,17 +144,18 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     {
         if (latest.Revision <= _library.Revision) return;
         _library = latest;
+        foreach (var removed in _copies.Keys.Except(latest.Items).ToArray()) _copies.Remove(removed);
         _selected.IntersectWith(latest.Items);
         CheckPicker();
         if (_review is not null)
         {
             _review = _review.Refresh(latest.Items);
-            _error = L("tplStale");
+            _settingsError = L("tplStale");
         }
         if (_removeLanguage is { } id && !_deleting.SequenceEqual(Affected(id)))
         {
             _deleting = Affected(id);
-            _error = L("tplStale");
+            _settingsError = L("tplStale");
         }
     }
 
@@ -212,6 +234,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         try
         {
             await _module!.InvokeVoidAsync("writePairText", text);
+            _copies[item] = _copies.GetValueOrDefault(item) + 1;
             _notice = F("tplCopied", item.Name);
             if (missing.Length > 0) _notice += " " + F("tplMissing", string.Join(", ", missing));
             _ = ClearAsync(++_version);

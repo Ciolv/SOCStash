@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { preferences } from "./preferences";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
@@ -129,6 +130,14 @@ test("pinning and a shorter setting refresh two 196px views without switching to
     ]);
   }
 
+  for (const sidebar of [page, other]) {
+    await sidebar.locator("#stash-switcher").click();
+    await sidebar
+      .locator(".stash-row")
+      .filter({ hasText: "Keep" })
+      .locator(".stash-menu-toggle")
+      .click();
+  }
   const pin = page.getByRole("button", { name: "Pin Keep" });
   await pin.press("Space");
   await expect(pin).toBeFocused();
@@ -140,17 +149,18 @@ test("pinning and a shorter setting refresh two 196px views without switching to
     "Keep",
     "Temporary",
   ]);
-  await page.getByText("Stash retention", { exact: true }).press("Enter");
+  await preferences(page, "retention");
   await page.getByLabel("Expire unpinned stashes after (minutes)").fill("1");
   await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await page.locator("#workspace-back").click();
 
   for (const sidebar of [page, other]) {
     await expect(sidebar.locator(".stash-display-name")).toHaveText([
       "Keep",
       "Stash 3",
     ]);
-    await expect(sidebar.locator("[aria-current=true]")).toHaveAccessibleName(
-      "Stash 3: Active",
+    await expect(sidebar.locator("#stash-switcher")).toHaveAccessibleName(
+      "Switch stash, active: Stash 3",
     );
     await expect(sidebar.locator(".stash-empty")).toBeVisible();
     const alerts = sidebar.locator(".stash-panel [role=alert]");
@@ -161,7 +171,7 @@ test("pinning and a shorter setting refresh two 196px views without switching to
     ).toBeLessThanOrEqual(196);
   }
   await openStashSidebar(other, "reload");
-  await other.getByText("Stash retention", { exact: true }).press("Enter");
+  await preferences(other, "retention");
   await expect(
     other.getByLabel("Expire unpinned stashes after (minutes)"),
   ).toHaveValue("1");

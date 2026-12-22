@@ -5,7 +5,6 @@
 version = 1
 
 # Generated artifacts cannot carry SPDX headers themselves.
-# Every other file declares its licensing directly in a header.
 [[annotations]]
 path = "artifacts/sbom/*"
 SPDX-FileCopyrightText = "NONE"
@@ -15,3 +14,12 @@ SPDX-License-Identifier = "CC0-1.0"
 path = ".agents/skills/.openspec-target"
 SPDX-FileCopyrightText = "2025 FISSION AI INC"
 SPDX-License-Identifier = "MIT"
+
+# lucide-static includes icons derived from Feather.
+[[annotations]]
+path = [
+    "src/SOCStash.Firefox/wwwroot/icons/lucide.svg",
+    "src/SOCStash.Firefox/wwwroot/icons/lucide-notices.txt",
+]
+SPDX-FileCopyrightText = ["2026 Lucide Icons and Contributors", "2013-present Cole Bemis"]
+SPDX-License-Identifier = "ISC AND MIT"

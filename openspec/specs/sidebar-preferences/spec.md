@@ -1,0 +1,84 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# sidebar-preferences Specification
+
+## Purpose
+
+Keep investigation data visible while making every configuration workflow reachable from the Firefox sidebar.
+
+## Requirements
+
+### Requirement: Application navigation
+
+The sidebar SHALL open in the investigation workspace with a localized application menu for Preferences,
+template management and managed sites. It SHALL preserve the active investigation across navigation.
+
+#### Scenario: Open a management shortcut
+
+- **WHEN** an analyst selects either management shortcut
+- **THEN** its preference page opens directly
+- **AND** returning to the workspace keeps the same active stash unless it changed independently
+
+#### Scenario: Dismiss the menu
+
+- **WHEN** a keyboard user presses Escape inside the application menu
+- **THEN** it closes and focus returns to its trigger
+
+### Requirement: Adaptive preference categories
+
+Preferences SHALL group appearance, stash retention, resume, groups, language pools, template management and
+site access outside the workspace while keeping existing controls, validation and transfer workflows available.
+
+#### Scenario: Browse categories in the sidebar
+
+- **WHEN** an analyst opens Preferences at narrow or medium width
+- **THEN** a category list leads to individual pages with navigation back to categories or the workspace
+- **AND** the analyst can use controls by keyboard without horizontal scrolling
+
+#### Scenario: Manage preferences at wide width
+
+- **WHEN** the available width accommodates both navigation and content
+- **THEN** category navigation remains beside the selected settings
+
+### Requirement: Sidebar appearance
+
+The sidebar SHALL provide shared readable green-accented surfaces, symbolic controls with accessible names and
+visible keyboard focus. Appearance SHALL default to System and support locally persisted Light and Dark overrides.
+
+#### Scenario: Shift changes
+
+- **WHEN** system appearance changes in System mode
+- **THEN** the open sidebar follows the new appearance without a reload or lost work
+
+#### Scenario: Reopen after choosing a theme
+
+- **WHEN** an analyst selects a fixed appearance and reopens the sidebar
+- **THEN** the chosen theme applies regardless of system appearance until changed
+
+### Requirement: Readable management records and actions
+
+Preferences SHALL explicitly label the relationships between language pools and stash groups.
+Actions SHALL remain recognizable without hovering, with localized accessible names and visible focus.
+
+#### Scenario: Inspect pool and group settings
+
+- **WHEN** an analyst reviews saved pools and groups
+- **THEN** a pool distinguishes its languages, default language and assigned groups
+- **AND** a group identifies its URL pattern and language pool
+- **AND** editing and removal controls are visually distinct from record text
+
+#### Scenario: Manage site access
+
+- **WHEN** an analyst views managed sites
+- **THEN** the site pattern, textual status and actions share a row when space permits
+- **AND** long patterns and controls reflow in narrow sidebars
+
+#### Scenario: Transfer settings and templates
+
+- **WHEN** the analyst manages templates, group settings or sites
+- **THEN** import and export controls are visually identifiable and keyboard accessible
+- **AND** symbolic icons supplement actions while disabled states remain clear

@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, type Locator, type Page } from "@playwright/test";
+
+export async function preferences(page: Page, destination: string) {
+  await page.locator("#application-menu").press("Enter");
+  await page.locator("#preferences-open").press("Enter");
+  await page.locator(`[data-destination=${destination}]`).press("Enter");
+}
+
+export async function expectSettingsAction(control: Locator) {
+  await expect(control).toBeVisible();
+  await expect(control.locator("svg")).toBeVisible();
+  await expect(control).toHaveCSS("border-top-style", "solid");
+  await expect(control).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+}
+
+export async function expectFileActions(section: Locator, name: string) {
+  await expectSettingsAction(
+    section.getByRole("button", { name: /^Export/ }).first(),
+  );
+  await expectSettingsAction(section.locator(".file-pick"));
+  const file = section.getByLabel(name);
+  await expect(file).toHaveAttribute("type", "file");
+  await file.focus();
+  await expect(file).toBeFocused();
+  await expect(section.locator(".file-pick")).toHaveCSS(
+    "outline-style",
+    "solid",
+  );
+}

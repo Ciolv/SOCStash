@@ -21,7 +21,16 @@
     "http://*/*",
     "https://*/*"
   ],
+  "icons": {
+    "16": "icons/socstash.svg",
+    "32": "icons/socstash.svg",
+    "48": "icons/socstash.svg",
+    "64": "icons/socstash.svg",
+    "96": "icons/socstash.svg",
+    "128": "icons/socstash.svg"
+  },
   "action": {
+    "default_icon": "icons/socstash.svg",
     "default_title": "__MSG_enableOnSite__",
     "default_popup": "popup.html"
   },
@@ -32,9 +41,9 @@
     }
   },
   "sidebar_action": {
-    "default_title": "__MSG_manageSites__",
+    "default_title": "__MSG_extensionName__",
     "default_panel": "index.html",
-    "default_icon": "icon-192.png",
+    "default_icon": "icons/socstash.svg",
     "open_at_install": false
   },
   "background": {

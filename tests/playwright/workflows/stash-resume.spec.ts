@@ -2,64 +2,101 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { expect, loadScript, test } from "./coverage-fixture";
+import { preferences } from "./preferences";
+import { expect, test } from "./coverage-fixture";
 import { openSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
-test("resume actions precede page controls without taking focus and disappear on Escape or timeout", async ({
+test("the sidebar shows a keyboard-accessible resume choice without taking focus", async ({
   page,
 }) => {
-  await page.clock.install();
-  await page.setContent('<button id="page">Page control</button>');
-  await page.evaluate((strings) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 210, height: 600 });
+  await page.addInitScript((strings) => {
     const replies: unknown[] = [];
+    const ignore = { addListener() {} };
     Reflect.set(globalThis, "replies", replies);
     Reflect.set(globalThis, "browser", {
-      i18n: { getMessage: (key: keyof typeof strings) => strings[key].message },
+      i18n: {
+        getMessage: (key: keyof typeof strings) => strings[key]?.message ?? "",
+      },
+      permissions: { onAdded: ignore, onRemoved: ignore },
+      storage: { onChanged: ignore, local: { get: async () => ({}) } },
+      windows: { getCurrent: async () => ({ id: 1 }) },
       runtime: {
-        connect: () => ({
+        onMessage: ignore,
+        sendMessage: async ({ type }: { type: string }) =>
+          type === "activation-list" ? [] : null,
+        connect: ({ name }: { name: string }) => ({
           postMessage: (reply: unknown) => replies.push(reply),
           onMessage: {
             addListener: (receive: (message: unknown) => void) => {
-              receive({ type: "capture-ready" });
+              if (name !== "stash-resume:1") return;
               Reflect.set(globalThis, "offer", () =>
                 receive({
                   type: "resume-banner",
                   token: "test",
-                  label: "Alert",
+                  label: "Alert <img>",
                   count: 2,
                   activity: "2026-01-01T10:00:00Z",
                 }),
               );
+              Reflect.set(globalThis, "withdraw", () =>
+                receive({ type: "resume-hide" }),
+              );
             },
           },
-          onDisconnect: { addListener() {} },
+          onDisconnect: {
+            addListener: (disconnect: () => void) => {
+              if (name === "stash-resume:1")
+                Reflect.set(globalThis, "disconnectResume", disconnect);
+            },
+          },
+          disconnect() {},
         }),
       },
     });
   }, messages);
-  await loadScript(page, "activation/instrumentation.js");
+  await openSidebar(page);
   const offer = () => page.evaluate(() => Reflect.get(globalThis, "offer")());
   const replies = () => page.evaluate(() => Reflect.get(globalThis, "replies"));
+  const menu = page.locator("#application-menu");
+  const banner = page.locator(".resume-banner");
+  await menu.focus();
   await offer();
-  expect(
-    await page.evaluate(() => document.activeElement === document.body),
-  ).toBe(true);
+  await expect(banner).toContainText("Alert <img>");
+  await expect(menu).toBeFocused();
+  await expect(banner.locator("img")).toHaveCount(0);
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
+  await expect(banner).toHaveCount(0);
   expect(await replies()).toEqual([
     { type: "resume-answer", token: "test", action: "activate" },
   ]);
+  await menu.focus();
   await offer();
+  await expect(banner).toBeVisible();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Escape");
+  await expect(banner).toHaveCount(0);
   expect((await replies()).at(-1).action).toBe("dismiss");
+  await page.emulateMedia({ colorScheme: "dark" });
   await offer();
-  await page.clock.fastForward(15100);
-  expect(await replies()).toHaveLength(3);
+  await expect(banner).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Not now" })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Page control" }),
+    banner.getByRole("button", { name: "Don't ask on this site" }),
   ).toBeVisible();
+  expect(await banner.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await page.evaluate(() => Reflect.get(globalThis, "disconnectResume")());
+  await expect(banner).toHaveCount(0);
+  await offer();
+  await expect(banner).toBeVisible();
+  await page.evaluate(() => Reflect.get(globalThis, "withdraw")());
+  await expect(banner).toHaveCount(0);
+  expect(await replies()).toHaveLength(2);
 });
 
 test("the sidebar restores a muted host and persists a disabled switch", async ({
@@ -100,7 +137,7 @@ test("the sidebar restores a muted host and persists a disabled switch", async (
     Reflect.set(globalThis, "settings", saved);
   }, messages);
   await openSidebar(page);
-  await page.getByText("Resume investigations", { exact: true }).click();
+  await preferences(page, "resume");
   const restore = page.getByRole("button", { name: "Ask again on host.test" });
   await restore.click();
   await expect(restore).toHaveCount(0);

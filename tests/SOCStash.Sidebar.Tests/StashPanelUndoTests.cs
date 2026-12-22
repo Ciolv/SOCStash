@@ -99,7 +99,7 @@ public sealed partial class StashPanelTests
         if (conflict) delete.SetResult(new(state, false, "Conflict"));
         else delete.SetException(new JSException("Aborted"));
         var panel = Render<StashPanel>();
-        panel.Find(".pair-delete").Click();
+        panel.Find(".stash-pairs li").KeyDown("Delete");
 
         Assert.Equal(conflict ? "The stash changed" : "Could not confirm", panel.Find("[role=alert]").TextContent);
         Assert.Empty(panel.FindAll(".undo-toast"));
@@ -157,7 +157,7 @@ public sealed partial class StashPanelTests
         var state = new StashState(First.Id, [First]);
         var read = module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
         var panel = Render<StashPanel>();
-        panel.Find(".edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find(".edit-field").Input("recoverable draft");
 
         read.SetResult(new(state with { Stashes = [First with { Pairs = [] }] }, false));
@@ -203,7 +203,8 @@ public sealed partial class StashPanelTests
             state = result.State;
             read.SetResult(new(state, false));
             delete.SetResult(new(state, false, "Saved", result.RemovedPair));
-            await panel.Find(".pair-delete").ClickAsync();
+            await panel.Find(".stash-pairs li").KeyDownAsync(
+                new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Delete" });
         }
         );
     }

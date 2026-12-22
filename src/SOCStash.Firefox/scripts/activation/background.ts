@@ -12,7 +12,7 @@ import { dispatch } from "../stashes/store.js";
 import { createUrlSessions, urlEditorPort } from "../stashes/url-session.js";
 import { createUrlTabReader } from "../stashes/url-tab.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
-import { observeResume } from "../stashes/resume.js";
+import { observeResume, resumePort } from "../stashes/resume.js";
 
 const coordinator = createCoordinator(browser);
 const urlTabs = createUrlTabReader(browser.tabs, coordinator.hasSiteGrant);
@@ -37,12 +37,7 @@ const urlSessions = createUrlSessions(
 );
 
 const instruments = new Map<string, Set<import("./firefox.js").Port>>();
-const resume = observeResume(
-  browser,
-  coordinator.hasCaptureGrant,
-  retention,
-  instruments,
-);
+const resume = observeResume(browser, coordinator.hasCaptureGrant, retention);
 const shortcut = createStashShortcut(
   browser,
   coordinator,
@@ -89,6 +84,7 @@ function notifyStashes() {
 }
 
 function reconcile() {
+  void resume.refresh();
   void coordinator.request({ type: "activation-list" }).catch(console.error);
 }
 
@@ -250,7 +246,16 @@ browser.runtime.onMessage.addListener((message, sender) => {
 });
 
 browser.runtime.onConnect.addListener((port) => {
-  if (port.name === shortcutEditorPort) {
+  if (port.name.startsWith(resumePort)) {
+    const windowId = Number(port.name.slice(resumePort.length));
+    if (
+      isSidebar(port.sender?.url) &&
+      Number.isSafeInteger(windowId) &&
+      windowId > 0
+    )
+      resume.connect(port, windowId);
+    else port.disconnect();
+  } else if (port.name === shortcutEditorPort) {
     if (isSidebar(port.sender?.url)) shortcut.connectEditor(port);
     else port.disconnect();
   } else if (port.name === pairPort) {
@@ -286,7 +291,6 @@ browser.runtime.onConnect.addListener((port) => {
           try {
             current.add(port);
             port.postMessage({ type: "capture-ready" });
-            resume.connect(port);
           } catch {
             forget();
           }

@@ -8,6 +8,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ### How-to guides
 
+- [Work with investigations in the sidebar](how-to-guides/use-stash-workspace.md)
+  covers switching stashes, using field actions and choosing the query language.
+- [Use query templates](how-to-guides/use-query-templates.md) explains search and template management.
 - [Keep an investigation stash](how-to-guides/keep-an-investigation-stash.md)
   explains pinning and how to set the idle period.
 

@@ -28,7 +28,7 @@ export async function openStashSidebar(
 async function waitForStashReady(page: Page) {
   // Blazor reads the stash after navigation. Keep this view in front until it renders.
   await expect(
-    page.locator('.stash-list [aria-current="true"]'),
+    page.locator("#stash-switcher"),
     "sidebar should render its active stash after loading",
   ).toBeVisible({ timeout: 15_000 });
 }

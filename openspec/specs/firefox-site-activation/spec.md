@@ -51,13 +51,13 @@ Reconciliation SHALL enforce `CAP-01 §6, §13–14` without treating derived re
 
 ### Requirement: Managed site controls are grouped by entry
 
-The Firefox sidebar SHALL retain site management in a distinct section below Stashes. Each managed
+The Firefox sidebar SHALL retain site management in Preferences with a direct menu shortcut. Each managed
 entry SHALL group its pattern, activation state, and available actions (`CAP-01 §8, §13`).
 
 #### Scenario: Scan multiple managed sites
 
 - **WHEN** the sidebar shows multiple managed entries
-- **THEN** the section heading is subordinate to the stash workflow and the add form belongs to the site section
+- **THEN** the section has a clear heading and the add form belongs to the site section
 - **AND** each pattern is selectable body text rather than a heading
 - **AND** each entry's status, Remove action, and access recovery action when available belong to that entry
 
@@ -173,3 +173,21 @@ it SHALL dispatch to eligible open documents using BIND-01 §9 without requiring
 
 - **WHEN** Firefox restores a saved supported site's host access
 - **THEN** the current matching top-level document is activated once without a page reload
+
+### Requirement: Accessible toolbar activation popup
+
+The Firefox toolbar popup SHALL follow the sidebar appearance preference, default to the system theme,
+and provide visible localized names, keyboard focus and textual feedback for site activation and sidebar access.
+
+#### Scenario: Enable a supported site
+
+- **WHEN** an analyst opens the popup on an eligible site
+- **THEN** the site pattern wraps without exposing the current path or query
+- **AND** the analyst can enable the site or open the sidebar by keyboard
+- **AND** the popup announces the result of an activation attempt
+
+#### Scenario: Unsupported site or missing translation
+
+- **WHEN** the current tab cannot be enabled
+- **THEN** the popup explains why and keeps activation disabled
+- **AND** the sidebar action remains available with a visible fallback label even if a translation is missing

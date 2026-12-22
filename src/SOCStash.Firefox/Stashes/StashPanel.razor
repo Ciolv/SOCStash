@@ -8,15 +8,43 @@
 @inject IJSRuntime Js
 
 <section class="stash-panel" aria-labelledby="stash-heading">
-    <header class="stash-header">
-        <h1 id="stash-heading" tabindex="-1">@Label("stashHeading")</h1>
-        @if (_state is not null)
+    <header class="stash-header workspace-only" @onkeydown="SwitcherKey">
+        <h1 id="stash-heading" tabindex="-1">
+            @if (_state is { } current && FindStash(current.ActiveId) is { } target)
+            {
+                <button type="button" id="stash-switcher" aria-expanded="@Expanded(_switcher)"
+                        aria-controls="stash-navigation" data-edit-interruption
+                        aria-label="@Format("stashSwitch", DisplayLabel(target))" @onclick="ToggleSwitcherAsync">
+                    @if (target.Pinned)
+                    {
+                        <Icon Name="pin" />
+                    }
+                    <span>@DisplayLabel(target)</span>
+                    <Icon Name="chevron-down" />
+                </button>
+            }
+            else
+            {
+                @Label("stashHeading")
+            }
+        </h1>
+        @if (_state is { } loaded && FindStash(loaded.ActiveId) is { } activeTarget)
         {
-            <button type="button" id="stash-new" disabled="@_busy" @onclick="CreateAsync" data-edit-interruption>
-                @Label("stashNew")
+            <button type="button" id="stash-new" disabled="@_busy" @onclick="CreateAsync" data-edit-interruption
+                    aria-label="@Label("stashNew")" title="@Label("stashNew")">
+                <Icon Name="plus" /> <span>@Label("stashNew")</span>
             </button>
+            @StashMenu(activeTarget, true)
         }
     </header>
+    @if (_state is { } snapshot && FindStash(snapshot.ActiveId) is { } activeStash)
+    {
+        @if (_rename is { } editing && editing.StashId == activeStash.Id)
+        {
+            <div class="workspace-only active-rename">@StashNameEditor(editing)</div>
+        }
+        <div class="workspace-only stash-source">@StashUrl(activeStash)</div>
+    }
     <p role="status">@_notice</p>
     <p role="alert">@_error</p>
     <p class="pair-copy-status" role="status">@_copyNotice</p>
@@ -78,8 +106,8 @@
     }
     @if (_state is { } state)
     {
-        <details class="stash-retention">
-            <summary>@Label("stashRetention")</summary>
+        <section class="stash-retention">
+            <h2>@Label("stashRetention")</h2>
             <form @onsubmit="SaveRetentionAsync" @onsubmit:preventDefault>
                 <label for="stash-idle-minutes">@Label("stashIdleMinutes")</label>
                 <div class="site-actions">
@@ -88,7 +116,7 @@
                            aria-invalid="@(_retentionError is null ? null : "true")"
                            aria-describedby="@(_retentionError is null ? null : "stash-retention-error")"
                            readonly="@_busy" />
-                    <button type="submit" disabled="@_busy" data-edit-interruption>
+                    <button type="submit" class="primary" disabled="@_busy" data-edit-interruption>
                         @Label("stashRetentionSave")
                     </button>
                 </div>
@@ -97,28 +125,42 @@
                     <p id="stash-retention-error" role="alert">@_retentionError</p>
                 }
             </form>
-        </details>
-        <details class="language-settings">
-            <summary>@Label("languagePools")</summary>
+        </section>
+        <section class="language-settings pool-settings">
+            <h2>@Label("languagePools")</h2>
             <fieldset disabled="@(_edit is not null || _savingGroup || _languageFailed)">
                 @foreach (var pool in _pools)
                 {
-                    <div class="group-definition" @key="pool.Id">
+                    <div class="group-definition settings-record" @key="pool.Id">
                         <strong>@pool.Name</strong>
-                        <div>@(pool.Members.Length == 0 ? Label("poolNoMembers") : MemberLabels(pool))</div>
-                        <div>@Label("poolDefault") · @Registered(pool.DefaultId)</div>
+                        <dl class="record-details">
+                            <dt>@Label("poolLanguages")</dt>
+                            <dd class="pool-members">
+                                @if (pool.Members.Length == 0)
+                                {
+                                    @Label("poolNoMembers")
+                                }
+                                @foreach (var id in pool.Members)
+                                {
+                                    <span title="@Registered(id)">@ShortLanguage(id)</span>
+                                }
+                            </dd>
+                            <dt>@Label("poolDefault")</dt>
+                            <dd>@ShortLanguage(pool.DefaultId)</dd>
+                            <dt>@Label("groups")</dt>
+                            <dd>@(Assigned(pool).Any() ? UsedBy(pool) : Label("poolUnassigned"))</dd>
+                        </dl>
                         @if (pool.DefaultId is null && pool.Members.Length > 0)
                         {
                             <p>@Label("poolRequired")</p>
                         }
-                        @if (Assigned(pool).Any())
-                        {
-                            <div>@Label("groups") · @UsedBy(pool)</div>
-                        }
                         <div class="site-actions">
-                            <button type="button" @onclick="() => EditPool(pool)">@Label("poolEdit")</button>
-                            <button type="button" @onclick="() => { CancelPool(); _deletingPool = pool; }">
-                                @Label("poolConfirm")
+                            <button type="button" @onclick="() => EditPool(pool)">
+                                <Icon Name="pencil" /> @Label("poolEdit")
+                            </button>
+                            <button type="button" class="danger"
+                                    @onclick="() => { CancelPool(); _deletingPool = pool; }">
+                                <Icon Name="trash" /> @Label("poolConfirm")
                             </button>
                         </div>
                     </div>
@@ -128,8 +170,8 @@
                     <p>@Format("poolDelete", deleting.Name) @UsedBy(deleting)</p>
                     <div class="site-actions">
                         <button type="button" @onclick="CancelPool">@Label("stashCancel")</button>
-                        <button type="button" @onclick="() => WritePoolAsync(deleting, null)">
-                            @Label("poolConfirm")
+                        <button type="button" class="danger" @onclick="() => WritePoolAsync(deleting, null)">
+                            <Icon Name="trash" /> @Label("poolConfirm")
                         </button>
                     </div>
                 }
@@ -138,14 +180,17 @@
                     <form @onsubmit="SavePoolAsync" @onsubmit:preventDefault>
                         <label for="pool-name">@Label("poolName")</label>
                         <input id="pool-name" @bind="editing.Name" @bind:event="oninput" />
-                        @foreach (var entry in LanguageRegistry.Labels)
-                        {
-                            <label>
-                                <input type="checkbox" checked="@editing.Members.Contains(entry.Key)"
-                                       @onchange="e => editing.Toggle(entry.Key, e.Value is true)" />
-                                @entry.Value
-                            </label>
-                        }
+                        <fieldset class="pool-choices">
+                            <legend>@Label("poolLanguages")</legend>
+                            @foreach (var entry in LanguageRegistry.Labels)
+                            {
+                                <label>
+                                    <input type="checkbox" checked="@editing.Members.Contains(entry.Key)"
+                                           @onchange="e => editing.Toggle(entry.Key, e.Value is true)" />
+                                    @entry.Value
+                                </label>
+                            }
+                        </fieldset>
                         <label for="pool-default">@Label("poolDefault")</label>
                         <select id="pool-default" value="@(editing.DefaultId ?? "")"
                                 disabled="@(editing.Members.Count == 0)"
@@ -162,17 +207,21 @@
                             }
                         </select>
                         <div class="site-actions">
-                            <button type="submit">@Label("poolSave")</button>
+                            <button type="submit" class="primary">
+                                <Icon Name="check" /> @Label("poolSave")
+                            </button>
                             <button type="button" @onclick="CancelPool">@Label("stashCancel")</button>
                         </div>
                     </form>
                 }
                 else
                 {
-                    <button id="new-pool" type="button" @onclick="() => EditPool()">@Label("poolNew")</button>
+                    <button id="new-pool" class="primary" type="button" @onclick="() => EditPool()">
+                        <Icon Name="plus" /> @Label("poolNew")
+                    </button>
                 }
             </fieldset>
-        </details>
+        </section>
         @if (_poolError is not null || _languageFailed)
         {
             <p role="alert">@(_poolError ?? Label("poolFailed"))</p>
@@ -181,39 +230,8 @@
         {
             <p role="status">@_poolNotice</p>
         }
-        @if (FindStash(state.ActiveId) is { } languageTarget)
-        {
-            var language = ActiveLanguage;
-            <div class="language-settings">
-                <label for="stash-language">@Label("poolLanguage")</label>
-                <select id="stash-language" value="@(language.OverrideId ?? "")"
-                        disabled="@(language.Choices.Length == 0 || _savingGroup || _edit is not null || _busy)"
-                        @onchange="e => ChooseLanguageAsync(languageTarget, e.Value?.ToString())">
-                    <option value="">@Label(language.PoolMembers is null ? "poolNoOverride" : "poolReset")</option>
-                    @foreach (var id in language.Choices)
-                    {
-                        <option value="@id">@Registered(id)</option>
-                    }
-                </select>
-                <div>
-                    @Registered(language.EffectiveId)
-                    @if (language.OverrideId is not null)
-                    {
-                        @Label("poolOverride")
-                    }
-                    else if (language.EffectiveId is not null)
-                    {
-                        @Label("poolInherited")
-                    }
-                </div>
-                @if (language.Choices.Length == 0)
-                {
-                    <div>@Label(language.PoolMembers is null ? "poolNoneAvailable" : "poolEmpty")</div>
-                }
-            </div>
-        }
-        <details class="group-settings">
-            <summary>@Label("groups")</summary>
+        <section class="group-settings">
+            <h2>@Label("groups")</h2>
             <fieldset disabled="@(_edit is not null || _savingGroup)">
                 <label for="group-mode">@Label("groupMode")</label>
                 <select id="group-mode" value="@_mode"
@@ -224,17 +242,23 @@
                 </select>
                 @foreach (var entry in _groups.Where(g => g.Pattern.Length > 0))
                 {
-                    <div class="group-definition" @key="entry.Id">
-                        <strong>@GroupName(entry)</strong>
-                        <div>@(_pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</div>
+                    <div class="group-definition settings-record" @key="entry.Id">
                         @if (entry.Alias is not null)
                         {
-                            <div>@entry.Pattern</div>
+                            <strong>@entry.Alias</strong>
                         }
+                        <dl class="record-details">
+                            <dt>@Label("groupPattern")</dt>
+                            <dd><bdi dir="ltr">@entry.Pattern</bdi></dd>
+                            <dt>@Label("poolAssignment")</dt>
+                            <dd>@(_pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</dd>
+                        </dl>
                         <div class="site-actions">
-                            <button type="button" @onclick="() => EditGroup(entry)">@Label("groupEdit")</button>
-                            <button type="button" @onclick='() => ChangeGroupAsync("remove", entry.Id)'>
-                                @Label("groupRemove")
+                            <button type="button" @onclick="() => EditGroup(entry)">
+                                <Icon Name="pencil" /> @Label("groupEdit")
+                            </button>
+                            <button type="button" class="danger" @onclick='() => ChangeGroupAsync("remove", entry.Id)'>
+                                <Icon Name="trash" /> @Label("groupRemove")
                             </button>
                         </div>
                     </div>
@@ -255,12 +279,17 @@
                             }
                         </select>
                         <div class="site-actions">
-                            <button type="submit">@Label(_groupId == "" ? "groupAdd" : "groupSave")</button>
+                            <button type="submit" class="primary">
+                                <Icon Name='@(_groupId == "" ? "plus" : "check")' />
+                                @Label(_groupId == "" ? "groupAdd" : "groupSave")
+                            </button>
                             <button type="button" @onclick="() => EditGroup()">@Label("stashCancel")</button>
                         </div>
                     </form>
                 }
-                <button type="button" @onclick="PreviewAsync">@Label("groupPreview")</button>
+                <button type="button" class="group-suggest" @onclick="PreviewAsync">
+                    <Icon Name="sparkles" /> @Label("groupPreview")
+                </button>
                 @if (_preview is not null)
                 {
                     @if (_preview.Length == 0)
@@ -276,15 +305,21 @@
                             @item.Pattern (@item.Count)
                         </label>
                     }
-                    <button type="button" disabled="@(_chosen.Count == 0)"
-                            @onclick='() => ChangeGroupAsync("create", "")'>@Label("groupConfirm")</button>
+                    <button type="button" class="primary" disabled="@(_chosen.Count == 0)"
+                            @onclick='() => ChangeGroupAsync("create", "")'>
+                        <Icon Name="plus" /> @Label("groupConfirm")
+                    </button>
                 }
-                <button type="button"
-                        @onclick='() => RunGroupAsync(() => GroupCallAsync<object?>("downloadSettings"))'>
-                    @Label("groupExport")
-                </button>
-                <label for="group-file">@Label("groupImport")</label>
-                <input id="group-file" type="file" accept=".json" @ref="_file" @onchange="ReviewAsync" />
+                <div class="file-actions">
+                    <label class="file-pick" for="group-file">
+                        <Icon Name="upload" /> @Label("groupImport")
+                        <input id="group-file" type="file" accept=".json" @ref="_file" @onchange="ReviewAsync" />
+                    </label>
+                    <button type="button"
+                            @onclick='() => RunGroupAsync(() => GroupCallAsync<object?>("downloadSettings"))'>
+                        <Icon Name="download" /> @Label("groupExport")
+                    </button>
+                </div>
                 @if (_review is { } review)
                 {
                     <p>@Label("poolReview")</p>
@@ -340,7 +375,7 @@
                     <button type="button" @onclick="() => _review = null">@Label("stashCancel")</button>
                 }
             </fieldset>
-        </details>
+        </section>
         @if (_alias.Trim().Length > 0 && _groups.Any(g => g.Id != _groupId && g.Alias == _alias.Trim()))
         {
             <p role="status">@Label("groupCollision")</p>
@@ -349,7 +384,8 @@
         {
             <p role="alert">@_groupError</p>
         }
-        <div class="group-layout @_mode">
+        <div id="stash-navigation" class="group-layout workspace-only @_mode @(_switcher ? "expanded" : "compact")"
+             @onkeydown="SwitcherKey">
             <nav aria-label="@Label("groups")" class="group-tabs">
                 @foreach (var bucket in _sections)
                 {
@@ -382,7 +418,8 @@
                 }
             </nav>
             <div class="group-rows">
-        @foreach (var bucket in _sections.Where(b => _mode == "all" || b.Group.Id == _selected))
+        @foreach (var bucket in _sections.Where(
+            b => _mode == "all" || b.Group.Id == (_switcher ? _selected : _activeGroup)))
         {
             @if (_mode == "all")
             {
@@ -395,166 +432,93 @@
             {
                 var active = stash.Id == state.ActiveId;
                 var inspected = !active && _inspectedStash == stash.Id;
-                <li class="stash-row" data-stash-owner="@stash.Id" @key="stash.Id">
-                    @if (_rename is { } rename && rename.StashId == stash.Id)
-                    {
-                        <div class="rename-stash-editor">
-                            <textarea rows="1" id="stash-name-draft" class="rename-stash-input"
-                                      aria-label="@Label("stashName")"
-                                      aria-invalid="@(rename.Error is null ? null : "true")"
-                                      aria-describedby="@(rename.Error is null ? null : "stash-rename-error")"
-                                      @bind="rename.Text" @bind:event="oninput" @onkeydown="RenameKeyDown"
-                                      @readonly="_busy"></textarea>
-                            @if (rename.Error is not null)
+                <li class="stash-row @(active ? "current" : "")" data-stash-owner="@stash.Id" @key="stash.Id">
+                    <div class="stash-summary">
+                        @if (!active && _rename is { } rename && rename.StashId == stash.Id)
+                        {
+                            @StashNameEditor(rename)
+                        }
+                        else
+                        {
+                            @if (stash.Pinned)
                             {
-                                <span id="stash-rename-error" role="alert">@rename.Error</span>
+                                <span class="pin-marker">
+                                    <Icon Name="pin" /> <span class="sr-only">@Label("stashPinned")</span>
+                                </span>
+                            }
+                            <span class="stash-display-name" @ondblclick="() => BeginRenameAsync(stash.Id)"
+                                  data-edit-label>@DisplayLabel(stash)</span>
+                        }
+                        <span class="stash-meta">@Format("stashPairCount", stash.Pairs.Count)</span>
+                        <time datetime="@stash.LastActivityAt.ToString("O", CultureInfo.InvariantCulture)">
+                            @stash.LastActivityAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
+                        </time>
+                        <div class="site-actions stash-row-actions">
+                            <button type="button" id="@($"select-{stash.Id}")" class="stash-select"
+                                    aria-current="@(active ? "true" : null)"
+                                    aria-label="@SelectLabel(stash, active)"
+                                    aria-disabled="@(_busy ? "true" : null)" data-edit-interruption
+                                    @onclick="() => SelectAsync(stash.Id)">
+                                @Label(active ? "active" : "stashActivate")
+                            </button>
+                            @if (!active)
+                            {
+                                var key = inspected ? "stashHidePairs" : "stashShowPairs";
+                                <button type="button" id="@($"inspect-{stash.Id}")" class="icon-button"
+                                        aria-expanded="@Expanded(inspected)" title="@Format(key, DisplayLabel(stash))"
+                                        aria-label="@Format(key, DisplayLabel(stash))"
+                                        disabled="@_busy" data-edit-interruption
+                                        @onclick="() => InspectAsync(stash.Id)">
+                                    <Icon Name="eye" />
+                                </button>
+                                @StashMenu(stash, inspected)
                             }
                         </div>
-                    }
-                    else
-                    {
-                        <span class="stash-display-name" @ondblclick="() => BeginRenameAsync(stash.Id)"
-                              data-edit-label>@DisplayLabel(stash)</span>
-                    }
-                    <span>@Format("stashPairCount", stash.Pairs.Count)</span>
-                    <time datetime="@stash.LastActivityAt.ToString("O", CultureInfo.InvariantCulture)">
-                        @stash.LastActivityAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
-                    </time>
-                    <div class="site-actions">
-                        <button type="button" id="@($"select-{stash.Id}")" class="stash-select"
-                                aria-current="@(active ? "true" : null)"
-                                aria-label="@SelectLabel(stash, active)"
-                                aria-disabled="@(_busy ? "true" : null)" data-edit-interruption
-                                @onclick="() => SelectAsync(stash.Id)">
-                            @Label(active ? "active" : "stashActivate")
-                        </button>
-                        <button type="button" id="@PinControlId(stash.Id)"
-                                aria-label="@Format("stashPinFor", DisplayLabel(stash))"
-                                aria-pressed="@(stash.Pinned ? "true" : "false")"
-                                aria-disabled="@(_busy ? "true" : null)" data-edit-interruption
-                                @onclick="() => PinAsync(stash.Id, !stash.Pinned)">
-                            @Label(stash.Pinned ? "stashPinned" : "stashPin")
-                        </button>
-                        @if (_rename?.StashId != stash.Id)
-                        {
-                            <button type="button" id="@RenameControlId(stash.Id)" class="stash-rename"
-                                    aria-label="@Format("stashRenameFor", DisplayLabel(stash))"
-                                    disabled="@_busy" @onclick="() => BeginRenameAsync(stash.Id)"
-                                    data-edit-interruption>
-                                @Label("stashRename")
-                            </button>
-                        }
-                        <button type="button" id="@DeleteControlId(stash.Id)" class="stash-delete"
-                                aria-label="@Format("stashDeleteFor", DisplayLabel(stash))"
-                                aria-disabled="@(_busy ? "true" : null)" data-edit-interruption data-stash-delete
-                                @onclick="() => RequestDeleteAsync(stash.Id)">
-                            @Label("stashDelete")
-                        </button>
                     </div>
-                    @if (!active)
-                    {
-                        <button type="button" id="@($"inspect-{stash.Id}")"
-                                aria-expanded="@(inspected ? "true" : "false")"
-                                disabled="@_busy" @onclick="() => InspectAsync(stash.Id)" data-edit-interruption>
-                            @Format(inspected ? "stashHidePairs" : "stashShowPairs", DisplayLabel(stash))
-                        </button>
-                    }
                     @if (active || inspected || _urlDraft?.Id == stash.Id)
                     {
-                        <div class="stash-details">
-                            <div class="stash-url-details">
-                                @if (_urlDraft is { } urlDraft && urlDraft.Id == stash.Id)
-                                {
-                                    <label for="@UrlInputId(stash.Id)">@Label("stashUrlLabel")</label>
-                                    <input id="@UrlInputId(stash.Id)" type="text" inputmode="url"
-                                           class="stash-url-input" value="@urlDraft.Expected.ExpectedUrl"
-                                           aria-invalid="@(urlDraft.Error is not null ? "true" : null)"
-                                           aria-describedby="@($"stash-url-error-{stash.Id}")"
-                                           autocomplete="off" spellcheck="false" />
-                                    <p class="stash-url-credentials" role="status" hidden>
-                                        @Label("stashUrlCredentials")
-                                    </p>
-                                    <p id="@($"stash-url-error-{stash.Id}")" role="alert">@urlDraft.Error</p>
-                                }
-                                else
-                                {
-                                    @if (stash.CreationUrl is { } url)
-                                    {
-                                        <button type="button" class="stash-url-link" title="@url"
-                                                aria-label="@Format("stashUrlOpen", url)"
-                                                @onclick="() => UseUrlAsync(stash.Id, url, copy: false)">
-                                            @url
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <p class="stash-url-empty">@Label("stashUrlEmpty")</p>
-                                    }
-                                    <div class="site-actions">
-                                        <button type="button" id="@UrlControlId(stash.Id)"
-                                                disabled="@_busy" @onclick="() => BeginUrlEditAsync(stash.Id)"
-                                                data-edit-interruption>@Label("stashUrlEdit")</button>
-                                        <button type="button" disabled="@(_busy || !_urlTabAvailable)"
-                                                aria-describedby="@(!_urlTabAvailable ? UrlHelpId(stash.Id) : null)"
-                                                @onclick="() => SetUrlFromTabAsync(stash.Id)" data-edit-interruption>
-                                            @Label("stashUrlSetTab")
-                                        </button>
-                                        @if (stash.CreationUrl is { } savedUrl)
-                                        {
-                                            <button type="button"
-                                                    @onclick="() => UseUrlAsync(stash.Id, savedUrl, copy: true)">
-                                                @Label("stashUrlCopy")
-                                            </button>
-                                            <button type="button" disabled="@_busy"
-                                                    @onclick="() => ClearUrlAsync(stash.Id)" data-edit-interruption>
-                                                @Label("stashUrlClear")
-                                            </button>
-                                        }
-                                    </div>
-                                    @if (!_urlTabAvailable)
-                                    {
-                                        <p class="stash-url-help" id="@UrlHelpId(stash.Id)">
-                                            @Label("stashUrlUnavailable")
-                                        </p>
-                                    }
-                                }
-                            </div>
+                        <div class="stash-details" data-title="@SelectLabel(stash, active)">
+                            @if (!active)
+                            {
+                                @StashUrl(stash)
+                            }
                             @if (stash.Pairs.Count == 0)
                             {
                                 <p class="stash-empty">@Label("stashEmpty")</p>
                             }
                             else
                             {
-                                var stashLabel = DisplayLabel(stash);
-                                <div class="site-actions">
+                                <div class="fields-heading">
+                                    <h2>@Label("stashFields") <span>@stash.Pairs.Count</span></h2>
                                     @if (active)
                                     {
-                                        <button type="button" data-copy-all-stash="@stash.Id">
-                                            @Label("stashCopyAll")
+                                        <button type="button" data-copy-all-stash="@stash.Id"
+                                                aria-label="@Label("stashCopyAll")">
+                                            <Icon Name="copy" /> @Label("stashCopyShort")
                                         </button>
                                     }
-                                    <button type="button" id="@($"clear-{stash.Id}")" class="stash-clear"
-                                            disabled="@_busy" aria-label="@Format("stashClearName", stashLabel)"
-                                            @onclick="() => RequestClearAsync(stash.Id)" data-edit-interruption>
-                                        @Label("stashClear")
-                                    </button>
                                 </div>
                                 <ol class="stash-pairs" aria-label="@Label("stashPairs")">
                                     @foreach (var pair in stash.Pairs.OrderBy(pair => pair.Position))
                                     {
-                                        var deleteLabel = Format("pairDeleteNumber", pair.Position, stashLabel);
                                         <li @key="pair.Seq" tabindex="0" id="@PairId(stash.Id, pair.Seq)"
                                             data-copy-stash="@stash.Id" data-copy-sequence="@pair.Seq"
                                             aria-keyshortcuts="@_pairShortcuts"
                                             @onkeydown="args => PairKeyDownAsync(args, stash.Id, pair)">
-                                            <div @onkeydown:stopPropagation>
-                                                @Field(stash, pair, true)
-                                                @Field(stash, pair, false)
-                                                <button type="button" class="pair-delete" disabled="@_busy"
-                                                        aria-label="@deleteLabel"
-                                                        @onclick="() => DeletePairAsync(stash.Id, pair)"
-                                                        data-edit-interruption>
-                                                    @Label("pairDelete")
+                                            <div class="pair-body" @onkeydown:stopPropagation>
+                                                <div class="pair-fields">
+                                                    @Field(stash, pair, true)
+                                                    @Field(stash, pair, false)
+                                                </div>
+                                                <button type="button" class="icon-button pair-copy" disabled="@_busy"
+                                                        aria-label="@Label("pairCopy")" title="@Label("pairCopy")"
+                                                        data-field-action="pair">
+                                                    <Icon Name="copy" />
+                                                </button>
+                                                <button type="button" class="icon-button pair-more" disabled="@_busy"
+                                                        aria-label="@Label("pairActions")" title="@Label("pairActions")"
+                                                        aria-controls="pair-actions" data-edit-interruption>
+                                                    <Icon Name="ellipsis-vertical" />
                                                 </button>
                                             </div>
                                         </li>
@@ -569,7 +533,58 @@
         }
             </div>
         </div>
+        @if (FindStash(state.ActiveId) is { } languageTarget)
+        {
+            var language = ActiveLanguage;
+            <SOCStash.Firefox.Templates.TemplatePanel Active="languageTarget" Language="language"
+                    ReadLanguage="ReadLanguageAsync" OpenSettings="OpenTemplates">
+                <LanguageSelector>
+                    <div class="language-settings">
+                        <label class="sr-only" for="stash-language">@Label("poolLanguage")</label>
+                        <select id="stash-language" value="@(language.OverrideId ?? "")"
+                                aria-describedby="language-state"
+                                disabled="@(language.Choices.Length == 0 || _savingGroup || _edit is not null || _busy)"
+                                @onchange="e => ChooseLanguageAsync(languageTarget, e.Value?.ToString())">
+                            <option value="">
+                                @if (language.OverrideId is null)
+                                {
+                                    @DefaultLanguageLabel(language)
+                                }
+                                else
+                                {
+                                    @Label(language.PoolMembers is null ? "poolNoOverride" : "poolReset")
+                                }
+                            </option>
+                            @foreach (var id in language.Choices)
+                            {
+                                <option value="@id">@Registered(id)</option>
+                            }
+                        </select>
+                        <span id="language-state">
+                            @if (language.Choices.Length == 0)
+                            {
+                                @Label(language.PoolMembers is null ? "poolNoneAvailable" : "poolEmpty")
+                            }
+                            else if (language.EffectiveId is not null)
+                            {
+                                @Label(language.OverrideId is null ? "poolInherited" : "poolOverride")
+                            }
+                        </span>
+                    </div>
+                </LanguageSelector>
+            </SOCStash.Firefox.Templates.TemplatePanel>
+        }
     }
+    <div id="pair-actions" popover="auto" role="group" aria-label="@Label("pairActions")">
+        <button type="button" data-field-action="key">@Label("pairNameCopy")</button>
+        <button type="button" data-field-action="value">@Label("pairValueCopy")</button>
+        <button type="button" data-field-action="pair">@Label("pairCopy")</button>
+        <hr />
+        <button type="button" data-field-action="edit-key">@Label("editKey")</button>
+        <button type="button" data-field-action="edit-value">@Label("editValue")</button>
+        <hr />
+        <button type="button" data-field-action="delete" class="danger">@Label("pairDelete")</button>
+    </div>
     @if (_confirmClear is { } confirmation)
     {
         <div class="clear-confirmation" role="group" aria-labelledby="clear-message"
@@ -608,16 +623,167 @@
             </div>
         </dialog>
     }
-    @if (_state is { } snapshot && FindStash(snapshot.ActiveId) is { } activeStash)
-    {
-        <SOCStash.Firefox.Templates.TemplatePanel Active="activeStash" Language="ActiveLanguage"
-            ReadLanguage="ReadLanguageAsync" />
-    }
 </section>
 
 @code {
+    [Parameter] public EventCallback OpenTemplates { get; set; }
+    private Guid? _menuOwner;
+    private bool _switcher;
+    private static string Expanded(bool open) => open ? "true" : "false";
+
+    [JSInvokable]
+    public Task DismissStashControls(bool outside) => InvokeAsync(() =>
+    {
+        _menuOwner = null;
+        if (outside && _rename is null && _edit is null && _urlDraft is null && _inline is null)
+        {
+            _switcher = false;
+            _inspectedStash = null;
+        }
+        StateHasChanged();
+    });
+
+    private async Task ToggleSwitcherAsync()
+    {
+        if (_busy || !await FinishInterruptionAsync()) return;
+        _menuOwner = null;
+        _switcher = !_switcher;
+        if (!_switcher) _inspectedStash = null;
+    }
+
+    private async Task SwitcherKey(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape") return;
+        if (_menuOwner is { } menu)
+        {
+            _menuOwner = null;
+            _focusTarget = $"actions-{menu}";
+        }
+        else if (_switcher && _inline is null && _rename is null && _edit is null && _urlDraft is null)
+        {
+            await ToggleSwitcherAsync();
+            _focusTarget = "stash-switcher";
+        }
+    }
+
+    private RenderFragment StashNameEditor(RenameSession rename) => @<div class="rename-stash-editor">
+        <textarea rows="1" id="stash-name-draft" class="rename-stash-input"
+                  aria-label="@Label("stashName")"
+                  aria-invalid="@(rename.Error is null ? null : "true")"
+                  aria-describedby="@(rename.Error is null ? null : "stash-rename-error")"
+                  @bind="rename.Text" @bind:event="oninput" @onkeydown="RenameKeyDown"
+                  @readonly="_busy"></textarea>
+        @if (rename.Error is not null)
+        {
+            <span id="stash-rename-error" role="alert">@rename.Error</span>
+        }
+    </div>;
+
+    private RenderFragment StashUrl(Stash stash) => @<div class="stash-url-details" data-stash-owner="@stash.Id">
+        @if (_urlDraft is { } urlDraft && urlDraft.Id == stash.Id)
+        {
+            <label for="@UrlInputId(stash.Id)">@Label("stashUrlLabel")</label>
+            <input id="@UrlInputId(stash.Id)" type="text" inputmode="url"
+                   class="stash-url-input" value="@urlDraft.Expected.ExpectedUrl"
+                   aria-invalid="@(urlDraft.Error is not null ? "true" : null)"
+                   aria-describedby="@($"stash-url-error-{stash.Id}")"
+                   autocomplete="off" spellcheck="false" />
+            <p class="stash-url-credentials" role="status" hidden>
+                @Label("stashUrlCredentials")
+            </p>
+            <p id="@($"stash-url-error-{stash.Id}")" role="alert">@urlDraft.Error</p>
+        }
+        else
+        {
+            @if (stash.CreationUrl is { } url)
+            {
+                <button type="button" class="stash-url-link" title="@url"
+                        aria-label="@Format("stashUrlOpen", url)"
+                        @onclick="() => UseUrlAsync(stash.Id, url, copy: false)">
+                    @url
+                </button>
+            }
+        }
+    </div>;
+
+    private RenderFragment StashMenu(Stash stash, bool showDetails)
+    {
+        var id = stash.Id;
+        var name = DisplayLabel(stash);
+        var expanded = _menuOwner == id && _confirmClear is null && _confirmDelete is null;
+        var help = Format("stashActions", name);
+        return @<div class="stash-tools" data-stash-owner="@id">
+            <button type="button" class="icon-button stash-menu-toggle" id="@($"actions-{id}")"
+                    aria-label="@help" title="@help" aria-expanded="@Expanded(expanded)" data-edit-interruption
+                    aria-controls="@($"menu-{id}")" @onclick="() => _menuOwner = expanded ? null : id">
+                <Icon Name="ellipsis" />
+            </button>
+            <div class="stash-menu" hidden="@(!expanded)" id="@($"menu-{id}")" role="group" aria-label="@help">
+                <button type="button" id="@PinControlId(id)" aria-label="@Format("stashPinFor", name)"
+                        aria-pressed="@Expanded(stash.Pinned)" aria-disabled="@(_busy ? "true" : null)"
+                        data-edit-interruption @onclick="() => PinAsync(id, !stash.Pinned)">
+                    <Icon Name="pin" /> @Label(stash.Pinned ? "stashUnpin" : "stashPin")
+                </button>
+                @if (_rename?.StashId != id)
+                {
+                    <button type="button" id="@RenameControlId(id)" class="stash-rename"
+                            aria-label="@Format("stashRenameFor", name)" disabled="@_busy" data-edit-interruption
+                            @onclick="async () => { _menuOwner = null; await BeginRenameAsync(id); }">
+                        <Icon Name="pencil" /> @Label("stashRename")
+                    </button>
+                }
+                @if (showDetails && _urlDraft?.Id != id)
+                {
+                    <hr />
+                    @if (stash.CreationUrl is null)
+                    {
+                        <small class="stash-url-empty">@Label("stashUrlEmpty")</small>
+                    }
+                    <button type="button" id="@UrlControlId(id)" disabled="@_busy" data-edit-interruption
+                            @onclick="async () => { _menuOwner = null; await BeginUrlEditAsync(id); }">
+                        <Icon Name="link" /> @Label("stashUrlEdit")
+                    </button>
+                    <button type="button" class="stash-set-tab" disabled="@(_busy || !_urlTabAvailable)"
+                            aria-describedby="@(!_urlTabAvailable ? UrlHelpId(id) : null)"
+                            @onclick="() => SetUrlFromTabAsync(id)" data-edit-interruption>
+                        <Icon Name="monitor" /> @Label("stashUrlSetTab")
+                    </button>
+                    @if (!_urlTabAvailable)
+                    {
+                        <small class="stash-url-help" id="@UrlHelpId(id)">@Label("stashUrlUnavailable")</small>
+                    }
+                    @if (stash.CreationUrl is { } savedUrl)
+                    {
+                        <button type="button" @onclick="() => UseUrlAsync(id, savedUrl, copy: true)">
+                            <Icon Name="copy" /> @Label("stashUrlCopy")
+                        </button>
+                        <button type="button" disabled="@_busy" data-edit-interruption
+                                @onclick="() => ClearUrlAsync(id)">
+                            <Icon Name="link-broken" /> @Label("stashUrlClear")
+                        </button>
+                    }
+                }
+                <hr />
+                @if (showDetails && stash.Pairs.Count > 0)
+                {
+                    <button type="button" id="@($"clear-{id}")" class="stash-clear danger"
+                            disabled="@_busy" aria-label="@Format("stashClearName", name)"
+                            @onclick="() => RequestClearAsync(id)" data-edit-interruption>
+                        <Icon Name="trash" /> @Label("stashClear")
+                    </button>
+                }
+                <button type="button" id="@DeleteControlId(id)" class="stash-delete danger"
+                        aria-label="@Format("stashDeleteFor", name)" aria-disabled="@(_busy ? "true" : null)"
+                        data-edit-interruption data-stash-delete @onclick="() => RequestDeleteAsync(id)">
+                    <Icon Name="trash" /> @Label("stashDelete")
+                </button>
+            </div>
+        </div>;
+    }
+
     private static readonly string[] TextKeys =
     [
+        "poolLanguages", "poolUnassigned",
         "poolEdit", "poolSave", "poolNoMembers", "languagePools", "poolName", "poolNew", "poolDefault",
         "poolNoDefault", "poolUnavailable", "poolRequired", "poolInvalid", "poolDelete", "poolConfirm",
         "poolFailed", "poolLanguage", "poolReset", "poolNoOverride", "poolInherited", "poolOverride",
@@ -631,6 +797,7 @@
         "groupAdd", "groupSave", "groupPreview", "groupNoHosts", "groupConfirm",
         "groupExport", "groupImport", "groupReplace", "groupApply", "groupCollision",
         "groupActive", "groupInvalid", "groupAliasInvalid", "groupConflict", "groupFileInvalid",
+        "stashSwitch", "stashActions", "stashUnpin", "stashFields", "stashCopyShort",
         "stashHeading", "stashNew", "stashLabel", "stashPairCount", "stashEmpty",
         "stashActivate", "stashSelectName", "stashRename", "stashRenameFor", "stashName",
         "stashRenameInvalid", "stashRenameReverted", "stashRenameConflict", "stashPairs", "stashCreated",
@@ -640,9 +807,10 @@
         "stashClearName", "stashClearConfirm",
         "stashDelete", "stashDeleteFor", "stashDeleteConfirm", "stashDeleteDraftWarning",
         "stashDeleted", "stashDeleteMissing", "stashDeleteChanged",
-        "stashCancel", "pairDelete", "pairDeleteNumber", "stashRemovalConflict", "stashCleared",
+        "stashCancel", "pairDelete", "stashRemovalConflict", "stashCleared",
         "pairDeleted", "pairUndoStack", "pairUndo", "pairUndoDismiss", "pairUndoDismissAll", "pairUndoExpand",
         "pairUndoCollapse", "pairRestored", "pairCopied", "pairCopyFailed",
+        "pairNameCopied", "pairValueCopied", "pairActions", "pairSave", "pairNameCopy", "pairValueCopy", "pairCopy",
         "stashCopyAll", "stashCopiedOne", "stashCopiedMany", "stashCopyFailedOne", "stashCopyFailedMany",
         "stashPinFor", "stashPin", "stashPinned", "stashRetention", "stashIdleMinutes",
         "stashRetentionSave", "stashRetentionInvalid", "stashRetentionSaved",
@@ -668,7 +836,7 @@
     private RenderFragment Field(Stash stash, CapturedPair pair, bool key)
     {
         var field = key ? "key" : "value";
-        var label = Label(key ? "editKey" : "editValue");
+        var label = Label(key ? "pairNameCopy" : "pairValueCopy");
         var value = key ? pair.Key : pair.Value;
         return @<div class="pair-field">
             @if (_edit is { } edit && edit.StashId == stash.Id && edit.Pair.Seq == pair.Seq && edit.Key == key)
@@ -677,10 +845,9 @@
             }
             else
             {
-                <span class="@($"stash-{field}")" data-copy-field="@field" data-edit-label
+                <span class="@($"stash-{field}")" data-copy-field="@field" data-edit-label tabindex="0"
+                      role="button" title="@label" aria-keyshortcuts="F2 Shift+F10"
                       @ondblclick="() => BeginEdit(stash, pair, key)">@value</span>
-                <button type="button" class="@($"edit-{field}")" aria-label="@label" data-edit-interruption
-                        @onclick="() => BeginEdit(stash, pair, key)">@label</button>
             }
         </div>;
     }
@@ -696,6 +863,15 @@
         {
             <textarea id="stash-pair-draft" class="edit-field" aria-label="@Label("editValue")" @bind="edit.Text"
                       @bind:event="oninput" @onkeydown="EditKeyDown"></textarea>
+        }
+        @if (!edit.Duplicate && IsInlineEdit(edit))
+        {
+            <div class="pair-edit-controls" data-edit-interruption>
+                <button type="button" class="icon-button" disabled="@_busy" aria-label="@Label("pairSave")"
+                        @onclick="async () => await SaveEditAsync()"><Icon Name="check" /></button>
+                <button type="button" class="icon-button" disabled="@_busy" aria-label="@Label("stashCancel")"
+                        @onclick="CancelEditAsync"><Icon Name="x" /></button>
+            </div>
         }
         @if (edit.Error is not null)
         {
@@ -958,6 +1134,8 @@
         if (_state is { } previous && previous.ActiveId != state.ActiveId &&
             state.Stashes.Any(stash => stash.Id == previous.ActiveId))
             _inspectedStash = null;
+        if (_state?.ActiveId != state.ActiveId || !state.Stashes.Any(s => s.Id == _menuOwner))
+            _menuOwner = null;
         _state = state;
         if (_edit is { } edit && FindStash(edit.StashId)?.Pairs.Any(pair => pair.Seq == edit.Pair.Seq) != true)
         {
@@ -993,6 +1171,10 @@
                 }
 
                 await RefreshStashes();
+                _switcher = false;
+                _inspectedStash = null;
+                _menuOwner = null;
+                if (action == "select") _focusTarget = "stash-switcher";
             }
             catch (JSException)
             {

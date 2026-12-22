@@ -14,16 +14,22 @@ Let analysts reuse one captured pair outside the stash without retyping the key 
 
 ### Requirement: Copy the committed pair verbatim
 
-The sidebar SHALL copy one pair using the plain-text output of `USE-02 §2–5, §12` and the stored strings from
+The sidebar SHALL copy one field or pair using `USE-02 §1–5, §12` and the stored strings from
 `CAP-05 §3–5`, without modifying the stash or the host page (`USE-02 §13–14`).
 
 #### Scenario: Key and value target the same pair
 
 - **WHEN** an analyst clicks a key or value once and the delay in `USE-02 §6` expires without cancellation
-- **THEN** either field copies the same complete committed pair, even when the displayed text is truncated
+- **THEN** only the clicked component is copied verbatim, even when the displayed text is truncated
 - **AND** embedded tabs, newlines, and leading zeros in the stored value are preserved
 - **AND** the clipboard receives no metadata, template substitutions, or other pairs
 - **AND** the stash activity time and host page selection remain unchanged
+
+#### Scenario: Explicit pair action
+
+- **WHEN** an analyst invokes the row's dedicated copy button or selects Copy pair from its menu
+- **THEN** the complete committed pair is copied immediately in USE-02 §2 format
+- **AND** choosing Copy name or Copy value instead copies only that stored component immediately
 
 ### Requirement: Preserve editing and native text selection
 
@@ -72,7 +78,7 @@ The sidebar SHALL use the clipboard binding in `BIND-02 §7–8` and report the 
 #### Scenario: The write resolves successfully
 
 - **WHEN** the initiating sidebar's clipboard write succeeds
-- **THEN** a brief localized and accessible status identifies the pair using an abbreviated long value
+- **THEN** a brief localized and accessible status identifies the copied field or pair with long values abbreviated
 - **AND** the status does not move focus or open another surface
 
 #### Scenario: The write is rejected

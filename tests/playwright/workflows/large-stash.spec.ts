@@ -64,7 +64,11 @@ test("a thousand pairs defer distant controls and reveal keyboard focus", async 
   await expect.poll(() => rendered(999)).toBe(true);
   await expect.poll(() => rendered(0)).toBe(false);
   await page.keyboard.press("Tab");
-  await expect(rows.last().locator(".edit-key")).toBeFocused();
+  await expect(rows.last().locator(".stash-key")).toBeFocused();
+  await page.keyboard.press("Shift+F10");
+  await expect(page.locator("#pair-actions")).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(rows.last().locator(".pair-more")).toBeFocused();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);

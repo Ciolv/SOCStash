@@ -54,7 +54,7 @@ public sealed partial class StashPanelTests
         const string expected = "field: <saved value>\nfield: 007\t{field}\nsecond: line";
         var write = module.SetupVoid("writePairText", expected);
         var panel = Render<StashPanel>();
-        panel.Find(".edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find(".edit-field").Input("draft");
         var second = First.Pairs[0] with { Seq = 2, Position = 2, Value = "007\t{field}\nsecond: line" };
         var updated = First with { Pairs = [second, First.Pairs[0]] };

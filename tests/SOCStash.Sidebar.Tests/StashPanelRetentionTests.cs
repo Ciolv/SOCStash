@@ -73,7 +73,7 @@ public sealed partial class StashPanelTests
         module.Setup<StashPanel.Snapshot>("read").SetResult(state);
         var write = module.SetupVoid("writePairText", _ => true);
         var panel = Render<StashPanel>();
-        panel.Find(".edit-key").Click();
+        panel.Find(".stash-key").DoubleClick(new());
         panel.Find(".edit-field").Input("will not be retargeted");
 
         var replacement = state with { State = new(Second.Id, [Second]), NextExpiry = null };
@@ -83,7 +83,7 @@ public sealed partial class StashPanelTests
         Assert.Empty(panel.FindAll($".stash-row[data-stash-owner='{First.Id}']"));
         Assert.Single(module.Invocations, invocation => invocation.Identifier == "focusAfterStashRemoval");
 
-        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "<saved value>"));
+        await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "<saved value>", "value"));
         Assert.Empty(write.Invocations);
         Assert.Empty(panel.Find("[role=alert]").TextContent);
     }

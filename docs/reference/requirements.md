@@ -647,8 +647,8 @@ deletions while preserving the history needed to restore a deletion exactly.
    pairs, ordering, name, and pin state. There MUST NOT be a stash-count limit.
 2. **Identity.** Each stash MUST carry an immutable `stashId`, assigned at creation and never reused
    after removal.
-3. **Visibility.** All existing stashes MUST be reachable from the sidebar at the same time,
-   independent of which one is active. In the `all` group display mode every stash is listed in one
+3. **Visibility.** All stashes MUST be reachable from the active stash's dropdown.
+   When the dropdown is open in the `all` group display mode every stash is listed in one
    scrollable region; in a tab mode, every group is visible and the selected group's stashes are
    listed (`GRP-04 §2–3`). Each entry MUST show its label, pin state, pair count, and last activity.
 4. **Single active.** Exactly one stash MUST be active at any time; the stash view shows its pairs
@@ -1152,12 +1152,12 @@ the field is creatable-empty, never guessed, and never silently populated.
    answered for this tab and match key within the suppression window (§9); (g) prompts are suppressed
    for that host (§8).
    Expiry MUST NOT be tested here: an expired stash is already unobservable (`STASH-07 §5`).
-5. **Delivery.** The offer MUST be a non-modal banner rendered by the extension's own overlay inside
-   the page. The extension MUST NOT open the sidebar in order to offer it (`USE-01 §4`). If the
-   sidebar happens to be open, the offer MAY additionally appear there.
-6. **Non-blocking.** The banner MUST NOT take keyboard focus, MUST NOT block the page, MUST NOT cover
-   the page's primary controls, and MUST NOT persist into another document. It MUST auto-dismiss
-   after ~15 s or on navigation.
+5. **Delivery.** The offer MUST appear only in the SOCStash sidebar for the active tab in its
+   Firefox window. The extension MUST NOT open the sidebar to deliver an offer (`USE-01 §4`)
+   or send the offer to the website. If the sidebar opens within 15 seconds of an eligible event,
+   the extension MUST recheck the active document before showing the pending offer.
+6. **Non-blocking.** The banner MUST leave keyboard focus and the website's tab order unchanged.
+   It MUST disappear after 15 seconds, on navigation or when the tab ceases to be active.
 7. **Cardinality.** At most one offer MUST be outstanding per tab and per match key, and it MUST name
    a single stash: its label (`STASH-06 §8`), its pair count, and its last activity. `STASH-10 §7`
    guarantees at most one candidate. The banner MUST NOT display any pair key, value, or the full
@@ -1175,7 +1175,7 @@ the field is creatable-empty, never guessed, and never silently populated.
 10. **Expiry interaction.** Offers MUST NOT extend any stash's life. Only accepting one does
     (`STASH-07 §3`).
 11. **Keyboard.** The banner's actions MUST be operable by keyboard and `Esc` MUST dismiss it when it
-    holds focus. Its placement in the page's tab order is decided in `BIND-03 §5`.
+    holds focus. The sidebar MUST include the actions in its normal tab order (`BIND-03 §5`).
 12. **Read-only.** The banner MUST NOT mutate page-owned DOM, inject stylesheets, scroll, focus page
     elements, or dispatch synthetic events.
 13. **Windows.** The offer is per tab and per window; accepting it changes the single global active
@@ -1204,10 +1204,7 @@ around without permanently silencing a site they are still working in.
 
 **Open points**
 
-1. **Banner in the tab order.** _Suggested: focusable, placed first in the page's tab order so a
-   keyboard user reaches it with one `Tab` - accepted cost: it shifts the page's tab sequence while
-   visible._
-2. **Query-encoded record ids.** Sites that put the record id in the query (`?alert=123`) collapse to
+1. **Query-encoded record ids.** Sites that put the record id in the query (`?alert=123`) collapse to
    one match key per path, so offers fire on every record. _Suggested: accept in MVP; suppression is
    the escape hatch, and a `PLAT-*` profile can refine the key later._
 
@@ -1379,7 +1376,7 @@ second identity for the data.
    `all` - every group rendered as a section in one vertically scrollable list; `vertical-tabs` - a
    group column beside the stash list; `horizontal-tabs` - a group strip above the stash list. The
    default MUST be `horizontal-tabs`.
-2. **All groups always visible.** In every mode and at every width, every rendered group MUST be
+2. **Groups in the open switcher.** In every mode and at every width, every rendered group MUST be
    visible simultaneously - its label, count, and pinned indicator (`GRP-02 §12`) - so that any group
    is reachable without hunting. This is achieved by §5 in the horizontal strip and by §6 in the
    vertical column; where the width budget of §6 is exhausted, the group region scrolls as one region,
@@ -1471,8 +1468,9 @@ is the only thing that edits - keeps the common gesture instant.
    rename (`STASH-06 §3`), stash creation (`STASH-04 §6`), stash deletion (`STASH-09 §1`), copy-all
    (`USE-03 §1`), template copy and the link to template settings (`TPL-01`), the active stash's
    language control (`LANG-01`), and editing or clearing `creationUrl` (`STASH-10 §6`, `§8`).
-   The stash list MUST be presented with its groups (`GRP-02`) in the configured display mode
-   (`GRP-04 §1`).
+   The active stash name opens the stash list with its groups (`GRP-02`) in the configured
+   display mode (`GRP-04 §1`). Stash and field menus expose secondary actions. The application
+   menu links to template management, managed sites and Preferences.
 4. **No self-opening.** The extension MUST NOT open the sidebar on its own initiative, and MUST NOT
    open it at install. Invoking the new-stash shortcut (`STASH-05 §4`) is an explicit request to open
    the sidebar, even if stash creation cannot proceed. Other notices, confirmations, errors, and toasts
@@ -1549,10 +1547,10 @@ item 17
 
 **Statement**
 
-1. **Trigger.** A single click on the key or on the value of a pair in the stash view MUST copy that
-   pair to the system clipboard. Clicking the key and clicking the value MUST produce byte-identical
-   output.
-2. **Output.** The copied text MUST be exactly `<key>` + `": "` + `<value>` - one colon, one space,
+1. **Trigger.** Clicking the name MUST copy the stored key alone. Clicking the value MUST copy the stored
+   value alone. A dedicated row button MUST copy the whole pair immediately. The field actions menu MUST
+   offer all three operations along with editing and deletion.
+2. **Pair output.** A whole pair MUST be exactly `<key>` + `": "` + `<value>` - one colon, one space,
    nothing else: no leading or trailing whitespace, no trailing newline, no quoting, no escaping, no
    line number, and no stash label.
 3. **Verbatim value.** The value MUST be copied exactly as stored (`CAP-05 §5`): no type coercion, no
@@ -1568,11 +1566,10 @@ item 17
    enter edit mode (`CAP-06 §1`). The fixed delay does not track the system setting. Firefox can
    classify the same click sequence differently depending on system settings, and a double-click
    recognized after the delay can open the editor after the first click has already copied.
-7. **Control clicks excluded.** A click on any control inside a pair row - delete, pin, or any copy
-   affordance - MUST NOT trigger the pair copy of §1.
+7. **Control clicks excluded.** Activating a row control MUST NOT also trigger delayed field copy.
 8. **Drags excluded.** A press-and-release that produced a text selection MUST NOT copy (`USE-01 §12`).
 9. **Feedback.** A successful copy MUST show a brief non-modal confirmation in the view naming what was
-   copied (key, value, and a truncated form when the value is long) for ~1.5 s. It MUST NOT move focus
+   copied (the chosen field or pair, with long values abbreviated) for ~1.5 s. It MUST NOT move focus
    and MUST NOT open anything.
 10. **Failure.** A rejected clipboard write MUST NOT be reported as success. The user MUST be shown an
     error, and the pair's key and value MUST remain selectable so the copy can be completed manually.
@@ -1585,16 +1582,16 @@ item 17
     NOT extend its life.
 14. **No page effect.** Copying MUST NOT alter page content or the page's own selection.
 
-**Rationale:** The pair is the unit the analyst actually needs, and `key: value` is what a query field
-accepts - copying it should cost one click on the thing itself, not a trip through a context menu.
+**Rationale:** Analysts alternate between inserting a full query term and replacing a single value.
+Each action should take one click.
 Deferring dispatch gives a second press time to cancel the copy while keeping the wait bounded.
 
 **Parameters**
 
 | Parameter            | Default                                                   | Reason                                            |
 | -------------------- | --------------------------------------------------------- | ------------------------------------------------- |
-| Copy target          | key or value                                              | Item 17 names key and value symmetrically         |
-| Output               | `key: value`, no trailing newline                         | Pastes into a query field unchanged               |
+| Copy target          | name, value or pair                                       | Support substitutions and whole terms             |
+| Pair output          | `key: value`, no trailing newline                         | Pastes into a query field unchanged               |
 | Space after colon    | exactly one                                               | Consistent with the `key: value` output rationale |
 | Value transformation | none                                                      | `CAP-05 §5` forbids interpretation                |
 | Dispatch             | 500 ms after the first click, cancelled by a second press | Bounded delay without relying on system settings  |
@@ -1676,8 +1673,12 @@ exists to remove.
    `event.id` and `{{"a}b"}}` addresses `a}b`. The quoted form MUST be able to address every
    capturable key. Empty bare placeholders, malformed quoted placeholders, and unclosed
    placeholders MUST block saving with an inline error.
-4. **Copy trigger and scope.** The stash view MUST list saved templates eligible under `TPL-02` by
-   name in alphabetical order. A click or keyboard activation of an eligible template MUST start one
+4. **Copy trigger and scope.** The stash view MUST apply `TPL-02` before ranking saved templates.
+   With a blank search it MUST show up to three names by descending count of successful clipboard
+   writes during this sidebar session. A trimmed search MUST show up to ten matching names, ignoring
+   case and ranking exact matches before prefixes and other substrings. Both lists MUST break ties
+   alphabetically. Searching MUST leave the clipboard untouched and distinguish no matching name
+   from an empty library or pool. A click or keyboard activation of an eligible template MUST start one
    copy attempt using the saved body and the active stash's pairs at activation, after enforcing
    expiry (`STASH-07`).
    The extension MUST NOT consult any other stash or the host page. For each placeholder occurrence,
@@ -1720,7 +1721,7 @@ exists to remove.
 10. **Unregistered language.** If a saved template's language is no longer registered, the
     extension MUST mark it unavailable in template settings without changing or deleting it.
     It MUST remain editable, deletable, and exportable. If it is otherwise eligible under
-    `TPL-02`, it MUST remain visible in the stash view with copy disabled and an explanation.
+    `TPL-02`, it MUST remain discoverable under §4 with copy disabled and an explanation.
     The extension MUST NOT write to the clipboard for that template and MUST dismiss any open
     copy picker with the same explanation. The analyst can reassign the template to a supported
     language or use the export and deletion flow in `TPL-03 §8`.
@@ -1771,8 +1772,8 @@ the same key in one query, without silently guessing which value belongs where.
    is a member of that pool. The filter MUST consider all pool members, not just the default
    language. If the stash is Unassigned or its group has no pool assignment, every saved template
    MUST be eligible. An invalid pool reference MUST behave as no assignment (`LANG-03 §5`). With
-   no pool assignments configured, no language-pool filtering applies. The eligible list MUST
-   retain `TPL-01 §4`'s sort order.
+   no pool assignments configured, no language-pool filtering applies. The workspace MUST apply
+   the search, ranking and result limits of `TPL-01 §4` to the eligible templates.
 3. **Management and empty state.** Template settings MUST continue to list every saved template
    and allow editing or deletion regardless of the active stash's group or pool. There MUST NOT
    be a separate per-template group restriction. If templates exist but none are eligible for
@@ -2355,9 +2356,9 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    fragment and history changes too and MUST NOT be used alone (`GRP-01 §4 (e)`). Listeners MUST be
    registered at the top level of the background context so the event page is woken by them, and MUST
    be removed when the `GRP-01 §1` master switch is off so that no work is observable.
-5. **Banner host and focus.** The banner MUST be rendered in the extension's own shadow host. It MUST
-   NOT use `alert`/`confirm`/`prompt`. It MUST be focusable and placed so that one `Tab` from the
-   document start reaches it, and it MUST NOT be given focus programmatically.
+5. **Banner host and focus.** Only the extension's sidebar document MAY render the offer.
+   Actions MUST be keyboard accessible. Showing the offer MUST NOT move focus, open a dialog
+   or alter the page. A response MUST apply only to the same active tab and authorized document.
 6. **Self-initiated tabs.** Tabs opened by `STASH-10 §9` MUST be recorded by the `tabId` returned from
    `tabs.create`, and MUST be exempt from `GRP-01` until that tab reports a different URL.
 7. **Group rendering.** All three `GRP-04` modes are DOM and CSS in the panel document; no additional
@@ -2375,10 +2376,9 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    document of `GRP-03 §11` under the `CAP-01 §9–12` schema mechanism. None of them requires an
    additional permission. Group patterns MUST NOT be mirrored into the allowlist store
    (`GRP-02 §16`).
-9. **Known limits.** `activeTab` is not granted by sidebar interaction, so no URL can be read from the
-   sidebar without host access; a tab the extension cannot read yields no URL and MUST be treated as
-   no match; the panel document is torn down when the sidebar closes (`BIND-02 §5`), which is why the
-   offer is a page banner and not a sidebar message.
+9. **Known limits.** Sidebar interaction does not grant `activeTab`. A URL unavailable to the
+   extension MUST yield no match. Closing the sidebar tears down its document (`BIND-02 §5`)
+   and MUST NOT trigger a fallback notification on the page.
 
 ### Future backlog
 

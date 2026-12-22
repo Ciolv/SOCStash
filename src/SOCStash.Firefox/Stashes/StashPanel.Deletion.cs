@@ -41,6 +41,7 @@ public partial class StashPanel
     {
         if (_busy || _confirmDelete is not { } confirmation) return;
         _confirmDelete = null;
+        if (HasStashDraft(confirmation.Id)) _menuOwner = null;
         _focusTarget = DeleteReturnFocus(confirmation.Id);
     }
 

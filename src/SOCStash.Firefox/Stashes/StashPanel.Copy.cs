@@ -22,8 +22,31 @@ public partial class StashPanel
     public Task CopyPair(Guid stashId, int sequence) => CopyPairAsync(stashId, sequence);
 
     [JSInvokable]
-    public Task CopyClickedPair(Guid stashId, int sequence, string key, string value) =>
-        CopyPairAsync(stashId, sequence, (key, value));
+    public Task CopyClickedPair(Guid stashId, int sequence, string key, string value, string target) =>
+        CopyPairAsync(stashId, sequence, (key, value), target);
+
+    [JSInvokable]
+    public async Task RunFieldAction(Guid stashId, int sequence, string action)
+    {
+        if (action is "edit-key" or "edit-value" && _edit is not null && !await FinishInterruptionAsync()) return;
+        if (_busy || (_state?.ActiveId != stashId && _inspectedStash != stashId) ||
+            FindStash(stashId) is not { } stash ||
+            stash.Pairs.FirstOrDefault(item => item.Seq == sequence) is not { } pair) return;
+
+        switch (action)
+        {
+            case "delete":
+                await DeletePairAsync(stashId, pair);
+                break;
+            case "edit-key" or "edit-value":
+                await BeginEdit(stash, pair, action == "edit-key");
+                break;
+            case "key" or "value" or "pair":
+                await CopyPairAsync(stashId, sequence, (pair.Key, pair.Value), action);
+                break;
+        }
+        StateHasChanged();
+    }
 
     [JSInvokable]
     public async Task CopyAllPairs(Guid stashId)
@@ -40,7 +63,8 @@ public partial class StashPanel
         await WriteCopyAsync(module, stashId, PairClipboardText.FormatAll(stash.Pairs), () => success, error);
     }
 
-    private async Task CopyPairAsync(Guid stashId, int sequence, (string Key, string Value)? clicked = null)
+    private async Task CopyPairAsync(Guid stashId, int sequence, (string Key, string Value)? clicked = null,
+        string target = "pair")
     {
         if (_state?.ActiveId != stashId && _inspectedStash != stashId) return;
         var request = ++_copyRequest;
@@ -50,8 +74,18 @@ public partial class StashPanel
             (clicked is { } snapshot && (pair.Key, pair.Value) != snapshot))
             return;
 
-        await WriteCopyAsync(module, stashId, PairClipboardText.Format(pair),
-            () => Format("pairCopied", pair.Key, CopyValuePreview(pair.Value)), Label("pairCopyFailed"));
+        var text = target switch
+        {
+            "key" => pair.Key,
+            "value" => pair.Value,
+            _ => PairClipboardText.Format(pair)
+        };
+        await WriteCopyAsync(module, stashId, text, () => target switch
+        {
+            "key" => Format("pairNameCopied", CopyValuePreview(text)),
+            "value" => Format("pairValueCopied", CopyValuePreview(text)),
+            _ => Format("pairCopied", pair.Key, CopyValuePreview(pair.Value))
+        }, Label("pairCopyFailed"));
     }
 
     private async Task WriteCopyAsync(

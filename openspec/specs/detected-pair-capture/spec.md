@@ -44,6 +44,17 @@ The extension SHALL provide extension-owned highlights under `CAP-03 §1–2, §
 - **WHEN** access is absent, revoked, or the document is no longer authorized
 - **THEN** detection, overlays, and pending capture are stopped without requiring a reload
 
+#### Scenario: Light and dark investigation pages
+
+- **WHEN** an analyst holds Ctrl on a page with eligible pairs
+- **THEN** rounded green outlines with a contrasting edge identify targets without covering their contents
+- **AND** pointer gestures reach the page beneath the outlines
+
+#### Scenario: Forced colors
+
+- **WHEN** the system forces a color palette
+- **THEN** outlines use system colors and retain a visible boundary around eligible targets
+
 ### Requirement: Capture one selected candidate
 
 The application SHALL capture the selected pair under `CAP-04 §1–10` for this slice and provide a keyboard

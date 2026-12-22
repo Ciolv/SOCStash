@@ -6,8 +6,105 @@
 
 <PageTitle>@Label("extensionName")</PageTitle>
 
-<main class="activation">
-    <SOCStash.Firefox.Stashes.StashPanel />
+<main class="activation" data-view="@_view" data-theme="@_appearance">
+    <header class="application-bar">
+        <img src="icons/socstash.svg" width="24" height="24" alt="" />
+        <strong>@Label("extensionName")</strong>
+        <button type="button" class="icon-button" id="application-menu" popovertarget="application-actions"
+                aria-label="@Label("applicationMenu")" @ref="_menu">
+            <Icon Name="menu" />
+        </button>
+        <div id="application-actions" popover="auto">
+            <button type="button" id="manage-templates" popovertarget="application-actions"
+                    popovertargetaction="hide" @onclick="OpenTemplates">
+                <Icon Name="file-code" /> @Label("manageTemplates")
+            </button>
+            <button type="button" id="manage-sites" popovertarget="application-actions"
+                    popovertargetaction="hide" @onclick='() => Navigate("sites")'>
+                <Icon Name="globe" /> @Label("managedSites")
+            </button>
+            <button type="button" id="preferences-open" popovertarget="application-actions"
+                    popovertargetaction="hide" @onclick='() => Navigate("preferences")'>
+                <Icon Name="settings" /> @Label("preferences")
+            </button>
+        </div>
+    </header>
+    @if (_resumeToken is { } token)
+    {
+        <section class="resume-banner" aria-labelledby="resume-title" @key="token"
+                 @onkeydown='e => e.Key == "Escape" ? AnswerResumeAsync(token, "dismiss") : Task.CompletedTask'>
+            <div role="status">
+                <strong id="resume-title"><Icon Name="rotate-ccw-clock" /> @_resumeTitle</strong>
+                <small>@_resumeDetails</small>
+            </div>
+            <div class="resume-actions">
+                <button type="button" class="primary" @onclick='() => AnswerResumeAsync(token, "activate")'>
+                    @Label("stashActivate")
+                </button>
+                <button type="button" @onclick='() => AnswerResumeAsync(token, "later")'>
+                    @Label("resumeLater")
+                </button>
+                <button type="button" @onclick='() => AnswerResumeAsync(token, "mute")'>
+                    @Label("resumeMute")
+                </button>
+            </div>
+            <button type="button" class="icon-button" aria-label="@Label("pairUndoDismiss")"
+                    @onclick='() => AnswerResumeAsync(token, "dismiss")'>
+                <Icon Name="x" />
+            </button>
+        </section>
+    }
+    @if (_view != "workspace")
+    {
+        <div class="preference-back">
+            <button type="button" id="workspace-back" @onclick='() => Navigate("workspace")' @ref="_back">
+                <Icon Name="arrow-left" /> @Label("workspace")
+            </button>
+            @if (_view != "preferences")
+            {
+                <button type="button" id="preferences-back" @onclick='() => Navigate("preferences")'>
+                    @Label("allPreferences")
+                </button>
+            }
+        </div>
+        <nav class="preference-nav" aria-label="@Label("preferences")">
+            <h1>@Label("preferences")</h1>
+            @foreach (var group in Destinations.GroupBy(item => item.Group))
+            {
+                <h2>@Label(group.Key)</h2>
+                <div>
+                    @foreach (var item in group)
+                    {
+                        <button type="button" data-destination="@item.View" @onclick="() => Navigate(item.View)"
+                                aria-current="@(_view == item.View ? "page" : null)">
+                            <span class="preference-symbol"><Icon Name="@item.Icon" /></span>
+                            <span>@Label(item.Title)<small>@Label(item.Hint)</small></span>
+                            <Icon Name="chevron-right" />
+                        </button>
+                    }
+                </div>
+            }
+        </nav>
+        @if (_view is "preferences" or "appearance")
+        {
+            <section class="appearance-settings">
+                <h2>@Label("appearance")</h2>
+                <div class="theme-options" role="group" aria-label="@Label("appearance")">
+                    @foreach (var item in Themes)
+                    {
+                        <button type="button" data-appearance="@item.Value"
+                                aria-pressed="@(_appearance == item.Value ? "true" : "false")"
+                                @onclick="() => SetAppearanceAsync(item.Value)">
+                            <Icon Name="@item.Icon" /> @Label(item.Title)
+                        </button>
+                    }
+                </div>
+                <p>@Label("appearanceHint")</p>
+                <p role="status">@_appearanceError</p>
+            </section>
+        }
+    }
+    <SOCStash.Firefox.Stashes.StashPanel OpenTemplates="OpenTemplates" />
     <p role="status">@ShortcutNotice</p>
     @if (Offer is { } offer)
     {
@@ -34,7 +131,9 @@
         <form @onsubmit="AddAsync" @onsubmit:preventDefault>
             <label for="site-pattern">@Label("sitePattern")</label>
             <input id="site-pattern" @bind="Pattern" @bind:event="oninput" required />
-            <button type="submit" disabled="@(!Ready || Busy)">@Label("addSite")</button>
+            <button type="submit" class="primary" disabled="@(!Ready || Busy)">
+                <Icon Name="plus" /> @Label("addSite")
+            </button>
         </form>
         <p role="status">@Error</p>
         @if (Ready && Entries.Length == 0)
@@ -43,7 +142,7 @@
         }
         @foreach (var entry in Entries)
         {
-            <article @key="entry.Pattern" aria-label="@entry.Pattern">
+            <article @key="entry.Pattern" aria-label="@entry.Pattern" data-state="@entry.Status">
                 <p class="site-pattern">@entry.Pattern</p>
                 <p class="site-state">@Label(entry.Status == "active" ? "siteEnabled" : entry.Status)</p>
                 <div class="site-actions">
@@ -52,31 +151,140 @@
                         <button type="button" disabled="@Busy"
                                 aria-label='@SiteActionLabel("grantAccess", entry.Pattern)'
                                 @onclick='() => ChangeAsync("requestAccess", entry.Pattern)'>
-                            @Label("grantAccess")
+                            <Icon Name="check" /> @Label("grantAccess")
                         </button>
                     }
-                    <button type="button" disabled="@Busy"
+                    <button type="button" class="danger" disabled="@Busy"
                             aria-label='@SiteActionLabel("removeSite", entry.Pattern)'
                             @onclick='() => ChangeAsync("remove", entry.Pattern)'>
-                        @Label("removeSite")
+                        <Icon Name="trash" /> @Label("removeSite")
                     </button>
                 </div>
             </article>
         }
-        <p id="file-guidance">@Label("sitesPrivacy")</p>
-        <label for="import-sites">@Label("sitesImport")</label>
-        <input id="import-sites" type="file" accept=".json,application/json" @ref="_file"
-               aria-describedby="file-guidance" disabled="@(!Ready || Busy)" @onchange="ImportAsync" />
-        <button id="export-sites" type="button" aria-describedby="file-guidance"
-                disabled="@(!Ready || Busy)" @onclick="ExportAsync">@Label("sitesExport")</button>
+        <footer class="site-files">
+            <p id="file-guidance">@Label("sitesPrivacy")</p>
+            <div class="file-actions">
+                <label class="file-pick" for="import-sites">
+                    <Icon Name="upload" /> @Label("sitesImport")
+                    <input id="import-sites" type="file" accept=".json,application/json" @ref="_file"
+                           aria-describedby="file-guidance" disabled="@(!Ready || Busy)" @onchange="ImportAsync" />
+                </label>
+                <button id="export-sites" type="button" aria-describedby="file-guidance"
+                        disabled="@(!Ready || Busy)" @onclick="ExportAsync">
+                    <Icon Name="download" /> @Label("sitesExport")
+                </button>
+            </div>
+        </footer>
         <p id="site-result" role="status">@FileNotice</p>
     </section>
     <ResumeSettings />
 </main>
 
 @code {
+    private static readonly (string Group, string View, string Icon, string Title, string Hint)[] Destinations =
+    [
+        ("general", "appearance", "sun-moon", "appearance", "themeHint"),
+        ("investigations", "retention", "timer", "stashRetention", "retentionHint"),
+        ("investigations", "resume", "rotate-ccw-clock", "resumeHeading", "resumeHint"),
+        ("investigations", "groups", "folders", "groups", "groupsHint"),
+        ("queries", "templates", "file-code", "tplTitle", "templatesHint"),
+        ("queries", "pools", "languages", "languagePools", "poolsHint"),
+        ("captureSettings", "sites", "globe", "managedSites", "sitesHint")
+    ];
+
+    private static readonly (string Value, string Icon, string Title)[] Themes =
+    [
+        ("system", "monitor", "themeSystem"),
+        ("light", "sun", "themeLight"),
+        ("dark", "moon", "themeDark")
+    ];
+
+    private const string AppearanceKey = "socstash.appearance";
+    private string _view = "workspace";
+    private string _appearance = "system";
+    private string? _appearanceError;
+    private ElementReference _menu;
+    private ElementReference _back;
+    private bool _focusNavigation;
+
+    private string? _resumeToken;
+    private string? _resumeTitle;
+    private string? _resumeDetails;
+
+    [JSInvokable]
+    public Task ShowResume(string? token, string label, int count, string activity)
+    {
+        _resumeToken = token;
+        _resumeTitle = string.Format(Label("resumeTitle"), label);
+        _resumeDetails = string.Format(Label("resumeDetails"), count, activity);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task AnswerResumeAsync(string token, string action)
+    {
+        if (_resumeToken != token || _module is null) return;
+        _resumeToken = null;
+        try
+        {
+            await _module.InvokeVoidAsync("answerResume", token, action);
+        }
+        catch (JSException)
+        {
+            // The background may already have withdrawn this offer.
+        }
+    }
+
+    private void OpenTemplates() => Navigate("templates");
+
+    private void Navigate(string view)
+    {
+        _view = view;
+        _focusNavigation = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusNavigation) return;
+        _focusNavigation = false;
+        await (_view == "workspace" ? _menu : _back).FocusAsync();
+    }
+
+    private async Task RestoreAppearanceAsync()
+    {
+        try
+        {
+            var saved = await Js.InvokeAsync<string?>("localStorage.getItem", AppearanceKey);
+            if (saved is "light" or "dark") _appearance = saved;
+        }
+        catch (JSException)
+        {
+            // Storage can be unavailable in private windows. System remains usable.
+        }
+    }
+
+    private async Task SetAppearanceAsync(string value)
+    {
+        _appearance = value;
+        _appearanceError = null;
+        try
+        {
+            await Js.InvokeVoidAsync("localStorage.setItem", AppearanceKey, value);
+        }
+        catch (JSException)
+        {
+            _appearanceError = Label("themeSaveFailed");
+        }
+    }
+
     private static readonly string[] TextKeys =
     [
+        "resumeTitle", "resumeDetails", "resumeLater", "resumeMute", "stashActivate", "pairUndoDismiss",
+        "applicationMenu", "manageTemplates", "preferences", "workspace", "allPreferences",
+        "general", "appearance", "themeHint", "investigations", "stashRetention", "retentionHint",
+        "resumeHeading", "resumeHint", "groups", "groupsHint", "queries", "tplTitle", "templatesHint",
+        "languagePools", "poolsHint", "captureSettings", "sitesHint", "themeSystem", "themeLight",
+        "themeDark", "appearanceHint", "themeSaveFailed",
         "extensionName", "managedSites", "activationHint", "sitePattern", "addSite", "emptySites",
         "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite",
         "siteActionForPattern", "invalidPattern", "siteUnavailable", "stashShortcutDescription",
@@ -101,6 +309,7 @@
     {
         try
         {
+            await RestoreAppearanceAsync();
             _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/activation/sidebar.js");
             _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
             _reference = DotNetObjectReference.Create(this);

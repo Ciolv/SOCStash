@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Save a query
 
-1. Open **Template settings** under **Query templates**. Choose **New template**.
+1. Open **Application menu → Manage templates**. Choose **New template**.
 2. Enter a unique name and select the language of your target query.
 3. Insert a placeholder where a whole string literal belongs. For example, enter
    `host.name: {{host}} AND event.id: {{event.id}}` for a Kibana query.
@@ -20,9 +20,15 @@ JSON string inside the placeholder, such as `{{"a}b"}}`. Type `\{{` to emit lite
 
 ## Copy a query
 
-Choose the template name in the sidebar. The active stash supplies values even while you inspect another stash.
+Return to **Workspace** and choose a template under **Query templates**. The active stash supplies the values.
 A group with a language pool limits the visible templates to the languages in that pool.
-The full library remains available under **Template settings**.
+
+The three shortcuts reflect successful copies since you opened this sidebar. Ties use alphabetical order.
+Type part of a name to see up to ten matches. Enter the full name to bring an exact match to the top.
+Clear the search to return to the shortcuts.
+
+Use **Application menu → Manage templates** to search the full library, including sources outside the pool.
+Choose **Show more templates** for the next ten entries.
 
 When the same key has several captures, select a value for each highlighted occurrence and choose **Copy**.
 Press **Esc** to cancel. A missing key contributes no text. Check the notice for missing keys and

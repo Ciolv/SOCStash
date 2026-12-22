@@ -50,6 +50,8 @@ test("sidebar rejects invalid input and requests both shorthand origins together
     });
   }, messages);
   await openSidebar(page);
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-sites").click();
   const input = page.getByLabel("Site pattern");
   await input.fill("file:///example");
   await input.press("Enter");

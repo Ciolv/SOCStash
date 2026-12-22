@@ -102,8 +102,9 @@ same change so its dependency boundaries are checked alongside the implementatio
 [Resume](../reference/requirements.md#grp-01-offer-to-resume-a-stash-on-return-to-its-site)
 belongs to Stashes: a tab switch or new document can trigger a non-modal offer to activate the
 matching stash, but only accepting the offer activates it. Its match key identifies a particular
-investigation and differs from the URL pattern used to group stashes. The browser adapter delivers
-the event and renders the offer; the C# application decides whether to offer it.
+investigation and differs from the URL pattern used to group stashes. The C# application decides
+eligibility. The Firefox background routes the offer to the sidebar for the active tab in that window.
+The website receives no investigation details or controls.
 
 The sidebar and browser bindings are not feature slices. A browser binding, a SIEM detection
 profile, and a query formatter are separate extension points, not one universal adapter.
