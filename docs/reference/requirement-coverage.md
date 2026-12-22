@@ -265,7 +265,8 @@ and [sidebar workflow](../../tests/playwright/workflows/languages.spec.ts).
 
 The registry ships with the extension. A new build rechecks stored IDs on load.
 The [recovery tests](../../tests/vitest/language-transfer.test.ts) exercise LANG-04 §5 across sidebar reload.
-Failed clears retain only stash and language IDs locally. If both writes fail, retry lasts for the open view.
+Failed clears retain only stash and language IDs locally. A sidebar storage snapshot survives a failed retry write.
+If all stores reject writes, only the open view can retain a new retry.
 Template preselection and filtering belong to the separate template workflow.
 
 ## Optional stash naming
