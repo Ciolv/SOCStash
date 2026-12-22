@@ -29,6 +29,7 @@ type Source = {
   languageOverrideId?: string | null;
   name?: string | null;
   number?: number;
+  fallbackNumber?: number;
 };
 export type State = { activeId: string; stashes: Source[] };
 export const settingsKey = "socstashSettings";

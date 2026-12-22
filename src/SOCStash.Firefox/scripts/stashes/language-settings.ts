@@ -81,7 +81,27 @@ function repair(settings: Settings) {
 }
 
 // Keep failed invalidations ineffective until the original value has been removed.
-const invalidated = new Map<string, string>();
+const retryKey = "socstashPendingLanguageClears";
+let unsaved = new Map<string, string>();
+
+async function pendingClears() {
+  const local = browser.storage?.local;
+  const entries = (await local?.get(retryKey))?.[retryKey];
+  const pending = new Map<string, string>();
+  if (Array.isArray(entries)) {
+    for (const pair of entries) {
+      if (
+        Array.isArray(pair) &&
+        pair.length === 2 &&
+        typeof pair[0] === "string" &&
+        typeof pair[1] === "string"
+      )
+        pending.set(pair[0], pair[1]);
+    }
+  }
+  return pending;
+}
+
 export async function languageView(current: Settings, state: State) {
   let { settings, notices } = repair(structuredClone(current));
   if (notices.length) {
@@ -103,33 +123,61 @@ export async function languageView(current: Settings, state: State) {
     }
   }
 
-  for (const stash of state.stashes) {
-    const value = stash.languageOverrideId;
-    if (
-      !value ||
-      (invalidated.get(stash.id) !== value &&
-        choices(settings, stash.creationUrl).includes(value))
-    ) {
-      invalidated.delete(stash.id);
-      continue;
-    }
-    invalidated.set(stash.id, value);
-    stash.languageOverrideId = null;
-    try {
+  const reconcile = async () => {
+    const saved = await pendingClears();
+    const invalidated = new Map([...saved, ...unsaved]);
+    const remaining = new Map<string, string>();
+    for (const stash of state.stashes) {
+      const value = stash.languageOverrideId;
       if (
-        await changeLanguage(stash.id, stash.creationUrl ?? null, value, null)
-      ) {
-        invalidated.delete(stash.id);
+        !value ||
+        (invalidated.get(stash.id) !== value &&
+          choices(settings, stash.creationUrl).includes(value))
+      )
+        continue;
+      stash.languageOverrideId = null;
+      const cleared = await changeLanguage(
+        stash.id,
+        stash.creationUrl ?? null,
+        value,
+        null,
+      ).catch(() => false);
+      if (cleared) {
         notices.push({
           key: "poolOverrideRemoved",
-          args: [stash.name || String(stash.number), value],
+          args: [
+            stash.name || String(stash.fallbackNumber ?? stash.number),
+            value,
+          ],
         });
-      } else notices.push({ key: "poolFailed", args: [] });
-    } catch {
-      notices.push({ key: "poolFailed", args: [] });
+      } else {
+        remaining.set(stash.id, value);
+        notices.push({ key: "poolFailed", args: [] });
+      }
     }
-  }
+    await savePending(saved, remaining);
+  };
+  if (navigator.locks) await navigator.locks.request(retryKey, reconcile);
+  else await reconcile();
   return { settings, notices, failed: false };
+}
+
+async function savePending(
+  saved: Map<string, string>,
+  remaining: Map<string, string>,
+) {
+  unsaved = new Map();
+  if (
+    saved.size === remaining.size &&
+    [...remaining].every(([id, value]) => saved.get(id) === value)
+  )
+    return;
+  try {
+    await browser.storage.local.set({ [retryKey]: [...remaining] });
+  } catch {
+    // The failed stash write already produced a notice. Retain the retry in this view.
+    unsaved = remaining;
+  }
 }
 
 export function languageIds() {

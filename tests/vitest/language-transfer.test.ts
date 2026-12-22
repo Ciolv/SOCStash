@@ -150,3 +150,68 @@ it("fails closed when cleanup cannot be saved and refuses stale group drafts", a
   expect(failure?.key).toBe("poolInvalidChoice");
   expect(set).toHaveBeenCalledOnce();
 });
+
+it("retries a failed clear after reopening even if eligibility returns", async () => {
+  const saved = structuredClone(local);
+  const { sendMessage } = stub(saved);
+  const data = new Map<string, unknown>([[settingsKey, saved]]);
+  browser.storage.local.get = async (key) => ({ [key]: data.get(key) });
+  browser.storage.local.set = async (values) => {
+    for (const [key, value] of Object.entries(values)) data.set(key, value);
+  };
+  const state = {
+    activeId: "active",
+    stashes: [
+      {
+        id: "inactive",
+        languageOverrideId: "esql",
+        number: 2,
+        fallbackNumber: 5,
+      },
+      { id: "active", languageOverrideId: "esql" },
+    ],
+  };
+  sendMessage.mockRejectedValue(new Error("write failed"));
+  const first = await languageView(saved, structuredClone(state));
+  expect(first.notices.map((notice) => notice.key)).toEqual([
+    "poolFailed",
+    "poolFailed",
+  ]);
+  vi.resetModules();
+  const reopened =
+    await import("../../src/SOCStash.Firefox/scripts/stashes/language-settings");
+  reopened.setRegistry(ids);
+  saved.pools![0].members.push("esql");
+  state.stashes[1].languageOverrideId = "kql";
+  sendMessage.mockReset().mockResolvedValue({ status: "Saved" });
+  const result = await reopened.languageView(saved, state);
+  expect(state.stashes.map((stash) => stash.languageOverrideId)).toEqual([
+    null,
+    "kql",
+  ]);
+  expect(result.notices.map((notice) => notice.key)).toEqual([
+    "poolOverrideRemoved",
+  ]);
+  expect(result.notices[0].args).toEqual(["5", "esql"]);
+  expect(sendMessage).toHaveBeenCalledOnce();
+  state.stashes[0].languageOverrideId = "esql";
+  await reopened.languageView(saved, state);
+  expect(state.stashes[0].languageOverrideId).toBe("esql");
+});
+
+it("retains a failed clear in the open sidebar when both writes fail", async () => {
+  const saved = structuredClone(local);
+  const { sendMessage, set } = stub(saved);
+  const state = {
+    activeId: "active",
+    stashes: [{ id: "active", languageOverrideId: "esql" }],
+  };
+  sendMessage.mockResolvedValueOnce({ status: "Failed" });
+  set.mockRejectedValueOnce(new Error("quota"));
+  const first = await languageView(saved, structuredClone(state));
+  expect(first.notices[0].key).toBe("poolFailed");
+  saved.pools![0].members.push("esql");
+  await languageView(saved, state);
+  expect(state.stashes[0].languageOverrideId).toBeNull();
+  expect(sendMessage).toHaveBeenCalledTimes(2);
+});
