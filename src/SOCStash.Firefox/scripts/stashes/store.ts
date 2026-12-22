@@ -144,6 +144,7 @@ export function transact(
   apply: Apply,
   command: StashRequest,
   idleMinutes?: number,
+  labelFormat?: string,
 ) {
   return new Promise<Reply>((resolve, reject) => {
     const transaction = db.transaction("stashState", "readwrite");
@@ -155,7 +156,7 @@ export function transact(
         reply = JSON.parse(
           apply(
             read.result ?? "null",
-            JSON.stringify({ ...command, idleMinutes }),
+            JSON.stringify({ ...command, idleMinutes, labelFormat }),
           ),
         );
         if (reply.changed) store.put(JSON.stringify(reply.state), "current");
@@ -182,7 +183,13 @@ export async function dispatch(
     if (authorize && !(await authorize()))
       throw new Error("Capture is not authorized.");
     const request = typeof command === "function" ? await command() : command;
-    reply = await transact(db, apply, request, idleMinutes);
+    reply = await transact(
+      db,
+      apply,
+      request,
+      idleMinutes,
+      browser.i18n?.getMessage("stashLabel"),
+    );
   } finally {
     db.close();
   }

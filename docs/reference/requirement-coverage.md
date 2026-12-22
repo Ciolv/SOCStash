@@ -265,7 +265,7 @@ and [rendered naming workflows][naming-workflows].
 | Requirement          | Clauses  | Status      | Coverage                                                 |
 | -------------------- | -------- | ----------- | -------------------------------------------------------- |
 | [STASH-06][stash-06] | §1, §3–5 | Implemented | Optional inline names, validation, and editor lifecycle  |
-| [STASH-06][stash-06] | §2       | Partial     | Durable, non-reusing fallback numbers and legacy labels  |
+| [STASH-06][stash-06] | §2       | Implemented | Distinct localized fallbacks and durable numbering       |
 | [STASH-06][stash-06] | §6       | Partial     | Resolves a draft before creation or switching            |
 | [STASH-06][stash-06] | §7       | Partial     | Durable rename that preserves captured pairs and order   |
 | [STASH-06][stash-06] | §8–9     | Implemented | Committed labels in existing UI and rename activity      |
@@ -273,7 +273,9 @@ and [rendered naming workflows][naming-workflows].
 | [STASH-07][stash-07] | §3       | Partial     | A changed name updates the stash activity timestamp      |
 | [CAP-06][cap-06]     | §10, §17 | Partial     | Rename teardown and open pair edits when starting rename |
 
-Derived numbers are unique, but a custom name can match another stash's fallback text.
+The [transaction workflow][removal-transactions] checks localized label conflicts across rename,
+reload from IndexedDB, clearing a custom name and capture. The Core and dispatcher tests also check
+reserved future numbers, duplicate custom names, legacy snapshots and the creation counter.
 Rename preserves pair order and records activity, so the existing recency sort can move a stash row.
 Whole-stash deletion, pinning, and expiry enforcement are outside this slice. The known pair editor
 teardown gap remains unchanged.

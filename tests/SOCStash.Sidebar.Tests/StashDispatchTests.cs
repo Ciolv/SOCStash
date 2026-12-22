@@ -9,6 +9,29 @@ namespace SOCStash.Sidebar.Tests;
 
 public sealed class StashDispatchTests
 {
+    [Fact]
+    public void LocalizedCreationAndCaptureRepliesAgreeAfterACollision()
+    {
+#pragma warning disable CA1416
+        const string id = "4ac6718c-3161-4429-871b-707498727acb";
+        var legacy = $$"""
+            {"activeId":"{{id}}","stashes":[{"id":"{{id}}","number":1,"name":"Fall 2",
+            "lastActivityAt":"{{DateTimeOffset.UtcNow:O}}","pairs":[]}]}
+            """;
+        using var created = JsonDocument.Parse(StashDispatch.Apply(legacy, """
+            {"type":"stash-create","labelFormat":"Fall {0}"}
+            """));
+        Assert.Equal(3, created.RootElement.GetProperty("stashNumber").GetInt32());
+        var state = created.RootElement.GetProperty("state");
+        Assert.Equal(3, state.GetProperty("stashes")[1].GetProperty("fallbackNumber").GetInt32());
+        using var captured = JsonDocument.Parse(StashDispatch.Apply(state.GetRawText(), """
+            {"type":"stash-append","labelFormat":"Fall {0}",
+             "draft":{"key":"a","value":"b","sourceUrl":"","pageTitle":""}}
+            """));
+        Assert.Equal(3, captured.RootElement.GetProperty("stashNumber").GetInt32());
+#pragma warning restore CA1416
+    }
+
     [Theory]
     [InlineData(true, "Saved", true)]
     [InlineData(false, "Conflict", false)]
