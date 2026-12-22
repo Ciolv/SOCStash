@@ -14,6 +14,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 | `GRP`   | Stash grouping                   | 18–22               | MVP     |
 | `TPL`   | Query templates                  | 23–25               | MVP     |
 | `LANG`  | Language pools                   | 26–29               | MVP     |
+| `PREF`  | Complete preferences transfer    | derived             | MVP     |
 | `BIND`  | Browser specific implementation  | derived off of 1-29 | MVP     |
 | `WF`    | Workflow aids                    | 30–34               | v1.1    |
 | `STAT`  | Statistics                       | 35–40               | v1.2    |
@@ -36,7 +37,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Status: `CAP-01` – `CAP-07`, `STASH-01` – `STASH-10`, `GRP-01` – `GRP-04`, `USE-01` – `USE-03`,
 `TPL-01` – `TPL-03`, `LANG-01` – `LANG-04`, and `BIND-01` – `BIND-03` specified, replacing wish-list
-items 1-29.
+items 1-29. `PREF-01` proposes a combined file using the existing transfer formats.
 
 ### Conventions
 
@@ -1350,7 +1351,8 @@ decision in the user's hands means the extension never guesses which sites belon
     duration, as well as language pools and their group assignments (`LANG-03`), MUST be persisted
     in a single extension settings document, separate from the allowlist document and using the
     same versioned schema mechanism (`CAP-01 §9–12`), so that the allowlist's lossless round-trip
-    promise (`CAP-01 §12`) is not widened to cover unrelated settings.
+    promise (`CAP-01 §12`) is not widened to cover unrelated settings. The complete export under
+    `PREF-01` embeds this document unchanged alongside the separate allowlist document.
 
 **Rationale:** A tenant hostname such as `acme-prod.siem.example.com` is unreadable at sidebar width,
 and an alias is the cheapest way to make the group list scannable without letting the user invent a
@@ -1829,7 +1831,8 @@ unrelated query languages. With no pool configured, analysts can use their full 
    Each array entry MUST contain only the saved `name`, `languageId`, and source `body`, all as
    strings. The operation MUST be local. The extension MUST NOT add stash data, captured values,
    resolved queries, URL groups, or language pools to the file. Literal text already in a saved
-   template body MUST be exported verbatim.
+   template body MUST be exported verbatim. `PREF-01` embeds this dedicated document unchanged
+   as a section of the complete preferences file.
 2. **Export.** The Templates settings page MUST offer **Export all** and **Export selected**.
    The first MUST export the full saved library; the second MUST export exactly the one or more
    selected saved templates. Neither action MUST depend on the active stash or group. An export
@@ -1839,7 +1842,7 @@ unrelated query languages. With no pool configured, analysts can use their full 
    report success. Canceling the save MUST NOT change the library or be reported as success.
    An unavailable language ID MUST NOT block exporting a saved template; export does not resolve
     templates or call a formatter. Import still requires a supported ID (§3).
-3. **Whole-file validation.** The analyst MUST start import by choosing a local file in Templates
+3. **Whole-file validation.** The analyst MUST start standalone import by choosing a local file in Templates
    settings. The extension MUST reject unreadable files, malformed JSON, the wrong document
    type, unsupported schema versions, and documents that fail the matching shipped schema.
    A newer schema version MUST produce a distinct error. The extension MUST also validate
@@ -2206,6 +2209,84 @@ choice survives pool-default changes without affecting which templates the analy
 | New template language | preselect effective language or leave blank        | Saves a choice without restricting the editor   |
 | Expiry                | unchanged                                          | A language choice is not investigation activity |
 
+### PREF-01: Import and export all preferences
+
+**Release:** MVP · **MoSCoW:** Should · **Depends on:** `CAP-01`, `GRP-03`, `LANG-03`, `TPL-03`
+
+> An analyst can transfer their complete configuration and saved template library between
+> Firefox profiles in one file, while keeping investigations and browser permissions local.
+
+**Statement**
+
+1. **Entry points.** The bottom of general Preferences MUST offer **Export settings** and
+   **Import settings**. Both actions MUST have visible text, keyboard access and visible focus
+   at the minimum supported sidebar width. Groups, Managed sites and Templates MUST retain
+   their existing independent import and export controls, including **Export selected**.
+2. **Complete file.** Export MUST produce one local UTF-8 JSON file with a shipped, versioned
+   schema. Version 1 MUST contain `documentType` = `"socstash-preferences"`, `schemaVersion` = `1`
+   and the four required sections below. Export MUST work on a fresh profile. Use effective
+   defaults and empty collections for sections without saved entries.
+3. **Reuse.** Each section with a standalone format MUST use that feature's export logic and
+   contain its complete JSON object, including its own version fields. The object MUST NOT be
+   encoded as a string, flattened or duplicated. Extracting it unchanged MUST yield the same
+   document as a standalone export of the same data. The Templates section uses the complete
+   library regardless of selection. An empty library produces a valid empty array in its
+   document without enabling the standalone empty export action.
+4. **Privacy.** Before export, explain that the file can expose site patterns, URL queries,
+   aliases, muted hosts and literal text in template sources. The extension MUST NOT send
+   the file to a remote service. Exclude stashes, captured pairs, stash URLs and overrides,
+   rendered queries, drafts, undo records, temporary suppression timers, retry state,
+   browser grants, browser shortcut bindings and executable language definitions. Preserve
+   literal values in settings and template sources. A canceled or failed save MUST NOT be
+   reported as a successful download.
+5. **Validation.** Validate the outer document and every section before any writes. Reuse
+   each feature's importer, validation and merge planning. Reject an unreadable, malformed,
+   incomplete or unsupported document in full. Identify the section and field when known,
+   with distinct feedback for a newer version. Apply the existing per-entry skip rules to
+   valid sections. Standalone importers MUST continue to accept supported older files and
+   MUST NOT silently interpret a complete file as a single section.
+6. **Combined review.** Present one preview grouped by section. Show current and incoming
+   values for changed preferences, additions, updates, duplicate and skipped entries, conflicts,
+   and affected groups and pools. Preserve local entries absent from the file. Apply the
+   existing group and pool mapping rules in `LANG-03 §6–10`, site merge rules in `CAP-01 §11`
+   and template conflict choices in `TPL-03`. Keep local muted hosts and add imported ones.
+   Apply the reviewed incoming theme, layout, retention and resume preferences on confirmation.
+   Restore the selected group through the merged group IDs or use the normal fallback.
+   Repeating an unchanged import MUST NOT create duplicates.
+7. **Impact.** Identify template replacements, invalidated language overrides, sites that
+   would become active with existing access and the number of stashes that would immediately
+   expire. Require explicit acknowledgement before applying a shorter retention period that
+   would permanently remove stashes. Import MUST NOT grant or request browser access. Sites
+   without access MUST remain inactive until the analyst separately grants access.
+8. **Confirmation.** Disable confirmation until conflicts are resolved. If the saved data,
+   supported languages, access or destructive impact changes before commit, refresh the
+   preview and require a new confirmation. Canceling MUST leave everything unchanged.
+   One confirmation MUST apply the reviewed settings and templates together. A failed
+   save MUST leave no partial import. Defer activation and destructive effects until the
+   complete configuration has been saved. Refresh open views without reload, report actual
+   outcomes by section and distinguish errors by text, icon and colour with accessible alerts.
+
+**Sections**
+
+| Section      | Source and contents                                                                        |
+| ------------ |--------------------------------------------------------------------------------------------|
+| `appearance` | `theme` with value `system`, `light` or `dark`                                             |
+| `settings`   | Groups export under `GRP-03 §11`, including retention, resume rules and all language pools |
+| `sites`      | Managed sites export under `CAP-01 §12`, including site patterns only                      |
+| `templates`  | Templates **Export all** under `TPL-03`, including names, language IDs and source bodies   |
+
+**Acceptance examples**
+
+- Export a configured profile and compare each nested document with its standalone export.
+  Import into a fresh profile. Verify an unused pool, a shared pool, aliases, the theme, muted
+  hosts and a template with placeholders. Verify that sites without grants remain inactive.
+- Import a file with valid settings and a newer template schema. Verify a section-specific
+  error and no changes. Repeat with an invalid pool definition and a valid template library.
+- Preview a template conflict and a retention reduction together. Cancel and verify that
+  templates, preferences and stashes remain intact. Repeat with a simulated write failure.
+- Change a saved template during review. The previous confirmation MUST NOT overwrite it.
+  Resolve the updated review and confirm once. Verify the merged state in a second sidebar.
+
 ### BIND-01: Firefox binding
 
 **Release:** MVP · **MoSCoW:** Must · **Depends on:** `CAP-01` · **Trace:** item 1b
@@ -2380,7 +2461,8 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    pool assignments (`LANG-03`) MUST live in the extension settings store, covered by the `storage`
    permission already declared (`BIND-01 §2`), and MUST be exported as the separate settings
    document of `GRP-03 §11` under the `CAP-01 §9–12` schema mechanism. None of them requires an
-   additional permission. Group patterns MUST NOT be mirrored into the allowlist store
+   additional permission. The same document forms the settings section under `PREF-01`.
+   Group patterns MUST NOT be mirrored into the allowlist store
    (`GRP-02 §16`).
 9. **Known limits.** Sidebar interaction does not grant `activeTab`. A URL unavailable to the
    extension MUST yield no match. Closing the sidebar tears down its document (`BIND-02 §5`)
