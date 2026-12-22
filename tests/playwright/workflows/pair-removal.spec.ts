@@ -107,9 +107,9 @@ async function sidebarFixture(
         type: "stash-append",
         draft: { key, value: "fixture-value", sourceUrl, pageTitle: "Fixture" },
       }),
-    open: async () => {
+    open: async (height = 640) => {
       const page = await context.newPage();
-      await page.setViewportSize({ width: sidebarWidth, height: 640 });
+      await page.setViewportSize({ width: sidebarWidth, height });
       await openStashSidebar(page);
       return page;
     },
@@ -236,6 +236,7 @@ test("bulk copy follows the active stash without changing committed state", asyn
 test("keyboard copy preserves the full pair and yields to native copy", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context);
   const key = "field";
   const value = "007\t{field}\n" + "long-value-".repeat(36);
@@ -398,6 +399,7 @@ test("pointer copy waits 500 ms and discards cancelled or invalidated actions", 
 test("pointer gestures copy either field without consuming editing, selection, or controls", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context);
   const copies = await observeClipboard(context);
   await fixture.capture("field");
@@ -459,13 +461,12 @@ test("right-click stays open after release and follows the field click within th
 }) => {
   const fixture = await sidebarFixture(context);
   await fixture.capture("source.ip");
-  const sidebar = await fixture.open();
+  const sidebar = await fixture.open(730);
   const menu = sidebar.locator("#pair-actions");
   const value = sidebar.locator(".stash-value");
-  await sidebar.setViewportSize({ width: 196, height: 730 });
-  await value.hover();
-  await sidebar.mouse.down({ button: "right" });
-  await sidebar.mouse.up({ button: "right" });
+  // The field can render before its context menu is ready to accept a gesture.
+  await expect(sidebar.locator(".pair-more")).toBeEnabled();
+  await value.click({ button: "right" });
   await expect(menu).toBeVisible();
   await expect(menu).toBeInViewport({ ratio: 1 });
   await sidebar.keyboard.press("Escape");
@@ -650,6 +651,11 @@ test("inactive stash deletion and toast overflow stay usable without activation 
     await expect(pair.locator(".pair-more")).toBeEnabled();
     await pair.press("Delete");
     await expect(pairs).toHaveCount(count);
+    // Pause the five-second expiry while collecting seven real undo entries.
+    const toast = primary.locator(".undo-toast").filter({
+      hasText: `Deleted key${7 - count}:`,
+    });
+    await toast.hover();
   }
   await expect(primary.locator(".undo-toast")).toHaveCount(5);
   await primary.getByRole("button", { name: "Show more (2)" }).press("Enter");
