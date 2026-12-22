@@ -11,7 +11,7 @@
 }
 
 .application-bar { min-block-size: 3rem; }
-.application-bar > svg { color: var(--brand); width: 1.35rem; height: 1.35rem; }
+.application-bar > img { flex: none; }
 #application-menu { margin-inline-start: auto; }
 #application-actions {
   inset: auto;

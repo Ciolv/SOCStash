@@ -9,6 +9,9 @@ test("the application menu renders an icon from the bundled Lucide sprite", asyn
   page,
 }) => {
   await openSidebar(page);
+  const logo = page.locator(".application-bar img");
+  await expect(logo).toHaveAttribute("src", "icons/socstash.svg");
+  await logo.evaluate((image: HTMLImageElement) => image.decode());
   const menu = page.locator("#application-menu svg");
   await expect(menu).toHaveAttribute("aria-hidden", "true");
   await expect(menu.locator("use")).toHaveAttribute(

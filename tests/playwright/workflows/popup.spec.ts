@@ -44,6 +44,9 @@ test("toolbar wraps the activation scope and supports both actions from the keyb
   const origin = "https://" + "a".repeat(60) + ".example.org";
   await page.emulateMedia({ colorScheme: "light" });
   await openPopup(page, origin + "/secret?private=1", "dark");
+  const logo = page.locator("h1 img");
+  await expect(logo).toHaveAttribute("src", "icons/socstash.svg");
+  await logo.evaluate((image: HTMLImageElement) => image.decode());
   await expect(page.locator("#site")).toHaveText(origin + "/*");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   expect(

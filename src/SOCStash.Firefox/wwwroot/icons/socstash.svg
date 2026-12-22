@@ -1,0 +1,27 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+SPDX-License-Identifier: CC0-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 32 32">
+<title>SOCStash</title>
+<defs>
+<linearGradient id="D" x1=".45" y1="0" x2=".7" y2="1">
+  <stop stop-color="#13b781"/>
+  <stop offset="1" stop-color="#056046"/>
+</linearGradient>
+<linearGradient id="D2" x1=".15" y1="0" x2=".85" y2="1">
+  <stop stop-color="#a3f9ce"/>
+  <stop offset="1" stop-color="#5cddac"/>
+</linearGradient>
+<linearGradient id="D3" x1=".15" y1="0" x2=".85" y2="1">
+  <stop stop-color="#1bc688"/>
+  <stop offset="1" stop-color="#079e71"/>
+</linearGradient>
+</defs>
+<rect x="2" y="9" width="28" height="21" rx="5" fill="#066c51"/>
+<rect x="5" y="3" width="20" height="20" rx="3" fill="url(#D3)" transform="rotate(-13 15 13)"/>
+<rect x="8" y="5" width="20" height="20" rx="3" fill="url(#D2)" transform="rotate(12 18 15)"/>
+<path fill="url(#D)" d="M2 12Q2 10 4 10L26 14Q30 14.6 30 18V25Q30 30 25 30H7Q2 30 2 25Z"/>
+<path fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+      d="M9 17.5L13.5 21L9 24.5M18 24.5H23"/>
+</svg>
