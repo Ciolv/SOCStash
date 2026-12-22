@@ -2,13 +2,19 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 export const themeKey = "socstash.appearance";
+export type Appearance = "light" | "dark" | "system";
+
+export function appearance(value: unknown): Appearance {
+  return value === "light" || value === "dark" ? value : "system";
+}
+
 export async function theme() {
   const storage =
     typeof browser === "undefined" ? undefined : browser.storage?.local;
   const value =
     (await storage?.get(themeKey))?.[themeKey] ??
     localStorage.getItem(themeKey);
-  return value === "light" || value === "dark" ? value : "system";
+  return appearance(value);
 }
 
 export async function saveTheme(value: string) {

@@ -128,6 +128,25 @@ test("Ctrl latches across a cross-element selection and drafts are discardable",
   ).toBe(0);
 });
 
+test("changing appearance preserves the focused manual draft", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await prepare(page);
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const prompt = page.getByRole("form", { name: "SOCStash" });
+  const input = prompt.getByRole("textbox", { name: "Field name" });
+  await input.fill("Event ID");
+  await page.evaluate(() => {
+    const fixture = Reflect.get(globalThis, "captureFixture");
+    fixture.notify({ type: "capture-theme", theme: "dark" });
+  });
+  await expect(prompt).toHaveCSS("background-color", "rgb(27, 41, 37)");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("Event ID");
+});
+
 test("keyboard capture fits above a selection near the viewport edge and saves its full value", async ({
   page,
 }) => {

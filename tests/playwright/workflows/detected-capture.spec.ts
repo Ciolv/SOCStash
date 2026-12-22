@@ -49,7 +49,14 @@ async function prepare(
   await loadScript(page, "activation/url-gate.js");
 }
 
-test("Ctrl outlines adapt to the browser and the page without obscuring text", async ({
+async function setAppearance(page: Page, theme: "light" | "dark" | "system") {
+  await page.evaluate((theme) => {
+    const notify = Reflect.get(globalThis, "captureControl");
+    notify({ type: "capture-theme", theme });
+  }, theme);
+}
+
+test("Ctrl outlines respect appearance changes without obscuring text", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -61,9 +68,7 @@ test("Ctrl outlines adapt to the browser and the page without obscuring text", a
   await expect(ring).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(ring).not.toHaveCSS("border-radius", "0px");
   await expect(ring).not.toHaveCSS("box-shadow", "none");
-  await page.evaluate(() => {
-    document.documentElement.style.colorScheme = "light";
-  });
+  await setAppearance(page, "light");
   await expect(ring).toHaveCSS("border-top-color", "rgb(8, 116, 76)");
   await page.keyboard.up("Control");
   await expect(ring).toHaveCount(0);
@@ -235,15 +240,45 @@ test("the chooser shares the capture theme and isolates its field rows", async (
   await page.keyboard.press("Tab");
   await expect(last).toBeFocused();
   await page.keyboard.press("Escape");
-  await page.evaluate(() => {
-    document.documentElement.style.colorScheme = "light";
-  });
+  await setAppearance(page, "light");
   await page.keyboard.press("Control+Shift+Space");
   await expect(panel).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(first).toHaveCSS("outline-color", "rgb(8, 116, 76)");
   await page.emulateMedia({ forcedColors: "active" });
   await expect(first).toHaveCSS("outline-width", "2px");
   await expect(first).toHaveCSS("outline-style", "solid");
+});
+
+test("capture follows SOCStash appearance over page and browser colors", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await prepare(page);
+  await page.evaluate(() => {
+    document.documentElement.style.colorScheme = "light";
+    const notify = Reflect.get(globalThis, "captureControl");
+    notify({ type: "capture-idle" });
+    notify({ type: "capture-ready", url: location.href, theme: "dark" });
+  });
+  const panel = page.getByRole("group");
+  const field = panel.getByRole("button");
+  const dark = "rgb(27, 41, 37)";
+  const light = "rgb(255, 255, 255)";
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(panel).toHaveCSS("background-color", dark);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.evaluate(() => {
+    document.documentElement.style.colorScheme = "dark";
+  });
+  await setAppearance(page, "light");
+  await expect(panel).toHaveCSS("background-color", light);
+  await expect(field).toBeFocused();
+  await setAppearance(page, "system");
+  await expect(panel).toHaveCSS("background-color", dark);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(panel).toHaveCSS("background-color", light);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveCSS("background-color", light);
 });
 
 test("long chooser rows wrap and scroll into view on narrow pages", async ({

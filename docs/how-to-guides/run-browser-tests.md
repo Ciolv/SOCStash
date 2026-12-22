@@ -124,9 +124,13 @@ On an enabled site, hold **Ctrl** to highlight visible fields.
 Click a highlighted label or value while holding Ctrl to save the pair to the active stash. To use the
 keyboard, press **Ctrl+Shift+Space**, move through the candidate buttons with Tab, and press Enter to capture.
 Check that **Choose a field to capture** appears above full-width rows with bold field names.
-Try light and dark themes and narrow the window. Long values should wrap and the focused row should stay visible.
+Narrow the window. Long values should wrap and the focused row should stay visible.
 Escape closes the chooser and restores focus. Ctrl+Shift+Y remains available to Firefox.
 A selection drag still opens the manual capture prompt.
+
+With Firefox in light mode, choose **Dark** in SOCStash Preferences and reopen the chooser.
+Check that the panel is dark. Change the preference to **Light** while Firefox is dark and verify the panel turns light.
+Choose **System** to follow Firefox again. Check the same colors on the manual capture prompt and save confirmation.
 
 Try the demo's **Incident** link. Ctrl-click should capture its text without navigating.
 Explicit labels and `aria-labelledby` take priority over an adjacent unbound label.

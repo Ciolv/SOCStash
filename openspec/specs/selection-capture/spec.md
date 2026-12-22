@@ -106,7 +106,7 @@ a distinct Save action and a keyboard-accessible Cancel action.
 #### Scenario: Light and dark surfaces
 
 - **WHEN** an analyst captures text with Ctrl selection or Ctrl+Shift+X
-- **THEN** the prompt follows the page or browser color scheme and keeps focus visible
+- **THEN** the prompt follows the SOCStash appearance preference and keeps focus visible
 - **AND** forced colors preserve control boundaries
 
 #### Scenario: Limited space

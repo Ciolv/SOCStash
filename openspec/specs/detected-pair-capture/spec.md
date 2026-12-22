@@ -74,6 +74,13 @@ alternative that does not require pointer use or change the host page.
 - **AND** field names stand out from values and long entries wrap within the scrollable panel
 - **AND** keyboard focus remains visible in light, dark and forced colors
 
+#### Scenario: Consistent capture appearance
+
+- **WHEN** an analyst chooses Light or Dark in SOCStash Preferences
+- **THEN** the chooser, capture prompt, field outlines and feedback SHALL use that choice over page and browser colors
+- **AND** changing the preference updates open capture controls without losing the current selection or draft
+- **AND** System follows the browser's preferred color scheme even on a page with its own fixed theme
+
 #### Scenario: Pointer or keyboard capture
 
 - **WHEN** an analyst chooses an eligible candidate with the modifier held, or uses the keyboard alternative

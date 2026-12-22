@@ -46,6 +46,14 @@
   let pendingCandidate: Candidate | undefined;
 
   const surfaces = new WeakSet<Element>();
+  const panels = new Set<HTMLElement>();
+  let scheme = "light dark";
+
+  function setTheme(theme: import("./theme.js").Appearance) {
+    scheme = theme === "light" || theme === "dark" ? theme : "light dark";
+    for (const host of panels) host.style.colorScheme = scheme;
+    if (overlay) overlay.style.colorScheme = scheme;
+  }
 
   function focusedElement() {
     let current = document.activeElement;
@@ -88,8 +96,6 @@
     if (!overlay) return;
     const root = overlay.shadowRoot!;
     root.replaceChildren();
-    // Prefer the site's scheme, falling back to the browser on unthemed pages.
-    const scheme = getComputedStyle(document.documentElement).colorScheme;
     for (const candidate of candidates) {
       const a = candidate.label.getBoundingClientRect();
       const b = candidate.value.getBoundingClientRect();
@@ -120,7 +126,6 @@
           "box-shadow:0 0 0 1px light-dark(#fff,#101a17);" +
           `left:${rect.left}px;top:${rect.top}px;` +
           `width:${rect.right - rect.left}px;height:${rect.bottom - rect.top}px`;
-        outline.style.colorScheme = scheme === "normal" ? "light dark" : scheme;
         root.append(outline);
       }
     }
@@ -157,6 +162,7 @@
     overlay = document.createElement("div");
     overlay.style.cssText =
       "all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646";
+    overlay.style.colorScheme = scheme;
     overlay.ariaHidden = "true";
     surfaces.add(overlay);
     overlay.attachShadow({ mode: "open" });
@@ -510,8 +516,8 @@
   ) {
     const host = overlayHost();
     const shadow = host.attachShadow({ mode: "open" });
-    const scheme = getComputedStyle(document.documentElement).colorScheme;
-    host.style.colorScheme = scheme === "normal" ? "light dark" : scheme;
+    host.style.colorScheme = scheme;
+    panels.add(host);
 
     // Keep the extension's controls isolated from page styles and inline style policies.
     const sheet = new CSSStyleSheet();
@@ -619,6 +625,7 @@
     resize.observe(panel);
     window.addEventListener("resize", place, { signal });
     signal.addEventListener("abort", () => {
+      panels.delete(host);
       resize.disconnect();
       host.remove();
     });
@@ -1015,6 +1022,7 @@
   }
 
   scope.socstashCapture = {
+    setTheme,
     start(check: () => boolean) {
       allowed = check;
       if (!allowed()) return;
