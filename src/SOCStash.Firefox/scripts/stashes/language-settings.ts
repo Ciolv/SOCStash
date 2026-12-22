@@ -4,7 +4,7 @@
 
 import {
   groupFor,
-  groupLabel,
+  groupReference,
   readSettings,
   settingsKey,
   updateSettings,
@@ -73,7 +73,7 @@ function repair(settings: Settings) {
   for (const group of missing) {
     notices.push({
       key: "poolMissing",
-      args: [groupLabel(settings.groups, group)],
+      args: [groupReference(group)],
     });
     delete group.poolId;
   }
