@@ -359,6 +359,10 @@ verified with an unsigned Linux package. The general pair editor teardown gap re
 | USE-01      | §3, §7  | Partial     | Grouped lists with settings refresh across open views                     |
 
 The settings file includes retention and resume preferences. Language assignments require the language pool feature.
+The [vertical layout workflow](../../tests/playwright/workflows/vertical-groups.spec.ts) covers
+GRP-04 §6 and the vertical part of BIND-03 §7. Eight groups fill columns in keyboard order, then
+scroll together at 196 px. The [rendering contract](../../openspec/specs/sidebar-rendering/spec.md)
+bounds the group region to half the available width.
 Large group counts and native multi-window interactions have not been verified on packaged Firefox ESR.
 
 ## Stash creation URLs
