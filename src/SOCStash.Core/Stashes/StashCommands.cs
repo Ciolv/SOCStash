@@ -75,8 +75,9 @@ public sealed class StashCommands(TimeProvider clock)
     {
         var existing = state?.Stashes ?? [];
         var number = checked(LastIssuedNumber(state) + 1);
-        var stash = new Stash(Guid.NewGuid(), number, clock.GetUtcNow(), [],
-            CreationUrl: url, CreationUrlSource: url is null ? null : "observed");
+        var now = clock.GetUtcNow();
+        var stash = new Stash(Guid.NewGuid(), number, now, [],
+            CreationUrl: url, CreationUrlSource: url is null ? null : "observed", CreatedAt: now);
         return new StashState(stash.Id, [.. existing, stash], number);
     }
 

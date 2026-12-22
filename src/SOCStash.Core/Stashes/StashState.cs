@@ -17,7 +17,8 @@ public sealed record Stash(
     string? CreationUrl = null,
     string? CreationUrlSource = null,
     string? LanguageOverrideId = null,
-    int? FallbackNumber = null);
+    int? FallbackNumber = null,
+    DateTimeOffset? CreatedAt = null);
 
 public enum StashUrlStatus { Saved, Missing, Conflict, Owned }
 
