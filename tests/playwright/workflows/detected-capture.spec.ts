@@ -158,7 +158,7 @@ test("chooser cancellation restores focus and scripted events do not capture", a
 }) => {
   await prepare(page);
   await page.locator("input").focus();
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   const candidate = page.getByRole("button", { name: "Source IP: 10.0.0.1" });
   await expect(candidate).toBeFocused();
   await candidate.press("Escape");
@@ -209,6 +209,14 @@ test("duplicate and oversized outcomes are reported without success", async ({
   await expect(page.getByRole("status")).toContainText("exceeds 8 KiB");
 });
 
+test("the Firefox Downloads shortcut leaves the chooser closed", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.keyboard.press("Control+Shift+Y");
+  await expect(page.getByRole("group")).toHaveCount(0);
+});
+
 test("keyboard chooser captures a pair and plain clicks do not capture", async ({
   page,
 }) => {
@@ -217,7 +225,7 @@ test("keyboard chooser captures a pair and plain clicks do not capture", async (
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captured").length),
   ).toBe(0);
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   const candidate = page.getByRole("button", { name: "Source IP: 10.0.0.1" });
   await expect(candidate).toBeFocused();
   await candidate.press("Enter");
@@ -266,7 +274,7 @@ test("a field removed while the chooser is open cannot be captured", async ({
   page,
 }) => {
   await prepare(page);
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   const candidate = page.getByRole("button", { name: "Source IP: 10.0.0.1" });
   await expect(candidate).toBeFocused();
   await page.locator("input").evaluate((element) => element.remove());
@@ -405,7 +413,7 @@ test("nearby labels, wrapped links and definitions use live, single values", asy
       '<label>decoy</label><input aria-labelledby="real" value="text"><span id="real">correct</span>' +
       '<label for="other">unrelated</label><input value="ignore">';
   });
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await expect(page.getByRole("button")).toHaveText([
     "event.id: 4, 5, 6",
     "user: A",
@@ -467,7 +475,7 @@ test("table fields use named, row and column headers and capture just the chosen
       '<table><thead><tr><th scope="col">ticket</th><th scope="col">severity</th></tr></thead>' +
       '<tbody><tr><td><a href="#incident">ABC-1</a></td><td>high</td></tr></tbody></table>';
   });
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await expect(page.getByRole("button")).toHaveText([
     "event.id: 007",
     "host: desktop",
@@ -527,11 +535,11 @@ test("ancestor clipping excludes hidden labels and fields until exposed", async 
   const outlines = page.locator("div[aria-hidden=true] >> css=div");
   await expect(outlines).toHaveCount(0);
   await page.keyboard.up("Control");
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await expect(page.getByRole("button")).toHaveCount(0);
 
   await page.locator("#clip").evaluate((box) => box.scrollTo(30, 0));
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await expect(page.getByRole("button")).toHaveText(["Host: desktop"]);
   await page.locator("#clip").evaluate((box) => box.scrollTo(0, 0));
   await page.getByRole("button").click();
@@ -569,7 +577,7 @@ test("visible captions exclude nested values, options and hidden text", async ({
     ],
     unchanged: true,
   });
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await page.getByRole("button", { name: "Severity: High" }).click();
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captured")),
@@ -609,7 +617,7 @@ test("open shadow discovery observes changes, respects host visibility and scope
   await expect(outlines).toHaveCount(1);
   await page.keyboard.up("Control");
   await expect(outlines).toHaveCount(0);
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await expect(page.getByRole("button")).toHaveText(["Local: current"]);
   await page.getByRole("button").click();
   expect(

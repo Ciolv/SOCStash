@@ -919,7 +919,7 @@
           event.isTrusted &&
           event.ctrlKey &&
           event.shiftKey &&
-          event.code === "KeyY" &&
+          event.code === "Space" &&
           !event.repeat
         ) {
           openChooser();

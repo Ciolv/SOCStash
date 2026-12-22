@@ -60,6 +60,13 @@ The extension SHALL provide extension-owned highlights under `CAP-03 §1–2, §
 The application SHALL capture the selected pair under `CAP-04 §1–10` for this slice and provide a keyboard
 alternative that does not require pointer use or change the host page.
 
+#### Scenario: Open the keyboard chooser
+
+- **WHEN** an analyst presses Ctrl+Shift+Space on an enabled page with eligible fields
+- **THEN** the application SHALL focus the first candidate and allow Tab to navigate and Enter to capture
+- **AND** Escape closes the chooser and restores the previous focus
+- **AND** the application SHALL leave Ctrl+Shift+Y available to Firefox
+
 #### Scenario: Pointer or keyboard capture
 
 - **WHEN** an analyst chooses an eligible candidate with the modifier held, or uses the keyboard alternative

@@ -77,7 +77,7 @@ test("only the current authorized route can start capture, scan or submit", asyn
   await page.keyboard.up("Control");
   const previous = await scans();
   await check();
-  await page.keyboard.press("Control+Shift+y");
+  await page.keyboard.press("Control+Shift+Space");
   expect(await scans()).toBe(previous);
   await expect(page.getByRole("group")).toHaveCount(0);
   await page.evaluate(() =>

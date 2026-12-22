@@ -122,8 +122,9 @@ and include `:8080` in the address.
 
 On an enabled site, hold **Ctrl** to highlight visible fields.
 Click a highlighted label or value while holding Ctrl to save the pair to the active stash. To use the
-keyboard, press **Ctrl+Shift+Y**, move through the candidate buttons with Tab, and press Enter to capture.
-Escape closes the chooser. A selection drag still opens the manual capture prompt instead.
+keyboard, press **Ctrl+Shift+Space**, move through the candidate buttons with Tab, and press Enter to capture.
+Escape closes the chooser and restores focus. Ctrl+Shift+Y remains available to Firefox.
+A selection drag still opens the manual capture prompt.
 
 Try the demo's **Incident** link. Ctrl-click should capture its text without navigating.
 Explicit labels and `aria-labelledby` take priority over an adjacent unbound label.
@@ -138,7 +139,7 @@ Save the pair and check that the sidebar shows one value with the original leadi
 ### Check declared result fields
 
 In the demo's **Result table**, Ctrl-click **alert-007**. Check for one **Record** pair and confirm
-the browser stays on the page. Press **Ctrl+Shift+Y** and choose **Severity** to save **High**.
+the browser stays on the page. Press **Ctrl+Shift+Space** and choose **Severity** to save **High**.
 
 Table detection requires one named header or one explicit row or column scope. An unlabelled position
 or a header shared by several values does not establish a single target. Use manual selection there.
