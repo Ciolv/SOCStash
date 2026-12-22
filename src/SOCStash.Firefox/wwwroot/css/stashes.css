@@ -100,6 +100,15 @@
   align-items: center;
   flex-wrap: wrap;
 }
+/* Start the timestamp and actions together when the entire row cannot fit. */
+@media (width < 32rem) {
+  .expanded .stash-summary::before {
+    content: "";
+    flex-basis: 100%;
+    order: 1;
+  }
+  .expanded .stash-summary :is(time, .stash-row-actions) { order: 2; }
+}
 .stash-title { min-inline-size: 0; }
 .group-rows:has(.pin-marker) .stash-title {
   display: grid;
@@ -155,6 +164,7 @@
   padding: 0.25rem;
 }
 #language-state { display: block; color: var(--quiet); font-size: 0.75rem; max-inline-size: 12rem; }
+#language-state > span { margin-inline-end: 0.3em; }
 @media (min-width: 500px) {
   #stash-new span { display: inline; }
 }
