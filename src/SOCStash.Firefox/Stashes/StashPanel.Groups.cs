@@ -61,8 +61,17 @@ public partial class StashPanel
 
     private string GroupName(Group group) => group.Pattern.Length == 0 ? Label("groupNone") : group.Label;
 
+    private Group? _removingGroup;
+
+    private Task RemoveGroupAsync(Group group)
+    {
+        _removingGroup = null;
+        return ChangeGroupAsync("remove", group.Id);
+    }
+
     private void EditGroup(Group? group = null, bool inline = false)
     {
+        _removingGroup = null;
         _groupId = group?.Id ?? "";
         _pattern = group?.Pattern ?? "";
         _alias = group?.Alias ?? "";

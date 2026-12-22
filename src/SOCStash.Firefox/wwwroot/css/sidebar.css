@@ -134,3 +134,46 @@ main.activation {
 @media (width >= 800px) {
   .activation:has(.resume-banner) > .preference-nav { grid-row: 4 / span 6; }
 }
+
+.activation .delete-confirmation {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--paper));
+  border-inline-start: 0.25rem solid var(--danger);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+}
+.activation dialog.delete-confirmation { max-inline-size: calc(100% - 1rem); }
+.activation .delete-confirmation > strong {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--danger);
+}
+.activation .delete-confirmation > p { margin: 0.5rem 0 0; color: var(--ink); }
+.delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+}
+.activation .delete-actions button {
+  min-block-size: 2.125rem;
+  padding: 0.375rem 0.625rem;
+  background: var(--paper);
+  border: 1px solid var(--quiet);
+  font-weight: 600;
+  color: var(--ink);
+}
+.activation .delete-actions button:enabled:hover { background: var(--base); border-color: var(--ink); }
+.activation .delete-actions button.destructive-action {
+  background: #a51d2d;
+  border-color: light-dark(#a51d2d, var(--danger));
+  color: white;
+}
+.activation .delete-actions button.destructive-action:enabled:hover { background: #821625; }

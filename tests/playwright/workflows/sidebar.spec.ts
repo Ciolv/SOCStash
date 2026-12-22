@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test, type Page } from "@playwright/test";
-import { expectFileActions, expectSettingsAction } from "./preferences";
+import {
+  expectDeletion,
+  expectFileActions,
+  expectSettingsAction,
+} from "./preferences";
 import { openSidebar, openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
@@ -270,4 +274,12 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
     ),
   );
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(5);
+  await remove.press("Enter");
+  const prompt = row.locator(".delete-confirmation");
+  await expectDeletion(prompt);
+  await expect(prompt).toContainText(pattern);
+  await expect(prompt.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(prompt).toHaveCount(0);
+  await expect(remove).toBeVisible();
 });

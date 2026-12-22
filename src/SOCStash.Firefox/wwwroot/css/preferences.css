@@ -113,7 +113,7 @@
     background: var(--soft);
     border-color: color-mix(in srgb, var(--brand) 75%, var(--soft));
   }
-  :is(button:enabled:hover, .file-pick:has(:enabled):hover) {
+  :is(button:enabled:hover:where(:not(.delete-actions button)), .file-pick:has(:enabled):hover) {
     background: var(--soft);
     color: var(--brand);
     border-color: currentColor;
