@@ -241,6 +241,9 @@ contract. The extension does not execute queries. No live Elastic server was use
 
 ## Language pools and stash overrides
 
+GRP-03 §2–5 settings actions show patterns with aliases.
+See [group reference tests](../../tests/vitest/group-references.test.ts).
+
 See the [language pools spec](../../openspec/specs/language-pools/spec.md),
 [Core tests](../../tests/SOCStash.Core.Tests/Languages/LanguageTests.cs),
 [pool tests](../../tests/vitest/language-pools.test.ts), [transfer tests](../../tests/vitest/language-transfer.test.ts)

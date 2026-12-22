@@ -74,12 +74,16 @@ export function groupFor(groups: Group[], url?: string | null) {
   return matcher(groups)(url);
 }
 
+export function groupReference(group: Group) {
+  return group.alias ? group.alias + " (" + group.pattern + ")" : group.pattern;
+}
+
 export function groupLabel(groups: Group[], group: Group) {
   if (!group.alias) return group.pattern;
   return groups.some(
     (other) => other.id !== group.id && other.alias === group.alias,
   )
-    ? group.alias + " (" + group.pattern + ")"
+    ? groupReference(group)
     : group.alias;
 }
 
@@ -107,8 +111,7 @@ export function saveGroup(
     (g) =>
       g.id !== id && expand(g.pattern).some((entry) => entries.includes(entry)),
   );
-  if (conflict)
-    throw new Invalid("groupConflict", groupLabel(groups, conflict));
+  if (conflict) throw new Invalid("groupConflict", groupReference(conflict));
   const saved = {
     ...prior,
     id: id || crypto.randomUUID(),

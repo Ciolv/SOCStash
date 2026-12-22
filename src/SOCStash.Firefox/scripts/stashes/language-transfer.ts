@@ -4,7 +4,7 @@
 
 import { expand } from "../activation/plan.js";
 import {
-  groupLabel,
+  groupReference,
   readSettings,
   settingsKey,
   validateSettings,
@@ -35,7 +35,7 @@ export function planSettings(
           g.poolId &&
           (g.poolId === row.existing?.id || g.poolId === row.collision?.id),
       )
-      .map((g) => groupLabel(local.groups, g)),
+      .map(groupReference),
   }));
   let selected = incoming.selected;
   const patterns = incoming.groups.map((group) => {

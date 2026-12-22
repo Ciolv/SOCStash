@@ -130,7 +130,9 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   for (const name of ["KQL", "ES|QL", "Lucene"])
     await expect(members.getByText(name, { exact: true })).toBeVisible();
   await expect(pool.locator("dd").nth(1)).toHaveText("ES|QL");
-  await expect(pool.locator("dd").last()).toContainText("Operations");
+  await expect(pool.locator("dd").last()).toHaveText(
+    "Operations (alpha.example)",
+  );
   await expectSettingsAction(pool.getByRole("button", { name: "Edit pool" }));
   await expectSettingsAction(pool.getByRole("button", { name: "Delete pool" }));
   expect(
@@ -138,7 +140,7 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   ).toBeLessThanOrEqual(196);
   await page.getByRole("button", { name: "Delete pool" }).click();
   await expect(page.locator("section.language-settings")).toContainText(
-    "Operations",
+    "Operations (alpha.example)",
   );
   await page.getByRole("button", { name: "Delete pool" }).last().click();
   await expect(selector).toBeDisabled();

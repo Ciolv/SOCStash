@@ -65,7 +65,8 @@ public partial class StashPanel
         id is not null && LanguageRegistry.Labels.TryGetValue(id, out var value) ? value : Label("poolNoDefault");
 
     private IEnumerable<Group> Assigned(LanguagePool pool) => _groups.Where(g => g.PoolId == pool.Id);
-    private string UsedBy(LanguagePool pool) => string.Join(", ", Assigned(pool).Select(GroupName));
+    private string UsedBy(LanguagePool pool) => string.Join(", ", Assigned(pool).Select(group =>
+        group.Alias is null ? group.Pattern : $"{group.Alias} ({group.Pattern})"));
     private string MemberLabels(LanguagePool pool) => string.Join(", ", pool.Members.Select(Registered));
 
     private void EditPool(LanguagePool? pool = null)
