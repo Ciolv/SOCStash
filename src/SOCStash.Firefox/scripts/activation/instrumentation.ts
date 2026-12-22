@@ -24,7 +24,11 @@
     text: string;
   };
   type Detector = {
-    detectCandidates(): Candidate[];
+    detectCandidates(
+      root: Document,
+      rules: undefined,
+      includeRoot: (tree: ShadowRoot) => boolean,
+    ): Candidate[];
     shownValue(element: HTMLElement): string;
   };
   let candidates: Candidate[] = [];
@@ -37,8 +41,27 @@
   let pointerStart: { x: number; y: number; selection: string } | undefined;
   let pendingCandidate: Candidate | undefined;
 
+  const surfaces = new WeakSet<Element>();
+
+  function focusedElement() {
+    let current = document.activeElement;
+    while (current?.shadowRoot?.activeElement)
+      current = current.shadowRoot.activeElement;
+    return current;
+  }
+
+  function accessible(node: Node) {
+    let root = node.getRootNode();
+    while (root instanceof ShadowRoot) {
+      if (root.mode !== "open" || surfaces.has(root.host)) return false;
+      root = root.host.getRootNode();
+    }
+    return root === document;
+  }
+
   function overlayHost() {
     const host = document.createElement("div");
+    surfaces.add(host);
     host.style.cssText = "all:initial;position:fixed;z-index:2147483647";
     return host;
   }
@@ -112,9 +135,27 @@
     }
   }
 
+  function observe(tree: Node) {
+    observer?.observe(tree, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
+  }
+
+  function includeRoot(tree: ShadowRoot) {
+    if (surfaces.has(tree.host)) return false;
+    observe(tree);
+    return true;
+  }
+
   function scan() {
+    observer?.disconnect();
+    observe(document.documentElement);
     const detector = scope.socstashDetection as Detector | undefined;
-    candidates = detector?.detectCandidates() ?? [];
+    candidates =
+      detector?.detectCandidates(document, undefined, includeRoot) ?? [];
     renderHighlights();
   }
 
@@ -124,19 +165,14 @@
     overlay.style.cssText =
       "all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646";
     overlay.ariaHidden = "true";
+    surfaces.add(overlay);
     overlay.attachShadow({ mode: "open" });
     document.documentElement.append(overlay);
-    scan();
     observer = new MutationObserver(() => {
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(scan, 100);
     });
-    observer.observe(document.documentElement, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      characterData: true,
-    });
+    scan();
   }
 
   function hideHighlights() {
@@ -227,7 +263,7 @@
     const activeGeneration = generation;
     const detector = scope.socstashDetection as Detector | undefined;
     const current = detector
-      ?.detectCandidates()
+      ?.detectCandidates(document, undefined, includeRoot)
       .find(
         (item) =>
           item.label === candidate.label && item.value === candidate.value,
@@ -269,7 +305,7 @@
     if (chooser || dismiss) return;
     scan();
     if (candidates.length === 0) return;
-    const previous = document.activeElement;
+    const previous = focusedElement();
     const { host, panel } = surface(new DOMRect(8, 8, 0, 0));
     chooser = host;
     panel.setAttribute("role", "group");
@@ -340,7 +376,10 @@
           );
       } else if (
         node instanceof Text &&
-        node.parentElement?.checkVisibility({
+        (node.parentNode instanceof ShadowRoot
+          ? node.parentNode.host
+          : node.parentElement
+        )?.checkVisibility({
           opacityProperty: true,
           visibilityProperty: true,
         })
@@ -354,7 +393,7 @@
   }
 
   function selectedField() {
-    const active = document.activeElement;
+    const active = focusedElement();
     if (
       !(
         active instanceof HTMLTextAreaElement ||
@@ -380,12 +419,14 @@
   function selectedContent() {
     const field = selectedField();
     if (field) return field;
-    if (document.activeElement?.matches('input[type="password"]')) return;
+    if (focusedElement()?.matches('input[type="password"]')) return;
     const selection = document.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) return;
     const ranges = Array.from({ length: selection.rangeCount }, (_, i) =>
       selection.getRangeAt(i),
     );
+    if (ranges.some((range) => !accessible(range.commonAncestorContainer)))
+      return;
     const first = ranges[0];
     const common = first.commonAncestorContainer;
     const element = common instanceof Element ? common : common.parentElement;
@@ -395,7 +436,7 @@
       ranges.some((range) => {
         const root = range.commonAncestorContainer;
         return (
-          root instanceof Element &&
+          (root instanceof Element || root instanceof ShadowRoot) &&
           Array.from(root.querySelectorAll("input,textarea,select")).some(
             (control) => range.intersectsNode(control),
           )
@@ -541,7 +582,7 @@
     declaration: ReturnType<typeof typeFor>,
     initialKey = "",
   ) {
-    const focus = document.activeElement;
+    const focus = focusedElement();
     const events = new AbortController();
     const options = { signal: events.signal };
     let pending = false;
@@ -770,7 +811,10 @@
           if (
             dragged ||
             (changed &&
-              !(ctrlClick && selectedCandidateCell(event.target, selection)))
+              !(
+                ctrlClick &&
+                selectedCandidateCell(event.composedPath()[0], selection)
+              ))
           ) {
             openPrompt();
           } else if (ctrlClick) {

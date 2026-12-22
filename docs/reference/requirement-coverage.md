@@ -148,7 +148,10 @@ The [append tests][detected-core-tests] check type metadata and duplicate handli
 The [table change](../../openspec/changes/archive/2026-12-21-capture-explicit-table-fields/proposal.md)
 covers CAP-03 §7 and CAP-04 §7 for named headers and one-to-one row or column scopes.
 The [rendered table checks][detected-workflows] include link capture and ambiguous-cell rejection.
-Frames, shadow roots, inaccessible custom widgets and guessed column headers are outside this evidence.
+The [selection workflows][rendered-tests] verify CAP-02 §1–3 and §10 inside nested open shadow roots, including
+focus restoration, live values and exclusion of closed-root text. The [detection workflows][detected-workflows]
+verify CAP-03 §3–9 and CAP-04 §1–4 for local label IDs, changing fields and invisible hosts.
+Frames, closed roots, inaccessible custom widgets and guessed column headers are outside the supported scope.
 
 The [packaged Firefox ESR checks][detected-findings] verified keyboard capture, restart persistence,
 and blocked capture on unauthorized or revoked hosts. They also recorded prompt loss with a shortened

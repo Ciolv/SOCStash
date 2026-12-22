@@ -323,17 +323,21 @@ identical to what the user reads.
 | Profiles in MVP         | none                                                           | Heuristics must stand alone; SIEM profiles arrive with `PLAT-*`                  |
 | Profile precedence      | longest literal URL prefix → specificity → document order      | Deterministic, no user arbitration                                               |
 
+**MVP capture scope**
+
+Manual selection, detection and click capture (`CAP-02` through `CAP-04`) MUST include accessible
+open shadow roots in the authorized top-level document. Traversal MUST be read-only and share the
+document scan limits. Frames, closed shadow roots and opaque widgets are outside MVP scope.
+
 **Open points**
 
-1. **Frames and shadow roots.** _Suggested: same-origin, read-only traversal; cross-origin
-   unsupported._
-2. **Ambiguous association.** Two labels resolving to one value (or the reverse) → candidate
+1. **Ambiguous association.** Two labels resolving to one value (or the reverse) → candidate
    discarded, no intermediary UI.
-3. **Navigation suppression.** Suppressing link navigation on modifier+click. _Suggested: allowed -
+2. **Navigation suppression.** Suppressing link navigation on modifier+click. _Suggested: allowed -
    no page state changes._
-4. **Column-header keys.** In table layouts where the key is a header cell rather than a label
+3. **Column-header keys.** In table layouts where the key is a header cell rather than a label
    element. _Suggested: not in heuristics; site profiles handle it._
-5. **Frequent-field highlight** (`STAT-01`, v1.3): the overlay layer must support a second visual
+4. **Frequent-field highlight** (`STAT-01`, v1.3): the overlay layer must support a second visual
    tier. Decided there.
 
 ### CAP-04: Click capture of a detected key-value pair
@@ -388,11 +392,13 @@ notice instead of a silent failure.
 | Duplicate policy      | append; exact duplicate in the same stash = no-op | Repeated values per key are legitimate; identical repeats are noise |
 | Notice duration       | 2 s                                               | Readable at a glance, non-blocking                                  |
 
+**MVP capture scope**
+
+Click capture follows the top-level document and open shadow root scope in `CAP-03`.
+
 **Open points**
 
-1. **Frames and shadow roots.** _Suggested: same-origin read-only traversal; cross-origin
-   unsupported._
-2. **Ambiguous association.** Discard, no UI (`CAP-03` open point 2).
+1. **Ambiguous association.** Discard, no UI (`CAP-03` open point 1).
 
 ### CAP-05: Accumulation and non-interpretation
 

@@ -36,11 +36,19 @@
     text: string;
   };
 
+  function parentAcrossRoots(element: Element): Element | null {
+    if (element.parentElement || !element.parentNode)
+      return element.parentElement;
+    return element.parentNode instanceof ShadowRoot
+      ? element.parentNode.host
+      : null;
+  }
+
   function visible(element: HTMLElement): boolean {
     for (
-      let current: HTMLElement | null = element;
+      let current: Element | null = element;
       current;
-      current = current.parentElement
+      current = parentAcrossRoots(current)
     ) {
       const style = getComputedStyle(current);
       if (
@@ -291,74 +299,79 @@
     root: Document,
     started: number,
     rules: readonly Profile[],
+    includeRoot: (tree: ShadowRoot) => boolean,
   ) {
-    const walker = root.createTreeWalker(
-      root.documentElement,
-      NodeFilter.SHOW_ELEMENT,
-      {
-        acceptNode(node) {
-          let depth = 0;
-          for (
-            let parent = (node as Element).parentElement;
-            parent && depth <= 12;
-            parent = parent.parentElement
-          ) {
-            depth++;
-          }
-          return depth > 12
-            ? NodeFilter.FILTER_REJECT
-            : NodeFilter.FILTER_ACCEPT;
-        },
-      },
-    );
     const relations: Association<HTMLElement>[] = [];
     const tables = new Map<HTMLTableElement, Cell[]>();
     let visited = 0;
-    let node = walker.nextNode();
-    for (
-      ;
-      node && performance.now() - started < 45 && visited < 10_000;
-      node = walker.nextNode()
-    ) {
-      visited++;
-      if (!(node instanceof HTMLElement)) continue;
-      const element = node;
-      if (element.tagName === "TH" || element.tagName === "TD") {
-        const table = element.closest("table");
-        if (table && element.parentElement?.tagName === "TR") {
-          const cells = tables.get(table) ?? [];
-          cells.push(element as Cell);
-          tables.set(table, cells);
+    function walk(tree: Document | ShadowRoot): boolean {
+      const walker = root.createTreeWalker(
+        tree === root ? root.documentElement : tree,
+        NodeFilter.SHOW_ELEMENT,
+        {
+          acceptNode(node) {
+            let depth = 0;
+            for (
+              let parent = parentAcrossRoots(node as Element);
+              parent && depth <= 12;
+              parent = parentAcrossRoots(parent)
+            )
+              depth++;
+            return depth > 12
+              ? NodeFilter.FILTER_REJECT
+              : NodeFilter.FILTER_ACCEPT;
+          },
+        },
+      );
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (performance.now() - started >= 45 || ++visited > 10_000)
+          return false;
+        if (!(node instanceof HTMLElement)) continue;
+        const element = node;
+        if (
+          element.shadowRoot &&
+          includeRoot(element.shadowRoot) &&
+          !walk(element.shadowRoot)
+        )
+          return false;
+        if (element.tagName === "TH" || element.tagName === "TD") {
+          const table = element.closest("table");
+          if (table && element.parentElement?.tagName === "TR") {
+            const cells = tables.get(table) ?? [];
+            cells.push(element as Cell);
+            tables.set(table, cells);
+          }
+        }
+        if (rules.length) {
+          const label = profileLabel(element, rules);
+          if (label) relations.push({ label, value: element, priority: -1 });
+        }
+        if (
+          element instanceof HTMLLabelElement &&
+          element.control instanceof HTMLElement
+        ) {
+          relations.push({
+            label: element,
+            value: element.control,
+            priority: element.htmlFor ? 0 : 1,
+          });
+        }
+        const ids =
+          element.getAttribute("aria-labelledby")?.trim().split(/\s+/u) ?? [];
+        if (!ids.length) {
+          const label = nearbyLabel(element);
+          if (label instanceof HTMLElement)
+            relations.push({ label, value: element, priority: 3 });
+        } else if (ids.length === 1) {
+          const label = tree.getElementById(ids[0]);
+          if (label instanceof HTMLElement)
+            relations.push({ label, value: element, priority: 2 });
         }
       }
-      if (rules.length) {
-        const label = profileLabel(element, rules);
-        if (label) relations.push({ label, value: element, priority: -1 });
-      }
-      if (
-        element instanceof HTMLLabelElement &&
-        element.control instanceof HTMLElement
-      ) {
-        relations.push({
-          label: element,
-          value: element.control,
-          priority: element.htmlFor ? 0 : 1,
-        });
-      }
-      const ids =
-        element.getAttribute("aria-labelledby")?.trim().split(/\s+/u) ?? [];
-      if (!ids.length) {
-        const label = nearbyLabel(element);
-        if (label instanceof HTMLElement)
-          relations.push({ label, value: element, priority: 3 });
-      } else if (ids.length === 1) {
-        const label = root.getElementById(ids[0]);
-        if (label instanceof HTMLElement)
-          relations.push({ label, value: element, priority: 2 });
-      }
+      return true;
     }
     // A truncated walk can omit a competing header or another value for the same header.
-    if (!node) {
+    if (walk(root)) {
       for (const cells of tables.values()) {
         if (performance.now() - started >= 45) break;
         relations.push(...tableAssociations(cells, started));
@@ -370,9 +383,15 @@
   function detectCandidates(
     root: Document = document,
     rules: readonly Profile[] = profiles,
+    includeRoot: (tree: ShadowRoot) => boolean = () => true,
   ): Candidate[] {
     const started = performance.now();
-    const relations = collectAssociations(root, started, rulesFor(root, rules));
+    const relations = collectAssociations(
+      root,
+      started,
+      rulesFor(root, rules),
+      includeRoot,
+    );
     const result: Candidate[] = [];
     for (const relation of resolveAssociations(relations)) {
       if (performance.now() - started >= 50 || result.length >= 500) break;
