@@ -324,6 +324,10 @@ Evidence: [analyst stashes spec][stashes-spec], [archived verification][retentio
 | [CAP-07][cap-07]     | §15             | Implemented | Pinning does not block pair deletion or clearing          |
 | [USE-01][use-01]     | §3, §9, §11     | Partial     | Keyboard pin and retention controls verified at 196 px    |
 
+An empty active stash keeps its number until capture or a switch changes its eligibility.
+[Deadline tests](../../tests/SOCStash.Sidebar.Tests/EmptyStashExpiryTests.cs) and the Firefox
+retention workflow cover an idle reload, inactive deadlines and the next capture under STASH-07 §8.
+
 Existing stashes without pin metadata enter retention as unpinned and keep their saved activity timestamps.
 Manual whole-stash deletion and URL-based grouping remain outside this slice. Cross-view refresh was
 verified in rendered Firefox. The native ESR restart smoke used aged timestamps and an unsigned package.

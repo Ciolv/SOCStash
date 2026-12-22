@@ -47,7 +47,8 @@ public sealed class StashRetentionTests
         var clock = new Clock();
         var commands = new StashCommands(clock);
         var pinned = new Stash(Guid.NewGuid(), 2, clock.Now.AddHours(-2), [], Pinned: true);
-        var active = new Stash(Guid.NewGuid(), 9, clock.Now.AddMinutes(-60), []);
+        var populated = commands.Append(null, new("field", "value", "", "")).State!;
+        var active = populated.Stashes[0] with { Number = 9, LastActivityAt = clock.Now.AddMinutes(-60) };
         var state = new StashState(active.Id, [pinned, active]);
 
         Assert.Same(state, commands.PruneExpired(state, 60));
@@ -70,7 +71,7 @@ public sealed class StashRetentionTests
     {
         var clock = new Clock();
         var commands = new StashCommands(clock);
-        var state = commands.Read(null);
+        var state = commands.Append(null, new("field", "value", "", "")).State!;
         var id = state.ActiveId;
         state = commands.SetPinned(state, id, true);
 
@@ -81,5 +82,25 @@ public sealed class StashRetentionTests
         Assert.Same(state, commands.Read(commands.PruneExpired(state, 1)));
         clock.Now = clock.Now.AddTicks(1);
         Assert.NotEqual(id, commands.Read(commands.PruneExpired(state, 1)).ActiveId);
+    }
+
+    [Fact]
+    public void ClearingProtectsOnlyTheActiveEmptyStashUntilCaptureOrSwitch()
+    {
+        var clock = new Clock();
+        var commands = new StashCommands(clock);
+        var populated = commands.Append(null, new("key", "value", "", "")).State!;
+        var id = populated.ActiveId;
+        var empty = commands.ClearPairs(populated, id, populated.Stashes[0].Pairs).State!;
+        clock.Now = clock.Now.AddHours(12);
+        Assert.Same(empty, commands.PruneExpired(empty, 1));
+        var switched = commands.Create(empty);
+        Assert.Equal(switched.ActiveId, Assert.Single(commands.PruneExpired(switched, 1)!.Stashes).Id);
+
+        var captured = commands.Append(empty, new("key", "again", "", "")).State!;
+        Assert.Equal(id, captured.ActiveId);
+        Assert.Same(captured, commands.PruneExpired(captured, 1));
+        clock.Now = clock.Now.AddMinutes(2);
+        Assert.Empty(commands.PruneExpired(captured, 1)!.Stashes);
     }
 }

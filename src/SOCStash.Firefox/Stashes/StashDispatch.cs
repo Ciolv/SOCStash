@@ -39,7 +39,8 @@ public static partial class StashDispatch
             result = result with { State = next with { GroupRevision = state.GroupRevision + 1 } };
 
         var initialized = result.Initialized || (current is not null && current.ActiveId != state?.ActiveId);
-        var nextExpiry = result.State?.Stashes.Where(stash => !stash.Pinned)
+        var nextExpiry = result.State?.Stashes
+            .Where(stash => StashCommands.CanExpire(stash, result.State.ActiveId))
             .Select(stash => (DateTimeOffset?)stash.LastActivityAt).Min()?.AddMinutes(idleMinutes);
         return JsonSerializer.Serialize(result with
         {

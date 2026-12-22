@@ -16,6 +16,10 @@ The default is 180 minutes.
 Switching to a stash, capturing or editing a pair, and renaming a stash count as activity. Merely viewing
 or copying does not.
 
+Your active stash keeps its number while it has no pairs, even if it has a name, URL or language
+override. Capturing a pair starts the timer again. If you switch away from an empty stash, its
+previous activity time counts, so it may expire immediately. Pin it first if you want to keep it.
+
 Expiry permanently removes the stash and its pairs. There is no undo. If the active stash expires,
 SOCStash creates an empty one rather than sending new captures into another investigation.
 

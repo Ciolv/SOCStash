@@ -204,7 +204,9 @@ public sealed class StashDispatchTests
         const string id = "4ac6718c-3161-4429-871b-707498727acb";
         const string legacy = $$"""
             {"activeId":"{{id}}","stashes":[{"id":"{{id}}","number":7,
-            "lastActivityAt":"2000-01-01T00:00:00Z","pairs":[],"captureCount":0}]}
+            "lastActivityAt":"2000-01-01T00:00:00Z","pairs":[{"key":"old","value":"expired",
+            "seq":1,"position":1,"captureTimestamp":"2000-01-01T00:00:00Z","sourceUrl":"","pageTitle":"",
+            "captureMethod":"selection"}],"captureCount":1}]}
             """;
         var draft = new { key = "a", value = "b", sourceUrl = "", pageTitle = "" };
         var target = type == "stash-select" ? id : Guid.Empty.ToString();

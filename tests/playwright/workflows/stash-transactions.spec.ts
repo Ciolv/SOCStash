@@ -234,7 +234,10 @@ test("expiry and active replacement roll back together and retry only once", asy
       },
     });
     const { dispatch, transact } = await import("/js/stashes/store.js");
-    const { state: initial } = await dispatch({ type: "stash-read" });
+    const { state: initial } = await dispatch({
+      type: "stash-append",
+      draft: { key: "key", value: "old", sourceUrl: "fixture", pageTitle: "" },
+    });
     const request = indexedDB.open("socstash-stashes", 1);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
