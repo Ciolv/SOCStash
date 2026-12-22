@@ -66,3 +66,18 @@ The extension SHALL export and validate versioned settings independently of mana
 
 - **WHEN** an imported file contains duplicate entries or an invalid alias
 - **THEN** existing settings remain intact
+
+### Requirement: Identify each stash in the switcher
+
+Each stash summary SHALL show its group label under GRP-02 §12 and GRP-03 §2–5,
+without displaying the creation URL under STASH-10 §8.
+
+#### Scenario: Inspect a unique alias
+
+- **WHEN** an analyst expands an alias in a stash summary using the keyboard
+- **THEN** the underlying group pattern appears without activating the stash
+
+#### Scenario: Shared alias
+
+- **WHEN** two groups share an alias
+- **THEN** each summary includes its own pattern alongside the alias

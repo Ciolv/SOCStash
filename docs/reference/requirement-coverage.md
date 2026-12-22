@@ -372,7 +372,7 @@ Evidence: [creation URL spec][url-spec], [archived Firefox ESR findings][stash-u
 | -------------------- | ------------- | --------------- | ---------------------------------------------------------- |
 | [STASH-10][stash-10] | §1, §4        | Partial         | Authorized explicit creation and a URL-less fallback       |
 | [STASH-10][stash-10] | §2–3, §5–7    | Implemented     | Userinfo removal, explicit edits, no backfill, exact reuse |
-| [STASH-10][stash-10] | §8            | Partial         | URL in stash details and full copy, no group label         |
+| [STASH-10][stash-10] | §8            | Partial         | URL in details, full copy and group labels in the switcher |
 | [STASH-10][stash-10] | §9–13         | Implemented     | Same-window open, access checks, durable read-only URL     |
 | [STASH-04][stash-04] | §4, §7        | Implemented     | Reuse activates the existing owner and confirms its label  |
 | [BIND-03][bind-03]   | §1–3, §9      | Partial         | Window-scoped tab metadata and persistent host grants      |
@@ -380,6 +380,9 @@ Evidence: [creation URL spec][url-spec], [archived Firefox ESR findings][stash-u
 | [BIND-03][bind-03]   | §8            | Partial         | Local switch, suppression interval and muted hosts         |
 | [GRP-01][resume-id]  | §1–14         | Partial         | Offer and activate one unambiguous record on managed sites |
 | [USE-01][use-01]     | §3, §6–9, §11 | Partial         | URL actions, live updates, and keyboard use at 196 px      |
+
+The [group workflow](../../tests/playwright/workflows/groups.spec.ts) checks alias disclosure by keyboard
+and group labels on individual stash summaries at 196 px under STASH-10 §8 and GRP-03 §2–3.
 
 Automatically initialized and replacement stashes remain URL-less. Packaged Linux Firefox ESR
 checks verified two-window tab routing, URL-less creation
