@@ -115,6 +115,8 @@
 .stash-row .rename-stash-editor { flex-basis: 100%; }
 .stash-row-actions { align-items: center; }
 .stash-summary { position: relative; }
+.stash-group { overflow-wrap: anywhere; min-inline-size: 0; }
+.stash-group summary { cursor: pointer; }
 .stash-row-actions .stash-tools { margin-inline-start: auto; }
 
 .stash-url-details:empty { display: none; }

@@ -449,6 +449,17 @@
                             <span class="stash-display-name" @ondblclick="() => BeginRenameAsync(stash.Id)"
                                   data-edit-label>@DisplayLabel(stash)</span>
                         }
+                        @if (bucket.Group.Alias is not null && bucket.Group.Label == bucket.Group.Alias)
+                        {
+                            <details class="stash-group stash-meta" @key="bucket.Group.Pattern">
+                                <summary>@bucket.Group.Label</summary>
+                                @bucket.Group.Pattern
+                            </details>
+                        }
+                        else
+                        {
+                            <span class="stash-group stash-meta">@GroupName(bucket.Group)</span>
+                        }
                         <span class="stash-meta">@Format("stashPairCount", stash.Pairs.Count)</span>
                         <time datetime="@stash.LastActivityAt.ToString("O", CultureInfo.InvariantCulture)">
                             @stash.LastActivityAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)

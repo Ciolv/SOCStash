@@ -71,6 +71,11 @@ test("preview, select, rename and restore groups without changing the active sta
   await expect(page.locator(".group-tabs button").first()).toContainText(
     "Assigned",
   );
+  const membership = page.locator(".stash-summary .stash-group");
+  await expect(membership.locator("summary")).toHaveText("Assigned");
+  await membership.locator("summary").press("Enter");
+  await expect(membership).toContainText("beta.example");
+  await expect(membership).not.toContainText("https://");
   await openSidebar(page, "reload");
   await page.locator("#stash-switcher").click();
   await expect(page.locator(".stash-display-name")).toHaveText([
@@ -100,6 +105,8 @@ test("preview, select, rename and restore groups without changing the active sta
     "beta.example",
     "alpha.example",
   ]);
+  await expect(membership).toHaveCount(2);
+  await expect(membership.last()).toHaveText("alpha.example");
   await expect(
     page.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
   ).toHaveText("alpha.example");
