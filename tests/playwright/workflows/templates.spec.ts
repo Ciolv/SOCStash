@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "./coverage-fixture";
+import { expectFileActions, expectSettingsAction } from "./preferences";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
@@ -75,6 +76,15 @@ test("copies independent occurrences and keeps source after reload", async ({
   await panel.getByLabel("Query source").fill("a:{{ip}} b:{{ip}} {{unknown}}");
   await panel.getByText("Save template").click();
   await expect(panel.locator(".template-entry")).toHaveCount(1);
+  await expectFileActions(panel, "Import templates");
+  const selected = panel.getByRole("button", { name: "Export selected" });
+  await expectSettingsAction(selected);
+  await expect(selected).toBeDisabled();
+  await panel.getByRole("checkbox").check();
+  await expect(selected).toBeEnabled();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
   await page.locator("#workspace-back").click();
   await panel.locator("#tpl-search").fill("missing");
   await expect(panel.locator(".template-copy")).toHaveCount(0);

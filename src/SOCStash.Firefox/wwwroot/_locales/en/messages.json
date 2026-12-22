@@ -11,6 +11,12 @@
   "languagePools": {
     "message": "Language pools"
   },
+  "poolLanguages": {
+    "message": "Languages"
+  },
+  "poolUnassigned": {
+    "message": "None"
+  },
   "poolName": {
     "message": "Pool name"
   },

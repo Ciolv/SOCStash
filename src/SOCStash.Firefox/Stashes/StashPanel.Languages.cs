@@ -39,7 +39,7 @@ public partial class StashPanel
     {
         var poolId = _groups.FirstOrDefault(group => group.Id == _activeGroup)?.PoolId;
         var pool = _pools.FirstOrDefault(item => item.Id == poolId);
-        var label = language.EffectiveId == "kql" ? "KQL" : Registered(language.EffectiveId);
+        var label = ShortLanguage(language.EffectiveId);
         return pool is null ? label : $"{pool.Name} · {label}";
     }
 
@@ -58,6 +58,8 @@ public partial class StashPanel
 
     private string FormatNotices(PoolNotice[] notices) =>
         string.Join(" ", notices.Select(n => Format(n.Key, n.Args)));
+
+    private string ShortLanguage(string? id) => id == "kql" ? "KQL" : Registered(id);
 
     private string Registered(string? id) =>
         id is not null && LanguageRegistry.Labels.TryGetValue(id, out var value) ? value : Label("poolNoDefault");

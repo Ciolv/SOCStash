@@ -91,6 +91,9 @@ This extends the evidence for [USE-01][use-01] and [STASH-01][stash-01] within t
 The [preferences workflow](../../tests/playwright/workflows/preferences.spec.ts) checks keyboard navigation,
 managed site and template shortcuts, adaptive preferences and local appearance overrides. The application menu
 now opens **Managed sites** directly or through **Preferences**.
+The [language workflow](../../tests/playwright/workflows/languages.spec.ts) checks labeled pool and group details.
+The [site](../../tests/playwright/workflows/sidebar.spec.ts) and
+[template](../../tests/playwright/workflows/templates.spec.ts) workflows check management and transfer controls.
 
 The [large stash workflow](../../tests/playwright/workflows/large-stash.spec.ts) checks
 [USE-01][use-01] §9–11 with 1,000 pairs at 196 px. Firefox skips distant row content and

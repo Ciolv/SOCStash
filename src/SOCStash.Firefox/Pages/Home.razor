@@ -131,7 +131,9 @@
         <form @onsubmit="AddAsync" @onsubmit:preventDefault>
             <label for="site-pattern">@Label("sitePattern")</label>
             <input id="site-pattern" @bind="Pattern" @bind:event="oninput" required />
-            <button type="submit" class="primary" disabled="@(!Ready || Busy)">@Label("addSite")</button>
+            <button type="submit" class="primary" disabled="@(!Ready || Busy)">
+                <Icon Name="plus" /> @Label("addSite")
+            </button>
         </form>
         <p role="status">@Error</p>
         @if (Ready && Entries.Length == 0)
@@ -140,7 +142,7 @@
         }
         @foreach (var entry in Entries)
         {
-            <article @key="entry.Pattern" aria-label="@entry.Pattern">
+            <article @key="entry.Pattern" aria-label="@entry.Pattern" data-state="@entry.Status">
                 <p class="site-pattern">@entry.Pattern</p>
                 <p class="site-state">@Label(entry.Status == "active" ? "siteEnabled" : entry.Status)</p>
                 <div class="site-actions">
@@ -149,23 +151,31 @@
                         <button type="button" disabled="@Busy"
                                 aria-label='@SiteActionLabel("grantAccess", entry.Pattern)'
                                 @onclick='() => ChangeAsync("requestAccess", entry.Pattern)'>
-                            @Label("grantAccess")
+                            <Icon Name="check" /> @Label("grantAccess")
                         </button>
                     }
-                    <button type="button" disabled="@Busy"
+                    <button type="button" class="danger" disabled="@Busy"
                             aria-label='@SiteActionLabel("removeSite", entry.Pattern)'
                             @onclick='() => ChangeAsync("remove", entry.Pattern)'>
-                        @Label("removeSite")
+                        <Icon Name="trash" /> @Label("removeSite")
                     </button>
                 </div>
             </article>
         }
-        <p id="file-guidance">@Label("sitesPrivacy")</p>
-        <label for="import-sites">@Label("sitesImport")</label>
-        <input id="import-sites" type="file" accept=".json,application/json" @ref="_file"
-               aria-describedby="file-guidance" disabled="@(!Ready || Busy)" @onchange="ImportAsync" />
-        <button id="export-sites" type="button" aria-describedby="file-guidance"
-                disabled="@(!Ready || Busy)" @onclick="ExportAsync">@Label("sitesExport")</button>
+        <footer class="site-files">
+            <p id="file-guidance">@Label("sitesPrivacy")</p>
+            <div class="file-actions">
+                <label class="file-pick" for="import-sites">
+                    <Icon Name="upload" /> @Label("sitesImport")
+                    <input id="import-sites" type="file" accept=".json,application/json" @ref="_file"
+                           aria-describedby="file-guidance" disabled="@(!Ready || Busy)" @onchange="ImportAsync" />
+                </label>
+                <button id="export-sites" type="button" aria-describedby="file-guidance"
+                        disabled="@(!Ready || Busy)" @onclick="ExportAsync">
+                    <Icon Name="download" /> @Label("sitesExport")
+                </button>
+            </div>
+        </footer>
         <p id="site-result" role="status">@FileNotice</p>
     </section>
     <ResumeSettings />

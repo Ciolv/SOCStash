@@ -86,14 +86,16 @@
                                     <small>@Languages.GetValueOrDefault(item.LanguageId, item.LanguageId)</small>
                                 </span>
                             </label>
-                            <button class="icon-button" type="button" @onclick="() => Edit(item)"
-                                    aria-label="@($"{L("tplEdit")} {item.Name}")" title="@L("tplEdit")">
-                                <Icon Name="pencil" />
-                            </button>
-                            <button class="icon-button danger" type="button" @onclick="() => AskDelete(item)"
-                                    aria-label="@($"{L("tplDelete")} {item.Name}")" title="@L("tplDelete")">
-                                <Icon Name="trash" />
-                            </button>
+                            <div class="template-actions">
+                                <button class="icon-button" type="button" @onclick="() => Edit(item)"
+                                        aria-label="@($"{L("tplEdit")} {item.Name}")" title="@L("tplEdit")">
+                                    <Icon Name="pencil" />
+                                </button>
+                                <button class="icon-button danger" type="button" @onclick="() => AskDelete(item)"
+                                        aria-label="@($"{L("tplDelete")} {item.Name}")" title="@L("tplDelete")">
+                                    <Icon Name="trash" />
+                                </button>
+                            </div>
                         </div>
                     }
                     @if (library.Length > _limit)
@@ -146,16 +148,20 @@
                         </button>
                     </div>
                 }
-                <hr />
-                <div class="site-actions">
+                <div class="file-actions">
+                    <label class="file-pick">
+                        <Icon Name="upload" /> @L("tplImport")
+                        <InputFile accept=".json,application/json" OnChange="ImportAsync" @key="_fileKey" />
+                    </label>
                     <button type="button" disabled="@(_library.Items.Length == 0)"
-                            @onclick="() => ExportAsync(_library.Items)">@L("tplExportAll")</button>
+                            @onclick="() => ExportAsync(_library.Items)">
+                        <Icon Name="download" /> @L("tplExportAll")
+                    </button>
                     <button type="button" disabled="@(_selected.Count == 0)"
-                            @onclick="() => ExportAsync(_selected)">@L("tplExportSelected")</button>
+                            @onclick="() => ExportAsync(_selected)">
+                        <Icon Name="download" /> @L("tplExportSelected")
+                    </button>
                 </div>
-                <label>@L("tplImport")
-                    <InputFile accept=".json,application/json" OnChange="ImportAsync" @key="_fileKey" />
-                </label>
                 @if (_review is { } review)
                 {
                     <p>@F("tplCounts", review.Additions, review.Replacements, review.Duplicates,

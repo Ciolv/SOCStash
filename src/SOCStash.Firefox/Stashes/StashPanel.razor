@@ -131,22 +131,36 @@
             <fieldset disabled="@(_edit is not null || _savingGroup || _languageFailed)">
                 @foreach (var pool in _pools)
                 {
-                    <div class="group-definition" @key="pool.Id">
+                    <div class="group-definition settings-record" @key="pool.Id">
                         <strong>@pool.Name</strong>
-                        <div>@(pool.Members.Length == 0 ? Label("poolNoMembers") : MemberLabels(pool))</div>
-                        <div>@Label("poolDefault") · @Registered(pool.DefaultId)</div>
+                        <dl class="record-details">
+                            <dt>@Label("poolLanguages")</dt>
+                            <dd class="pool-members">
+                                @if (pool.Members.Length == 0)
+                                {
+                                    @Label("poolNoMembers")
+                                }
+                                @foreach (var id in pool.Members)
+                                {
+                                    <span title="@Registered(id)">@ShortLanguage(id)</span>
+                                }
+                            </dd>
+                            <dt>@Label("poolDefault")</dt>
+                            <dd>@ShortLanguage(pool.DefaultId)</dd>
+                            <dt>@Label("groups")</dt>
+                            <dd>@(Assigned(pool).Any() ? UsedBy(pool) : Label("poolUnassigned"))</dd>
+                        </dl>
                         @if (pool.DefaultId is null && pool.Members.Length > 0)
                         {
                             <p>@Label("poolRequired")</p>
                         }
-                        @if (Assigned(pool).Any())
-                        {
-                            <div>@Label("groups") · @UsedBy(pool)</div>
-                        }
                         <div class="site-actions">
-                            <button type="button" @onclick="() => EditPool(pool)">@Label("poolEdit")</button>
-                            <button type="button" @onclick="() => { CancelPool(); _deletingPool = pool; }">
-                                @Label("poolConfirm")
+                            <button type="button" @onclick="() => EditPool(pool)">
+                                <Icon Name="pencil" /> @Label("poolEdit")
+                            </button>
+                            <button type="button" class="danger"
+                                    @onclick="() => { CancelPool(); _deletingPool = pool; }">
+                                <Icon Name="trash" /> @Label("poolConfirm")
                             </button>
                         </div>
                     </div>
@@ -156,8 +170,8 @@
                     <p>@Format("poolDelete", deleting.Name) @UsedBy(deleting)</p>
                     <div class="site-actions">
                         <button type="button" @onclick="CancelPool">@Label("stashCancel")</button>
-                        <button type="button" @onclick="() => WritePoolAsync(deleting, null)">
-                            @Label("poolConfirm")
+                        <button type="button" class="danger" @onclick="() => WritePoolAsync(deleting, null)">
+                            <Icon Name="trash" /> @Label("poolConfirm")
                         </button>
                     </div>
                 }
@@ -166,14 +180,17 @@
                     <form @onsubmit="SavePoolAsync" @onsubmit:preventDefault>
                         <label for="pool-name">@Label("poolName")</label>
                         <input id="pool-name" @bind="editing.Name" @bind:event="oninput" />
-                        @foreach (var entry in LanguageRegistry.Labels)
-                        {
-                            <label>
-                                <input type="checkbox" checked="@editing.Members.Contains(entry.Key)"
-                                       @onchange="e => editing.Toggle(entry.Key, e.Value is true)" />
-                                @entry.Value
-                            </label>
-                        }
+                        <fieldset class="pool-choices">
+                            <legend>@Label("poolLanguages")</legend>
+                            @foreach (var entry in LanguageRegistry.Labels)
+                            {
+                                <label>
+                                    <input type="checkbox" checked="@editing.Members.Contains(entry.Key)"
+                                           @onchange="e => editing.Toggle(entry.Key, e.Value is true)" />
+                                    @entry.Value
+                                </label>
+                            }
+                        </fieldset>
                         <label for="pool-default">@Label("poolDefault")</label>
                         <select id="pool-default" value="@(editing.DefaultId ?? "")"
                                 disabled="@(editing.Members.Count == 0)"
@@ -190,14 +207,18 @@
                             }
                         </select>
                         <div class="site-actions">
-                            <button type="submit" class="primary">@Label("poolSave")</button>
+                            <button type="submit" class="primary">
+                                <Icon Name="check" /> @Label("poolSave")
+                            </button>
                             <button type="button" @onclick="CancelPool">@Label("stashCancel")</button>
                         </div>
                     </form>
                 }
                 else
                 {
-                    <button id="new-pool" type="button" @onclick="() => EditPool()">@Label("poolNew")</button>
+                    <button id="new-pool" class="primary" type="button" @onclick="() => EditPool()">
+                        <Icon Name="plus" /> @Label("poolNew")
+                    </button>
                 }
             </fieldset>
         </section>
@@ -221,17 +242,23 @@
                 </select>
                 @foreach (var entry in _groups.Where(g => g.Pattern.Length > 0))
                 {
-                    <div class="group-definition" @key="entry.Id">
-                        <strong>@GroupName(entry)</strong>
-                        <div>@(_pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</div>
+                    <div class="group-definition settings-record" @key="entry.Id">
                         @if (entry.Alias is not null)
                         {
-                            <div>@entry.Pattern</div>
+                            <strong>@entry.Alias</strong>
                         }
+                        <dl class="record-details">
+                            <dt>@Label("groupPattern")</dt>
+                            <dd><bdi dir="ltr">@entry.Pattern</bdi></dd>
+                            <dt>@Label("poolAssignment")</dt>
+                            <dd>@(_pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</dd>
+                        </dl>
                         <div class="site-actions">
-                            <button type="button" @onclick="() => EditGroup(entry)">@Label("groupEdit")</button>
-                            <button type="button" @onclick='() => ChangeGroupAsync("remove", entry.Id)'>
-                                @Label("groupRemove")
+                            <button type="button" @onclick="() => EditGroup(entry)">
+                                <Icon Name="pencil" /> @Label("groupEdit")
+                            </button>
+                            <button type="button" class="danger" @onclick='() => ChangeGroupAsync("remove", entry.Id)'>
+                                <Icon Name="trash" /> @Label("groupRemove")
                             </button>
                         </div>
                     </div>
@@ -253,13 +280,16 @@
                         </select>
                         <div class="site-actions">
                             <button type="submit" class="primary">
+                                <Icon Name='@(_groupId == "" ? "plus" : "check")' />
                                 @Label(_groupId == "" ? "groupAdd" : "groupSave")
                             </button>
                             <button type="button" @onclick="() => EditGroup()">@Label("stashCancel")</button>
                         </div>
                     </form>
                 }
-                <button type="button" @onclick="PreviewAsync">@Label("groupPreview")</button>
+                <button type="button" class="group-suggest" @onclick="PreviewAsync">
+                    <Icon Name="sparkles" /> @Label("groupPreview")
+                </button>
                 @if (_preview is not null)
                 {
                     @if (_preview.Length == 0)
@@ -275,15 +305,21 @@
                             @item.Pattern (@item.Count)
                         </label>
                     }
-                    <button type="button" disabled="@(_chosen.Count == 0)"
-                            @onclick='() => ChangeGroupAsync("create", "")'>@Label("groupConfirm")</button>
+                    <button type="button" class="primary" disabled="@(_chosen.Count == 0)"
+                            @onclick='() => ChangeGroupAsync("create", "")'>
+                        <Icon Name="plus" /> @Label("groupConfirm")
+                    </button>
                 }
-                <button type="button"
-                        @onclick='() => RunGroupAsync(() => GroupCallAsync<object?>("downloadSettings"))'>
-                    @Label("groupExport")
-                </button>
-                <label for="group-file">@Label("groupImport")</label>
-                <input id="group-file" type="file" accept=".json" @ref="_file" @onchange="ReviewAsync" />
+                <div class="file-actions">
+                    <label class="file-pick" for="group-file">
+                        <Icon Name="upload" /> @Label("groupImport")
+                        <input id="group-file" type="file" accept=".json" @ref="_file" @onchange="ReviewAsync" />
+                    </label>
+                    <button type="button"
+                            @onclick='() => RunGroupAsync(() => GroupCallAsync<object?>("downloadSettings"))'>
+                        <Icon Name="download" /> @Label("groupExport")
+                    </button>
+                </div>
                 @if (_review is { } review)
                 {
                     <p>@Label("poolReview")</p>
@@ -747,6 +783,7 @@
 
     private static readonly string[] TextKeys =
     [
+        "poolLanguages", "poolUnassigned",
         "poolEdit", "poolSave", "poolNoMembers", "languagePools", "poolName", "poolNew", "poolDefault",
         "poolNoDefault", "poolUnavailable", "poolRequired", "poolInvalid", "poolDelete", "poolConfirm",
         "poolFailed", "poolLanguage", "poolReset", "poolNoOverride", "poolInherited", "poolOverride",

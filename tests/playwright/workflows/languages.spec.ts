@@ -2,7 +2,11 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { preferences } from "./preferences";
+import {
+  expectFileActions,
+  expectSettingsAction,
+  preferences,
+} from "./preferences";
 import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
@@ -10,6 +14,7 @@ import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages
 test("pool assignment, overrides, reset and deletion survive sidebar reads", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await page.addInitScript((strings) => {
     const signal = { addListener() {}, removeListener() {} };
     const id = "00000000-0000-0000-0000-000000000001";
@@ -70,6 +75,7 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await page.locator("#pool-name").fill("Elastic");
   await page.getByLabel("Lucene", { exact: true }).check();
   await expect(page.locator("#pool-default")).toHaveValue("lucene");
+  await page.getByLabel("Kibana Query Language", { exact: true }).check();
   await page.getByLabel("ES|QL", { exact: true }).check();
   await page.getByRole("button", { name: "Save pool" }).click();
   await expect(page.locator(".stash-panel [role=alert]")).toContainText([
@@ -80,8 +86,25 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await expect(selector).toBeEnabled();
   await preferences(page, "groups");
   await page.locator("#group-pattern").fill("alpha.example");
+  await page.locator("#group-alias").fill("Operations");
   await page.locator("#group-pool").selectOption({ label: "Elastic" });
   await page.getByRole("button", { name: "Add group", exact: true }).click();
+  await page.setViewportSize({ width: 196, height: 700 });
+  const groups = page.locator(".group-settings");
+  const group = groups.locator(".group-definition");
+  await expect(group.locator("dt")).toHaveText([
+    "Host or URL pattern",
+    "Language pool",
+  ]);
+  await expect(group.locator("dd")).toHaveText(["alpha.example", "Elastic"]);
+  await expectSettingsAction(group.getByRole("button", { name: "Edit group" }));
+  await expectSettingsAction(
+    group.getByRole("button", { name: "Remove group" }),
+  );
+  await expectFileActions(groups, "Import settings");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
   await page.locator("#workspace-back").click();
   await expect(page.locator("div.language-settings")).toContainText(
     "(inherited)",
@@ -97,9 +120,25 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
     "(inherited)",
   );
   await preferences(page, "pools");
+  const pool = page.locator(".pool-settings .group-definition");
+  await expect(pool.locator("dt")).toHaveText([
+    "Languages",
+    "Default language",
+    "Stash groups",
+  ]);
+  const members = pool.locator("dd").first();
+  for (const name of ["KQL", "ES|QL", "Lucene"])
+    await expect(members.getByText(name, { exact: true })).toBeVisible();
+  await expect(pool.locator("dd").nth(1)).toHaveText("ES|QL");
+  await expect(pool.locator("dd").last()).toContainText("Operations");
+  await expectSettingsAction(pool.getByRole("button", { name: "Edit pool" }));
+  await expectSettingsAction(pool.getByRole("button", { name: "Delete pool" }));
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
   await page.getByRole("button", { name: "Delete pool" }).click();
   await expect(page.locator("section.language-settings")).toContainText(
-    "alpha.example",
+    "Operations",
   );
   await page.getByRole("button", { name: "Delete pool" }).last().click();
   await expect(selector).toBeDisabled();

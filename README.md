@@ -90,7 +90,7 @@ can be found in the [LICENSES](LICENSES/) directory.
 - Documentation: CC-BY-SA-4.0
 - Configuration: CC0-1.0
 
-The extension bundles 29 unchanged SVG symbols from the sprite in
+The extension bundles 32 unchanged SVG symbols from the sprite in
 [lucide-static 1.95.0](https://www.npmjs.com/package/lucide-static/v/1.95.0).
 The [upstream notices](src/SOCStash.Firefox/wwwroot/icons/lucide-notices.txt)
 cover Lucide (ISC) and icons derived from Feather (MIT). Both the sprite and

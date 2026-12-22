@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test, type Page } from "@playwright/test";
+import { expectFileActions, expectSettingsAction } from "./preferences";
 import { openSidebar, openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
@@ -155,7 +156,7 @@ test("narrow sidebars converge on committed changes and rehydrate when reopened"
 });
 
 test("site files round trip by keyboard at minimum width", async ({ page }) => {
-  const pattern = "https://alerts.example/*";
+  const pattern = "https://alerts.production-security-operations.example/*";
   await page.addInitScript(
     ({ messages, pattern }) => {
       let status = "revoked";
@@ -216,6 +217,7 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   await page.setViewportSize({ width: 196, height: 640 });
   await openSidebar(page);
   await openManagedSites(page);
+  await expectFileActions(page.locator(".managed-sites"), "Import sites");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export sites" }).press("Enter");
   const path = await (await download).path();
@@ -237,4 +239,22 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);
+  const remove = page.getByRole("button", { name: "Remove: " + pattern });
+  await expectSettingsAction(remove);
+  const row = page.getByRole("article", { name: pattern });
+  const url = row.locator(".site-pattern");
+  const narrowHeight = await url.evaluate((element) => element.clientHeight);
+  await page.setViewportSize({ width: 528, height: 640 });
+  expect(await url.evaluate((element) => element.clientHeight)).toBeLessThan(
+    narrowHeight,
+  );
+  const centers = await Promise.all(
+    [url, row.locator(".site-state"), remove].map((item) =>
+      item.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.y + rect.height / 2;
+      }),
+    ),
+  );
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(5);
 });

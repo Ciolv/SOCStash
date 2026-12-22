@@ -163,3 +163,51 @@
     grid-column: 1;
   }
 }
+
+/* Respond to space left after the preference navigation column. */
+:is(.pool-settings, .group-settings) { container: records / inline-size; }
+:is(.pool-settings, .group-settings) > h2 { margin: 0; }
+:is(.pool-settings, .group-settings) > fieldset { gap: 0.625rem; padding-block-end: 0; }
+.settings-record { gap: 0.625rem; }
+.settings-record > strong { align-self: center; font-size: 0.9375rem; }
+.record-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  align-items: baseline;
+  gap: 0.125rem 0.75rem;
+}
+.record-details dt { font-size: 0.8125rem; color: var(--quiet); }
+.record-details dd { margin: 0; }
+.record-details dd + dt { margin-block-start: 0.375rem; }
+.pool-members { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.pool-members span {
+  background: var(--soft);
+  color: var(--brand);
+  padding: 0.125rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 1rem;
+}
+#new-pool, .group-suggest { justify-self: start; }
+:is(.group-settings, .pool-settings) form {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 0.875rem;
+}
+:is(.group-settings, .pool-settings) form > label,
+.pool-choices legend, label[for="group-mode"] { font-weight: 600; }
+:is(.group-settings, .pool-settings) form > .site-actions { margin-block-start: 0.375rem; }
+.pool-settings .pool-choices { padding-block-start: 0.25rem; }
+.pool-choices legend { padding: 0; }
+.pool-choices label { display: flex; align-items: center; gap: 0.375rem; }
+
+@container records (min-width: 18rem) {
+  .record-details { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); row-gap: 0.375rem; }
+  .record-details dd + dt { margin-block-start: 0; }
+}
+@container records (min-width: 25rem) {
+  .settings-record:has(> strong) { grid-template-columns: minmax(0, 1fr) fit-content(70%); }
+  .settings-record:has(> strong) > .site-actions { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+  .settings-record .record-details, .settings-record > p { grid-column: 1 / -1; }
+  .pool-settings .pool-choices { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+}
