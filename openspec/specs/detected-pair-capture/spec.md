@@ -67,6 +67,13 @@ alternative that does not require pointer use or change the host page.
 - **AND** Escape closes the chooser and restores the previous focus
 - **AND** the application SHALL leave Ctrl+Shift+Y available to Firefox
 
+#### Scenario: Readable keyboard chooser
+
+- **WHEN** the keyboard chooser opens
+- **THEN** it SHALL use the capture prompt's color scheme, a visible heading and full-width candidate buttons
+- **AND** field names stand out from values and long entries wrap within the scrollable panel
+- **AND** keyboard focus remains visible in light, dark and forced colors
+
 #### Scenario: Pointer or keyboard capture
 
 - **WHEN** an analyst chooses an eligible candidate with the modifier held, or uses the keyboard alternative

@@ -123,6 +123,8 @@ and include `:8080` in the address.
 On an enabled site, hold **Ctrl** to highlight visible fields.
 Click a highlighted label or value while holding Ctrl to save the pair to the active stash. To use the
 keyboard, press **Ctrl+Shift+Space**, move through the candidate buttons with Tab, and press Enter to capture.
+Check that **Choose a field to capture** appears above full-width rows with bold field names.
+Try light and dark themes and narrow the window. Long values should wrap and the focused row should stay visible.
 Escape closes the chooser and restores focus. Ctrl+Shift+Y remains available to Firefox.
 A selection drag still opens the manual capture prompt.
 

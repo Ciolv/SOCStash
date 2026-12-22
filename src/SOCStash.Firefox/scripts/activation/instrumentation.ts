@@ -40,7 +40,7 @@
   let observer: MutationObserver | undefined;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
   let geometryFrame: number | undefined;
-  let chooser: HTMLElement | undefined;
+  let chooser: AbortController | undefined;
   let generation = 0;
   let pointerStart: { x: number; y: number; selection: string } | undefined;
   let pendingCandidate: Candidate | undefined;
@@ -68,20 +68,6 @@
     surfaces.add(host);
     host.style.cssText = "all:initial;position:fixed;z-index:2147483647";
     return host;
-  }
-
-  function surface(rect: DOMRect) {
-    const host = overlayHost();
-    host.style.left = `${Math.max(4, Math.min(rect.left, innerWidth - 288))}px`;
-    host.style.top = `${Math.max(4, Math.min(rect.bottom + 4, innerHeight - 160))}px`;
-    const shadow = host.attachShadow({ mode: "open" });
-    const panel = document.createElement("div");
-    panel.style.cssText =
-      "background:#fff;color:#161616;padding:12px;border:1px solid #444;border-radius:6px;" +
-      "font:16px system-ui;max-width:min(256px,calc(100vw - 34px));overflow-wrap:anywhere";
-    shadow.append(panel);
-    document.documentElement.append(host);
-    return { host, panel };
   }
 
   function showStatus(rect: DOMRect, message: string, duration = 3500) {
@@ -307,7 +293,7 @@
   }
 
   function closeChooser() {
-    chooser?.remove();
+    chooser?.abort();
     chooser = undefined;
   }
 
@@ -317,17 +303,19 @@
     scan();
     if (candidates.length === 0) return;
     const previous = focusedElement();
-    const { host, panel } = surface(new DOMRect(8, 8, 0, 0));
-    chooser = host;
-    panel.setAttribute("role", "group");
-    panel.setAttribute("aria-label", label("detectedChoose"));
-    panel.style.cssText += ";max-height:60vh;overflow:auto";
+    const panel = document.createElement("div");
+    panel.role = "group";
+    const heading = document.createElement("h2");
+    heading.id = "chooser-title";
+    heading.textContent = label("detectedChoose");
+    panel.setAttribute("aria-labelledby", heading.id);
+    panel.append(heading);
     for (const candidate of candidates) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = `${candidate.key.replace(/:$/u, "").trimEnd()}: ${candidate.text}`;
-      button.style.cssText =
-        "display:block;max-width:100%;overflow-wrap:anywhere";
+      const key = document.createElement("strong");
+      key.textContent = candidate.key.replace(/:$/u, "").trimEnd() + ":";
+      button.append(key, " ", candidate.text);
       button.addEventListener("click", (event) => {
         if (!allowed()) return;
         if (!event.isTrusted) return;
@@ -347,6 +335,8 @@
           previous.focus({ preventScroll: true });
       }
     });
+    chooser = new AbortController();
+    mountCapture(panel, new DOMRect(8, 0, 0, 0), chooser.signal);
     panel.querySelector("button")?.focus({ preventScroll: true });
   }
 
@@ -527,7 +517,7 @@
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(`
       * { box-sizing: border-box; min-width: 0; }
-      form, [role="status"] {
+      form, [role="status"], [role="group"] {
         --brand: light-dark(#08744c, #76e1ad);
         --paper: light-dark(#fff, #1b2925);
         --line: light-dark(#dbe6e0, #34463f);
@@ -546,6 +536,19 @@
         border-radius: 14px;
         box-shadow: 0 6px 24px #071f1733, 0 1px 4px #071f171a;
       }
+      [role="group"] {
+        max-height: min(60vh, 100vh - 16px);
+        gap: 8px;
+        scroll-padding-block: 8px;
+      }
+      [role="group"] h2 { margin-bottom: 4px; }
+      [role="group"] button {
+        text-align: start;
+        font-weight: 400;
+        overflow-wrap: anywhere;
+      }
+      [role="group"] strong { font-weight: 650; }
+      [role="group"] button:focus-visible { background: light-dark(#dcf4e7, #203f33); }
       [role="status"] { padding: 12px; }
       [role="status"]:empty { display: none; }
       h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--brand); }

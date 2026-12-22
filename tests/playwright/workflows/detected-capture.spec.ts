@@ -209,6 +209,67 @@ test("duplicate and oversized outcomes are reported without success", async ({
   await expect(page.getByRole("status")).toContainText("exceeds 8 KiB");
 });
 
+test("the chooser shares the capture theme and isolates its field rows", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await prepare(
+    page,
+    "<style>button { color: red !important }</style>" +
+      '<label for="ip">Source IP:</label><input id="ip" value="192.0.2.42">' +
+      '<label for="host">Host:</label><input id="host" value="workstation-07">',
+  );
+  const title = "Choose a field to capture";
+  const panel = page.getByRole("group", { name: title });
+  const first = panel.getByRole("button").first();
+  const last = panel.getByRole("button").last();
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(panel.getByRole("heading", { name: title })).toBeVisible();
+  await expect(panel).toHaveCSS("background-color", "rgb(27, 41, 37)");
+  await expect(first).toHaveCSS("outline-color", "rgb(118, 225, 173)");
+  await expect(first).toHaveCSS("color", "rgb(234, 246, 240)");
+  await expect(first.locator("strong")).toHaveText("Source IP:");
+  expect((await first.boundingBox())?.width).toBe(
+    (await last.boundingBox())?.width,
+  );
+  await page.keyboard.press("Tab");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    document.documentElement.style.colorScheme = "light";
+  });
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(panel).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(first).toHaveCSS("outline-color", "rgb(8, 116, 76)");
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(first).toHaveCSS("outline-width", "2px");
+  await expect(first).toHaveCSS("outline-style", "solid");
+});
+
+test("long chooser rows wrap and scroll into view on narrow pages", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 220, height: 360 });
+  await prepare(
+    page,
+    '<label for="id">Event ID</label><input id="id" value="' +
+      "a".repeat(160) +
+      '"><label for="host">Host</label><input id="host" value="desktop">',
+  );
+  await page.keyboard.press("Control+Shift+Space");
+  const panel = page.getByRole("group");
+  const rows = panel.getByRole("button");
+  await expect(rows).toHaveCount(2);
+  expect(await panel.evaluate((p) => p.scrollWidth <= p.clientWidth)).toBe(
+    true,
+  );
+  await page.keyboard.press("Tab");
+  await expect(rows.last()).toBeFocused();
+  await expect(rows.last()).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("Host: desktop");
+});
+
 test("the Firefox Downloads shortcut leaves the chooser closed", async ({
   page,
 }) => {
