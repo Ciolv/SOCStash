@@ -6,16 +6,14 @@ export type EntryStatus =
   "active" | "unsupported" | "denied" | "revoked" | "failed";
 
 export function parsePattern(value: string) {
-  const match = /^(https?):\/\/(\*\.)?(\*|[^/*?#\s]+)(\/[^#\s]*)$/i.exec(
-    value.trim(),
-  );
+  const match =
+    /^(https?):\/\/(\*\.)?(\*(?::\d+)?|[^/*?#\s]+)(\/[^#\s]*)$/i.exec(
+      value.trim(),
+    );
   if (!match) return undefined;
   const [, scheme, wildcard = "", host, path] = match;
   const protocol = scheme.toLowerCase();
-  if (host === "*") {
-    if (wildcard) return undefined;
-    return { pattern: `${protocol}://*${path}`, exact: path === "/*" };
-  }
+  if (wildcard && host.startsWith("*")) return undefined;
   try {
     const url = new URL(`${protocol}://${host}/`);
     if (
