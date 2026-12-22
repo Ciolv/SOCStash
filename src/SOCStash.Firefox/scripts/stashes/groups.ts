@@ -31,7 +31,11 @@ type Source = {
   number?: number;
   fallbackNumber?: number;
 };
-export type State = { activeId: string; stashes: Source[] };
+export type State = {
+  activeId: string;
+  stashes: Source[];
+  groupRevision?: number;
+};
 export const settingsKey = "socstashSettings";
 const modes = ["horizontal-tabs", "vertical-tabs", "all"];
 const fallback = "ungrouped";
@@ -181,6 +185,30 @@ export async function updateSettings(
   });
 }
 
+async function persistSelection(
+  snapshot: Settings,
+  selected: string,
+  marker: string,
+) {
+  if (
+    !snapshot.selected ||
+    (snapshot.selected === selected && snapshot.follow === marker)
+  )
+    return;
+  await navigator.locks.request(settingsKey, async () => {
+    const latest = await readSettings();
+    if (
+      latest.selected !== snapshot.selected ||
+      latest.follow !== snapshot.follow ||
+      JSON.stringify(latest.groups) !== JSON.stringify(snapshot.groups)
+    )
+      return;
+    await browser.storage.local.set({
+      [settingsKey]: { ...latest, selected, follow: marker },
+    });
+  });
+}
+
 // Record a deliberate selection against the active investigation. A capture
 // while all views were closed must still reveal the destination on reopen.
 export async function projectGroups(state: State) {
@@ -190,10 +218,27 @@ export async function projectGroups(state: State) {
   );
   const view = project(settings, state);
   const current = state.stashes.find((s) => s.id === state.activeId);
-  const marker =
-    state.activeId + "/" + (current?.captureCount ?? 0) + "/" + view.active;
+  const revision = state.groupRevision ?? 0;
+  const captures = current?.captureCount ?? 0;
+  // No prefix on legacy selections until the first activation or undo.
+  const prefix = revision ? revision + ":" : "";
+  const marker = prefix + state.activeId + "/" + captures + "/" + view.active;
   if (settings.follow && settings.follow !== marker)
     view.selected = view.active;
+
+  const [owner, count] = settings.follow?.split("/") ?? [];
+  const savedRevision = owner?.includes(":") ? Number(owner.split(":")[0]) : 0;
+  const newer =
+    savedRevision > revision ||
+    (savedRevision === revision &&
+      owner === prefix + state.activeId &&
+      Number(count) > captures);
+  if (current && !newer) {
+    // A settings failure must not block the investigation. Retry on refresh.
+    await persistSelection(settings, view.selected, marker).catch(
+      () => undefined,
+    );
+  }
   return { ...view, marker, pools: settings.pools, notices, failed };
 }
 

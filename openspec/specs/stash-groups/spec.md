@@ -43,6 +43,9 @@ Settings SHALL support explicit creation, editing and removal, optional bootstra
 The sidebar SHALL provide all, horizontal and vertical views ordered per GRP-02 and navigable per GRP-04.
 Changes to settings SHALL persist and propagate between views.
 
+Under GRP-04 §4 and §12–13 the sidebar SHALL preserve the effective selection after following
+an investigation or falling back from an empty group.
+
 #### Scenario: First use
 
 - **WHEN** no patterns are configured
@@ -57,6 +60,16 @@ Changes to settings SHALL persist and propagate between views.
 
 - **WHEN** a new stash becomes active or the selected group disappears
 - **THEN** the active group is selected and empty groups are absent from navigation
+
+#### Scenario: An activation cycle while closed
+
+- **WHEN** an analyst browses a different group, closes the sidebar and switches away and back
+- **THEN** reopening shows the active investigation's group
+
+#### Scenario: An empty group gains members again
+
+- **WHEN** a selected group vanishes and later returns
+- **THEN** its former selection stays cleared until another selection or follow event
 
 ### Requirement: Transfer group settings
 
