@@ -8,7 +8,7 @@
   const label = (key: string) => browser.i18n.getMessage(key);
   let modifierLatched = false;
   let dismiss: (() => void) | undefined;
-  let status: HTMLElement | undefined;
+  let status: AbortController | undefined;
   let listeners: AbortController | undefined;
   type Candidate = {
     label: HTMLElement;
@@ -30,9 +30,14 @@
   let pointerStart: { x: number; y: number; selection: string } | undefined;
   let pendingCandidate: Candidate | undefined;
 
-  function surface(rect: DOMRect) {
+  function overlayHost() {
     const host = document.createElement("div");
     host.style.cssText = "all:initial;position:fixed;z-index:2147483647";
+    return host;
+  }
+
+  function surface(rect: DOMRect) {
+    const host = overlayHost();
     host.style.left = `${Math.max(4, Math.min(rect.left, innerWidth - 288))}px`;
     host.style.top = `${Math.max(4, Math.min(rect.bottom + 4, innerHeight - 160))}px`;
     const shadow = host.attachShadow({ mode: "open" });
@@ -46,14 +51,16 @@
   }
 
   function showStatus(rect: DOMRect, message: string, duration = 3500) {
-    status?.remove();
-    const { host, panel } = surface(rect);
-    status = host;
+    status?.abort();
+    const events = new AbortController();
+    status = events;
+    const panel = document.createElement("div");
     panel.role = "status";
+    mountCapture(panel, rect, events.signal);
     requestAnimationFrame(() => {
       panel.textContent = message;
     });
-    setTimeout(() => host.remove(), duration);
+    setTimeout(() => events.abort(), duration);
   }
 
   function renderHighlights() {
@@ -386,27 +393,136 @@
       renderPrompt(value, selected.rect, selected.declaration);
   }
 
+  function mountCapture(
+    panel: HTMLElement,
+    rect: DOMRect,
+    signal: AbortSignal,
+  ) {
+    const host = overlayHost();
+    const shadow = host.attachShadow({ mode: "open" });
+    const scheme = getComputedStyle(document.documentElement).colorScheme;
+    host.style.colorScheme = scheme === "normal" ? "light dark" : scheme;
+
+    // Keep the extension's controls isolated from page styles and inline style policies.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(`
+      * { box-sizing: border-box; min-width: 0; }
+      form, [role="status"] {
+        --brand: light-dark(#08744c, #76e1ad);
+        --paper: light-dark(#fff, #1b2925);
+        --line: light-dark(#dbe6e0, #34463f);
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 16px;
+        width: min(304px, 100vw - 16px);
+        max-height: calc(100vh - 16px);
+        overflow: auto;
+        overflow-wrap: anywhere;
+        font: 14px/1.4 system-ui, sans-serif;
+        background: var(--paper);
+        color: light-dark(#182d26, #eaf6f0);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 6px 24px #071f1733, 0 1px 4px #071f171a;
+      }
+      [role="status"] { padding: 12px; }
+      [role="status"]:empty { display: none; }
+      h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--brand); }
+      .capture-preview {
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: light-dark(#f3f7f5, #101a17);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        unicode-bidi: isolate;
+      }
+      label { display: grid; gap: 6px; font-weight: 600; }
+      input, button {
+        border-radius: 8px;
+        font: inherit;
+        color: inherit;
+        padding: 7px 12px;
+        max-width: 100%;
+        border: 1px solid var(--line);
+      }
+      input {
+        width: 100%;
+        font-weight: 400;
+        border-color: light-dark(#52665f, #aabfb6);
+        background: var(--paper);
+      }
+      input:focus {
+        border-color: var(--brand);
+        outline: 1px solid var(--brand);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 16%, transparent);
+      }
+      button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+      [role="alert"] { color: light-dark(#a32c35, #ffaaa5); }
+      [role="alert"]:empty { display: none; }
+      footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+      button { cursor: pointer; background: transparent; font-weight: 600; }
+      button:enabled:hover { background: light-dark(#dcf4e7, #203f33); }
+      button.save { color: var(--paper); background: var(--brand); border-color: transparent; }
+      button.save:enabled:hover { background: color-mix(in srgb, var(--brand) 85%, light-dark(black, white)); }
+      button:disabled { opacity: 0.65; cursor: default; }
+      @media (forced-colors: active) {
+        :is(input:focus, button:focus-visible) { outline: 2px solid Highlight; outline-offset: 2px; }
+      }
+    `);
+    shadow.adoptedStyleSheets = [sheet];
+    shadow.append(panel);
+    document.documentElement.append(host);
+
+    function place() {
+      const { width, height } = panel.getBoundingClientRect();
+      const viewport =
+        document.compatMode === "BackCompat" && document.body
+          ? document.body
+          : document.documentElement;
+      const right = viewport.clientWidth - width - 8;
+      const bottom = viewport.clientHeight - height - 8;
+      const below = rect.bottom + 8;
+      const above = rect.top - height - 8;
+      const top = below <= bottom || above < 8 ? below : above;
+      host.style.left = Math.max(8, Math.min(rect.left, right)) + "px";
+      host.style.top = Math.max(8, Math.min(top, bottom)) + "px";
+    }
+
+    place();
+    const resize = new ResizeObserver(place);
+    resize.observe(panel);
+    window.addEventListener("resize", place, { signal });
+    signal.addEventListener("abort", () => {
+      resize.disconnect();
+      host.remove();
+    });
+    return host;
+  }
+
   function renderPrompt(
     value: string,
     rect: DOMRect,
     declaration: ReturnType<typeof typeFor>,
   ) {
     const focus = document.activeElement;
-    const { host, panel } = surface(rect);
     const events = new AbortController();
     const options = { signal: events.signal };
     let pending = false;
     let enteredKey = "";
     const tooLarge = new TextEncoder().encode(value).length > 8192;
     const prompt = document.createElement("form");
+    const heading = document.createElement("h2");
+    heading.id = "capture-title";
+    heading.textContent = label("extensionName");
+    prompt.setAttribute("aria-labelledby", heading.id);
     const preview = document.createElement("div");
-    preview.style.cssText =
-      "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    preview.className = "capture-preview";
     preview.textContent = value;
     const field = document.createElement("label");
     field.textContent = label("captureFieldName");
     const key = document.createElement("input");
-    key.style.cssText = "display:block;box-sizing:border-box;width:100%";
     key.autocomplete = "off";
     key.spellcheck = false;
     field.append(key);
@@ -416,19 +532,21 @@
     key.setAttribute("aria-describedby", error.id);
     const save = document.createElement("button");
     save.type = "button";
+    save.className = "save";
     save.textContent = label("captureSave");
     save.disabled = tooLarge;
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.textContent = label("captureCancel");
     if (tooLarge) error.textContent = label("captureValueTooLarge");
-    prompt.append(preview, field, error, save, cancel);
-    panel.append(prompt);
+    const actions = document.createElement("footer");
+    actions.append(cancel, save);
+    prompt.append(heading, preview, field, error, actions);
+    const host = mountCapture(prompt, rect, events.signal);
 
     function close() {
       const restore = document.activeElement === host;
       events.abort();
-      host.remove();
       dismiss = undefined;
       if (restore && focus instanceof HTMLElement)
         focus.focus({ preventScroll: true });
@@ -717,7 +835,7 @@
     hideHighlights();
     closeChooser();
     dismiss?.();
-    status?.remove();
+    status?.abort();
   }
 
   function connect() {

@@ -57,6 +57,7 @@ scope through that transition. The new shorthand prompt has no separate packaged
 Evidence: [selection capture spec][capture-spec], [analyst stashes spec][stashes-spec],
 [archived slice][capture-proposal], [Firefox ESR and interruption checks][capture-evidence],
 [shared rules tests][core-tests], [sidebar tests][sidebar-tests], and [rendered workflow tests][rendered-tests].
+Firefox tests cover placement, theme, keyboard cancellation and saving the full value from a shortened preview.
 These rows cover only this slice, not full requirements.
 
 | Requirement          | Clauses      | Status  | Coverage                                                              |

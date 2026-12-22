@@ -89,6 +89,7 @@ test("a rejected key stays editable and a successful retry names the initialized
 test("Ctrl latches across a cross-element selection and drafts are discardable", async ({
   page,
 }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await prepare(page);
   await page.mouse.move(20, 20);
   await page.keyboard.down("Control");
@@ -98,7 +99,87 @@ test("Ctrl latches across a cross-element selection and drafts are discardable",
   await page.mouse.up();
   const input = page.getByRole("textbox", { name: "Field name" });
   await expect(input).toBeFocused();
+  const prompt = page.getByRole("form", { name: "SOCStash" });
+  await expect(prompt.getByRole("button", { name: "Save" })).toHaveCSS(
+    "background-color",
+    "rgb(8, 116, 76)",
+  );
+  const valueBottom = await page
+    .locator("#value")
+    .evaluate((element) => element.getBoundingClientRect().bottom);
+  expect(
+    await prompt.evaluate((form) => form.getBoundingClientRect().top),
+  ).toBeGreaterThanOrEqual(valueBottom);
   await input.press("Escape");
+  await expect(input).toHaveCount(0);
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captureFixture").count),
+  ).toBe(0);
+});
+
+test("keyboard capture fits above a selection near the viewport edge and saves its full value", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 280, height: 380 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await prepare(page);
+  const value = "alert.example.org/".repeat(32);
+  await page.locator("#value").evaluate((element, text) => {
+    element.textContent = text;
+    element.style.cssText =
+      "position:fixed;bottom:0;right:4px;width:110px;white-space:nowrap;overflow:hidden";
+  }, value);
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const prompt = page.getByRole("form", { name: "SOCStash" });
+  const input = prompt.getByRole("textbox", { name: "Field name" });
+  const save = prompt.getByRole("button", { name: "Save" });
+  await expect(input).toBeFocused();
+  await expect(save).toHaveCSS("background-color", "rgb(118, 225, 173)");
+  await expect(prompt.getByText(value)).toHaveCSS("text-overflow", "ellipsis");
+  await input.press("Enter");
+  await expect(prompt.getByRole("alert")).toContainText("without tabs");
+  await expect(prompt).toBeInViewport({ ratio: 1 });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  const valueTop = await page
+    .locator("#value")
+    .evaluate((element) => element.getBoundingClientRect().top);
+  expect(
+    await prompt.evaluate((form) => form.getBoundingClientRect().bottom),
+  ).toBeLessThanOrEqual(valueTop);
+  await input.fill("alert.url");
+  await save.click();
+  await expect(prompt).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => Reflect.get(globalThis, "captureFixture").request.draft.value,
+    ),
+  ).toBe(value);
+});
+
+test("forced colors preserve keyboard cancellation without styling the page", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await prepare(page);
+  const outside = page.getByRole("button", { name: "Outside" });
+  const appearance = () =>
+    outside.evaluate((button) => {
+      const style = getComputedStyle(button);
+      return [style.padding, style.borderRadius, style.fontSize];
+    });
+  const original = await appearance();
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await expect(input).toBeFocused();
+  await expect(input).not.toHaveCSS("outline-style", "none");
+  expect(await appearance()).toEqual(original);
+  await page.keyboard.press("Tab");
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  await expect(cancel).toBeFocused();
+  await expect(cancel).not.toHaveCSS("border-top-style", "none");
+  await page.keyboard.press("Enter");
   await expect(input).toHaveCount(0);
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captureFixture").count),
