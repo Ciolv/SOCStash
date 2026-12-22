@@ -17,7 +17,7 @@ export {
 } from "./groups.js";
 export { translate } from "../activation/controls.js";
 import { pairPort } from "./pair-session.js";
-import { observeFieldActions } from "./field-actions.js";
+import { observeFieldActions, positionActions } from "./field-actions.js";
 import type { Port } from "../activation/firefox.js";
 import { renamePort, type RenameMessage } from "./rename-session.js";
 import { shortcutEditorPort } from "./shortcut.js";
@@ -219,6 +219,24 @@ function resolveBlur(listener: Subscriber, method: string) {
 }
 
 function observeStashDisclosures(listener: Subscriber, signal: AbortSignal) {
+  // A fixed menu can extend past the scrolling group without enlarging it.
+  function positionMenu() {
+    const menu = document.querySelector<HTMLElement>(
+      ".stash-menu:not([hidden])",
+    );
+    const trigger = menu?.previousElementSibling;
+    if (menu && trigger instanceof HTMLElement) positionActions(trigger, menu);
+  }
+  const changes = new MutationObserver(positionMenu);
+  changes.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ["hidden"],
+  });
+  signal.addEventListener("abort", () => changes.disconnect());
+  window.addEventListener("resize", positionMenu, { signal });
+  document.addEventListener("scroll", positionMenu, { signal, capture: true });
+
   function dismiss(event: Event) {
     const target = event.target;
     if (!(target instanceof Element)) return;

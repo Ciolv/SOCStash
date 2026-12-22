@@ -255,3 +255,64 @@ test("an idle empty active stash keeps its number and receives the next capture"
   });
   await expect(page.locator(".stash-value")).toHaveText("after idle");
 });
+
+test("stash menus overlay the list and pinning keeps names aligned", async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 580, height: 640 });
+  await installBrowserFixture(context, page, 30, true);
+  await page.evaluate(async (id) => {
+    localStorage.setItem(
+      "socstashSettings",
+      JSON.stringify({ version: 1, groups: [], mode: "all" }),
+    );
+    const runtime = Reflect.get(globalThis, "browser").runtime;
+    await runtime.sendMessage({ type: "stash-pin", id, pinned: true });
+    const { state } = await runtime.sendMessage({ type: "stash-create" });
+    await runtime.sendMessage({
+      type: "stash-pin",
+      id: state.activeId,
+      pinned: true,
+    });
+  }, activeId);
+  await openStashSidebar(page);
+  await page.locator("#stash-switcher").click();
+  const rows = page.locator(".expanded.all .group-rows");
+  const aligned = async (selector: string, count: number) => {
+    const items = rows.locator(selector);
+    await expect(items).toHaveCount(count);
+    const starts = await items.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().left),
+    );
+    expect(new Set(starts).size).toBe(1);
+  };
+  await aligned(".stash-display-name", 3);
+  await aligned(".pin-marker", 2);
+  const trigger = rows.locator(".stash-menu-toggle").last();
+  await trigger.press("Enter");
+  const menu = rows.locator(".stash-menu:visible");
+  const remove = menu.locator(".stash-delete");
+  await expect(remove).toBeInViewport({ ratio: 1 });
+  expect(await rows.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(
+    0,
+  );
+  expect(
+    await remove.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.contains(
+        document.elementFromPoint(
+          box.x + box.width / 2,
+          box.y + box.height / 2,
+        ),
+      );
+    }),
+  ).toBe(true);
+  await page.setViewportSize({ width: 196, height: 460 });
+  await expect(remove).toBeInViewport({ ratio: 1 });
+  await aligned(".stash-display-name", 3);
+  await aligned(".pin-marker", 2);
+  await remove.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(menu).toHaveCount(0);
+});
