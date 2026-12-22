@@ -38,7 +38,7 @@ export function changePool(
   });
 }
 
-function choices(settings: Settings, url?: string | null) {
+export function choices(settings: Settings, url?: string | null) {
   const poolId = groupFor(settings.groups, url)?.poolId;
   const pools = settings.pools ?? [];
   const assigned = pools.find((pool) => pool.id === poolId);

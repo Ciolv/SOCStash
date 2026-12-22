@@ -195,3 +195,20 @@ export async function dispatch(
   }
   return reply;
 }
+
+// A normal stash read can prune or initialize the workspace. Review must do neither.
+export async function peekStoredState() {
+  const db = await openDatabase();
+  try {
+    return await new Promise<string>((resolve, reject) => {
+      const read = db
+        .transaction("stashState")
+        .objectStore("stashState")
+        .get("current");
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => resolve(read.result ?? "null");
+    });
+  } finally {
+    db.close();
+  }
+}

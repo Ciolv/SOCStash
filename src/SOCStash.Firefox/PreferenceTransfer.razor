@@ -1,0 +1,281 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+@using SOCStash.Core.Templates
+@using SOCStash.Core.Languages
+@using SOCStash.Core.Stashes
+@using SOCStash.Firefox.Stashes
+@using System.Text.Json
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+<section class="transfer" aria-labelledby="transfer-title">
+    <h2 id="transfer-title">@T("prefTitle")</h2>
+    <p>@T("prefPrivacy")</p>
+    <div class="file-actions">
+        <button disabled="@_busy" @onclick="Export">
+            <Icon Name="download" /> @T("groupExport")
+        </button>
+        <label class="file-pick">
+            <Icon Name="upload" /> @T("groupImport")
+            <input id="preferences-file" type="file" accept=".json" @ref="_file" disabled="@_busy" @onchange="Read" />
+        </label>
+    </div>
+    @if (_error is not null)
+    {
+        <SettingsError Heading="@T("settingsError")" Message="@_error" />
+    }
+    <p role="status">@_status</p>
+    @if (_preview is { } p && _templates is { } templates)
+    {
+        <fieldset disabled="@_busy">
+            <legend>@T("poolReview")</legend>
+            <h3>@T("appearance")</h3>
+            <p>@Theme(p.Previous) → @Theme(p.Theme)</p>
+            <h3>@T("groups")</h3>
+            <p>@T("groupMode") · @Layout(p.Current.Mode) → @Layout(p.Incoming.Mode)</p>
+            <p>@T("prefSelected", p.Current.Selected, p.Incoming.Selected)</p>
+            @foreach (var pattern in p.Patterns)
+            {
+                <p>@T(pattern.Unchanged ? "prefKeep" : "tplAdd") · @pattern.Pattern @pattern.Pool
+                    @if (pattern.Missing) { @T("poolSkipped") }
+                </p>
+            }
+            @foreach (var notice in p.Notices)
+            {
+                <p>@T(notice.Key, notice.Args)</p>
+            }
+            @foreach (var row in p.Rows)
+            {
+                <article>
+                    <strong>@row.Incoming.Name</strong> · @T("poolAction" + row.Action)
+                    @if (row.Existing is { } saved)
+                    {
+                        <p>@T("tplSaved") · @Describe(saved) @row.Collision?.Name</p>
+                    }
+                    <p>@T("tplIncoming") · @Describe(row.Incoming)</p>
+                    @if (row.Affected.Length > 0) { <p>@T("groups") · @string.Join(", ", row.Affected)</p> }
+                    @if (row.Action is "choose" or "collision")
+                    {
+                        <label>@T("poolDecide")
+                            <select value="@row.Decision" @onchange="e => Decide(row.Incoming.Id, e.Value)">
+                                <option value="" disabled>@T("tplChoose")</option>
+                                @if (row.Action == "choose") { <option value="override">@T("poolReplace")</option> }
+                                <option value="skip">@T("poolSkip")</option>
+                            </select>
+                        </label>
+                    }
+                </article>
+            }
+            @foreach (var lost in p.Lost) { <p class="warning">@T("prefLost", lost)</p> }
+            <h3>@T("resumeHeading")</h3>
+            <p>@ResumeText(p.Current.Resume) → @ResumeText(p.Incoming.Resume)</p>
+            <p>@T("prefHosts", string.Join(", ", p.Current.Resume.Hosts),
+                string.Join(", ", p.Incoming.Resume.Hosts.Except(p.Current.Resume.Hosts)))</p>
+            <h3>@T("stashRetention")</h3>
+            <p>@T("prefMinutes", p.Current.IdleMinutes, p.Incoming.IdleMinutes)</p>
+            <p class="@(p.Destructive ? "warning" : "")">@T("prefExpire", p.Expired)</p>
+            @if (p.Destructive)
+            {
+                <label><input type="checkbox" @bind="_ack" /> @T("prefAck")</label>
+            }
+            <h3>@T("managedSites")</h3>
+            <p>@T("prefSites", p.Counts.Imported, p.Counts.Skipped, p.Counts.Duplicates)</p>
+            @foreach (var site in p.Sites)
+            {
+                <p>@site.Pattern · @T(site.Active ? "prefActive" : "prefInactive")</p>
+            }
+            <h3>@T("tplLibrary")</h3>
+            <p>@Counts(templates)</p>
+            @foreach (var row in templates.Rows)
+            {
+                <article>
+                    <strong>@row.Source.Name</strong>
+                    @if (row.Conflict)
+                    {
+                        <p>@T("tplSaved") · @row.Target!.LanguageId</p>
+                        <pre>@row.Target.Body</pre>
+                        <p>@T("tplIncoming") · @row.Source.LanguageId</p>
+                        <pre>@row.Source.Body</pre>
+                        <label>@T("tplConflict")
+                            <select @bind="row.Decision">
+                                <option value="Undecided">@T("tplChoose")</option>
+                                <option value="Ignore">@T("tplIgnore")</option>
+                                <option value="Rename">@T("tplRename")</option>
+                                <option value="Replace">@T("tplReplace")</option>
+                            </select>
+                        </label>
+                        @if (row.Decision == ConflictAction.Rename)
+                        {
+                            <label>@T("tplName") <input @bind="row.Rename" @bind:event="oninput" /></label>
+                            @if (!templates.ValidRename(row))
+                            {
+                                <SettingsError Heading="@T("settingsError")" Message="@T("tplNameError")" />
+                            }
+                        }
+                    }
+                    else { @T(row.Duplicate ? "tplSkip" : "tplAdd") }
+                </article>
+            }
+            <div class="file-actions">
+                <button @onclick="Cancel">@T("tplCancel")</button>
+                <button class="primary" disabled="@(!p.Complete || !templates.Ready || p.Destructive && !_ack)"
+                        @onclick="Confirm">@T("prefApply")</button>
+            </div>
+        </fieldset>
+    }
+</section>
+
+@code {
+    private sealed record Resume(bool Enabled, int Minutes, string[] Hosts);
+    private sealed record Options(string Mode, string Selected, int IdleMinutes, Resume Resume);
+    private sealed record Pool(string Id, string Name, string[] Members, string? DefaultId);
+    private sealed record Row(Pool Incoming, Pool? Existing, Pool? Collision, string Action,
+        string? Decision, string[] Affected);
+    private sealed record Notice(string Key, string[] Args);
+    private sealed record PatternRow(string Pattern, bool Unchanged, string? Pool, bool Missing);
+    private sealed record Site(string Pattern, bool Active);
+    private sealed record SiteCounts(int Imported, int Skipped, int Duplicates);
+    private sealed record Preview(string? Field, bool Newer, string Previous, string Theme, Options Current,
+        Options Incoming, PatternRow[] Patterns, Row[] Rows, Notice[] Notices, bool Complete, string[] Lost,
+        int Expired, bool Destructive, SiteCounts Counts, Site[] Sites, string Templates, QueryTemplate[] Items);
+
+    private Dictionary<string, string> _labels = [];
+    private IJSObjectReference _js = null!;
+    private DotNetObjectReference<PreferenceTransfer> _self = null!;
+    private ElementReference _file;
+    private bool _busy = true, _ack;
+    private Preview? _preview;
+    private TemplateReview? _templates;
+    private string? _error, _status;
+
+    private string T(string key, params object[] args) =>
+        string.Format(_labels.GetValueOrDefault(key, key), args);
+    private string Theme(string key) => T(key switch
+        { "dark" => "themeDark", "light" => "themeLight", _ => "themeSystem" });
+    private string Layout(string key) => T(key switch
+        { "all" => "groupAll", "vertical-tabs" => "groupVertical", _ => "groupHorizontal" });
+    private string ResumeText(Resume r) => T(r.Enabled ? "prefOn" : "prefOff", r.Minutes);
+    private static string Describe(Pool pool) =>
+        $"{pool.Name} · {string.Join(", ", pool.Members)} ({pool.DefaultId ?? "–"})";
+    private string Counts(TemplateReview t) =>
+        T("tplCounts", t.Additions, t.Replacements, t.Duplicates, t.Ignored, t.Conflicts);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            _js = await Js.InvokeAsync<IJSObjectReference>("import", "./js/preferences.js");
+            _labels = await _js.InvokeAsync<Dictionary<string, string>>("translate", (object)Keys);
+            _busy = false;
+        }
+        catch (JSException) { _error = "Could not load preferences."; }
+    }
+
+    private async Task<TValue> Call<TValue>(string method, params object?[] args)
+    {
+        try { return await _js.InvokeAsync<TValue>(method, args); }
+        catch (JSException ex) { throw new InvalidOperationException(T("prefFailed"), ex); }
+    }
+
+    [JSInvokable]
+    public Guid[] Expired(string json, int minutes)
+    {
+        var state = JsonSerializer.Deserialize(json, StashJson.Default.StashState);
+        if (state is null) return [];
+        var retained = new StashCommands(TimeProvider.System).PruneExpired(state, minutes)!;
+        return state.Stashes.Select(s => s.Id).Except(retained.Stashes.Select(s => s.Id)).ToArray();
+    }
+
+    private async Task Run(Func<Task> action)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = _status = null;
+        try { await action(); }
+        catch (InvalidOperationException) { _error = T("prefFailed"); }
+        finally { _busy = false; }
+    }
+
+    private Task Export() => Run(async () =>
+    {
+        var items = await Call<QueryTemplate[]>("savedTemplates");
+        await Call<object?>("download", TemplateDocument.Export(items));
+    });
+
+    private Task Cancel() => Run(async () =>
+    {
+        _preview = null;
+        await Call<object?>("cancel");
+    });
+
+    private Task Read() => Run(async () =>
+    {
+        _preview = null;
+        Show(await Call<Preview?>("review", _file, _self));
+    });
+
+    private void Show(Preview? preview)
+    {
+        _ack = false;
+        _preview = null;
+        if (preview is null) return;
+        if (preview.Field is not null)
+        {
+            _error = T(preview.Newer ? "prefNewer" : "prefInvalid", preview.Field);
+            return;
+        }
+        var doc = TemplateDocument.Read(preview.Templates, LanguageRegistry.Labels.Keys);
+        if (doc.Error is not null)
+        {
+            _error = "/templates" + (doc.Entry > 0 ? $"/templates/{doc.Entry - 1}" : "") + " · " + T(doc.Error);
+            return;
+        }
+        _templates = new(preview.Items, doc.Items);
+        _preview = preview;
+    }
+
+    private Task Decide(string id, object? decision) => Run(async () =>
+        _preview = await Call<Preview>("decide", id, decision));
+
+    private Task Confirm() => Run(async () =>
+    {
+        if (_preview is not { Complete: true } p || _templates is not { Ready: true } t ||
+            p.Destructive && !_ack) return;
+        var refreshed = await Call<Preview?>("confirm", _self, t.Result(), _ack);
+        if (refreshed is not null)
+        {
+            Show(refreshed);
+            _status = T("prefStale");
+            return;
+        }
+        _preview = null;
+        _status = T("prefDone", Theme(p.Theme), p.Patterns.Count(g => !g.Unchanged),
+            p.Rows.Count(r => r.Action is "add" or "update" || r.Decision == "override")) + " " +
+            T("managedSites") + " · " + T("sitesCounts", p.Counts.Imported, p.Counts.Skipped, p.Counts.Duplicates)
+            + " " + T("tplLibrary") + " · " + T("tplImported", t.Additions, t.Replacements);
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        _self?.Dispose();
+        if (_js is null) return;
+        try
+        {
+            await _js.InvokeVoidAsync("cancel");
+            await _js.DisposeAsync();
+        }
+        catch (JSException) { /* Sidebar closed. */ }
+    }
+
+    private static readonly string[] Keys = """
+        groupExport groupImport settingsError appearance themeDark themeLight themeSystem groups groupMode
+        groupHorizontal groupVertical groupAll poolReview poolSkipped poolRemoved poolReplaced poolCleared
+        poolActionreuse poolActionupdate poolActionadd poolActionchoose poolActioncollision poolDecide
+        poolReplace poolSkip resumeHeading stashRetention managedSites sitesCounts tplLibrary tplCounts tplSaved
+        tplIncoming tplConflict tplChoose tplIgnore tplRename tplReplace tplName tplNameError tplSkip tplAdd
+        tplCancel tplImported tplFile tplNewer tplLanguageError tplBodyError tplSyntax
+        prefTitle prefPrivacy prefSelected prefKeep prefLost prefHosts prefMinutes prefExpire prefAck prefSites
+        prefActive prefInactive prefApply prefOn prefOff prefFailed prefInvalid prefNewer prefStale prefDone
+        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+}

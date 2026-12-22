@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { activate, translate } from "./controls.js";
+import { theme } from "./theme.js";
 import { patternForUrl } from "./plan.js";
 
 const enable = document.querySelector<HTMLButtonElement>("#enable")!;
@@ -10,7 +11,7 @@ const output = document.querySelector<HTMLElement>("#outcome")!;
 const site = document.querySelector<HTMLElement>("#site")!;
 
 try {
-  const appearance = localStorage.getItem("socstash.appearance");
+  const appearance = await theme();
   if (appearance === "light" || appearance === "dark") {
     document.querySelector("main")!.dataset.theme = appearance;
   }

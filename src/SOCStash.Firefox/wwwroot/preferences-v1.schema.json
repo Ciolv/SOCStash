@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["documentType", "schemaVersion", "appearance", "settings", "sites", "templates"],
+  "additionalProperties": false,
+  "properties": {
+    "documentType": { "const": "socstash-preferences" },
+    "schemaVersion": { "const": 1 },
+    "appearance": {
+      "type": "object",
+      "required": ["theme"],
+      "additionalProperties": false,
+      "properties": { "theme": { "enum": ["system", "light", "dark"] } }
+    },
+    "settings": {
+      "$ref": "settings-v1.schema.json",
+      "required": ["pools", "idleMinutes", "resume"]
+    },
+    "sites": { "$ref": "allowlist-v1.schema.json" },
+    "templates": { "$ref": "query-templates-v1.schema.json" }
+  }
+}

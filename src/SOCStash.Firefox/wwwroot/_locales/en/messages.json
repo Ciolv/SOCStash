@@ -1,4 +1,64 @@
 {
+  "prefTitle": {
+    "message": "Transfer all settings"
+  },
+  "prefPrivacy": {
+    "message": "The local file can expose site patterns, URL queries, aliases, muted hosts and literal template text. Keep it private. Stashes and browser permissions stay here."
+  },
+  "prefSelected": {
+    "message": "Selected group ID · {0} → {1}"
+  },
+  "prefKeep": {
+    "message": "Keep existing group"
+  },
+  "prefLost": {
+    "message": "Language override will be cleared for stash {0}."
+  },
+  "prefHosts": {
+    "message": "Muted hosts kept · {0}. Added · {1}."
+  },
+  "prefMinutes": {
+    "message": "{0} → {1} minutes"
+  },
+  "prefExpire": {
+    "message": "Stashes expiring immediately · {0}"
+  },
+  "prefAck": {
+    "message": "I understand that these stashes will be permanently deleted."
+  },
+  "prefSites": {
+    "message": "{0} additions, {1} skipped, {2} duplicates."
+  },
+  "prefActive": {
+    "message": "Will activate with existing access"
+  },
+  "prefInactive": {
+    "message": "Inactive"
+  },
+  "prefApply": {
+    "message": "Apply settings"
+  },
+  "prefOn": {
+    "message": "Enabled ({0} min)"
+  },
+  "prefOff": {
+    "message": "Disabled ({0} min)"
+  },
+  "prefFailed": {
+    "message": "Could not transfer settings. Check local storage and try again."
+  },
+  "prefInvalid": {
+    "message": "Invalid preferences at {0}."
+  },
+  "prefNewer": {
+    "message": "Newer file version at {0}. Update SOCStash before importing."
+  },
+  "prefStale": {
+    "message": "Saved data or impact changed. Review again before applying."
+  },
+  "prefDone": {
+    "message": "Saved {0} appearance and preferences. Added {1} groups and saved {2} pools."
+  },
   "poolEdit": {
     "message": "Edit pool"
   },

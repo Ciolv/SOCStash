@@ -37,7 +37,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Status: `CAP-01` – `CAP-07`, `STASH-01` – `STASH-10`, `GRP-01` – `GRP-04`, `USE-01` – `USE-03`,
 `TPL-01` – `TPL-03`, `LANG-01` – `LANG-04`, and `BIND-01` – `BIND-03` specified, replacing wish-list
-items 1-29. `PREF-01` proposes a combined file using the existing transfer formats.
+items 1-29. `PREF-01` defines a combined file using the existing transfer formats.
 
 ### Conventions
 

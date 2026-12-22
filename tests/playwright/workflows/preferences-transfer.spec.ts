@@ -1,0 +1,224 @@
+// SPDX-FileCopyrightText: 2026 Ciolv
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, test } from "./coverage-fixture";
+import { expectFileActions } from "./preferences";
+import { openStashSidebar } from "./stash-sidebar";
+import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import { readFile } from "node:fs/promises";
+
+test("review, cancel, reject stale changes and publish complete settings together", async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 196, height: 700 });
+  await context.addInitScript((strings) => {
+    const signal = { addListener() {}, removeListener() {} };
+    const listeners = new Set<(changes: object, area: string) => void>();
+    const notify = (changes: object) =>
+      listeners.forEach((f) => f(changes, "local"));
+    window.addEventListener("storage", (e) => {
+      if (e.key === "saved") notify(JSON.parse(e.newValue!));
+    });
+    const saved = () => JSON.parse(localStorage.getItem("saved") ?? "{}");
+    const id = "00000000-0000-0000-0000-000000000001";
+    const state = {
+      activeId: id,
+      stashes: [
+        { id, number: 1, lastActivityAt: new Date().toISOString(), pairs: [] },
+      ],
+    };
+    Reflect.set(globalThis, "browser", {
+      i18n: {
+        getMessage: (key: keyof typeof strings) => strings[key]?.message ?? "",
+      },
+      storage: {
+        onChanged: {
+          addListener: (f: Parameters<typeof listeners.add>[0]) =>
+            listeners.add(f),
+        },
+        local: {
+          get: async () => saved(),
+          set: async (values: object) => {
+            if ("templateLibrary" in values && sessionStorage.fail)
+              throw new Error("quota");
+            localStorage.setItem(
+              "saved",
+              JSON.stringify({ ...saved(), ...values }),
+            );
+            notify(values);
+          },
+        },
+      },
+      permissions: {
+        onAdded: signal,
+        onRemoved: signal,
+        contains: async () => false,
+      },
+      runtime: {
+        onMessage: signal,
+        async sendMessage({ type }: { type: string }) {
+          if (type === "activation-list") return [];
+          return type === "stash-read" ? { state, idleMinutes: 180 } : null;
+        },
+      },
+    });
+  }, messages);
+  await openStashSidebar(page);
+  await page.locator("#application-menu").press("Enter");
+  await page.locator("#preferences-open").press("Enter");
+  const panel = page.locator(".transfer");
+  await expectFileActions(panel, "Import settings");
+  const download = async () => {
+    const pending = page.waitForEvent("download");
+    await panel.getByText("Export settings").click();
+    return JSON.parse(await readFile(await (await pending).path(), "utf8"));
+  };
+  const empty = await download();
+  expect(empty.templates.templates).toEqual([]);
+  expect(empty.settings.pools).toEqual([]);
+  const file = {
+    documentType: "socstash-preferences",
+    schemaVersion: 1,
+    appearance: { theme: "dark" },
+    settings: {
+      version: 1,
+      mode: "horizontal-tabs",
+      selected: "operations",
+      groups: [
+        {
+          id: "operations",
+          pattern: "siem.example.org",
+          alias: "Operations",
+          poolId: "elastic",
+        },
+      ],
+      pools: [
+        {
+          id: "elastic",
+          name: "Elastic",
+          members: ["kql", "esql"],
+          defaultId: "kql",
+        },
+      ],
+      idleMinutes: 180,
+      resume: { enabled: true, minutes: 10, hosts: ["lab.example.org"] },
+    },
+    sites: {
+      schemaVersion: 1,
+      entries: ["https://siem.example.org/investigations/*"],
+    },
+    templates: {
+      documentType: "socstash-query-templates",
+      schemaVersion: 1,
+      templates: [
+        {
+          name: "Endpoint lookup",
+          languageId: "kql",
+          body: "host.name: {{host}}",
+        },
+      ],
+    },
+  };
+  const review = (data: unknown) =>
+    panel.locator("input[type=file]").setInputFiles({
+      name: "preferences.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(data)),
+    });
+  const apply = panel.getByText("Apply settings");
+  await review({ ...file, templates: { ...file.templates, schemaVersion: 9 } });
+  await expect(panel.getByRole("alert")).toContainText("/templates");
+  await review({ ...file, settings: { ...file.settings, pools: [{}] } });
+  await expect(panel.getByRole("alert")).toContainText("/settings/pools");
+  await review(file);
+  await expect(apply).toBeEnabled();
+  await panel.getByText("Cancel").click();
+  expect(await download()).toEqual(empty);
+  const second = await context.newPage();
+  await openStashSidebar(second);
+  await page.bringToFront();
+  await review(file);
+  await page.evaluate(() => {
+    sessionStorage.fail = "yes";
+  });
+  await apply.click();
+  await expect(panel.getByRole("alert")).toContainText("Could not transfer");
+  expect(await download()).toEqual(empty);
+  await page.evaluate(() => {
+    delete sessionStorage.fail;
+    localStorage.saved = JSON.stringify({
+      ...JSON.parse(localStorage.saved ?? "{}"),
+      resumeSettings: { enabled: true, minutes: 10, hosts: ["local.test"] },
+    });
+  });
+  await apply.click();
+  await expect(panel).toContainText("Review again");
+  await apply.click();
+  await expect(panel).toContainText("Saved Dark");
+  await expect(second.locator("main")).toHaveAttribute("data-theme", "dark");
+  const saved = await download();
+  expect(saved.templates).toEqual(file.templates);
+  expect(saved.settings.resume.hosts).toEqual([
+    "local.test",
+    "lab.example.org",
+  ]);
+  expect(saved.sites).toEqual(file.sites);
+  expect(saved.settings.pools).toEqual(file.settings.pools);
+  await page.evaluate(async () => {
+    const { peekStoredState } = await import("/js/stashes/store.js");
+    await peekStoredState();
+    const id = "00000000-0000-0000-0000-000000000003";
+    const old = {
+      id,
+      number: 3,
+      lastActivityAt: new Date(Date.now() - 600000).toISOString(),
+      pairs: [],
+    };
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open("socstash-stashes");
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("stashState", "readwrite");
+        tx.objectStore("stashState").put(
+          JSON.stringify({
+            activeId: "00000000-0000-0000-0000-000000000002",
+            stashes: [
+              old,
+              {
+                ...old,
+                id: "00000000-0000-0000-0000-000000000002",
+                number: 2,
+                pinned: true,
+              },
+            ],
+          }),
+          "current",
+        );
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onabort = () => reject(tx.error);
+      };
+    });
+  });
+  file.settings.idleMinutes = 1;
+  file.settings.pools[0].id = "other";
+  file.settings.groups[0].poolId = "other";
+  file.templates.templates[0].body = "new text";
+  await review(file);
+  await expect(apply).toBeDisabled();
+  await panel.getByLabel("Resolve conflict").selectOption("Replace");
+  await panel.getByLabel("Choose an action").selectOption("override");
+  await expect(panel).toContainText("expiring immediately · 1");
+  await expect(apply).toBeDisabled();
+  await panel.getByRole("checkbox").check();
+  await expect(apply).toBeEnabled();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+  await apply.click();
+  await expect(apply).toBeHidden();
+  expect((await download()).templates).toEqual(file.templates);
+});

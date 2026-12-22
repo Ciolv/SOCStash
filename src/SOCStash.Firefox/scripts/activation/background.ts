@@ -317,5 +317,15 @@ browser.permissions.onAdded.addListener(restoreActivation);
 browser.permissions.onRemoved.addListener(reconcile);
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && "resumeSettings" in changes) void resume.refresh();
+  if (area === "local" && "templateLibrary" in changes) {
+    restoreActivation();
+    void retention
+      .run({ type: "stash-sweep" })
+      .then((result) => {
+        if (!result.changed) notifyStashes();
+      })
+      .catch(console.error);
+    return;
+  }
   if (area === "local" && "siteActivation" in changes) reconcile();
 });
