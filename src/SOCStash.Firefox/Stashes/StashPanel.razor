@@ -439,14 +439,16 @@
                         }
                         else
                         {
-                            @if (stash.Pinned)
-                            {
-                                <span class="pin-marker">
-                                    <Icon Name="pin" /> <span class="sr-only">@Label("stashPinned")</span>
-                                </span>
-                            }
-                            <span class="stash-display-name" @ondblclick="() => BeginRenameAsync(stash.Id)"
-                                  data-edit-label>@DisplayLabel(stash)</span>
+                            <span class="stash-title">
+                                @if (stash.Pinned)
+                                {
+                                    <span class="pin-marker">
+                                        <Icon Name="pin" /> <span class="sr-only">@Label("stashPinned")</span>
+                                    </span>
+                                }
+                                <span class="stash-display-name" @ondblclick="() => BeginRenameAsync(stash.Id)"
+                                      data-edit-label>@DisplayLabel(stash)</span>
+                            </span>
                         }
                         @if (bucket.Group.Alias is not null && bucket.Group.Label == bucket.Group.Alias)
                         {

@@ -45,11 +45,9 @@
 .stash-tools [aria-expanded="true"] { background: var(--soft); color: var(--brand); }
 
 .stash-menu {
-  position: absolute;
+  position: fixed;
   z-index: 4;
-  inset-block-start: 100%;
-  inset-inline-end: 0;
-  inline-size: min(16rem, 100%);
+  inline-size: min(16rem, 100% - 0.5rem);
   border: 1px solid var(--line);
   padding: 0.35rem;
   background: var(--paper);
@@ -86,14 +84,21 @@
 }
 .expanded .group-tabs { margin-block: 0 0.5rem; }
 .expanded .group-tabs span { display: block; font-size: 0.75rem; color: var(--quiet); }
-.expanded .stash-row { border-color: var(--line); }
+.expanded .stash-row { border-color: var(--line); padding-inline: 0; }
 .expanded .stash-summary {
   display: flex;
   gap: 0.25rem 0.5rem;
   align-items: center;
   flex-wrap: wrap;
 }
-.expanded .stash-summary .pin-marker { color: var(--brand); }
+.stash-title { min-inline-size: 0; }
+.group-rows:has(.pin-marker) .stash-title {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 0.5rem;
+}
+.stash-title .pin-marker { color: var(--brand); }
+.stash-title .stash-display-name { grid-column: 2; }
 .expanded .stash-summary .stash-row-actions { margin-inline-start: auto; }
 .expanded .group-rows { display: flex; flex-direction: column; }
 .expanded .stash-list, .expanded .stash-row.current { display: contents; }
@@ -114,7 +119,6 @@
 .stash-row :is(time, .stash-meta) { color: var(--quiet); font-size: 0.76rem; }
 .stash-row .rename-stash-editor { flex-basis: 100%; }
 .stash-row-actions { align-items: center; }
-.stash-summary { position: relative; }
 .stash-group { overflow-wrap: anywhere; min-inline-size: 0; }
 .stash-group summary { cursor: pointer; }
 .stash-row-actions .stash-tools { margin-inline-start: auto; }

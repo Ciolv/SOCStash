@@ -5,6 +5,25 @@ type Subscriber = {
   invokeMethodAsync(name: string, ...args: unknown[]): Promise<unknown>;
 };
 
+type Point = { x: number; y: number };
+
+export function positionActions(
+  trigger: HTMLElement,
+  popover: HTMLElement,
+  point?: Point,
+) {
+  const rect = trigger.getBoundingClientRect();
+  const { clientWidth, clientHeight } = document.documentElement;
+  const maxLeft = clientWidth - popover.offsetWidth - 4;
+  const maxTop = clientHeight - popover.offsetHeight - 4;
+  const left = point?.x ?? rect.right - popover.offsetWidth;
+  const below = point?.y ?? rect.bottom;
+  const above = (point?.y ?? rect.top) - popover.offsetHeight;
+  const top = below <= maxTop || above < 4 ? below : above;
+  popover.style.left = Math.max(4, Math.min(left, maxLeft)) + "px";
+  popover.style.top = Math.max(4, Math.min(top, maxTop)) + "px";
+}
+
 export function observeFieldActions(
   listener: Subscriber,
   signal: AbortSignal,
@@ -26,7 +45,6 @@ export function observeFieldActions(
       )
       .catch(() => undefined);
   }
-  type Point = { x: number; y: number };
   function open(row: HTMLElement, popover: HTMLElement, point?: Point) {
     if (!row.isConnected || !row.checkVisibility()) return;
     const trigger = row.querySelector<HTMLButtonElement>(".pair-more:enabled");
@@ -35,16 +53,7 @@ export function observeFieldActions(
     owner = row;
     trigger.focus({ preventScroll: true });
     popover.showPopover();
-    const rect = trigger.getBoundingClientRect();
-    const { clientWidth, clientHeight } = document.documentElement;
-    const maxLeft = clientWidth - popover.offsetWidth - 4;
-    const maxTop = clientHeight - popover.offsetHeight - 4;
-    const left = point?.x ?? rect.right - popover.offsetWidth;
-    const below = point?.y ?? rect.bottom;
-    const above = (point?.y ?? rect.top) - popover.offsetHeight;
-    const top = below <= maxTop || above < 4 ? below : above;
-    popover.style.left = Math.max(4, Math.min(left, maxLeft)) + "px";
-    popover.style.top = Math.max(4, Math.min(top, maxTop)) + "px";
+    positionActions(trigger, popover, point);
     popover.querySelector("button")?.focus({ preventScroll: true });
   }
   // Firefox can fire contextmenu on press and light-dismiss an auto popover on release.
