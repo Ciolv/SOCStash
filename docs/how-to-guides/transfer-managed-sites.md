@@ -11,7 +11,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 2. Keep `socstash-sites.json` private. Patterns can include internal addresses and sensitive query values.
    Check the [file contents](../reference/allowlist-format.md) before sharing or importing.
 3. In the destination profile, choose **Import sites** and select the file. Existing sites stay in place.
-   Sites covered by existing grants can activate immediately. Firefox permissions stay in the original profile.
+   Review the new patterns, skipped entries and duplicate counts. Check which sites would activate with
+   existing access. Choose **Cancel** to leave the list unchanged or **Confirm import** to merge the sites.
+   If a change affects the preview, review the updated list and confirm again. Firefox permissions stay local.
 4. Review the counts and site states. Use **Grant access** only for sites you trust.
    Firefox requests host access even when a pattern specifies a port, path or query.
 5. Check a second open sidebar and restart Firefox to confirm the same entries appear. Reimporting the file

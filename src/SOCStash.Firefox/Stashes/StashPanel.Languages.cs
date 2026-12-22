@@ -11,11 +11,8 @@ namespace SOCStash.Firefox.Stashes;
 public partial class StashPanel
 {
     public sealed record PoolNotice(string Key, string[] Args);
-    private sealed record PoolRow(LanguagePool Incoming, LanguagePool? Existing, string Action,
-        string? Decision, string[] Affected);
-    private sealed record PatternRow(string Pattern, bool Unchanged, string? Pool, bool Missing);
-    private sealed record Review(PatternRow[] Patterns, int? IdleMinutes, string? Error, PoolRow[] Rows,
-        PoolNotice[] Notices, bool Complete, string? Location);
+    private sealed record Review(GroupImportReview.PatternRow[] Patterns, int? IdleMinutes, string? Error,
+        GroupImportReview.PoolRow[] Rows, PoolNotice[] Notices, bool Complete, string? Location, string Mode);
 
     private LanguagePool[] _pools = [];
     private PoolDraft? _poolDraft;

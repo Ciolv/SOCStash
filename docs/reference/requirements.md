@@ -143,7 +143,10 @@ language (`LANG-04`) are derived, not stored on the stash.
     (non-`http(s)` scheme, malformed pattern) MUST be skipped, exact duplicates ignored, and valid
     entries merged. The outcome MUST report counts: imported / skipped / duplicates. Import MUST NOT
     require host access as a precondition, and MUST NOT fail for lack of it; entries without host
-    access land in the §13 state.
+    access land in the §13 state. Standalone import MUST preview proposed additions, existing
+    access for each addition, skips and duplicate counts before saving. Cancel MUST leave the list
+    and registrations unchanged. Confirm MUST recheck the proposed outcome and request a fresh
+    confirmation if it changed. Import MUST NOT request Firefox access.
 12. **Export.** Export MUST emit a document conforming to the same schema, so that export→import is
     lossless.
 13. **Absent or revoked host access.** An entry whose host access is absent, denied, or revoked MUST

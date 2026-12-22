@@ -53,7 +53,7 @@ export function planSettings(
     if (group.id === incoming.selected) selected = merged.id;
     const pool = plan.pools.find((p) => p.id === merged.poolId)?.name;
     return {
-      pattern: group.pattern,
+      pattern: groupReference(group),
       unchanged: !!existing,
       pool,
       missing: !existing && group.poolId !== undefined && !poolId,
@@ -68,6 +68,7 @@ export function planSettings(
       rows,
       notices: clean.notices,
       complete: plan.complete,
+      mode: incoming.mode,
       idleMinutes: incoming.idleMinutes,
     },
   };

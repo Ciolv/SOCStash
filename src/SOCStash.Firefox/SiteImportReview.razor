@@ -1,0 +1,27 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<section class="transfer-panel">
+    <ReviewHeading Symbol="globe" Title="@T("managedSites")" />
+    <p>@T("prefSites", Counts.Imported, Counts.Skipped, Counts.Duplicates)</p>
+    @foreach (var site in Sites)
+    {
+        <article class="review-line">
+            <span class="site-pattern">@site.Pattern</span>
+            <span class="review-tag" data-change="@(site.Active ? "yes" : null)">
+                @T(site.Active ? "prefActive" : "prefInactive")
+            </span>
+        </article>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Dictionary<string, string> Labels { get; set; } = [];
+    private string T(string key, params object[] args) =>
+        string.Format(Labels.GetValueOrDefault(key, key), args);
+
+    public sealed record Site(string Pattern, bool Active);
+    public sealed record SiteCounts(int Imported, int Skipped, int Duplicates);
+    [Parameter, EditorRequired] public SiteCounts Counts { get; set; } = null!;
+    [Parameter, EditorRequired] public Site[] Sites { get; set; } = [];
+}

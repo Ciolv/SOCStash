@@ -138,7 +138,15 @@ test("reviews conflicts and offers exact text on clipboard rejection", async ({
   await load("first");
   await confirm.click();
   await expect(panel.getByRole("status")).toContainText("Added 1");
+  await page.setViewportSize({ width: 196, height: 700 });
   await load("second");
+  const preview = panel.getByRole("group", { name: "Review changes" });
+  await expect(preview.locator("pre")).toHaveText(["first", "second"]);
+  await preview.getByLabel("Resolve conflict").selectOption("Rename");
+  await expect(preview.locator(".settings-error")).toBeVisible();
+  expect(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   await expect(confirm).toBeDisabled();
   await panel.getByLabel("Resolve conflict").selectOption("Replace");
   await confirm.click();

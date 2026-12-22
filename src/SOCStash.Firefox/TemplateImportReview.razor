@@ -1,0 +1,57 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+@using SOCStash.Core.Templates
+
+<section class="transfer-panel">
+    <ReviewHeading Symbol="file-code" Title="@T("tplLibrary")" />
+    <p>@Counts(Review)</p>
+    @foreach (var row in Review.Rows)
+    {
+        <article>
+            <div class="review-line">
+                <strong>@row.Source.Name · @row.Source.LanguageId</strong>
+                @if (!row.Conflict)
+                {
+                    <span class="review-tag" data-change="@(row.Duplicate ? null : "yes")">
+                        @T(row.Duplicate ? "tplSkip" : "tplAdd")
+                    </span>
+                }
+            </div>
+            @if (row.Conflict)
+            {
+                <p>@T("tplSaved") · @row.Target!.LanguageId</p>
+                <pre>@row.Target.Body</pre>
+                <p>@T("tplIncoming") · @row.Source.LanguageId</p>
+                <pre>@row.Source.Body</pre>
+                <label>@T("tplConflict")
+                    <select @bind="row.Decision" @bind:after="Notify">
+                        <option value="Undecided">@T("tplChoose")</option>
+                        <option value="Ignore">@T("tplIgnore")</option>
+                        <option value="Rename">@T("tplRename")</option>
+                        <option value="Replace">@T("tplReplace")</option>
+                    </select>
+                </label>
+                @if (row.Decision == ConflictAction.Rename)
+                {
+                    <label>@T("tplName") <input @bind="row.Rename" @bind:event="oninput" @bind:after="Notify" /></label>
+                    @if (!Review.ValidRename(row))
+                    {
+                        <SettingsError Heading="@T("settingsError")" Message="@T("tplNameError")" />
+                    }
+                }
+            }
+        </article>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Dictionary<string, string> Labels { get; set; } = [];
+    private string T(string key, params object[] args) =>
+        string.Format(Labels.GetValueOrDefault(key, key), args);
+
+    [Parameter, EditorRequired] public TemplateReview Review { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback Changed { get; set; }
+    private Task Notify() => Changed.InvokeAsync();
+    private string Counts(TemplateReview t) =>
+        T("prefCounts", t.Additions, t.Replacements, t.Duplicates, t.Ignored, t.Conflicts);
+}

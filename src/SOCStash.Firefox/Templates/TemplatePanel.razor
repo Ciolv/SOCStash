@@ -58,7 +58,10 @@
         <div class="template-settings">
             <h2>@L("tplTitle")</h2>
             <p role="status">@_settingsNotice</p>
-            <p role="alert">@_settingsError</p>
+            @if (!string.IsNullOrEmpty(_settingsError))
+            {
+                <SettingsError Heading="@L("settingsError")" Message="@_settingsError" />
+            }
             <fieldset disabled="@_busy">
                 <legend class="sr-only">@L("tplLibrary")</legend>
                 @if (!_editing && _deleting.Length == 0 && _review is null)
@@ -164,52 +167,10 @@
                 </div>
                 @if (_review is { } review)
                 {
-                    <p>@F("tplCounts", review.Additions, review.Replacements, review.Duplicates,
-                        review.Ignored, review.Conflicts)</p>
-                    @foreach (var row in review.Rows)
-                    {
-                        <div class="template-entry" @key="row">
-                            <strong>@row.Source.Name</strong> · @row.Source.LanguageId
-                            @if (row.Conflict)
-                            {
-                                <details>
-                                    <summary>@L("tplCompare")</summary>
-                                    <p>@L("tplSaved") @row.Target!.LanguageId</p>
-                                    <pre>@row.Target.Body</pre>
-                                    <p>@L("tplIncoming")</p>
-                                    <pre>@row.Source.Body</pre>
-                                </details>
-                                <label>@L("tplConflict")
-                                    <select @bind="row.Decision">
-                                        <option value="Undecided">@L("tplChoose")</option>
-                                        <option value="Rename">@L("tplRename")</option>
-                                        <option value="Replace">@L("tplReplace")</option>
-                                        <option value="Ignore">@L("tplIgnore")</option>
-                                    </select>
-                                </label>
-                                @if (row.Decision == ConflictAction.Rename)
-                                {
-                                    <label>@L("tplName")
-                                        <input @bind="row.Rename" @bind:event="oninput" />
-                                    </label>
-                                    @if (!review.ValidRename(row))
-                                    {
-                                        <p role="alert">@L("tplNameError")</p>
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                <span>@L(row.Duplicate ? "tplSkip" : "tplAdd")</span>
-                            }
-                        </div>
-                    }
-                    <div class="site-actions">
-                        <button disabled="@(!review.Ready)" @onclick="() => MergeAsync(review)">
-                            @L("tplConfirmImport")
-                        </button>
-                        <button @onclick="Cancel">@L("tplCancel")</button>
-                    </div>
+                    <ImportReview @key="review" Labels="_strings" Busy="_busy" Ready="review.Ready"
+                                  ApplyLabel="@L("tplConfirmImport")" Confirm="() => MergeAsync(review)" Cancel="Cancel">
+                        <TemplateImportReview Labels="_strings" Review="review" Changed="StateHasChanged" />
+                    </ImportReview>
                 }
             </fieldset>
         </div>

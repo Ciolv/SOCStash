@@ -12,8 +12,14 @@ export type FileError = {
   location?: string;
 };
 export type Counts = { imported: number; skipped: number; duplicates: number };
+export type SitePreview = {
+  counts: Counts;
+  sites: { pattern: string; active: boolean }[];
+};
 export type ImportResult =
-  FileError | (Counts & { activationFailed?: boolean });
+  | { preview: SitePreview }
+  | FileError
+  | (Counts & { activationFailed?: boolean });
 
 export function exportFile(entries: Entry[]) {
   return JSON.stringify(

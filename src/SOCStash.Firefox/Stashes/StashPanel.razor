@@ -321,57 +321,27 @@
                 </div>
                 @if (_review is { } review)
                 {
-                    <p>@Label("poolReview")</p>
-                    @foreach (var row in review.Rows)
-                    {
-                        <div class="group-definition">
-                            <strong>@row.Incoming.Name</strong>
-                            <div>@Label("poolAction" + row.Action)</div>
-                            <div>@MemberLabels(row.Incoming) · @Registered(row.Incoming.DefaultId)</div>
-                            @if (row.Affected.Length > 0)
-                            {
-                                <p>@Label("groups") · @string.Join(", ", row.Affected)</p>
-                            }
-                            @if (row.Action is "choose" or "collision")
-                            {
-                                <label>
-                                    @row.Incoming.Name
-                                    <select value="@(row.Decision ?? "")"
-                                            @onchange='e => DecideAsync(row.Incoming.Id, e.Value!.ToString()!)'>
-                                        <option value="" disabled>@Label("poolDecide")</option>
-                                        @if (row.Action == "choose")
-                                        {
-                                            <option value="override">@Label("poolReplace")</option>
-                                        }
-                                        <option value="skip">@Label("poolSkip")</option>
-                                    </select>
-                                </label>
-                            }
-                        </div>
-                    }
-                    <p>@FormatNotices(review.Notices)</p>
-                    @foreach (var item in review.Patterns)
-                    {
-                        <div>
-                            @item.Pattern · @(item.Pool ?? Label("poolNone"))
-                            @if (item.Unchanged)
-                            {
-                                @Label("poolUnchanged")
-                            }
-                            @if (item.Missing)
-                            {
-                                @Label("poolSkipped")
-                            }
-                        </div>
-                    }
-                    @if (review.IdleMinutes is { } minutes)
-                    {
-                        <p>@Label("stashIdleMinutes") @minutes</p>
-                    }
-                    <button type="button" @onclick="ImportAsync" disabled="@(!review.Complete)">
-                        @Label("groupApply")
-                    </button>
-                    <button type="button" @onclick="() => _review = null">@Label("stashCancel")</button>
+                    <ImportReview Labels="_strings" Busy="_savingGroup" Ready="review.Complete"
+                                  ApplyLabel="@Label("prefApply")" Confirm="ImportAsync" Cancel="() => _review = null">
+                        <GroupImportReview Labels="_strings" Patterns="review.Patterns" Rows="review.Rows"
+                                           Notices="review.Notices"
+                                           Decide="choice => DecideAsync(choice.Id, choice.Value)">
+                            <div class="review-line">
+                                <span>@Label("groupMode")</span>
+                                <span>@Label(GroupImportReview.ModeKey(review.Mode))</span>
+                            </div>
+                        </GroupImportReview>
+                        @if (review.IdleMinutes is { } minutes)
+                        {
+                            <section class="transfer-panel">
+                                <ReviewHeading Symbol="timer" Title="@Label("stashRetention")" />
+                                <div class="review-line">
+                                    <span>@Label("prefIdle")</span>
+                                    <span>@Format("prefMinutes", minutes)</span>
+                                </div>
+                            </section>
+                        }
+                    </ImportReview>
                 }
             </fieldset>
         </section>
@@ -798,14 +768,15 @@
         "poolNoDefault", "poolUnavailable", "poolRequired", "poolInvalid", "poolDelete", "poolConfirm",
         "poolFailed", "poolLanguage", "poolReset", "poolNoOverride", "poolInherited", "poolOverride",
         "poolEmpty", "poolNoneAvailable", "poolNone", "poolAssignment", "poolRemoved", "poolReplaced",
-        "poolCleared", "poolMissing", "poolOverrideRemoved", "poolInvalidChoice", "poolReview",
+        "poolCleared", "poolMissing", "poolOverrideRemoved", "poolInvalidChoice", "prefIdle", "prefMinutes",
         "poolDuplicate", "poolChanged", "poolActionreuse", "poolActionupdate", "poolActionadd",
         "poolActionchoose", "poolActioncollision", "poolDecide", "poolReplace", "poolSkip", "poolUnchanged",
-        "poolSkipped",
+        "poolSkipped", "prefReview", "tplCancel", "tplAdd", "tplChoose", "prefKeep", "prefLost",
+        "tplSaved", "tplIncoming",
         "groups", "groupMode", "groupVertical", "groupHorizontal", "groupAll",
         "groupNone", "groupEdit", "groupRemove", "groupPattern", "groupAlias",
         "groupAdd", "groupSave", "groupPreview", "groupNoHosts", "groupConfirm",
-        "groupExport", "groupImport", "groupReplace", "groupApply", "groupCollision",
+        "groupExport", "groupImport", "groupReplace", "prefApply", "groupCollision",
         "groupActive", "groupInvalid", "groupAliasInvalid", "groupConflict", "groupFileInvalid",
         "settingsError", "groupFileNewer", "groupFileInvalidAt",
         "stashSwitch", "stashActions", "stashUnpin", "stashFields", "stashCopyShort",
