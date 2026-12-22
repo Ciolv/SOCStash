@@ -28,17 +28,18 @@ public partial class StashPanel
         get
         {
             var active = _state?.Stashes.FirstOrDefault(stash => stash.Id == _state.ActiveId);
-            var poolId = _groups.FirstOrDefault(group => group.Id == _activeGroup)?.PoolId;
-            return _languageFailed ? new(null, []) : LanguageContext.Resolve(_pools, poolId, active?.LanguageOverrideId);
+            return _languageFailed ? new(null, []) :
+                LanguageContext.Resolve(_pools, ActivePool?.Id, active?.LanguageOverrideId);
         }
     }
 
-    private string DefaultLanguageLabel(LanguageContext language)
+    private LanguagePool? ActivePool
     {
-        var poolId = _groups.FirstOrDefault(group => group.Id == _activeGroup)?.PoolId;
-        var pool = _pools.FirstOrDefault(item => item.Id == poolId);
-        var label = ShortLanguage(language.EffectiveId);
-        return pool is null ? label : $"{pool.Name} · {label}";
+        get
+        {
+            var poolId = _groups.FirstOrDefault(group => group.Id == _activeGroup)?.PoolId;
+            return _pools.FirstOrDefault(item => item.Id == poolId);
+        }
     }
 
     private async Task<LanguageContext> ReadLanguageAsync()

@@ -30,11 +30,13 @@
         </h1>
         @if (_state is { } loaded && FindStash(loaded.ActiveId) is { } activeTarget)
         {
-            <button type="button" id="stash-new" disabled="@_busy" @onclick="CreateAsync" data-edit-interruption
-                    aria-label="@Label("stashNew")" title="@Label("stashNew")">
-                <Icon Name="plus" /> <span>@Label("stashNew")</span>
-            </button>
-            @StashMenu(activeTarget, true)
+            <div class="stash-header-actions">
+                <button type="button" id="stash-new" disabled="@_busy" @onclick="CreateAsync" data-edit-interruption
+                        aria-label="@Label("stashNew")" title="@Label("stashNew")">
+                    <Icon Name="plus" /> <span>@Label("stashNew")</span>
+                </button>
+                @StashMenu(activeTarget, true)
+            </div>
         }
     </header>
     @if (_state is { } snapshot && FindStash(snapshot.ActiveId) is { } activeStash)
@@ -45,10 +47,10 @@
         }
         <div class="workspace-only stash-source">@StashUrl(activeStash)</div>
     }
-    <p role="status">@_notice</p>
-    <p role="alert">@_error</p>
-    <p class="pair-copy-status" role="status">@_copyNotice</p>
-    <p class="pair-copy-error" role="alert">@_copyError</p>
+    <p class="workspace-only feedback" role="status">@_notice</p>
+    <p class="workspace-only feedback" role="alert">@_error</p>
+    <p class="workspace-only pair-copy-status" role="status">@_copyNotice</p>
+    <p class="workspace-only pair-copy-error feedback" role="alert">@_copyError</p>
     <div aria-live="polite" aria-relevant="additions">
         @if (_undo.Count > 0)
         {
@@ -75,7 +77,8 @@
                                 @Format("pairDeleted", entry.Pair.Key, entry.Pair.Value, UndoStashLabel(entry))
                             </p>
                             <div class="site-actions" @onclick:stopPropagation>
-                                <button type="button" id="@($"undo-{entry.Id}")" disabled="@_busy"
+                                <button type="button" id="@($"undo-{entry.Id}")" class="primary"
+                                        disabled="@_busy"
                                         aria-describedby="@($"undo-message-{entry.Id}")"
                                         @onclick="() => UndoAsync(entry)" data-edit-interruption>
                                     @Label("pairUndo")
@@ -553,7 +556,7 @@
                             <option value="">
                                 @if (language.OverrideId is null)
                                 {
-                                    @DefaultLanguageLabel(language)
+                                    @Registered(language.EffectiveId)
                                 }
                                 else
                                 {
@@ -566,6 +569,10 @@
                             }
                         </select>
                         <span id="language-state">
+                            @if (ActivePool is { } pool)
+                            {
+                                <span>@pool.Name</span>
+                            }
                             @if (language.Choices.Length == 0)
                             {
                                 @Label(language.PoolMembers is null ? "poolNoneAvailable" : "poolEmpty")
@@ -581,14 +588,26 @@
         }
     }
     <div id="pair-actions" popover="auto" role="group" aria-label="@Label("pairActions")">
-        <button type="button" data-field-action="key">@Label("pairNameCopy")</button>
-        <button type="button" data-field-action="value">@Label("pairValueCopy")</button>
-        <button type="button" data-field-action="pair">@Label("pairCopy")</button>
+        <button type="button" data-field-action="key">
+            <Icon Name="copy" /> @Label("pairNameCopy")
+        </button>
+        <button type="button" data-field-action="value">
+            <Icon Name="copy" /> @Label("pairValueCopy")
+        </button>
+        <button type="button" data-field-action="pair">
+            <Icon Name="copy" /> @Label("pairCopy")
+        </button>
         <hr />
-        <button type="button" data-field-action="edit-key">@Label("editKey")</button>
-        <button type="button" data-field-action="edit-value">@Label("editValue")</button>
+        <button type="button" data-field-action="edit-key">
+            <Icon Name="pencil" /> @Label("editKey")
+        </button>
+        <button type="button" data-field-action="edit-value">
+            <Icon Name="pencil" /> @Label("editValue")
+        </button>
         <hr />
-        <button type="button" data-field-action="delete" class="danger">@Label("pairDelete")</button>
+        <button type="button" data-field-action="delete" class="danger">
+            <Icon Name="trash" /> @Label("pairDelete")
+        </button>
     </div>
     @if (_confirmClear is { } confirmation)
     {
@@ -683,7 +702,7 @@
                   @readonly="_busy"></textarea>
         @if (rename.Error is not null)
         {
-            <span id="stash-rename-error" role="alert">@rename.Error</span>
+            <span id="stash-rename-error" class="feedback" role="alert">@rename.Error</span>
         }
     </div>;
 
@@ -696,10 +715,10 @@
                    aria-invalid="@(urlDraft.Error is not null ? "true" : null)"
                    aria-describedby="@($"stash-url-error-{stash.Id}")"
                    autocomplete="off" spellcheck="false" />
-            <p class="stash-url-credentials" role="status" hidden>
+            <p class="stash-url-credentials feedback" role="status" hidden>
                 @Label("stashUrlCredentials")
             </p>
-            <p id="@($"stash-url-error-{stash.Id}")" role="alert">@urlDraft.Error</p>
+            <p id="@($"stash-url-error-{stash.Id}")" class="feedback" role="alert">@urlDraft.Error</p>
         }
         else
         {
@@ -885,7 +904,7 @@
         }
         @if (edit.Error is not null && !edit.Duplicate)
         {
-            <span role="alert">@edit.Error</span>
+            <span class="feedback" role="alert">@edit.Error</span>
         }
         @if (edit.Duplicate)
         {
@@ -1032,9 +1051,10 @@
             await RefreshStashes();
             RecoverRename(recovery);
             RecoverUrl(urlRecovery);
-            if (pairRecovery is not null)
-                _notice = Label(pairRecovery is "InvalidKey" or "EmptyValue" or "Duplicate" or "ValueTooLarge"
-                    ? "editReverted" : "stashFailed");
+            if (pairRecovery is "InvalidKey" or "EmptyValue" or "Duplicate" or "ValueTooLarge")
+                _notice = Label("editReverted");
+            else if (pairRecovery is not null)
+                _error = Label("stashFailed");
             await RefreshUrlAvailability();
         }
         catch (JSException)

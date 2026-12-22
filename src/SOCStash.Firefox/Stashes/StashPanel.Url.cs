@@ -224,6 +224,11 @@ public partial class StashPanel
     private async Task UseUrlAsync(Guid id, string url, bool copy)
     {
         if (_module is not { } module || _busy) return;
+        if (copy && _menuOwner == id)
+        {
+            _menuOwner = null;
+            _focusTarget = $"actions-{id}";
+        }
         _busy = true;
         _error = null;
         try

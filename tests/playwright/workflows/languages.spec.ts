@@ -123,6 +123,15 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await expect(page.locator("div.language-settings")).toContainText(
     "(inherited)",
   );
+  await expect(page.locator("#language-state")).toContainText("Elastic");
+  const defaultId = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem("socstashSettings")!).pools[0].defaultId,
+  );
+  const registered = await selector
+    .locator(`option[value="${defaultId}"]`)
+    .innerText();
+  await expect(selector.locator('option[value=""]')).toHaveText(registered);
   await selector.selectOption("lucene");
   await expect(page.locator("div.language-settings")).toContainText(
     "(override)",

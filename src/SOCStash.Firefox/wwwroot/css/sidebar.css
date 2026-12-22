@@ -124,7 +124,9 @@ main.activation {
   padding: 0.625rem;
 }
 
-.activation .undo-toast button { color: var(--brand); }
+.undo-stack > .site-actions { justify-content: flex-end; }
+.undo-toast .site-actions { gap: 0.5rem; }
+.undo-toast .primary:hover { border-color: var(--brand); }
 
 .resume-banner {
   position: sticky;
