@@ -14,7 +14,7 @@ import {
   covers,
   expand,
   matchesDocument,
-  parsePattern,
+  hostScope,
   planActivation,
   registrationId,
   type Entry,
@@ -28,9 +28,20 @@ import {
 } from "./allowlist.js";
 
 type Settings = { entries: Entry[] };
-type Connection = { url: string; documentId: string; stop: () => void };
+type Connection = {
+  url: string;
+  documentId: string;
+  tabId: number;
+  stop: () => void;
+  ready: (url?: string) => void;
+  loaded: boolean;
+};
 const settingsKey = "siteActivation";
-const scripts = ["js/capture/detection.js", "js/activation/instrumentation.js"];
+const scripts = ["js/activation/url-gate.js"];
+const captureFiles = [
+  "js/capture/detection.js",
+  "js/activation/instrumentation.js",
+];
 export const instrumentationPort = "site-instrumentation";
 
 function matchesRegistration(script: RegisteredScript, pattern: string) {
@@ -49,7 +60,7 @@ function matchesRegistration(script: RegisteredScript, pattern: string) {
   );
 }
 
-export function createCoordinator(api: FirefoxApi) {
+export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
   let queue: Promise<unknown> = Promise.resolve();
   let active: string[] = [];
   const connections = new Set<Connection>();
@@ -59,7 +70,13 @@ export function createCoordinator(api: FirefoxApi) {
   const pending = new Map<string, string>();
 
   async function load(): Promise<Settings> {
-    const data = await api.storage.local.get(settingsKey);
+    const data = await api.storage.local
+      .get(settingsKey)
+      .catch((error: unknown) => {
+        active = [];
+        disconnectUncovered([]);
+        throw error;
+      });
     const saved = data[settingsKey] as Partial<Settings> | undefined;
     return { entries: saved?.entries ?? [] };
   }
@@ -95,8 +112,8 @@ export function createCoordinator(api: FirefoxApi) {
 
   async function inspectEntry(entry: Entry): Promise<EntryView> {
     const { pattern } = entry;
-    const hasGrant =
-      Boolean(parsePattern(pattern)?.exact) && (await granted(pattern));
+    const scope = hostScope(pattern);
+    const hasGrant = scope !== undefined && (await granted(scope));
     return { ...entry, status: planActivation(entry, hasGrant) };
   }
 
@@ -128,7 +145,6 @@ export function createCoordinator(api: FirefoxApi) {
       }
       if (existingDocuments) await activateOpenDocuments(pattern);
     } catch {
-      failures.add(pattern);
       entry.status = "failed";
       const registrations = await api.scripting.getRegisteredContentScripts();
       if (registrations.some((registration) => registration.id === id))
@@ -137,6 +153,17 @@ export function createCoordinator(api: FirefoxApi) {
   }
 
   async function reconcile(settings: Settings, existingDocuments: boolean) {
+    try {
+      return await synchronize(settings, existingDocuments);
+    } catch (error) {
+      // An incomplete policy refresh must not leave the previous tools enabled.
+      active = [];
+      disconnectUncovered([]);
+      throw error;
+    }
+  }
+
+  async function synchronize(settings: Settings, existingDocuments: boolean) {
     const [views, previous] = await Promise.all([
       Promise.all(settings.entries.map(inspectEntry)),
       api.scripting.getRegisteredContentScripts(),
@@ -146,8 +173,9 @@ export function createCoordinator(api: FirefoxApi) {
       if (failures.has(entry.pattern)) entry.status = "failed";
     }
     const desired = views.filter(({ status }) => status === "active");
+    const scopes = new Set(desired.map(({ pattern }) => hostScope(pattern)!));
     const desiredIds = new Map(
-      desired.map(({ pattern }) => [registrationId(pattern), pattern]),
+      [...scopes].map((scope) => [registrationId(scope), scope]),
     );
     const previousIds = new Set<string>();
     const stale: string[] = [];
@@ -159,22 +187,30 @@ export function createCoordinator(api: FirefoxApi) {
         stale.push(script.id);
       }
     }
+    disconnectUncovered([...scopes]);
     await unregister(stale);
-    active = desired.map(({ pattern }) => pattern);
-    disconnectUncovered(active);
-    // Overlapping patterns can target the same document. Apply each before checking the next.
-    for (const entry of desired) {
-      // prettier-ignore
-      await applyEntry( //NOSONAR(S9382)
-        entry,
-        previousIds.has(registrationId(entry.pattern)),
+    for (const scope of scopes) {
+      const gate: EntryView = { pattern: scope, status: "active" };
+      // Each host needs one checker regardless of how many paths it serves.
+      await applyEntry(
+        gate,
+        previousIds.has(registrationId(scope)),
         existingDocuments,
       );
+      if (gate.status === "active") continue;
+      for (const entry of desired) {
+        if (hostScope(entry.pattern) !== scope) continue;
+        entry.status = gate.status;
+        if (gate.status === "failed") failures.add(entry.pattern);
+      }
     }
     active = desired
       .filter(({ status }) => status === "active")
       .map(({ pattern }) => pattern);
-    disconnectUncovered(active);
+    disconnectUncovered(active.map((pattern) => hostScope(pattern)!));
+    await Promise.all([...connections].map(refresh));
+    for (const entry of desired)
+      if (failures.has(entry.pattern)) entry.status = "failed";
     return views;
   }
 
@@ -222,10 +258,7 @@ export function createCoordinator(api: FirefoxApi) {
       message.type === "activation-cancel"
     ) {
       const patterns = expand(message.pattern);
-      if (
-        !patterns.length ||
-        !patterns.every((pattern) => parsePattern(pattern)?.exact)
-      )
+      if (!patterns.length || !patterns.every(hostScope))
         throw new Error("Unverified activation pattern.");
       for (const pattern of patterns) {
         if (message.type === "activation-begin")
@@ -270,7 +303,7 @@ export function createCoordinator(api: FirefoxApi) {
     }
 
     const views = await reconcile(settings, message.type === "activation-save");
-    if (removed && parsePattern(removed.pattern)?.exact) {
+    if (removed && hostScope(removed.pattern)) {
       await releaseUnusedGrants(settings, removed.pattern);
     }
     return views;
@@ -281,15 +314,15 @@ export function createCoordinator(api: FirefoxApi) {
     removedPattern: string,
   ) {
     const needed = [
-      ...settings.entries
-        .map(({ pattern }) => pattern)
-        .filter((pattern) => parsePattern(pattern)?.exact),
+      ...settings.entries.map(({ pattern }) => pattern),
       ...pending.keys(),
-    ];
+    ]
+      .map(hostScope)
+      .filter((scope): scope is string => !!scope);
     const { origins = [] } = await api.permissions.getAll();
     for (const grant of origins) {
       if (
-        !covers(grant, removedPattern) ||
+        !covers(grant, hostScope(removedPattern) ?? "") ||
         needed.some((pattern) => covers(grant, pattern))
       )
         continue;
@@ -349,22 +382,99 @@ export function createCoordinator(api: FirefoxApi) {
     );
   }
 
+  async function refresh(connection: Connection) {
+    const { tabId, documentId, ready } = connection;
+    const frame = await api.webNavigation
+      .getFrame({ tabId, frameId: 0 })
+      .catch(() => null);
+    if (!connections.has(connection)) return;
+    if (!frame || frame.documentId !== documentId) {
+      ready(undefined);
+      return;
+    }
+    const matches = active.filter((pattern) =>
+      matchesDocument(pattern, frame.url),
+    );
+    if (
+      !matches.length ||
+      !(await hasCaptureGrant(frame.url).catch(() => false))
+    ) {
+      ready(undefined);
+      return;
+    }
+    if (!connection.loaded) {
+      try {
+        const results = await api.scripting.executeScript({
+          target: { tabId, documentIds: [documentId] },
+          files: captureFiles,
+        });
+        if (results.length !== 1 || results[0].error)
+          throw new Error("Capture tools did not load.");
+        connection.loaded = true;
+      } catch {
+        ready(undefined);
+        const current = await api.webNavigation
+          .getFrame({ tabId, frameId: 0 })
+          .catch(() => null);
+        if (current?.documentId === documentId && current.url === frame.url) {
+          for (const pattern of matches) failures.add(pattern);
+          // Keep the failure visible even if no sidebar was open during dispatch.
+          reportFailure();
+        }
+        return;
+      }
+    }
+    if (!connections.has(connection)) return;
+    if (!(await hasCaptureGrant(frame.url).catch(() => false))) {
+      ready(undefined);
+      return;
+    }
+    const current = await api.webNavigation
+      .getFrame({ tabId, frameId: 0 })
+      .catch(() => null);
+    if (connections.has(connection))
+      ready(
+        current?.documentId === documentId && current.url === frame.url
+          ? frame.url
+          : undefined,
+      );
+  }
+
+  function navigate(tabId: number) {
+    const gates = [...connections].filter((gate) => gate.tabId === tabId);
+    if (!gates.length) return Promise.resolve();
+    return enqueue(async () => {
+      await Promise.all(gates.map(refresh));
+    });
+  }
+
   function connect(
     url: string,
     documentId: string,
     stop: () => void,
-    ready = () => {},
+    ready: (url?: string) => void,
+    tabId: number,
   ) {
-    const connection = { url, documentId, stop };
+    const connection = {
+      url: new URL(url).origin,
+      documentId,
+      tabId,
+      stop,
+      ready,
+      loaded: false,
+    };
     connections.add(connection);
-    instrumented.set(documentId, url);
-    void request({ type: "activation-list" }).then(
-      () => {
-        disconnectUncovered(active);
-        if (connections.has(connection)) ready();
-      },
-      () => stop(),
-    );
+    instrumented.set(documentId, connection.url);
+    void enqueue(async () => {
+      if (!connections.has(connection)) return;
+      if (
+        active.some((pattern) =>
+          matchesDocument(hostScope(pattern)!, connection.url),
+        )
+      )
+        await refresh(connection);
+      else await reconcile(await load(), false);
+    }).catch(stop);
     return () => {
       connections.delete(connection);
       if (![...connections].some((item) => item.documentId === documentId))
@@ -374,19 +484,17 @@ export function createCoordinator(api: FirefoxApi) {
 
   async function hasSiteGrant(url: string, forCapture = false) {
     const { entries } = await load();
-    let authorized = false;
     for (const { pattern } of entries) {
+      const scope = hostScope(pattern);
       if (
-        parsePattern(pattern)?.exact &&
+        scope &&
         (!forCapture || !failures.has(pattern)) &&
         matchesDocument(pattern, url) &&
-        (await granted(pattern))
-      ) {
-        authorized = true;
-        break;
-      }
+        (await granted(scope))
+      )
+        return true;
     }
-    return authorized;
+    return false;
   }
 
   const hasCaptureGrant = (url: string) => hasSiteGrant(url, true);
@@ -398,18 +506,27 @@ export function createCoordinator(api: FirefoxApi) {
     const authorize = async () => {
       const tabId = sender.tab?.id;
       const documentId = sender.documentId;
-      const frame =
-        tabId !== undefined && sender.frameId === 0 && documentId && sender.url
-          ? await api.webNavigation.getFrame({ tabId, frameId: 0 })
-          : null;
-      return (
-        frame !== null &&
-        frame.documentId === documentId &&
-        (await hasCaptureGrant(frame.url))
-      );
+      if (
+        tabId === undefined ||
+        sender.frameId !== 0 ||
+        !documentId ||
+        !sender.url ||
+        !(await hasCaptureGrant(sender.url))
+      )
+        return false;
+      const frame = await api.webNavigation.getFrame({ tabId, frameId: 0 });
+      return frame?.documentId === documentId && frame.url === sender.url;
     };
     return enqueue(() => operation(authorize));
   }
 
-  return { transfer, request, connect, capture, hasCaptureGrant, hasSiteGrant };
+  return {
+    transfer,
+    request,
+    connect,
+    navigate,
+    capture,
+    hasCaptureGrant,
+    hasSiteGrant,
+  };
 }

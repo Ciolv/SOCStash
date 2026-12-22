@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 (() => {
-  const marker = "socstashActivation";
   const scope = globalThis as typeof globalThis & Record<string, unknown>;
+
+  if (scope.socstashCapture) return;
+  let allowed = () => false;
+  let discardDraft: (() => void) | undefined;
+  let restoreDraft: (() => void) | undefined;
 
   const label = (key: string) => browser.i18n.getMessage(key);
   let modifierLatched = false;
@@ -81,6 +85,7 @@
   }
 
   function showStatus(rect: DOMRect, message: string, duration = 3500) {
+    if (!allowed()) return;
     status?.abort();
     const events = new AbortController();
     status = events;
@@ -88,7 +93,7 @@
     panel.role = "status";
     mountCapture(panel, rect, events.signal);
     requestAnimationFrame(() => {
-      panel.textContent = message;
+      if (allowed() && !events.signal.aborted) panel.textContent = message;
     });
     setTimeout(() => events.abort(), duration);
   }
@@ -151,6 +156,7 @@
   }
 
   function scan() {
+    if (!allowed()) return;
     observer?.disconnect();
     observe(document.documentElement);
     const detector = scope.socstashDetection as Detector | undefined;
@@ -160,6 +166,7 @@
   }
 
   function showHighlights() {
+    if (!allowed()) return;
     if (overlay || dismiss) return;
     overlay = document.createElement("div");
     overlay.style.cssText =
@@ -169,6 +176,7 @@
     overlay.attachShadow({ mode: "open" });
     document.documentElement.append(overlay);
     observer = new MutationObserver(() => {
+      if (!allowed()) return;
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(scan, 100);
     });
@@ -189,6 +197,7 @@
   }
 
   function moveHighlights() {
+    if (!allowed()) return;
     if (!overlay || geometryFrame !== undefined) return;
     geometryFrame = requestAnimationFrame(() => {
       geometryFrame = undefined;
@@ -260,6 +269,7 @@
   }
 
   function captureCandidate(candidate: Candidate) {
+    if (!allowed()) return;
     const activeGeneration = generation;
     const detector = scope.socstashDetection as Detector | undefined;
     const current = detector
@@ -302,6 +312,7 @@
   }
 
   function openChooser() {
+    if (!allowed()) return;
     if (chooser || dismiss) return;
     scan();
     if (candidates.length === 0) return;
@@ -318,6 +329,7 @@
       button.style.cssText =
         "display:block;max-width:100%;overflow-wrap:anywhere";
       button.addEventListener("click", (event) => {
+        if (!allowed()) return;
         if (!event.isTrusted) return;
         closeChooser();
         if (previous instanceof HTMLElement)
@@ -327,6 +339,7 @@
       panel.append(button);
     }
     panel.addEventListener("keydown", (event) => {
+      if (!allowed()) return;
       event.stopPropagation();
       if (event.isTrusted && event.key === "Escape") {
         closeChooser();
@@ -461,6 +474,7 @@
   }
 
   function openPrompt() {
+    if (!allowed()) return;
     if (dismiss || chooser) return;
     const selected = selectedContent();
     const value = selected?.text.trim();
@@ -551,6 +565,7 @@
     document.documentElement.append(host);
 
     function place() {
+      if (!allowed()) return;
       const { width, height } = panel.getBoundingClientRect();
       const viewport =
         document.compatMode === "BackCompat" && document.body
@@ -622,7 +637,7 @@
     const host = mountCapture(prompt, rect, events.signal);
 
     function close() {
-      const restore = document.activeElement === host;
+      const restore = allowed() && document.activeElement === host;
       events.abort();
       snapshot = undefined;
       dismiss = undefined;
@@ -637,6 +652,7 @@
     key.addEventListener(
       "input",
       (event) => {
+        if (!allowed()) return;
         if (event.isTrusted) {
           enteredKey = key.value;
           if (!tooLarge) error.textContent = "";
@@ -647,6 +663,7 @@
     prompt.addEventListener(
       "keydown",
       (event) => {
+        if (!allowed()) return;
         event.stopPropagation();
         if (event.isTrusted && event.key === "Escape" && !pending) close();
         if (
@@ -663,24 +680,29 @@
     document.addEventListener(
       "pointerdown",
       (event) => {
+        if (!allowed()) return;
         if (!pending && !event.composedPath().includes(host)) close();
       },
       options,
     );
     prompt.addEventListener(
       "submit",
-      (event) => event.preventDefault(),
+      (event) => {
+        if (allowed()) event.preventDefault();
+      },
       options,
     );
     save.addEventListener(
       "click",
       (event) => {
+        if (!allowed()) return;
         if (event.isTrusted) submit();
       },
       options,
     );
 
     function submit() {
+      if (!allowed()) return;
       if (!pending && !tooLarge) {
         const trimmedKey = enteredKey.trim();
         if (
@@ -696,6 +718,7 @@
     }
 
     function sendCapture(trimmedKey: string) {
+      if (!allowed()) return;
       pending = true;
       save.disabled = true;
       key.readOnly = true;
@@ -713,7 +736,7 @@
           if (!events.signal.aborted) showCaptureResult(response);
         })
         .catch(() => {
-          if (!events.signal.aborted) {
+          if (allowed() && !events.signal.aborted) {
             close();
             showStatus(rect, label("captureFailed"));
           }
@@ -721,6 +744,7 @@
     }
 
     function showCaptureResult(response: unknown) {
+      if (!allowed()) return;
       const result = response as CaptureReply;
       if (result.status !== "Saved" && result.status !== "Duplicate") {
         pending = false;
@@ -779,6 +803,7 @@
     document.addEventListener(
       "pointerdown",
       (event) => {
+        if (!allowed()) return;
         modifierLatched =
           event.isTrusted && event.button === 0 && event.ctrlKey && !dismiss;
         pointerStart = modifierLatched
@@ -795,6 +820,7 @@
     document.addEventListener(
       "pointerup",
       (event) => {
+        if (!allowed()) return;
         if (event.isTrusted && modifierLatched && pointerStart) {
           const selection = document.getSelection();
           const text = selection?.toString() ?? "";
@@ -855,6 +881,7 @@
     document.addEventListener(
       "keydown",
       (event) => {
+        if (!allowed()) return;
         if (event.isTrusted && event.key === "Control" && !event.repeat)
           showHighlights();
         if (
@@ -884,6 +911,7 @@
     document.addEventListener(
       "keyup",
       (event) => {
+        if (!allowed()) return;
         if (event.isTrusted && event.key === "Control") hideHighlights();
       },
       options,
@@ -891,6 +919,7 @@
     document.addEventListener(
       "click",
       (event) => {
+        if (!allowed()) return;
         if (event.isTrusted && event.ctrlKey && pendingCandidate) {
           const selected = pendingCandidate;
           pendingCandidate = undefined;
@@ -912,6 +941,8 @@
   }
 
   function stop() {
+    allowed = () => false;
+    discardDraft?.();
     generation++;
     listeners?.abort();
     listeners = undefined;
@@ -923,54 +954,47 @@
     status?.abort();
   }
 
-  function connect(draft?: Draft) {
-    const port = browser.runtime.connect({ name: "site-instrumentation" });
-    scope[marker] = port;
-    let active = false;
+  function interrupt() {
+    const draft = snapshot?.();
+    const route = location.href.split("#", 1)[0];
+    stop();
+    if (!draft) return;
     const interrupted = new AbortController();
     const deadline = Date.now() + 5000;
     function discard() {
-      draft = undefined;
+      discardDraft = undefined;
+      restoreDraft = undefined;
       interrupted.abort();
     }
-    if (draft) {
-      const options = { signal: interrupted.signal, capture: true };
-      document.addEventListener("pointerdown", discard, options);
-      document.addEventListener("keydown", discard, options);
-      window.addEventListener("pagehide", discard, options);
-      const timeout = setTimeout(discard, 5000);
-      interrupted.signal.addEventListener("abort", () => clearTimeout(timeout));
-    }
-    port.onMessage.addListener((message) => {
-      if (scope[marker] !== port) return;
-      if (message.type === "stash-shortcut-feedback") {
-        if (active)
-          showStatus(
-            document.activeElement?.getBoundingClientRect() ?? new DOMRect(),
-            message.text,
-          );
-      } else if (message.type === "capture-ready") {
-        active = true;
-        start();
-        if (draft && Date.now() < deadline)
-          renderPrompt(draft.value, draft.rect, draft.declaration, draft.key);
-        discard();
-      } else if (message.type === "capture-stop") {
-        discard();
-        active = false;
-        stop();
-      }
-    });
-    port.onDisconnect.addListener(() => {
-      if (scope[marker] === port) {
-        discard();
-        const unsent = snapshot?.();
-        stop();
-        delete scope[marker];
-        if (active) connect(unsent);
-      }
-    });
+    discardDraft = discard;
+    restoreDraft = () => {
+      discard();
+      if (Date.now() < deadline && location.href.split("#", 1)[0] === route)
+        renderPrompt(draft.value, draft.rect, draft.declaration, draft.key);
+    };
+    const options = { signal: interrupted.signal, capture: true };
+    document.addEventListener("pointerdown", discard, options);
+    document.addEventListener("keydown", discard, options);
+    window.addEventListener("pagehide", discard, options);
+    const timeout = setTimeout(discard, 5000);
+    interrupted.signal.addEventListener("abort", () => clearTimeout(timeout));
   }
 
-  if (!scope[marker]) connect();
+  scope.socstashCapture = {
+    start(check: () => boolean) {
+      allowed = check;
+      if (!allowed()) return;
+      start();
+      restoreDraft?.();
+    },
+    stop,
+    interrupt,
+    feedback(text: string) {
+      if (allowed())
+        showStatus(
+          document.activeElement?.getBoundingClientRect() ?? new DOMRect(),
+          text,
+        );
+    },
+  };
 })();

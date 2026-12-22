@@ -14,7 +14,12 @@ import { createUrlTabReader } from "../stashes/url-tab.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
 import { observeResume, resumePort } from "../stashes/resume.js";
 
-const coordinator = createCoordinator(browser);
+const coordinator = createCoordinator(browser, () => {
+  void browser.runtime
+    .sendMessage({ type: "activation-failed" })
+    .catch(() => undefined);
+  void coordinator.request({ type: "activation-list" }).catch(console.error);
+});
 const urlTabs = createUrlTabReader(browser.tabs, coordinator.hasSiteGrant);
 const retention = createStashRetention(
   browser.storage.local,
@@ -287,15 +292,25 @@ browser.runtime.onConnect.addListener((port) => {
           }
           port.disconnect();
         },
-        () => {
+        (allowedUrl) => {
           try {
-            current.add(port);
-            port.postMessage({ type: "capture-ready" });
+            if (allowedUrl) current.add(port);
+            else current.delete(port);
+            port.postMessage(
+              allowedUrl
+                ? { type: "capture-ready", url: allowedUrl }
+                : { type: "capture-idle" },
+            );
           } catch {
             forget();
           }
         },
+        tab.id,
       );
+      const tabId = tab.id;
+      port.onMessage.addListener((message) => {
+        if (message.type === "capture-check") void coordinator.navigate(tabId);
+      });
       port.onDisconnect.addListener(() => {
         forget();
         current.delete(port);
@@ -305,6 +320,12 @@ browser.runtime.onConnect.addListener((port) => {
     }
   }
 });
+
+browser.webNavigation.onHistoryStateUpdated?.addListener(
+  ({ frameId, tabId }) => {
+    if (frameId === 0) void coordinator.navigate(tabId);
+  },
+);
 
 function restoreActivation() {
   void coordinator

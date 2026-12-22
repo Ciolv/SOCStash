@@ -21,10 +21,13 @@ async function prepare(page: Page) {
         runtime: {
           connect: () => ({
             onMessage: {
-              addListener: (listener: (message: { type: string }) => void) => {
+              addListener: (
+                listener: (message: { type: string; url?: string }) => void,
+              ) => {
                 const fixture = Reflect.get(globalThis, "captureFixture");
                 fixture.notify = listener;
-                if (!fixture.disconnect) listener({ type: "capture-ready" });
+                if (!fixture.disconnect)
+                  listener({ type: "capture-ready", url: location.href });
               },
             },
             onDisconnect: {
@@ -52,6 +55,7 @@ async function prepare(page: Page) {
   }, messages);
   await loadScript(page, "capture/detection.js");
   await loadScript(page, "activation/instrumentation.js");
+  await loadScript(page, "activation/url-gate.js");
 }
 
 async function selectText(page: Page) {
@@ -428,7 +432,10 @@ test("a reconnect requires renewed access before the analyst can save the draft"
 }) => {
   const input = await interruptDraft(page);
   await page.evaluate(() =>
-    Reflect.get(globalThis, "captureFixture").notify({ type: "capture-ready" }),
+    Reflect.get(globalThis, "captureFixture").notify({
+      type: "capture-ready",
+      url: location.href,
+    }),
   );
   await expect(input).toHaveValue("Draft", { timeout: 2000 });
   await expect(input).toBeFocused();
@@ -457,6 +464,7 @@ for (const reason of ["revocation", "interaction", "timeout"]) {
     await page.evaluate(() =>
       Reflect.get(globalThis, "captureFixture").notify({
         type: "capture-ready",
+        url: location.href,
       }),
     );
     await expect(input).toHaveCount(0);
@@ -487,7 +495,7 @@ test("a reconnect never restores or replays an in-flight save", async ({
   await page.evaluate(() => {
     const fixture = Reflect.get(globalThis, "captureFixture");
     fixture.disconnect();
-    fixture.notify({ type: "capture-ready" });
+    fixture.notify({ type: "capture-ready", url: location.href });
   });
   await expect(input).toHaveCount(0);
   expect(

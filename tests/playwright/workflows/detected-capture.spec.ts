@@ -22,9 +22,11 @@ async function prepare(
       runtime: {
         connect: () => ({
           onMessage: {
-            addListener: (listener: (message: { type: string }) => void) => {
+            addListener: (
+              listener: (message: { type: string; url?: string }) => void,
+            ) => {
               Reflect.set(globalThis, "captureControl", listener);
-              listener({ type: "capture-ready" });
+              listener({ type: "capture-ready", url: location.href });
             },
           },
           onDisconnect: { addListener() {} },
@@ -44,6 +46,7 @@ async function prepare(
   }, messages);
   await loadScript(page, "capture/detection.js");
   await loadScript(page, "activation/instrumentation.js");
+  await loadScript(page, "activation/url-gate.js");
 }
 
 test("Ctrl outlines adapt to the browser and the page without obscuring text", async ({

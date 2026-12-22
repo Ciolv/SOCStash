@@ -6,7 +6,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## ADR 0004: Activate sites from Firefox extension controls
 
-**Status:** Accepted for the activation surfaces and exact host-wide entries.
+**Status:** Accepted for activation surfaces. [ADR 0006](0006-check-document-urls.md)
+supersedes the restriction on URL checks for constrained entries.
 
 ### Context
 

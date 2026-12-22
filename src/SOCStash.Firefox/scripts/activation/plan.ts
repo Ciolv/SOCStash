@@ -131,8 +131,18 @@ export function matchesDocument(pattern: string, url: string) {
   }
 }
 
+// Only this projection may be passed to Firefox host permission and registration APIs.
+// Keep the original entry for every decision involving page content.
+export function hostScope(pattern: string) {
+  const entry = parsePattern(pattern);
+  if (!entry) return undefined;
+  const { scheme, host } = siteOf(entry.pattern);
+  const scope = scheme + "://" + host.replace(/:\d+$/, "") + "/*";
+  return parsePattern(scope)?.exact ? scope : undefined;
+}
+
 export function planActivation(entry: Entry, granted: boolean): EntryStatus {
-  if (!parsePattern(entry.pattern)?.exact) return "unsupported";
+  if (!hostScope(entry.pattern)) return "unsupported";
   if (granted) return "active";
   return entry.denied ? "denied" : "revoked";
 }

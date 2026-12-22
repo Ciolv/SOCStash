@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import type { FirefoxApi, Port, Tab } from "../activation/firefox.js";
-import { covers, parsePattern, patternForUrl } from "../activation/plan.js";
+import {
+  hostScope,
+  matchesDocument,
+  patternForUrl,
+} from "../activation/plan.js";
 import type { createCoordinator } from "../activation/coordinator.js";
 import type { createStashRetention } from "./retention.js";
 import { sanitizeStashUrl } from "./url.js";
@@ -115,12 +119,11 @@ export function createStashShortcut(
       return;
     const pattern = patternForUrl(frameUrl);
     const offer: Offer = { id: crypto.randomUUID() };
-    if (pattern && parsePattern(pattern)?.exact) {
+    if (pattern && frameUrl && hostScope(pattern)) {
       const entries = await coordinator.request({ type: "activation-list" });
       const matching = entries.find(
         (entry) =>
-          parsePattern(entry.pattern)?.exact &&
-          covers(entry.pattern, pattern) &&
+          matchesDocument(entry.pattern, frameUrl) &&
           ["denied", "revoked"].includes(entry.status),
       );
       offer.pattern = matching?.pattern ?? pattern;

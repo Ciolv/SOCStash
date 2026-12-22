@@ -103,16 +103,17 @@ language (`LANG-04`) are derived, not stored on the stash.
 
 **Statement**
 
-1. **Inertness.** On any page whose URL is not matched by an allowlist entry, the extension MUST NOT
-   execute any extension code in the page, read page content, or render UI. Inertness MUST hold at
-   mechanism level: the absence MUST be structural, not a disabled branch inside code that is
-   already running.
+1. **Inertness.** On unconfigured hosts and hosts without current access the extension MUST NOT
+   run page scripts. On an explicitly configured and granted host a minimal URL checker MAY run
+   on other routes. Outside an exact allowlist match the extension MUST NOT inspect page content,
+   detect fields, capture data or render page UI. A route change MUST invalidate page interaction
+   immediately and remove any existing capture UI.
 2. **Source of truth and ownership.** The allowlist MUST be stored in extension-owned persistent
    settings, MUST be maintained exclusively through the extension's own UI, and MUST be evaluated at
    runtime by the extension. Host access sufficient to instrument an entry MUST additionally be held
    per entry; where the allowlist and the host access disagree, the **runtime check wins**.
 3. **Entry forms.**
-    - _Pattern entry_: `<scheme>://<host>/<path>`. `*` MAY appear anywhere in the path, including
+    - _Pattern entry_: `<scheme>://<host>[:<port>]/<path>`. `*` MAY appear anywhere in the path, including
       mid-path and multiple times, but only as `*` or `*.`-prefix in the host. The path component
       MUST be matched against **path + query string including `?`**; the fragment MUST be ignored.
     - _Host shorthand_: a bare host MUST expand to two entries, `https://*.<host>/*` and
@@ -120,7 +121,8 @@ language (`LANG-04`) are derived, not stored on the stash.
 4. **Scheme restriction.** Only `http` and `https` entries MAY be created. Any other scheme MUST be
    rejected at input with an inline error and MUST NOT create an entry.
 5. **Matching.** A URL is allowed if at least one entry matches it. Scheme and host MUST match
-   case-insensitively; path and query MUST match case-sensitively.
+   case-insensitively. Path and query MUST match case-sensitively. An explicit port MUST match
+   the effective port, including the default for the scheme. An omitted port imposes no restriction.
 6. **Activation without reload.** Adding an entry MUST (a) acquire the host access for that entry,
    (b) instrument the entry's URLs for future documents, and (c) activate documents already open at
    a matching URL. Removing an entry MUST de-instrument it and release the host access it required.
@@ -154,11 +156,9 @@ language (`LANG-04`) are derived, not stored on the stash.
 15. **Conformance.** A conforming implementation MUST satisfy this block and exactly one `BIND-*`
     block. No `BIND-*` block MAY relax §1, §2, §5, or §13.
 
-**Rationale:** Absent-rather-than-dormant instrumentation keeps the "only on sites you configure"
-claim true at mechanism level; wildcard matching in MVP prevents a re-implementation of allowlisting
-when vendor consoles require tenant-level discrimination in the path. Deriving instrumentation from
-the allowlist on every startup removes the one failure mode that would otherwise be invisible: a
-live registration outliving the entry that justified it.
+**Rationale:** Vendor consoles can switch tenants or records without loading another document.
+Checking the URL on authorized hosts lets capture follow those changes while preserving limits on
+content access. Rebuilding registrations at startup removes stale access.
 
 **Parameters**
 
@@ -2224,21 +2224,21 @@ choice survives pool-default changes without affecting which templates the analy
    NOT be requested at install time.
 3. **Grant acquisition.** Host access for an entry MUST be requested with `permissions.request({
    origins })` called **inside the user-action handler** of the activation control; the browser grants
-   all requested origins or none, so one control interaction MUST request exactly the entries being
-   activated. Storage MUST be written only after the request resolves, and only for the outcome
-   actually granted.
+   all requested origins or none. One control interaction MUST request only the scheme and host
+   scopes needed by the entries being activated. Storage MUST be written only after the request
+   resolves and only for the outcome actually granted.
    First-use site discovery MUST occur in the toolbar popup via temporary `activeTab` access.
    Request the persistent grant only on confirmation of the displayed site. The sidebar retains
    management of explicit entries and MUST NOT read tab content to discover the site.
-4. **Grant granularity.** Host access can be broader than the entry. It MUST NOT authorize execution
-   outside the entry's match under `CAP-01 §5`.
-5. **Pattern translation.** A Firefox registration MUST be equivalent to the applicable allowlist
-   match. The binding MUST NOT broaden a translation to cover an entry it cannot express exactly.
-   If exact activation cannot be guaranteed for both new and already-open documents, the entry MUST
-   remain visible and inactive with an explanation distinct from missing host access.
-6. **Registration.** An exact automatic registration MUST use a stable id derived from the entry,
-   `persistAcrossSessions: false`, `allFrames: false`, and `runAt` per `CAP-03`'s viewport-scan timing.
-   Registrations are derived state under `CAP-01 §14`.
+4. **Grant granularity.** A host grant alone MUST NOT authorize capture or any page content access.
+   Outside a matching route only the URL checker in `CAP-01 §1` MAY remain active.
+5. **Pattern translation.** The checker MUST be registered only on the configured scheme and host
+   under current permission. The background MUST match the original pattern, including port, path
+   and query, before enabling capture. Entries without a safe host translation MUST remain
+   visible and inactive with an explanation distinct from missing host access.
+6. **Registration.** Each checker registration MUST use a stable ID derived from its host scope,
+   `persistAcrossSessions: false`, `allFrames: false` and `runAt: "document_idle"`.
+   Multiple entries MAY share a checker. Registrations are derived state under `CAP-01 §14`.
 7. **Reconciliation.** On every startup, and on every allowlist or permission change, the extension
    MUST compute the desired registration set, diff it against
    `scripting.getRegisteredContentScripts()`, and converge by registering and unregistering. A
@@ -2246,12 +2246,13 @@ choice survives pool-default changes without affecting which templates the analy
 8. **Pre-registration check.** Before registering, the extension MUST confirm host access with
    `permissions.contains()`. Absence MUST route to `CAP-01 §13`; registration MUST NOT be attempted
    without the grant.
-9. **Existing documents.** Reload-free dispatch MUST authorize the document URL and bind execution
-   to the authorized document under the held grant. A tab ID alone does not bind to a document.
-   A document ID alone does not bind to a URL that can change without navigation. Failed dispatch
+9. **Existing documents.** Reload-free dispatch MUST target the current top-level document
+   by document ID under the held grant. After a same-document navigation the checker MUST
+   verify the current URL synchronously before any page interaction. The background MUST
+   recheck the document and exact authorization before capture commits. A failed dispatch
    MUST NOT be retried in a loop.
-10. **Release on removal.** Removing an entry MUST unregister it and then release its host access,
-    except where another remaining entry still needs the same host.
+10. **Release on removal.** Removing an entry MUST withdraw its authorization. The extension MUST
+    unregister unused checkers and release host access once no remaining entry needs it.
 11. **Failure surfacing.** A registration or injection failure MUST leave the entry visible and
     inactive with an error naming the entry. It MUST NOT be reported as success, and MUST NOT produce
     a bare console error only.
@@ -2259,9 +2260,9 @@ choice survives pool-default changes without affecting which templates the analy
     and fragment handling when verifying exact translation. A Firefox limit does not silently
     change the validity of an entry under `CAP-01`.
 
-**Rationale:** Optional host grants are a prerequisite for instrumentation, not proof of an exact
-match. Check the grant and use a verified execution mechanism. Do not recover from a narrow or
-unavailable translation by executing a broader content script.
+**Rationale:** Firefox grants access by host. A history update can change the matching path
+or query without replacing the document. The isolated checker binds page actions to the authorized
+URL even while the background processes a navigation event.
 
 **Parameters**
 
@@ -2270,10 +2271,10 @@ unavailable translation by executing a broader content script.
 | Manifest version        | MV3                        | Use the Firefox scripting API            |
 | Host access at install  | none                       | Require explicit activation              |
 | `persistAcrossSessions` | `false`                    | Register from current entries and grants |
-| Registration ids        | stable, derived from entry | Reconcile by identity                    |
+| Registration ids        | stable per host scope      | Share a checker across patterns          |
 | `allFrames`             | `false` in MVP             | Match the top-level viewport scope       |
-| Grant scope             | host-wide                  | Authorize access, not execution          |
-| Registration scope      | exact or inactive          | Preserve structural inertness            |
+| Grant scope             | host-wide                  | Limit host access to URL checks first    |
+| Registration scope      | URL checker only           | Gate interaction on the full match       |
 | Denied request          | inactive, re-grant offered | Preserve entry intent                    |
 
 ### BIND-02: Firefox sidebar and clipboard binding

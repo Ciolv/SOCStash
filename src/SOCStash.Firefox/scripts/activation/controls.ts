@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import type { EntryView } from "./firefox.js";
-import { expand, parsePattern } from "./plan.js";
+import { expand, hostScope } from "./plan.js";
 
 export async function translate(keys: string[]) {
   const entries = keys.map(
@@ -42,9 +42,9 @@ export function remove(pattern: string) {
 }
 
 export async function activate(pattern: string) {
-  const origins = expand(pattern);
+  const origins = expand(pattern).map(hostScope);
   if (!origins.length) throw new Error("Invalid activation pattern.");
-  if (!origins.every((origin) => parsePattern(origin)?.exact))
+  if (!origins.every((origin): origin is string => !!origin))
     return browser.runtime.sendMessage({ type: "activation-save", pattern });
   // Start the optional host request inside the click, not after reading the active tab or settings.
   const token = crypto.randomUUID();

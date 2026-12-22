@@ -85,8 +85,16 @@ for the division between browser workflow tests and Firefox binding checks.
    Remove the entry and check that the host
    permission is released unless another entry still needs it.
 
-Path- and query-restricted entries can be retained in the sidebar but remain inactive
-until exact reload-free activation is verified.
+### Check a constrained site
+
+1. Open a local fixture on port 8080 at `/capture-demo.html?case=Blue`. Remove any broader entries.
+2. Add `http://127.0.0.1:8080/capture-demo.html?case=Blue` and grant access. Check Ctrl outlines
+   in both the existing tab and a newly opened matching tab.
+3. Change the query to `?case=blue` using `history.pushState`. Check that outlines and any open
+   prompt disappear and that capture shortcuts produce no UI. Restore the original query with
+   `history.replaceState` and check that capture returns. A fragment alone should leave it available.
+4. Repeat on another port. Confirm capture stays unavailable there and that revoking access
+   removes the active controls on port 8080.
 
 ### Check selection capture in Firefox ESR
 
@@ -109,8 +117,8 @@ python3 -m http.server 80 --bind 127.0.0.1 --directory tests/manual
 
 Open `http://127.0.0.1/capture-demo.html` in Firefox, then enable that site through the SOCStash
 toolbar. Keep the server running while testing and stop it with Ctrl+C afterward. Port 80 binding may
-require local permission or be unavailable if another service is using it. Other ports are not supported
-by the current site activation slice.
+require local permission or be unavailable if another service is using it. You can also use port 8080
+and include `:8080` in the address.
 
 On an enabled site, hold **Ctrl** to highlight visible fields.
 Click a highlighted label or value while holding Ctrl to save the pair to the active stash. To use the

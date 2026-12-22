@@ -13,7 +13,7 @@ Only the two fields shown below are allowed. An empty list adds nothing.
 {"schemaVersion":1,"entries":[]}
 ```
 
-This example imports two patterns for the bare host, retains the constrained pattern as inactive and skips the
+This example imports two patterns for the bare host, checks the constrained pattern against local grants and skips the
 unsupported scheme. Each duplicate expanded pattern counts once. Scheme and host ignore case. Path and query retain it.
 
 ```json

@@ -69,7 +69,8 @@ export type Sender = {
 };
 type PortMessage =
   | import("../stashes/resume.js").ResumeMessage
-  | { type: "capture-ready" | "capture-stop" }
+  | { type: "capture-ready"; url: string }
+  | { type: "capture-stop" | "capture-idle" | "capture-check" }
   | RenameMessage
   | RenameReply
   | PairEditorMessage
@@ -203,7 +204,7 @@ export interface FirefoxApi {
             | UrlTabRequest
             | ShortcutMessage
             | RetentionRequest
-            | { type: "stash-changed" }
+            | { type: "stash-changed" | "activation-failed" }
             | {
                 type:
                   | "take-rename-recovery"
@@ -228,7 +229,7 @@ export interface FirefoxApi {
         | UrlTabRequest
         | ShortcutMessage
         | RetentionRequest
-        | { type: "stash-changed" }
+        | { type: "stash-changed" | "activation-failed" }
         | {
             type:
               | "take-rename-recovery"
