@@ -8,12 +8,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 1. Mixed selection
 
-- [ ] 1.1 Preserve block breaks and verify the exact saved value in a Firefox workflow.
+- [x] 1.1 Preserve block breaks and verify the exact saved value in a Firefox workflow.
 
 ## 2. Clipping
 
-- [ ] 2.1 Check label and value clipping with Firefox workflows covering full and partial clipping.
+- [x] 2.1 Check label and value clipping with Firefox workflows covering full and partial clipping.
 
 ## 3. Integration
 
-- [ ] 3.1 Run the capture workflows, Vitest and strict OpenSpec validation.
+- [x] 3.1 Run the capture workflows, Vitest and strict OpenSpec validation.

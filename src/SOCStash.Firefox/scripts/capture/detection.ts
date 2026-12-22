@@ -45,6 +45,13 @@
   }
 
   function visible(element: HTMLElement): boolean {
+    const box = element.getBoundingClientRect();
+    let left = Math.max(box.left, 0);
+    let top = Math.max(box.top, 0);
+    let right = Math.min(box.right, innerWidth);
+    let bottom = Math.min(box.bottom, innerHeight);
+    if (left >= right || top >= bottom) return false;
+
     for (
       let current: Element | null = element;
       current;
@@ -57,16 +64,32 @@
         Number(style.opacity) === 0
       )
         return false;
+
+      if (
+        current === element ||
+        style.display === "inline" ||
+        style.display === "contents"
+      )
+        continue;
+      const clipX = style.overflowX !== "visible";
+      const clipY = style.overflowY !== "visible";
+      if (!clipX && !clipY) continue;
+
+      // Client dimensions exclude borders and scrollbars from the clipping area.
+      const bounds = current.getBoundingClientRect();
+      if (clipX) {
+        const x = bounds.left + current.clientLeft;
+        left = Math.max(left, x);
+        right = Math.min(right, x + current.clientWidth);
+      }
+      if (clipY) {
+        const y = bounds.top + current.clientTop;
+        top = Math.max(top, y);
+        bottom = Math.min(bottom, y + current.clientHeight);
+      }
+      if (left >= right || top >= bottom) return false;
     }
-    const box = element.getBoundingClientRect();
-    return (
-      box.width > 0 &&
-      box.height > 0 &&
-      box.bottom > 0 &&
-      box.right > 0 &&
-      box.top < innerHeight &&
-      box.left < innerWidth
-    );
+    return true;
   }
 
   // Firefox includes listbox options and output text in an enclosing label's innerText.

@@ -350,6 +350,16 @@
     panel.querySelector("button")?.focus({ preventScroll: true });
   }
 
+  function enclosingBlock(node: Node) {
+    let element = node instanceof Element ? node : node.parentElement;
+    while (element) {
+      const display = getComputedStyle(element).display;
+      if (!display.startsWith("inline") && display !== "contents") break;
+      element = element.parentElement;
+    }
+    return element;
+  }
+
   // Firefox omits input values and can include a textarea's original text
   // in a document selection. Walk only mixed ranges, skipping control children.
   function mixedText(range: Range, detector: Detector) {
@@ -376,6 +386,26 @@
       },
     );
     const parts: string[] = [];
+    let previousBlock: Element | null;
+    function append(node: Node, text: string) {
+      if (!text) return;
+      const block = enclosingBlock(node);
+      const last = parts.at(-1);
+      const boundary = last && block !== previousBlock;
+      // Collapsed source indentation between blocks adds no rendered line.
+      if (
+        boundary &&
+        node instanceof Text &&
+        /^[ \t\n\r\f]+$/u.test(text) &&
+        node.parentElement &&
+        getComputedStyle(node.parentElement).whiteSpaceCollapse === "collapse"
+      )
+        return;
+      if (boundary && !/\n[ \t]*$/u.test(last) && !/^[ \t]*\n/u.test(text))
+        parts.push("\n");
+      parts.push(text);
+      previousBlock = block;
+    }
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node instanceof HTMLElement) {
         if (
@@ -384,7 +414,8 @@
             visibilityProperty: true,
           })
         )
-          parts.push(
+          append(
+            node,
             node instanceof HTMLBRElement ? "\n" : detector.shownValue(node),
           );
       } else if (
@@ -399,7 +430,7 @@
       ) {
         const start = node === range.startContainer ? range.startOffset : 0;
         const end = node === range.endContainer ? range.endOffset : node.length;
-        parts.push(node.data.slice(start, end));
+        append(node, node.data.slice(start, end));
       }
     }
     return parts.join("");

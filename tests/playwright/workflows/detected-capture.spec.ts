@@ -512,6 +512,34 @@ test("table fields reject ambiguous, cross-table, guessed and compound values", 
   expect(candidates).toEqual([["preferred", "single"]]);
 });
 
+test("ancestor clipping excludes hidden labels and fields until exposed", async ({
+  page,
+}) => {
+  await prepare(
+    page,
+    '<label for="field">Host</label>' +
+      '<div id="clip" style="overflow:hidden;width:60px;border:4px solid">' +
+      '<span><input id="field" style="margin-left:60px" value="desktop"></span></div>' +
+      '<div style="overflow:hidden;height:10px"><div style="padding-top:12px">' +
+      '<label for="other">Hidden</label></div></div><input id="other" value="unavailable">',
+  );
+  await page.keyboard.down("Control");
+  const outlines = page.locator("div[aria-hidden=true] >> css=div");
+  await expect(outlines).toHaveCount(0);
+  await page.keyboard.up("Control");
+  await page.keyboard.press("Control+Shift+Y");
+  await expect(page.getByRole("button")).toHaveCount(0);
+
+  await page.locator("#clip").evaluate((box) => box.scrollTo(30, 0));
+  await page.keyboard.press("Control+Shift+Y");
+  await expect(page.getByRole("button")).toHaveText(["Host: desktop"]);
+  await page.locator("#clip").evaluate((box) => box.scrollTo(0, 0));
+  await page.getByRole("button").click();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toEqual([]);
+});
+
 test("visible captions exclude nested values, options and hidden text", async ({
   page,
 }) => {

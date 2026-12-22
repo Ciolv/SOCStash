@@ -351,6 +351,33 @@ test("one mixed selection includes current visible values in order and excludes 
   expect(fixture.request.draft.value).toBe("a007bline\nnextccurrentd");
 });
 
+test("mixed block selections retain line breaks and inline spacing", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.locator("#value").evaluate((root) => {
+    root.innerHTML =
+      '<div><span>source</span>  <span>IP</span><input value="old"></div> ' +
+      '<span style="display:block"><textarea>old</textarea><br>next</span>\n  ' +
+      '<div><input type="password" value="secret"></div>' +
+      '<div style="display:inline">last</div><span>!</span>';
+    root.querySelector("input")!.value = "007";
+    root.querySelector("textarea")!.value = "line\nnext";
+  });
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await input.fill("manual");
+  await input.press("Enter");
+  const fixture = await page.evaluate(() =>
+    Reflect.get(globalThis, "captureFixture"),
+  );
+  expect(fixture.count).toBe(1);
+  expect(fixture.request.draft.value).toBe(
+    "source  IP007\nline\nnext\nnext\nlast!",
+  );
+});
+
 test("password selections never open a capture prompt", async ({ page }) => {
   await prepare(page);
   await page.locator("#value").evaluate((root) => {
