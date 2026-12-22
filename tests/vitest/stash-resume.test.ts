@@ -123,8 +123,9 @@ afterEach(() => {
 it("waits for the sidebar and sends only the display fields once", async () => {
   const { committed, connect, postMessage, active, run, answer } = setup();
   await committed.fire(page);
-  expect(run).not.toHaveBeenCalled();
+  expect(run).toHaveBeenCalledOnce();
   await connect();
+  expect(run).toHaveBeenCalledTimes(2);
   await active.fire(page);
   expect(postMessage).toHaveBeenCalledExactlyOnceWith({
     type: "resume-banner",
@@ -248,7 +249,7 @@ it("expires pending events and visible offers without a reply", async () => {
   vi.advanceTimersByTime(15001);
   expect(postMessage).toHaveBeenLastCalledWith({ type: "resume-hide" });
   await answer("activate");
-  expect(run).toHaveBeenCalledOnce();
+  expect(run).toHaveBeenCalledTimes(2);
 });
 
 it("rejects a reply from a disconnected sidebar", async () => {
@@ -277,4 +278,76 @@ it("withdraws a visible banner if access is revoked", async () => {
   allowed.mockResolvedValue(false);
   await resume.refresh();
   expect(postMessage).toHaveBeenLastCalledWith({ type: "resume-hide" });
+});
+
+it("does not offer a stash first eligible after the event", async () => {
+  const { active, run, connect, postMessage } = setup();
+  run.mockResolvedValueOnce({});
+  await active.fire(page);
+  await connect();
+  expect(postMessage).not.toHaveBeenCalled();
+  await active.fire(page);
+  expect(postMessage).toHaveBeenCalledOnce();
+});
+
+it("does not substitute a different investigation on connection", async () => {
+  const { committed, run, connect, postMessage } = setup();
+  await committed.fire(page);
+  run.mockResolvedValue({ offer: { id: "replacement", name: "Other" } });
+  await connect();
+  expect(postMessage).not.toHaveBeenCalled();
+});
+
+it("does not revive a pending offer after a temporary loss of access", async () => {
+  const { active, allowed, resume, connect, postMessage } = setup();
+  await active.fire(page);
+  allowed.mockResolvedValue(false);
+  await resume.refresh();
+  allowed.mockResolvedValue(true);
+  await connect();
+  expect(postMessage).not.toHaveBeenCalled();
+});
+
+it("drops a pending event when its tab moves to a different window", async () => {
+  const { active, tab, resume, connect, postMessage, port } = setup();
+  await active.fire(page);
+  tab.windowId = 2;
+  resume.connect(port, 2);
+  await connect();
+  expect(postMessage).not.toHaveBeenCalled();
+});
+
+it("counts processing time against the pending deadline", async () => {
+  vi.useFakeTimers();
+  const { active, allowed, connect, postMessage } = setup();
+  allowed.mockImplementationOnce(async () => {
+    vi.advanceTimersByTime(14000);
+    return true;
+  });
+  await active.fire(page);
+  vi.advanceTimersByTime(1001);
+  await connect();
+  expect(postMessage).not.toHaveBeenCalled();
+});
+
+it("forgets pending events when another window mutes the host", async () => {
+  const { active, values, resume, connect, postMessage } = setup();
+  await active.fire(page);
+  values.resumeSettings = { hosts: ["host.test"] };
+  await resume.refresh();
+  await saveResumeSettings(true, 10, "host.test");
+  await connect();
+  expect(postMessage).not.toHaveBeenCalled();
+});
+
+it("checks the deadline again when the second lookup finishes", async () => {
+  vi.useFakeTimers();
+  const { active, run, connect, postMessage } = setup();
+  await active.fire(page);
+  run.mockImplementationOnce(async () => {
+    vi.advanceTimersByTime(15000);
+    return { offer: { id: "secret", name: "Original" } };
+  });
+  await connect();
+  expect(postMessage).not.toHaveBeenCalled();
 });

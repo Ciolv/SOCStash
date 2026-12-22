@@ -392,7 +392,10 @@ Exact URL owners may differ only by query, so an ambiguous record has no offer.
 [Match tests](../../tests/SOCStash.Core.Tests/Stashes/StashResumeTests.cs) and
 [activation tests](../../tests/SOCStash.Sidebar.Tests/ResumeDispatchTests.cs) cover eligibility and
 transaction checks. [Adapter tests](../../tests/vitest/stash-resume.test.ts) exercise tab events,
-window routing, expiry, grants and suppression. [Rendered tests](../../tests/playwright/workflows/stash-resume.spec.ts)
+window routing, expiry, grants and suppression. For GRP-01 §2–7 and BIND-03 §4–5, these tests also
+check that delayed delivery requires the original eligible stash and window within the pending
+deadline. Revoking access or muting a host clears the pending match.
+[Rendered tests](../../tests/playwright/workflows/stash-resume.spec.ts)
 exercise keyboard operation, reconnection and settings in the sidebar.
 Packaged multi-window delivery has not been verified.
 See the [resume guide](../how-to-guides/resume-an-investigation.md).
