@@ -205,20 +205,27 @@ export function observeGroups(refresh: () => void, signal: AbortSignal) {
     );
     if (!tabs || !tabs.parentElement) return;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const capacity = Math.max(1, Math.floor(tabs.clientHeight / (10.25 * rem)));
-    const columns = Math.max(
-      1,
-      Math.floor(
-        (tabs.parentElement.clientWidth / 2 - 0.5 * rem) / (2.65 * rem),
-      ),
-    );
-    const needed = Math.ceil(tabs.childElementCount / capacity);
-    const width = Math.min(columns, needed);
-    tabs.style.setProperty("--columns", String(Math.max(1, width)));
+    const parent = tabs.parentElement;
+    const style = getComputedStyle(parent);
+    const available =
+      parent.clientWidth -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight);
+    // Each 10rem row or 4rem column consumes a quarter-rem gap. Padding
+    // on both sides costs one additional gap after the last track.
+    const fit = (pixels: number, track: number) =>
+      Math.max(1, Math.floor((pixels / rem - 0.25) / (track + 0.25)));
+    const count = Math.max(1, tabs.childElementCount);
+    const capacity = fit(tabs.clientHeight, 10);
+    const budget = fit(available / 2, 4);
+    const rows = Math.min(count, Math.max(capacity, Math.ceil(count / budget)));
+    tabs.style.setProperty("--rows", String(rows));
+    tabs.style.setProperty("--columns", String(Math.ceil(count / rows)));
   };
   if (typeof ResizeObserver !== "undefined" && document.body) {
     const resize = new ResizeObserver(layout);
     resize.observe(document.body);
+    window.addEventListener("resize", layout, { signal });
     const changes = new MutationObserver(layout);
     changes.observe(document.body, {
       childList: true,
