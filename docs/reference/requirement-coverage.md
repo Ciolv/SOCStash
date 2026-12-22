@@ -287,7 +287,7 @@ and [rendered naming workflows][naming-workflows].
 | [STASH-06][stash-06] | §1, §3–5 | Implemented | Optional inline names, validation, and editor lifecycle  |
 | [STASH-06][stash-06] | §2       | Implemented | Distinct localized fallbacks and durable numbering       |
 | [STASH-06][stash-06] | §6       | Partial     | Resolves a draft before creation or switching            |
-| [STASH-06][stash-06] | §7       | Partial     | Durable rename that preserves captured pairs and order   |
+| [STASH-06][stash-06] | §7       | Implemented | Durable rename that preserves captured pairs and order   |
 | [STASH-06][stash-06] | §8–9     | Implemented | Committed labels in existing UI and rename activity      |
 | [STASH-01][stash-01] | §3, §7   | Partial     | Visible names that survive reopening and restarting      |
 | [STASH-07][stash-07] | §3       | Partial     | A changed name updates the stash activity timestamp      |
@@ -296,7 +296,8 @@ and [rendered naming workflows][naming-workflows].
 The [transaction workflow][removal-transactions] checks localized label conflicts across rename,
 reload from IndexedDB, clearing a custom name and capture. The Core and dispatcher tests also check
 reserved future numbers, duplicate custom names, legacy snapshots and the creation counter.
-Rename preserves pair order and records activity, so the existing recency sort can move a stash row.
+[Lifecycle tests](../../tests/SOCStash.Sidebar.Tests/StashLifecycleTests.cs) verify that a rename
+can move both the stash and its group without changing the active investigation. Pair order is preserved.
 Whole-stash deletion, pinning, and expiry enforcement are outside this slice. The known pair editor
 teardown gap remains unchanged.
 
@@ -410,7 +411,7 @@ Evidence: [creation URL spec][url-spec], [archived Firefox ESR findings][stash-u
 
 | Requirement          | Clauses       | Status          | Coverage                                                   |
 | -------------------- | ------------- | --------------- | ---------------------------------------------------------- |
-| [STASH-10][stash-10] | §1, §4        | Partial         | Authorized explicit creation and a URL-less fallback       |
+| [STASH-10][stash-10] | §1, §4        | Implemented     | Authorized explicit creation and a URL-less fallback       |
 | [STASH-10][stash-10] | §2–3, §5–7    | Implemented     | Userinfo removal, explicit edits, no backfill, exact reuse |
 | [STASH-10][stash-10] | §8            | Partial         | URL in details, full copy and group labels in the switcher |
 | [STASH-10][stash-10] | §9–13         | Implemented     | Same-window open, access checks, durable read-only URL     |
@@ -429,7 +430,9 @@ gets a distinct error. Structural failures identify the affected field or collec
 The [group workflow](../../tests/playwright/workflows/groups.spec.ts) checks alias disclosure by keyboard
 and group labels on individual stash summaries at 196 px under STASH-10 §8 and GRP-03 §2–3.
 
-Automatically initialized and replacement stashes remain URL-less. Packaged Linux Firefox ESR
+Automatic creation leaves both URL fields empty even when triggered by capture or replacement.
+The [lifecycle tests](../../tests/SOCStash.Sidebar.Tests/StashLifecycleTests.cs) check URL ownership.
+Packaged Linux Firefox ESR
 checks verified two-window tab routing, URL-less creation
 after grant revocation, editor teardown, and restart persistence.
 Full clipboard output was verified through the rendered adapter, not the native OS clipboard.
