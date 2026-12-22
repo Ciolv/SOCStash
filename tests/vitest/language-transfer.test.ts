@@ -162,7 +162,12 @@ it("retries a failed clear after reopening even if eligibility returns", async (
   const state = {
     activeId: "active",
     stashes: [
-      { id: "inactive", languageOverrideId: "esql" },
+      {
+        id: "inactive",
+        languageOverrideId: "esql",
+        number: 2,
+        fallbackNumber: 5,
+      },
       { id: "active", languageOverrideId: "esql" },
     ],
   };
@@ -187,6 +192,7 @@ it("retries a failed clear after reopening even if eligibility returns", async (
   expect(result.notices.map((notice) => notice.key)).toEqual([
     "poolOverrideRemoved",
   ]);
+  expect(result.notices[0].args).toEqual(["5", "esql"]);
   expect(sendMessage).toHaveBeenCalledOnce();
   state.stashes[0].languageOverrideId = "esql";
   await reopened.languageView(saved, state);

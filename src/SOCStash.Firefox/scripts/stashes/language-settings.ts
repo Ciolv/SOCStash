@@ -145,7 +145,10 @@ export async function languageView(current: Settings, state: State) {
       if (cleared) {
         notices.push({
           key: "poolOverrideRemoved",
-          args: [stash.name || String(stash.number), value],
+          args: [
+            stash.name || String(stash.fallbackNumber ?? stash.number),
+            value,
+          ],
         });
       } else {
         remaining.set(stash.id, value);
