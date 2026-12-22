@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import type { FeedbackOutcome } from "./firefox.js";
 import { activate, translate } from "./controls.js";
 import { theme } from "./theme.js";
 import { patternForUrl } from "./plan.js";
@@ -39,9 +40,20 @@ document.querySelector("#product")!.textContent = labels.extensionName;
 enable.textContent = labels.enableOnSite;
 settings.textContent = labels.openSidebar;
 settings.hidden = false;
+
+function report(
+  action: HTMLButtonElement,
+  message: string,
+  outcome: FeedbackOutcome,
+) {
+  if (output.previousElementSibling !== action) action.after(output);
+  output.dataset.outcome = outcome;
+  output.textContent = message;
+}
+
 settings.addEventListener("click", () => {
   void browser.sidebarAction.open().catch(() => {
-    output.textContent = labels.openSidebarFailed;
+    report(settings, labels.openSidebarFailed, "error");
   });
 });
 
@@ -50,7 +62,7 @@ async function prepare() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   const pattern = patternForUrl(tab?.url);
   if (!pattern) {
-    output.textContent = labels.siteUnavailable;
+    report(enable, labels.siteUnavailable, "notice");
     return;
   }
   site.textContent = pattern;
@@ -63,9 +75,13 @@ async function prepare() {
     try {
       const entries = await activate(pattern);
       const status = entries.find((entry) => entry.pattern === pattern)?.status;
-      output.textContent = labels[status ?? "failed"];
+      report(
+        enable,
+        labels[status ?? "failed"],
+        status === "active" ? "success" : "error",
+      );
     } catch {
-      output.textContent = labels.failed;
+      report(enable, labels.failed, "error");
     } finally {
       enable.disabled = false;
     }
@@ -77,5 +93,5 @@ async function prepare() {
 void browser.runtime.sendMessage({ type: "stash-sweep" }).catch(console.error);
 
 void prepare().catch(() => {
-  output.textContent = labels.failed;
+  report(enable, labels.failed, "error");
 });

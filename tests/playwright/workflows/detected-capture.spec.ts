@@ -82,6 +82,9 @@ test("Ctrl outlines retain a system boundary in forced colors", async ({
   await page.keyboard.down("Control");
   const ring = page.locator("div[aria-hidden=true] >> css=div").first();
   await expect(ring).toHaveCSS("border-top-width", "2px");
+  const frame = await ring.boundingBox();
+  const caption = await page.locator("label").boundingBox();
+  expect(frame!.x + 2).toBeLessThan(caption!.x);
   await expect(ring).toHaveCSS(
     "border-top-color",
     await page
@@ -189,6 +192,10 @@ test("a failed capture does not claim success", async ({ page }) => {
   await page.locator("label").click();
   await page.keyboard.up("Control");
   await expect(page.getByRole("status")).toContainText("Could not confirm");
+  await expect(page.getByRole("status")).toHaveAttribute(
+    "data-outcome",
+    "error",
+  );
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captured").length),
   ).toBe(1);
@@ -205,6 +212,10 @@ test("duplicate and oversized outcomes are reported without success", async ({
   await page.locator("label").click();
   await page.keyboard.up("Control");
   await expect(page.getByRole("status")).toContainText("already in Stash 1");
+  await expect(page.getByRole("status")).toHaveAttribute(
+    "data-outcome",
+    "notice",
+  );
   await page.evaluate(() =>
     Reflect.set(globalThis, "captureStatus", "ValueTooLarge"),
   );
@@ -303,6 +314,39 @@ test("long chooser rows wrap and scroll into view on narrow pages", async ({
   await expect(rows.last()).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toContainText("Host: desktop");
+});
+
+test("large values leave the chooser title and capture destination visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 280, height: 420 });
+  const value = "node-".repeat(1024);
+  await prepare(
+    page,
+    `<label for="id">Event</label><input id="id" value="${value}">` +
+      '<label for="host">Host</label><input id="host" value="desktop">',
+  );
+  await page.keyboard.press("Control+Shift+Space");
+  const panel = page.getByRole("group");
+  const rows = panel.getByRole("button");
+  await expect(rows.first()).toHaveAccessibleName(`Event: ${value}`);
+  await expect(rows.last()).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Tab");
+  await expect(rows.last()).toBeFocused();
+  await expect(panel.getByRole("heading")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  const notice = page.getByRole("status");
+  await expect(notice).toContainText("to Stash 1.");
+  await expect(notice).toHaveAttribute("data-outcome", "success");
+  expect(
+    await notice.evaluate((el) => el.scrollHeight <= el.clientHeight),
+  ).toBe(true);
+  expect(
+    await page.evaluate(
+      () => Reflect.get(globalThis, "captured")[0].detectedDraft.value,
+    ),
+  ).toBe(value);
 });
 
 test("the Firefox Downloads shortcut leaves the chooser closed", async ({

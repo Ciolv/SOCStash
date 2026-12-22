@@ -105,6 +105,7 @@ it("opens synchronously on the first invocation, then creates once and reports t
   expect(feedback).toHaveBeenCalledExactlyOnceWith(
     "original",
     "Created Stash 7",
+    "success",
   );
 });
 
@@ -175,6 +176,7 @@ it("does not claim success or retry on a transaction failure", async () => {
   expect(feedback).toHaveBeenCalledExactlyOnceWith(
     "original",
     "Could not create",
+    "error",
   );
 });
 
@@ -205,6 +207,7 @@ it.each(["saved", "unresolved", "disconnected"])(
     expect(feedback).toHaveBeenCalledExactlyOnceWith(
       "original",
       outcome === "saved" ? "Created Stash 7" : "Finish the edit",
+      outcome === "saved" ? "success" : "notice",
     );
   },
 );
@@ -238,6 +241,7 @@ it("announces the committed owner's name on reuse and handles unreadable tab met
   expect(reused.feedback).toHaveBeenCalledExactlyOnceWith(
     "original",
     "Case A is already active",
+    "success",
   );
 
   const unreadable = setup();
@@ -252,6 +256,7 @@ it("announces the committed owner's name on reuse and handles unreadable tab met
   expect(unreadable.feedback).toHaveBeenCalledExactlyOnceWith(
     "original",
     "Created Stash 7 No URL recorded",
+    "notice",
   );
 });
 
@@ -267,6 +272,7 @@ it("preserves literal replacement tokens in the reused stash name", async () => 
   expect(feedback).toHaveBeenCalledExactlyOnceWith(
     "original",
     `${stashName} is already active`,
+    "success",
   );
 });
 

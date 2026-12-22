@@ -389,6 +389,9 @@
   "captureSave": {
     "message": "Save"
   },
+  "captureSaving": {
+    "message": "Saving…"
+  },
   "captureCancel": {
     "message": "Cancel"
   },

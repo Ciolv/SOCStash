@@ -69,6 +69,10 @@ test("toolbar wraps the activation scope and supports both actions from the keyb
     origin + "/*",
   );
   await expect(page.getByRole("status")).toHaveText("Active");
+  await expect(page.getByRole("status")).toHaveAttribute(
+    "data-outcome",
+    "success",
+  );
   await page.getByRole("button", { name: "Open sidebar" }).press("Enter");
   await expect(page.locator("body")).toHaveAttribute("data-opened", "true");
 });
@@ -95,4 +99,29 @@ test("an unavailable site leaves a labelled sidebar action and respects system t
   );
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(root).not.toHaveCSS("background-color", light);
+});
+
+test("popup failures follow their action and stay distinct from success", async ({
+  page,
+}) => {
+  await openPopup(page, "https://fixture.test/");
+  await page.evaluate(() => {
+    const api = Reflect.get(globalThis, "browser");
+    api.sidebarAction.open = async () => {
+      throw new Error("blocked");
+    };
+    api.permissions.request = async () => {
+      throw new Error("denied");
+    };
+  });
+  const settings = page.locator("#settings");
+  await settings.click();
+  const failure = page.locator("#settings + #outcome");
+  await expect(failure).toHaveText("Could not open the sidebar.");
+  await expect(failure).toHaveAttribute("data-outcome", "error");
+  await page.locator("#enable").click();
+  await expect(page.locator("#enable + #outcome")).toHaveText(
+    "Site activation failed.",
+  );
+  await expect(failure).toHaveCount(0);
 });

@@ -75,10 +75,10 @@ const shortcut = createStashShortcut(
   browser,
   coordinator,
   retention,
-  (documentId, text) => {
+  (documentId, text, outcome) => {
     for (const port of instruments.get(documentId) ?? []) {
       try {
-        port.postMessage({ type: "stash-shortcut-feedback", text });
+        port.postMessage({ type: "stash-shortcut-feedback", text, outcome });
       } catch {
         // The authorized document can close before feedback arrives.
       }

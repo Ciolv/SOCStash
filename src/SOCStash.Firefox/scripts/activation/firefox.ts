@@ -13,6 +13,7 @@ import type { UrlTabRequest } from "../stashes/url-tab.js";
 import type { StashRequest } from "../stashes/store.js";
 import type { Entry, EntryStatus } from "./plan.js";
 
+export type FeedbackOutcome = "success" | "notice" | "error";
 export type EntryView = Entry & { status: EntryStatus };
 export type SiteImport = {
   type: "sites-import";
