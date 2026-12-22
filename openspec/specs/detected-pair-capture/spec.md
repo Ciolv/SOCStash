@@ -116,3 +116,17 @@ Discovery SHALL honor unambiguous HTML table associations for visible cells unde
 - **WHEN** a table lacks an explicit association, has conflicting axes or assigns a header to several values
 - **THEN** table detection offers no candidate for that ambiguous relationship
 - **AND** a missing or ambiguous headers reference never falls back to a positional guess
+
+### Requirement: Separate visible captions from nested values
+
+Under CAP-03 §3–5 and CAP-04 §3, candidate keys SHALL exclude nested controls and hidden caption text.
+
+#### Scenario: Nested field with a visible caption
+
+- **WHEN** a label contains visible caption text and a control with multiple options or a displayed result
+- **THEN** the key uses only the caption while the value comes from the current control
+
+#### Scenario: Invisible caption
+
+- **WHEN** excluding controls and hidden or fully transparent text leaves the caption empty
+- **THEN** detection offers no candidate for that label
