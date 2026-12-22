@@ -6,12 +6,25 @@ import {
   covers,
   expand,
   matchesDocument,
+  needsQueryHint,
   parsePattern,
   patternForUrl,
   planActivation,
 } from "../../src/SOCStash.Firefox/scripts/activation/plan";
 
 describe("Firefox activation planning", () => {
+  it.each([
+    ["https://example.test/record", true],
+    ["http://*.example.test/*?id=7", true],
+    ["https://example.test/record?filter=*  ", false],
+    ["example.test", false],
+    ["ftp://example.test/record", false],
+    ["https://example.test/record#abc", false],
+    ["", false],
+  ] as const)("identifies fixed suffixes in %s", (draft, expected) => {
+    expect(needsQueryHint(draft)).toBe(expected);
+  });
+
   it("supports exact host and host wildcard scopes", () => {
     expect(planActivation({ pattern: "https://*.example.test/*" }, true)).toBe(
       "active",
