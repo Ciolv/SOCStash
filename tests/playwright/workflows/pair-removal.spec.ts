@@ -454,6 +454,42 @@ test("pointer gestures copy either field without consuming editing, selection, o
     ]);
 });
 
+test("right-click stays open after release and follows the field click within the sidebar", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  await fixture.capture("source.ip");
+  const sidebar = await fixture.open();
+  const menu = sidebar.locator("#pair-actions");
+  const value = sidebar.locator(".stash-value");
+  await sidebar.setViewportSize({ width: 196, height: 730 });
+  await value.hover();
+  await sidebar.mouse.down({ button: "right" });
+  await sidebar.mouse.up({ button: "right" });
+  await expect(menu).toBeVisible();
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await sidebar.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
+  await sidebar.setViewportSize({ width: 560, height: 980 });
+  for (const field of [sidebar.locator(".stash-key"), value]) {
+    const { x, y } = await field.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: Math.floor(rect.left + 5), y: Math.floor(rect.top + 6) };
+    });
+    await sidebar.mouse.move(x, y);
+    await sidebar.mouse.down({ button: "right" });
+    await sidebar.mouse.move(x + 10, y + 2);
+    await sidebar.mouse.up({ button: "right" });
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    expect(Math.abs(box!.x - x)).toBeLessThanOrEqual(4);
+    expect(Math.abs(box!.y - y)).toBeLessThanOrEqual(4);
+    await sidebar.mouse.click(2, 2);
+    await expect(menu).toBeHidden();
+  }
+});
+
 test("field actions support focused copy, selection, editing and undo", async ({
   context,
 }) => {

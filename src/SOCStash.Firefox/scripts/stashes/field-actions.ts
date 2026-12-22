@@ -26,7 +26,9 @@ export function observeFieldActions(
       )
       .catch(() => undefined);
   }
-  function open(row: HTMLElement, popover: HTMLElement) {
+  type Point = { x: number; y: number };
+  function open(row: HTMLElement, popover: HTMLElement, point?: Point) {
+    if (!row.isConnected || !row.checkVisibility()) return;
     const trigger = row.querySelector<HTMLButtonElement>(".pair-more:enabled");
     if (!trigger) return;
     cancelPending();
@@ -35,18 +37,34 @@ export function observeFieldActions(
     popover.showPopover();
     const rect = trigger.getBoundingClientRect();
     const { clientWidth, clientHeight } = document.documentElement;
-    const left = Math.min(
-      rect.right - popover.offsetWidth,
-      clientWidth - popover.offsetWidth - 4,
-    );
-    const top =
-      rect.bottom + popover.offsetHeight < clientHeight
-        ? rect.bottom
-        : rect.top - popover.offsetHeight;
-    popover.style.left = Math.max(4, left) + "px";
-    popover.style.top = Math.max(4, top) + "px";
+    const maxLeft = clientWidth - popover.offsetWidth - 4;
+    const maxTop = clientHeight - popover.offsetHeight - 4;
+    const left = point?.x ?? rect.right - popover.offsetWidth;
+    const below = point?.y ?? rect.bottom;
+    const above = (point?.y ?? rect.top) - popover.offsetHeight;
+    const top = below <= maxTop || above < 4 ? below : above;
+    popover.style.left = Math.max(4, Math.min(left, maxLeft)) + "px";
+    popover.style.top = Math.max(4, Math.min(top, maxTop)) + "px";
     popover.querySelector("button")?.focus({ preventScroll: true });
   }
+  // Firefox can fire contextmenu on press and light-dismiss an auto popover on release.
+  let pending: { row: HTMLElement; point: Point } | undefined;
+  function cancelContextMenu() {
+    pending = undefined;
+  }
+  window.addEventListener("blur", cancelContextMenu, options);
+  document.addEventListener("pointercancel", cancelContextMenu, options);
+  document.addEventListener("pointerdown", cancelContextMenu, options);
+  document.addEventListener(
+    "mouseup",
+    (event) => {
+      if (event.button !== 2 || !pending) return;
+      const { row, point } = pending;
+      pending = undefined;
+      open(row, menu, point);
+    },
+    options,
+  );
   document.addEventListener(
     "contextmenu",
     (event) => {
@@ -59,7 +77,13 @@ export function observeFieldActions(
       const row = event.target.closest<HTMLElement>("[data-copy-stash]");
       if (!row) return;
       event.preventDefault();
-      open(row, menu);
+      const point = { x: event.clientX, y: event.clientY };
+      if (event.buttons & 2) {
+        cancelPending();
+        pending = { row, point };
+      } else {
+        open(row, menu, event.button === 2 ? point : undefined);
+      }
     },
     options,
   );
@@ -88,6 +112,7 @@ export function observeFieldActions(
     "keydown",
     (event) => {
       const { target, key } = event;
+      if (key === "Escape") cancelContextMenu();
       if (
         !(target instanceof HTMLElement) ||
         event.isComposing ||
