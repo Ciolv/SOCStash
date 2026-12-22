@@ -1015,6 +1015,9 @@
   "detectedSaved": {
     "message": "Saved {0}: {1} to {2}."
   },
+  "detectedSavedInitial": {
+    "message": "Created {2}, made it active, and saved {0}: {1}."
+  },
   "detectedDuplicate": {
     "message": "{0}: {1} is already in {2}."
   },

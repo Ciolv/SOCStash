@@ -242,7 +242,7 @@
     value: string,
   ) {
     const values = [key, value, captureStashLabel(result)];
-    return label(detectedMessageKey(result.status)).replace(
+    return label(detectedMessageKey(result)).replace(
       /\{([012])\}/gu,
       (_, index) => values[Number(index)],
     );
@@ -255,10 +255,10 @@
     return browser.i18n.getMessage(key, captureStashLabel(result));
   }
 
-  function detectedMessageKey(status: string) {
+  function detectedMessageKey({ status, initialized }: CaptureReply) {
     switch (status) {
       case "Saved":
-        return "detectedSaved";
+        return initialized ? "detectedSavedInitial" : "detectedSaved";
       case "Duplicate":
         return "detectedDuplicate";
       case "ValueTooLarge":
