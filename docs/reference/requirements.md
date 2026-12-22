@@ -165,7 +165,7 @@ live registration outliving the entry that justified it.
 | Parameter                | Default                                                                        | Reason                                                                    |
 | ------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
 | Wildcard semantics       | `*` = any char sequence, incl. `/` and `?`                                     | Mirrors host pattern path behaviour, so UI documentation and engine agree |
-| Trailing-wildcard hint   | warn when a pattern lacks a trailing `*` and the live URL carries a query      | Prevents silent mismatch from extra `&param=` segments                    |
+| Trailing-wildcard hint   | explain extra query parameters for patterns without a final `*`                | Uses the draft alone without reading tab URLs                             |
 | Default allowlist        | empty                                                                          | No silent activation, e.g. on a local install                             |
 | Import mode              | validate → merge, duplicates ignored, invalid entries skipped, counts reported | Non-destructive; replace-all would be a separate explicit action          |
 | Schema asset             | shipped, versioned; `schemaVersion` mandatory at root                          | Validation must not depend on the extension's own version string          |
