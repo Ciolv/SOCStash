@@ -156,18 +156,15 @@ export async function languageView(current: Settings, state: State) {
         value,
         null,
       ).catch(() => false);
-      if (cleared) {
-        notices.push({
-          key: "poolOverrideRemoved",
-          args: [
-            stash.name || String(stash.fallbackNumber ?? stash.number),
-            value,
-          ],
-        });
-      } else {
-        remaining.set(stash.id, value);
-        notices.push({ key: "poolFailed", args: [] });
-      }
+      if (!cleared) remaining.set(stash.id, value);
+      notices.push({
+        key: cleared ? "poolOverrideRemoved" : "poolOverrideFailed",
+        args: [
+          stash.name ||
+            String(stash.fallbackNumber ?? stash.number ?? stash.id),
+          value,
+        ],
+      });
     }
     await savePending(saved, remaining, recovering);
   };

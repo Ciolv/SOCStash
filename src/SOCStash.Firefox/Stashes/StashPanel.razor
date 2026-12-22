@@ -142,11 +142,11 @@
                                 }
                                 @foreach (var id in pool.Members)
                                 {
-                                    <span title="@Registered(id)">@ShortLanguage(id)</span>
+                                    <span>@Registered(id)</span>
                                 }
                             </dd>
                             <dt>@Label("poolDefault")</dt>
-                            <dd>@ShortLanguage(pool.DefaultId)</dd>
+                            <dd>@Registered(pool.DefaultId)</dd>
                             <dt>@Label("groups")</dt>
                             <dd>@(Assigned(pool).Any() ? UsedBy(pool) : Label("poolUnassigned"))</dd>
                         </dl>
@@ -772,7 +772,7 @@
 
     private static readonly string[] TextKeys =
     [
-        "poolLanguages", "poolUnassigned",
+        "poolLanguages", "poolUnassigned", "poolOverrideFailed",
         "poolEdit", "poolSave", "poolNoMembers", "languagePools", "poolName", "poolNew", "poolDefault",
         "poolNoDefault", "poolUnavailable", "poolRequired", "poolInvalid", "poolDelete", "poolConfirm",
         "poolFailed", "poolLanguage", "poolReset", "poolNoOverride", "poolInherited", "poolOverride",
