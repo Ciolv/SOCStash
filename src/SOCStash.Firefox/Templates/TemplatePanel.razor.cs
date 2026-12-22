@@ -30,12 +30,12 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         "tplTitle", "tplEmpty", "tplEmptyPool", "tplNoMatch", "tplSettings", "tplLibrary", "tplEdit", "tplDelete",
         "tplNew", "tplName", "tplLanguage", "tplChoose", "tplBody", "tplHint", "tplSave", "tplCancel",
         "tplUnavailable", "tplReviewDelete", "tplConfirmDelete", "tplConfirm", "tplExportDelete", "tplDeleteOnly",
-        "tplExportAll", "tplExportSelected", "tplImport", "tplCounts", "tplCompare", "tplSaved", "tplIncoming",
+        "tplExportAll", "tplExportSelected", "tplImport", "tplSaved", "tplIncoming",
         "tplConflict", "tplRename", "tplReplace", "tplIgnore", "tplNameError", "tplSkip", "tplAdd", "tplConfirmImport",
         "tplRetry", "tplManual", "tplClose", "tplPick", "tplCopy", "tplLanguageError", "tplBodyError", "tplSyntax",
         "tplFile", "tplNewer", "tplInvalid", "tplImported", "tplStale", "tplRemoved", "tplWriteError", "tplReadError",
         "tplChanged", "tplIneligible", "tplFormat", "tplBlank", "tplCopied", "tplMissing", "tplRejected",
-        "tplExportError",
+        "tplExportError", "prefCounts", "prefReview", "settingsError",
         "tplSuccess", "tplZero", "tplSearch", "tplFrequent", "tplResults", "tplNoResults", "tplLibrarySearch", "tplMore"
     ];
     private Dictionary<string, string> _strings = [];

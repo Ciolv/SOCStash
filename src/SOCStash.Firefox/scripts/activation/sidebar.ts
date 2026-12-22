@@ -163,14 +163,36 @@ export function unobserve() {
   resume = undefined;
 }
 
+let pendingImport: { raw: string; confirmed: string } | undefined;
+
+export function cancelSites() {
+  pendingImport = undefined;
+}
+
+async function requestImport(raw: string, confirmed?: string) {
+  const result = await browser.runtime.sendMessage({
+    type: "sites-import",
+    raw,
+    ...(confirmed ? { confirmed } : {}),
+  });
+  pendingImport =
+    "preview" in result
+      ? { raw, confirmed: JSON.stringify(result.preview) }
+      : undefined;
+  return result;
+}
+
 export async function importSites(input: HTMLInputElement) {
+  cancelSites();
   const file = input.files?.[0];
   if (!file) return null;
   input.value = "";
-  return browser.runtime.sendMessage({
-    type: "sites-import",
-    raw: await file.text(),
-  });
+  return requestImport(await file.text());
+}
+
+export function confirmSites() {
+  if (!pendingImport) throw new Error("Missing site review");
+  return requestImport(pendingImport.raw, pendingImport.confirmed);
 }
 
 export async function exportSites() {

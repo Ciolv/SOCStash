@@ -14,8 +14,12 @@ import type { StashRequest } from "../stashes/store.js";
 import type { Entry, EntryStatus } from "./plan.js";
 
 export type EntryView = Entry & { status: EntryStatus };
-export type FileRequest =
-  { type: "sites-import"; raw: string } | { type: "sites-export" };
+export type SiteImport = {
+  type: "sites-import";
+  raw: string;
+  confirmed?: string;
+};
+export type FileRequest = SiteImport | { type: "sites-export" };
 export type ActivationRequest =
   | { type: "activation-list" }
   | {
@@ -218,10 +222,9 @@ export interface FirefoxApi {
       removeListener(listener: (message: { type: string }) => void): void;
     };
     sendMessage(message: { type: "sites-export" }): Promise<string>;
-    sendMessage(message: {
-      type: "sites-import";
-      raw: string;
-    }): Promise<import("./allowlist.js").ImportResult>;
+    sendMessage(
+      message: SiteImport,
+    ): Promise<import("./allowlist.js").ImportResult>;
     sendMessage(message: ActivationRequest): Promise<EntryView[]>;
     sendMessage(
       message:

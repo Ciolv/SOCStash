@@ -5,6 +5,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   list,
   importSites,
+  cancelSites,
+  confirmSites,
   exportSites,
   observe,
   remove,
@@ -139,7 +141,7 @@ it("refreshes the sidebar for grant, revocation, and local activation changes on
 });
 
 it("leaves cancellation alone and resets selection even on read failure", async () => {
-  const sendMessage = vi.fn();
+  const sendMessage = vi.fn().mockResolvedValue({ error: "sitesInvalid" });
   vi.stubGlobal("browser", { runtime: { sendMessage } });
   const input = { value: "file", files: [] } as unknown as HTMLInputElement;
   expect(await importSites(input)).toBeNull();
@@ -215,4 +217,35 @@ it("cancels the prompt token if the browser cannot request access", async () => 
     pattern,
     token: sendMessage.mock.calls[0][0].token,
   });
+});
+
+it("discards canceled site reviews and only confirms the most recent preview", async () => {
+  const raw = JSON.stringify({ schemaVersion: 1, entries: [pattern] });
+  const input = {
+    value: "",
+    files: [{ text: async () => raw }],
+  } as unknown as HTMLInputElement;
+  const counts = { imported: 1, duplicates: 0, skipped: 0 };
+  const preview = { counts, sites: [{ pattern, active: false }] };
+  const refreshed = { counts, sites: [{ pattern, active: true }] };
+  const sendMessage = vi
+    .fn()
+    .mockResolvedValueOnce({ preview })
+    .mockResolvedValueOnce({ preview })
+    .mockResolvedValueOnce({ preview: refreshed })
+    .mockResolvedValueOnce(counts);
+  vi.stubGlobal("browser", { runtime: { sendMessage } });
+  await importSites(input);
+  cancelSites();
+  expect(() => confirmSites()).toThrow();
+  expect(sendMessage).toHaveBeenCalledTimes(1);
+  await importSites(input);
+  expect(await confirmSites()).toEqual({ preview: refreshed });
+  expect(await confirmSites()).toEqual(counts);
+  expect(sendMessage).toHaveBeenLastCalledWith({
+    type: "sites-import",
+    raw,
+    confirmed: JSON.stringify(refreshed),
+  });
+  expect(() => confirmSites()).toThrow();
 });

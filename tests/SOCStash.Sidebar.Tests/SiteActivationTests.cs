@@ -98,7 +98,13 @@ public sealed class SiteActivationTests : BunitContext
         sidebar.Find(selector).Change("sites.json");
         Assert.True(sidebar.Find(selector).HasAttribute("disabled"));
         Assert.True(sidebar.Find("#export-sites").HasAttribute("disabled"));
-        import.SetResult(new(2, 1, 3, false, null, null));
+        import.SetResult(new(0, 0, 0, false, null, null,
+            new(new(2, 1, 3), [new("https://a.test/*", false), new("https://b.test/*", true)])));
+        sidebar.WaitForAssertion(() => Assert.Contains("localized-prefActive",
+            sidebar.Find(".import-review").TextContent));
+        Assert.Empty(sidebar.Find("#site-result").TextContent);
+        module.Setup<Home.FileResult?>("confirmSites").SetResult(new(2, 1, 3, false, null, null));
+        sidebar.Find(".import-review .primary").Click();
         sidebar.WaitForAssertion(() => Assert.Contains("2 / 1 / 3", sidebar.Find("#site-result").TextContent));
     }
 
@@ -125,7 +131,7 @@ public sealed class SiteActivationTests : BunitContext
         module.Setup<string?>("theme").SetResult("system");
         var keys = new[]
         {
-            "siteQueryHint",
+            "siteQueryHint", "prefReview", "tplCancel", "tplConfirmImport", "prefActive", "prefInactive",
             "managedSites", "activationHint", "sitePattern", "addSite", "emptySites", "siteEnabled", "unsupported",
             "denied", "revoked", "failed", "grantAccess", "removeSite", "invalidPattern",
             "stashShortcutDescription", "stashShortcutEnable", "sitesInvalid", "sitesCounts", "sitesDownload"

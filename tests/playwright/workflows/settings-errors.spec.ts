@@ -65,5 +65,31 @@ test("settings review distinguishes unsupported versions and invalid fields", as
   expect(await alert.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
+  await review({
+    version: 1,
+    mode: "all",
+    selected: "",
+    idleMinutes: 45,
+    groups: [
+      {
+        id: "operations",
+        pattern: "one.test",
+        alias: "Operations",
+        poolId: "elastic",
+      },
+    ],
+    pools: [
+      { id: "elastic", name: "Elastic", members: ["kql"], defaultId: "kql" },
+    ],
+  });
+  const preview = page.getByRole("group", { name: "Review changes" });
+  await expect(preview.locator("h3 .preference-symbol")).toHaveCount(3);
+  await expect(preview).toContainText("Operations (one.test)");
+  await expect(preview.getByText("Add pool")).toBeVisible();
+  expect(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await preview.getByRole("button", { name: "Cancel" }).press("Enter");
+  await expect(preview).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("written"))).toBeNull();
 });

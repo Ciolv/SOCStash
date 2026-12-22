@@ -1,0 +1,9 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<h3><span class="preference-symbol"><Icon Name="@Symbol" /></span> @Title</h3>
+
+@code {
+    [Parameter, EditorRequired] public string Symbol { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+}

@@ -33,7 +33,7 @@ and [Firefox ESR verification][activation-evidence]. No requirement below is ful
 | ------------------ | ------------------ | --------------- | -------------------------------------------------------- |
 | [CAP-01][cap-01]   | §1–2, §5–6, §13–14 | Partial         | URL gating, persistence, removal and grant revocation    |
 | [CAP-01][cap-01]   | §3–4, §7–8         | Implemented     | Host shorthand, explicit patterns and toolbar activation |
-| [CAP-01][cap-01]   | §9–12              | Implemented     | Versioned local export and validated allowlist merge     |
+| [CAP-01][cap-01]   | §9–12              | Implemented     | Versioned export and confirmed allowlist merge           |
 | [BIND-01][bind-01] | §1–3               | Implemented     | Firefox MV3, optional grants, and native toolbar flow    |
 | [BIND-01][bind-01] | §4–12              | Partial         | Host checker, document dispatch and URL revalidation     |
 | [BIND-02][bind-02] | §1–3, §5–6         | Partial         | Native sidebar and persisted state for included actions  |
@@ -569,3 +569,12 @@ The [sidebar specification](../../openspec/specs/sidebar-preferences/spec.md) de
 The [Firefox workflow](../../tests/playwright/workflows/preferences-transfer.spec.ts) covers a fresh profile,
 a failed write, cancellation, stale reviews, conflicts, expiry acknowledgement and a second sidebar.
 See [Transfer all settings](../how-to-guides/transfer-preferences.md) for the manual procedure.
+
+## Standalone import reviews
+
+The [sidebar specification](../../openspec/specs/sidebar-preferences/spec.md) covers shared review controls.
+Firefox workflows check [Groups](../../tests/playwright/workflows/settings-errors.spec.ts),
+[Managed sites](../../tests/playwright/workflows/sidebar.spec.ts) and
+[Templates](../../tests/playwright/workflows/templates.spec.ts).
+[Coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover CAP-01 §11 confirmation
+and refreshed previews after another import or a change to Firefox access.
