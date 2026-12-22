@@ -38,6 +38,13 @@ Settings SHALL support explicit creation, editing and removal, optional bootstra
 - **WHEN** two groups share a trimmed alias
 - **THEN** both display their patterns alongside it
 
+#### Scenario: Overlapping host suggestions
+
+- **WHEN** an analyst checks or unchecks a suggested host under GRP-02 §15
+- **THEN** selected counts SHALL match the resulting membership under GRP-02 §5 for the same data
+- **AND** each unchecked count SHALL show the membership if added to the selection
+- **AND** the preview SHALL leave saved groups unchanged until confirmation
+
 ### Requirement: Navigate grouped stashes
 
 The sidebar SHALL provide all, horizontal and vertical views ordered per GRP-02 and navigable per GRP-04.

@@ -287,7 +287,7 @@
                         </div>
                     </form>
                 }
-                <button type="button" class="group-suggest" @onclick="PreviewAsync">
+                <button type="button" class="group-suggest" @onclick="() => PreviewAsync()">
                     <Icon Name="sparkles" /> @Label("groupPreview")
                 </button>
                 @if (_preview is not null)
@@ -300,12 +300,11 @@
                     {
                         <label>
                             <input type="checkbox" checked="@_chosen.Contains(item.Pattern)"
-                                   @onchange="e => { if (e.Value is true) _chosen.Add(item.Pattern);
-                                        else _chosen.Remove(item.Pattern); }" />
-                            @item.Pattern (@item.Count)
+                                   @onchange="() => PreviewAsync(item.Pattern)" />
+                            <span aria-live="polite">@item.Pattern (@item.Count)</span>
                         </label>
                     }
-                    <button type="button" class="primary" disabled="@(_chosen.Count == 0)"
+                    <button type="button" class="primary" disabled="@(_savingGroup || _chosen.Count == 0)"
                             @onclick='() => ChangeGroupAsync("create", "")'>
                         <Icon Name="plus" /> @Label("groupConfirm")
                     </button>

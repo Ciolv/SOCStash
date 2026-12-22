@@ -361,6 +361,9 @@ verified with an unsigned Linux package. The general pair editor teardown gap re
 [Group contract](../../openspec/specs/stash-groups/spec.md),
 [URL precedence and settings tests](../../tests/vitest/groups.test.ts) and
 [Firefox workflow](../../tests/playwright/workflows/groups.spec.ts) cover grouping independently of host access.
+The [host preview tests](../../tests/vitest/group-preview.test.ts) compare GRP-02 §15 counts with saved membership.
+The [Firefox preview](../../tests/playwright/workflows/group-preview.spec.ts) checks overlapping selections,
+keyboard focus and explicit confirmation.
 
 | Requirement | Clauses | Status      | Coverage                                                                  |
 | ----------- | ------- | ----------- | ------------------------------------------------------------------------- |
