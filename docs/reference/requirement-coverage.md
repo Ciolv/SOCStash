@@ -43,6 +43,10 @@ The [activation update](../../openspec/changes/archive/2026-12-21-complete-site-
 adds [shared URL matching](../../tests/vitest/activation-plan.test.ts) for path and query wildcards,
 a [single permission prompt](../../tests/vitest/activation-controls.test.ts) for shorthand,
 and [keyboard submission](../../tests/playwright/workflows/site-activation.spec.ts).
+The same workflow checks the CAP-01 trailing wildcard hint at 196 px. The input describes query
+matching for explicit patterns without a final wildcard using only the draft.
+[Form tests](../../tests/SOCStash.Sidebar.Tests/SiteActivationTests.cs) verify that advice clears
+after saving the unchanged pattern.
 [Toolbar tests](../../tests/playwright/workflows/popup.spec.ts) cover activation scope, keyboard access,
 fallback labels, unavailable sites and appearance in Firefox.
 [Coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale definitions, removal during

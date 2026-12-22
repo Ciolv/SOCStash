@@ -130,11 +130,13 @@
         <p>@Label("activationHint")</p>
         <form @onsubmit="AddAsync" @onsubmit:preventDefault>
             <label for="site-pattern">@Label("sitePattern")</label>
-            <input id="site-pattern" @bind="Pattern" @bind:event="oninput" required />
+            <input id="site-pattern" @bind="Pattern" @bind:event="oninput" @bind:after="UpdateQueryHintAsync"
+                   aria-describedby="site-query-hint" required />
             <button type="submit" class="primary" disabled="@(!Ready || Busy)">
                 <Icon Name="plus" /> @Label("addSite")
             </button>
         </form>
+        <span id="site-query-hint" aria-live="polite">@QueryHint</span>
         <p role="status">@Error</p>
         @if (Ready && Entries.Length == 0)
         {
@@ -285,7 +287,7 @@
         "resumeHeading", "resumeHint", "groups", "groupsHint", "queries", "tplTitle", "templatesHint",
         "languagePools", "poolsHint", "captureSettings", "sitesHint", "themeSystem", "themeLight",
         "themeDark", "appearanceHint", "themeSaveFailed",
-        "extensionName", "managedSites", "activationHint", "sitePattern", "addSite", "emptySites",
+        "extensionName", "managedSites", "activationHint", "sitePattern", "siteQueryHint", "addSite", "emptySites",
         "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite",
         "siteActionForPattern", "invalidPattern", "siteUnavailable", "stashShortcutDescription",
         "stashShortcutEnable", "stashShortcutRestore", "stashShortcutUnavailable", "stashCancel",
@@ -470,11 +472,30 @@
         }
     }
 
+    private string? QueryHint { get; set; }
+
+    private async Task UpdateQueryHintAsync()
+    {
+        QueryHint = null;
+        var draft = Pattern;
+        if (_module is null) return;
+        try
+        {
+            if (await _module.InvokeAsync<bool>("needsQueryHint", draft) && Pattern == draft)
+                QueryHint = Label("siteQueryHint");
+        }
+        catch (JSException)
+        {
+            // Optional guidance must never prevent manual entry.
+        }
+    }
+
     private async Task AddAsync()
     {
         if (await ChangeAsync("save", Pattern))
         {
             Pattern = "";
+            QueryHint = null;
         }
     }
 

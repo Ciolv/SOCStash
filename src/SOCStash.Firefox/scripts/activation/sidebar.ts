@@ -6,6 +6,7 @@ import { resumePort, type ResumeMessage } from "../stashes/resume.js";
 import type { Port } from "./firefox.js";
 import { activate } from "./controls.js";
 
+export { needsQueryHint } from "./plan.js";
 export { list, remove, save, translate } from "./controls.js";
 
 export function requestAccess(pattern: string) {

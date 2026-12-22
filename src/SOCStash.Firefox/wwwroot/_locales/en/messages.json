@@ -254,6 +254,9 @@
   "activationHint": {
     "message": "Use the toolbar for this site. A bare host includes subdomains on HTTP and HTTPS."
   },
+  "siteQueryHint": {
+    "message": "Extra query parameters can prevent a match. A final * matches any remaining text."
+  },
   "sitePattern": {
     "message": "Site pattern"
   },

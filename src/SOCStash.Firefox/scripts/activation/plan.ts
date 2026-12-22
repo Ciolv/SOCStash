@@ -37,6 +37,11 @@ export function parsePattern(value: string) {
   }
 }
 
+export function needsQueryHint(draft: string) {
+  const entry = parsePattern(draft);
+  return !!entry && !entry.pattern.endsWith("*");
+}
+
 export function patternForUrl(url: string | undefined) {
   if (!url) return undefined;
   try {

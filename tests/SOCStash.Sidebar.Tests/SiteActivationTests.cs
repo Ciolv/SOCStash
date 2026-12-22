@@ -37,10 +37,26 @@ public sealed class SiteActivationTests : BunitContext
     }
 
     [Fact]
+    public void QueryAdviceLeavesThePatternUnchangedAndClearsAfterSubmission()
+    {
+        const string pattern = "https://example.test/alerts";
+        var module = SetUpModule([]);
+        module.Setup<bool>("needsQueryHint", pattern).SetResult(true);
+        module.Setup<Home.EntryView[]>("save", pattern).SetResult([new(pattern, "unsupported")]);
+        var sidebar = Render<Home>();
+        sidebar.Find("#site-pattern").Input(pattern);
+        Assert.Equal("localized-siteQueryHint", sidebar.Find("#site-query-hint").TextContent);
+        sidebar.Find(".managed-sites form").Submit();
+        Assert.Empty(sidebar.Find("#site-query-hint").TextContent);
+        Assert.Equal(pattern, sidebar.Find(".site-pattern").TextContent);
+    }
+
+    [Fact]
     public void FormSubmissionAddsAnEntryAndRemoveUsesANativeButton()
     {
         const string pattern = "https://example.test/alerts/*";
         var setup = SetUpModule([]);
+        setup.Setup<bool>("needsQueryHint", pattern).SetResult(false);
         setup.Setup<Home.EntryView[]>("save", pattern).SetResult([new(pattern, "unsupported")]);
         setup.Setup<Home.EntryView[]>("remove", pattern).SetResult([]);
         var sidebar = Render<Home>();
@@ -109,6 +125,7 @@ public sealed class SiteActivationTests : BunitContext
         var module = JSInterop.SetupModule("./js/activation/sidebar.js");
         var keys = new[]
         {
+            "siteQueryHint",
             "managedSites", "activationHint", "sitePattern", "addSite", "emptySites", "siteEnabled", "unsupported",
             "denied", "revoked", "failed", "grantAccess", "removeSite", "invalidPattern",
             "stashShortcutDescription", "stashShortcutEnable", "sitesInvalid", "sitesCounts", "sitesDownload"

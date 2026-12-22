@@ -53,6 +53,21 @@ test("sidebar rejects invalid input and requests both shorthand origins together
   await page.locator("#application-menu").click();
   await page.locator("#manage-sites").click();
   const input = page.getByLabel("Site pattern");
+  await page.setViewportSize({ width: 196, height: 640 });
+  const draft = "https://example.test/alerts?status=open";
+  const hint = page.locator("#site-query-hint");
+  await input.fill(draft);
+  await expect(input).toHaveAccessibleDescription(
+    messages.siteQueryHint.message,
+  );
+  await expect(hint).toBeVisible();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue(draft);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+  await input.fill(draft + "*");
+  await expect(hint).toBeEmpty();
   await input.fill("file:///example");
   await input.press("Enter");
   await expect(page.getByText(messages.invalidPattern.message)).toBeVisible();
