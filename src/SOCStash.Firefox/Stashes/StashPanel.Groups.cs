@@ -148,7 +148,13 @@ public partial class StashPanel
         _review = await GroupCallAsync<Review?>("reviewSettings", _file);
         if (_review?.Error is { } error)
         {
-            _groupError = error == "groupInvalid" ? Label("groupFileInvalid") : Format("poolDuplicate", error);
+            _groupError = error switch
+            {
+                "groupFileNewer" => Label("groupFileNewer"),
+                "groupInvalid" when _review.Location is { Length: > 0 } path => Format("groupFileInvalidAt", path),
+                "groupInvalid" => Label("groupFileInvalid"),
+                _ => Format("poolDuplicate", error)
+            };
             _review = null;
         }
     });

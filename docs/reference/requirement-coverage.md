@@ -414,6 +414,11 @@ Evidence: [creation URL spec][url-spec], [archived Firefox ESR findings][stash-u
 | [GRP-01][resume-id]  | §1–14         | Partial         | Offer and activate one unambiguous record on managed sites |
 | [USE-01][use-01]     | §3, §6–9, §11 | Partial         | URL actions, live updates, and keyboard use at 196 px      |
 
+The [settings review workflow](../../tests/playwright/workflows/settings-errors.spec.ts) and
+[validation tests](../../tests/vitest/settings-errors.test.ts) cover GRP-03 §11 and BIND-03 §8
+for rejection under CAP-01 §10. The settings file keeps its version 1 format. A newer version
+gets a distinct error. Structural failures identify the affected field or collection when known.
+
 The [group workflow](../../tests/playwright/workflows/groups.spec.ts) checks alias disclosure by keyboard
 and group labels on individual stash summaries at 196 px under STASH-10 §8 and GRP-03 §2–3.
 

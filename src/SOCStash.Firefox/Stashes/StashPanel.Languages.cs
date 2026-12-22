@@ -15,7 +15,7 @@ public partial class StashPanel
         string? Decision, string[] Affected);
     private sealed record PatternRow(string Pattern, bool Unchanged, string? Pool, bool Missing);
     private sealed record Review(PatternRow[] Patterns, int? IdleMinutes, string? Error, PoolRow[] Rows,
-        PoolNotice[] Notices, bool Complete);
+        PoolNotice[] Notices, bool Complete, string? Location);
 
     private LanguagePool[] _pools = [];
     private PoolDraft? _poolDraft;

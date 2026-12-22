@@ -7,6 +7,7 @@ import {
   groupReference,
   readSettings,
   settingsKey,
+  SettingsError,
   validateSettings,
   type Settings,
 } from "./groups.js";
@@ -107,13 +108,20 @@ export async function reviewSettings(input: HTMLInputElement) {
     pending = { source, base: await snapshot(), decisions: new Map() };
     return build(pending).review;
   } catch (error) {
-    return {
-      patterns: [],
-      error:
-        error instanceof BadPool && error.message
-          ? error.message
-          : "groupInvalid",
-    };
+    pending = undefined;
+    if (error instanceof SettingsError)
+      return {
+        patterns: [],
+        error: error.newer ? "groupFileNewer" : "groupInvalid",
+        location: error.location,
+      };
+    if (error instanceof BadPool)
+      return {
+        patterns: [],
+        error: error.message || "groupInvalid",
+        location: "/pools",
+      };
+    return { patterns: [], error: "groupInvalid" };
   }
 }
 

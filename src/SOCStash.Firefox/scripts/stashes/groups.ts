@@ -369,49 +369,109 @@ export async function changeGroup(command: Command) {
   }
 }
 
-export function validateSettings(value: unknown) {
-  const data = value as Settings;
-  if (
-    !data ||
-    data.version !== 1 ||
-    !modes.includes(data.mode) ||
-    typeof data.selected !== "string" ||
-    !Array.isArray(data.groups) ||
-    Object.keys(data).some(
-      (k) =>
-        ![
-          "version",
-          "mode",
-          "groups",
-          "pools",
-          "selected",
-          "idleMinutes",
-          "resume",
-        ].includes(k),
-    )
-  )
-    throw new Invalid("groupInvalid");
+export class SettingsError extends Error {
+  constructor(
+    readonly location: string,
+    readonly newer = false,
+  ) {
+    super("groupInvalid " + location);
+  }
+}
+
+function validateGroups(groups: Group[]) {
+  if (!Array.isArray(groups)) throw new SettingsError("/groups");
   const checked: Group[] = [];
-  for (const group of data.groups) {
+  for (const [index, group] of groups.entries()) {
+    const path = "/groups/" + index;
     if (
       !group ||
+      Object.keys(group).some(
+        (k) => !["id", "pattern", "alias", "poolId"].includes(k),
+      )
+    )
+      throw new SettingsError(path);
+    if (
       typeof group.id !== "string" ||
       !/^[a-zA-Z0-9-]+$/.test(group.id) ||
       group.id === fallback ||
-      typeof group.pattern !== "string" ||
-      (group.alias !== undefined && typeof group.alias !== "string") ||
-      Object.keys(group).some(
-        (k) => !["id", "pattern", "alias", "poolId"].includes(k),
-      ) ||
       checked.some((g) => g.id === group.id)
     )
-      throw new Invalid("groupInvalid");
-    saveGroup(checked, "", group.pattern, group.alias ?? "");
-    checked[checked.length - 1].id = group.id;
+      throw new SettingsError(path + "/id");
+    if (typeof group.pattern !== "string")
+      throw new SettingsError(path + "/pattern");
+    if (group.alias !== undefined && typeof group.alias !== "string")
+      throw new SettingsError(path + "/alias");
+    try {
+      saveGroup(checked, "", group.pattern, group.alias ?? "");
+    } catch (error) {
+      if (!(error instanceof Invalid)) throw error;
+      throw new SettingsError(
+        path + (error.key === "groupAliasInvalid" ? "/alias" : "/pattern"),
+      );
+    }
+    const saved = checked[checked.length - 1];
+    saved.id = group.id;
     if (group.poolId !== undefined)
-      checked[checked.length - 1].poolId =
-        typeof group.poolId === "string" ? group.poolId : "";
+      saved.poolId = typeof group.poolId === "string" ? group.poolId : "";
   }
+  return checked;
+}
+
+function validateResume(value: unknown) {
+  if (value === undefined) return;
+  const resume = value as {
+    enabled: boolean;
+    minutes: number;
+    hosts: string[];
+  };
+  if (
+    !resume ||
+    Object.keys(resume).some(
+      (k) => !["enabled", "minutes", "hosts"].includes(k),
+    )
+  )
+    throw new SettingsError("/resume");
+  if (typeof resume.enabled !== "boolean")
+    throw new SettingsError("/resume/enabled");
+  if (
+    !Number.isInteger(resume.minutes) ||
+    resume.minutes < 1 ||
+    resume.minutes > 720
+  )
+    throw new SettingsError("/resume/minutes");
+  if (!Array.isArray(resume.hosts)) throw new SettingsError("/resume/hosts");
+  const index = resume.hosts.findIndex(
+    (host) =>
+      typeof host !== "string" ||
+      URL.parse("https://" + host)?.hostname !== host,
+  );
+  if (index >= 0) throw new SettingsError("/resume/hosts/" + index);
+}
+
+export function validateSettings(value: unknown) {
+  const data = value as Settings;
+  if (!data || typeof data !== "object" || Array.isArray(data))
+    throw new SettingsError("");
+  const version: unknown = data.version;
+  if (version !== 1)
+    throw new SettingsError(
+      "/version",
+      typeof version === "number" && Number.isInteger(version) && version > 1,
+    );
+  const fields = [
+    "version",
+    "mode",
+    "groups",
+    "pools",
+    "selected",
+    "idleMinutes",
+    "resume",
+  ];
+  if (Object.keys(data).some((k) => !fields.includes(k)))
+    throw new SettingsError("");
+  if (!modes.includes(data.mode)) throw new SettingsError("/mode");
+  if (typeof data.selected !== "string") throw new SettingsError("/selected");
+  const groups = validateGroups(data.groups);
   const idle = data.idleMinutes;
   if (
     idle !== undefined &&
@@ -420,30 +480,11 @@ export function validateSettings(value: unknown) {
       idle < 1 ||
       idle > 1440)
   )
-    throw new Invalid("groupInvalid");
-  const resume = data.resume as
-    { enabled: boolean; minutes: number; hosts: string[] } | undefined;
-  if (
-    resume !== undefined &&
-    (!resume ||
-      typeof resume.enabled !== "boolean" ||
-      !Number.isInteger(resume.minutes) ||
-      resume.minutes < 1 ||
-      resume.minutes > 720 ||
-      !Array.isArray(resume.hosts) ||
-      resume.hosts.some(
-        (host) =>
-          typeof host !== "string" ||
-          URL.parse("https://" + host)?.hostname !== host,
-      ) ||
-      Object.keys(resume).some(
-        (k) => !["enabled", "minutes", "hosts"].includes(k),
-      ))
-  )
-    throw new Invalid("groupInvalid");
+    throw new SettingsError("/idleMinutes");
+  validateResume(data.resume);
   return {
     ...data,
-    groups: checked,
+    groups,
     ...(data.pools === undefined ? {} : { pools: parsePools(data.pools) }),
   };
 }

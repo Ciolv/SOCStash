@@ -381,7 +381,7 @@
         }
         @if (_groupError is not null)
         {
-            <p role="alert">@_groupError</p>
+            <SettingsError Heading="@Label("settingsError")" Message="@_groupError" />
         }
         <div id="stash-navigation" class="group-layout workspace-only @_mode @(_switcher ? "expanded" : "compact")"
              @onkeydown="SwitcherKey">
@@ -807,6 +807,7 @@
         "groupAdd", "groupSave", "groupPreview", "groupNoHosts", "groupConfirm",
         "groupExport", "groupImport", "groupReplace", "groupApply", "groupCollision",
         "groupActive", "groupInvalid", "groupAliasInvalid", "groupConflict", "groupFileInvalid",
+        "settingsError", "groupFileNewer", "groupFileInvalidAt",
         "stashSwitch", "stashActions", "stashUnpin", "stashFields", "stashCopyShort",
         "stashHeading", "stashNew", "stashLabel", "stashPairCount", "stashEmpty",
         "stashActivate", "stashSelectName", "stashRename", "stashRenameFor", "stashName",
