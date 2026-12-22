@@ -134,6 +134,17 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await review(file);
   await expect(apply).toBeEnabled();
   await expect(panel).toContainText("Operations (siem.example.org)");
+  const preview = panel.getByRole("group", { name: "Review changes" });
+  await expect(preview.locator("h3 .preference-symbol")).toHaveCount(7);
+  await expect(preview.locator(".review-change")).toHaveCount(1);
+  await expect(preview.getByText("Inactive")).toBeVisible();
+  for (const width of [196, 574, 940]) {
+    await page.setViewportSize({ width, height: 700 });
+    expect(
+      await preview.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  }
+  await page.setViewportSize({ width: 196, height: 700 });
   await panel.getByText("Cancel").click();
   expect(await download()).toEqual(empty);
   const second = await context.newPage();
@@ -210,6 +221,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   file.templates.templates[0].body = "new text";
   await review(file);
   await expect(apply).toBeDisabled();
+  await expect(preview.locator(".warning").getByRole("checkbox")).toBeVisible();
   await panel.getByLabel("Resolve conflict").selectOption("Replace");
   await panel.getByLabel("Choose an action").selectOption("override");
   await expect(panel).toContainText("expiring immediately · 1");

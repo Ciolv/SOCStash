@@ -5,8 +5,20 @@
   "prefPrivacy": {
     "message": "The local file can expose site patterns, URL queries, aliases, muted hosts and literal template text. Keep it private. Stashes and browser permissions stay here."
   },
+  "prefReview": {
+    "message": "Review changes"
+  },
+  "prefTheme": {
+    "message": "Theme"
+  },
+  "prefResume": {
+    "message": "Resume reminders"
+  },
+  "prefIdle": {
+    "message": "Idle period"
+  },
   "prefSelected": {
-    "message": "Selected group · {0} → {1}"
+    "message": "Selected group"
   },
   "prefKeep": {
     "message": "Keep existing group"
@@ -15,10 +27,13 @@
     "message": "Language override will be cleared for stash {0}."
   },
   "prefHosts": {
-    "message": "Muted hosts kept · {0}. Added · {1}."
+    "message": "Muted hosts kept · {0}"
+  },
+  "prefAddedHosts": {
+    "message": "Muted hosts added · {0}"
   },
   "prefMinutes": {
-    "message": "{0} → {1} minutes"
+    "message": "{0} min"
   },
   "prefExpire": {
     "message": "Stashes expiring immediately · {0}"
@@ -27,10 +42,10 @@
     "message": "I understand that these stashes will be permanently deleted."
   },
   "prefCounts": {
-    "message": "Additions · {0}. Replacements · {1}. Duplicates · {2}. Ignored · {3}. Conflicts · {4}."
+    "message": "Additions {0} · Replacements {1} · Duplicates {2} · Ignored {3} · Conflicts {4}"
   },
   "prefSites": {
-    "message": "Additions · {0}. Skipped · {1}. Duplicates · {2}."
+    "message": "Additions {0} · Skipped {1} · Duplicates {2}"
   },
   "prefActive": {
     "message": "Will activate with existing access"

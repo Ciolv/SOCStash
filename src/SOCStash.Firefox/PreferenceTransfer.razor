@@ -10,15 +10,18 @@
 
 <section class="transfer" aria-labelledby="transfer-title">
     <h2 id="transfer-title">@T("prefTitle")</h2>
-    <p>@T("prefPrivacy")</p>
-    <div class="file-actions">
-        <button disabled="@_busy" @onclick="Export">
-            <Icon Name="download" /> @T("groupExport")
-        </button>
-        <label class="file-pick">
-            <Icon Name="upload" /> @T("groupImport")
-            <input id="preferences-file" type="file" accept=".json" @ref="_file" disabled="@_busy" @onchange="Read" />
-        </label>
+    <div class="transfer-panel">
+        <p>@T("prefPrivacy")</p>
+        <div class="file-actions">
+            <button disabled="@_busy" @onclick="Export">
+                <Icon Name="download" /> @T("groupExport")
+            </button>
+            <label class="file-pick">
+                <Icon Name="upload" /> @T("groupImport")
+                <input id="preferences-file" type="file" accept=".json" @ref="_file"
+                       disabled="@_busy" @onchange="Read" />
+            </label>
+        </div>
     </div>
     @if (_error is not null)
     {
@@ -27,95 +30,163 @@
     <p role="status">@_status</p>
     @if (_preview is { } p && _templates is { } templates)
     {
-        <fieldset @key="templates" disabled="@_busy">
-            <legend>@T("poolReview")</legend>
-            <h3>@T("appearance")</h3>
-            <p>@Theme(p.Previous) → @Theme(p.Theme)</p>
-            <h3>@T("groups")</h3>
-            <p>@T("groupMode") · @Layout(p.Current.Mode) → @Layout(p.Incoming.Mode)</p>
-            <p>@T("prefSelected", Group(p.PreviousGroup), Group(p.SelectedGroup))</p>
-            @foreach (var pattern in p.Patterns)
+        <fieldset class="import-review" @key="templates" disabled="@_busy">
+            <legend>@T("prefReview")</legend>
+            <section class="transfer-panel">
+                @Heading("sun-moon", "appearance")
+                @Change("prefTheme", Theme(p.Previous), Theme(p.Theme))
+            </section>
+            <section class="transfer-panel">
+                @Heading("folders", "groups")
+                @Change("groupMode", Layout(p.Current.Mode), Layout(p.Incoming.Mode))
+                @Change("prefSelected", Group(p.PreviousGroup), Group(p.SelectedGroup))
+                @foreach (var pattern in p.Patterns)
+                {
+                    <article>
+                        <div class="review-line">
+                            <strong>@pattern.Pattern</strong>
+                            <span class="review-tag" data-change="@(!pattern.Unchanged ? "yes" : null)">
+                                @T(pattern.Unchanged ? "prefKeep" : "tplAdd")
+                            </span>
+                        </div>
+                        @if (pattern.Pool is not null) { <p>@T("poolAssignment") · @pattern.Pool</p> }
+                        @if (pattern.Missing) { <p class="warning">@T("poolSkipped")</p> }
+                    </article>
+                }
+            </section>
+            @if (p.Rows.Length + p.Notices.Length + p.Lost.Length > 0)
             {
-                <p>@T(pattern.Unchanged ? "prefKeep" : "tplAdd") · @pattern.Pattern @pattern.Pool
-                    @if (pattern.Missing) { @T("poolSkipped") }
-                </p>
-            }
-            @foreach (var notice in p.Notices)
-            {
-                <p>@T(notice.Key, notice.Args)</p>
-            }
-            @foreach (var row in p.Rows)
-            {
-                <article>
-                    <strong>@row.Incoming.Name</strong> · @T("poolAction" + row.Action)
-                    @if (row.Existing is { } saved)
+                <section class="transfer-panel">
+                    @Heading("languages", "languagePools")
+                    @foreach (var notice in p.Notices)
                     {
-                        <p>@T("tplSaved") · @Describe(saved) @row.Collision?.Name</p>
+                        <p>@T(notice.Key, notice.Args)</p>
                     }
-                    <p>@T("tplIncoming") · @Describe(row.Incoming)</p>
-                    @if (row.Affected.Length > 0) { <p>@T("groups") · @string.Join(", ", row.Affected)</p> }
-                    @if (row.Action is "choose" or "collision")
+                    @foreach (var row in p.Rows)
                     {
-                        <label>@T("poolDecide")
-                            <select value="@row.Decision" @onchange="e => Decide(row.Incoming.Id, e.Value)">
-                                <option value="" disabled>@T("tplChoose")</option>
-                                @if (row.Action == "choose") { <option value="override">@T("poolReplace")</option> }
-                                <option value="skip">@T("poolSkip")</option>
-                            </select>
-                        </label>
-                    }
-                </article>
-            }
-            @foreach (var lost in p.Lost) { <p class="warning">@T("prefLost", lost)</p> }
-            <h3>@T("resumeHeading")</h3>
-            <p>@ResumeText(p.Current.Resume) → @ResumeText(p.Incoming.Resume)</p>
-            <p>@T("prefHosts", Hosts(p.Current.Resume.Hosts),
-                Hosts(p.Incoming.Resume.Hosts.Except(p.Current.Resume.Hosts)))</p>
-            <h3>@T("stashRetention")</h3>
-            <p>@T("prefMinutes", p.Current.IdleMinutes, p.Incoming.IdleMinutes)</p>
-            <p class="@(p.Destructive ? "warning" : "")">@T("prefExpire", p.Expired)</p>
-            @if (p.Destructive)
-            {
-                <label><input type="checkbox" @bind="_ack" /> @T("prefAck")</label>
-            }
-            <h3>@T("managedSites")</h3>
-            <p>@T("prefSites", p.Counts.Imported, p.Counts.Skipped, p.Counts.Duplicates)</p>
-            @foreach (var site in p.Sites)
-            {
-                <p>@site.Pattern · @T(site.Active ? "prefActive" : "prefInactive")</p>
-            }
-            <h3>@T("tplLibrary")</h3>
-            <p>@Counts(templates)</p>
-            @foreach (var row in templates.Rows)
-            {
-                <article>
-                    <strong>@row.Source.Name</strong>
-                    @if (row.Conflict)
-                    {
-                        <p>@T("tplSaved") · @row.Target!.LanguageId</p>
-                        <pre>@row.Target.Body</pre>
-                        <p>@T("tplIncoming") · @row.Source.LanguageId</p>
-                        <pre>@row.Source.Body</pre>
-                        <label>@T("tplConflict")
-                            <select @bind="row.Decision">
-                                <option value="Undecided">@T("tplChoose")</option>
-                                <option value="Ignore">@T("tplIgnore")</option>
-                                <option value="Rename">@T("tplRename")</option>
-                                <option value="Replace">@T("tplReplace")</option>
-                            </select>
-                        </label>
-                        @if (row.Decision == ConflictAction.Rename)
-                        {
-                            <label>@T("tplName") <input @bind="row.Rename" @bind:event="oninput" /></label>
-                            @if (!templates.ValidRename(row))
+                        <article>
+                            <div class="review-line">
+                                <strong>@row.Incoming.Name</strong>
+                                @if (row.Action is not ("choose" or "collision"))
+                                {
+                                    <span class="review-tag" data-change="@(row.Action != "reuse" ? "yes" : null)">
+                                        @T("poolAction" + row.Action)
+                                    </span>
+                                }
+                            </div>
+                            @if (row.Existing is { } saved && row.Action != "reuse")
                             {
-                                <SettingsError Heading="@T("settingsError")" Message="@T("tplNameError")" />
+                                @if (row.Action is "choose" or "collision")
+                                {
+                                    <p>@T("poolAction" + row.Action) @row.Collision?.Name</p>
+                                }
+                                <p>@T("tplSaved") · @Describe(saved)</p>
+                                <p>@T("tplIncoming")</p>
+                            }
+                            <div class="pool-members">
+                                @foreach (var id in row.Incoming.Members) { <span>@Language(id)</span> }
+                            </div>
+                            <p>@(row.Incoming.DefaultId is { } idValue
+                                ? $"{T("poolDefault")} · {Language(idValue)}" : T("poolNoDefault"))</p>
+                            @if (row.Affected.Length > 0)
+                            {
+                                <p>@T("groups") · @string.Join(", ", row.Affected)</p>
+                            }
+                            @if (row.Action is "choose" or "collision")
+                            {
+                                <label>@T("poolDecide")
+                                    <select value="@row.Decision" @onchange="e => Decide(row.Incoming.Id, e.Value)">
+                                        <option value="" disabled>@T("tplChoose")</option>
+                                        @if (row.Action == "choose")
+                                        {
+                                            <option value="override">@T("poolReplace")</option>
+                                        }
+                                        <option value="skip">@T("poolSkip")</option>
+                                    </select>
+                                </label>
+                            }
+                        </article>
+                    }
+                    @foreach (var lost in p.Lost) { <p class="warning">@T("prefLost", lost)</p> }
+                </section>
+            }
+            <section class="transfer-panel">
+                @Heading("rotate-ccw-clock", "resumeHeading")
+                @Change("prefResume", ResumeText(p.Current.Resume), ResumeText(p.Incoming.Resume))
+                @if (p.Current.Resume.Hosts.Length > 0)
+                {
+                    <p>@T("prefHosts", string.Join(", ", p.Current.Resume.Hosts))</p>
+                }
+                @if (p.Incoming.Resume.Hosts.Except(p.Current.Resume.Hosts).ToArray() is { Length: > 0 } added)
+                {
+                    <p>@T("prefAddedHosts", string.Join(", ", added))</p>
+                }
+            </section>
+            <section class="transfer-panel">
+                @Heading("timer", "stashRetention")
+                @Change("prefIdle", T("prefMinutes", p.Current.IdleMinutes), T("prefMinutes", p.Incoming.IdleMinutes))
+                <div class="@(p.Destructive ? "warning" : null)">
+                    <p>@T("prefExpire", p.Expired)</p>
+                    @if (p.Destructive)
+                    {
+                        <label class="review-ack"><input type="checkbox" @bind="_ack" /> @T("prefAck")</label>
+                    }
+                </div>
+            </section>
+            <section class="transfer-panel">
+                @Heading("globe", "managedSites")
+                <p>@T("prefSites", p.Counts.Imported, p.Counts.Skipped, p.Counts.Duplicates)</p>
+                @foreach (var site in p.Sites)
+                {
+                    <article class="review-line">
+                        <span class="site-pattern">@site.Pattern</span>
+                        <span class="review-tag" data-change="@(site.Active ? "yes" : null)">
+                            @T(site.Active ? "prefActive" : "prefInactive")
+                        </span>
+                    </article>
+                }
+            </section>
+            <section class="transfer-panel">
+                @Heading("file-code", "tplLibrary")
+                <p>@Counts(templates)</p>
+                @foreach (var row in templates.Rows)
+                {
+                    <article>
+                        <div class="review-line">
+                            <strong>@row.Source.Name</strong>
+                            @if (!row.Conflict)
+                            {
+                                <span class="review-tag" data-change="@(row.Duplicate ? null : "yes")">
+                                    @T(row.Duplicate ? "tplSkip" : "tplAdd")
+                                </span>
+                            }
+                        </div>
+                        @if (row.Conflict)
+                        {
+                            <p>@T("tplSaved") · @row.Target!.LanguageId</p>
+                            <pre>@row.Target.Body</pre>
+                            <p>@T("tplIncoming") · @row.Source.LanguageId</p>
+                            <pre>@row.Source.Body</pre>
+                            <label>@T("tplConflict")
+                                <select @bind="row.Decision">
+                                    <option value="Undecided">@T("tplChoose")</option>
+                                    <option value="Ignore">@T("tplIgnore")</option>
+                                    <option value="Rename">@T("tplRename")</option>
+                                    <option value="Replace">@T("tplReplace")</option>
+                                </select>
+                            </label>
+                            @if (row.Decision == ConflictAction.Rename)
+                            {
+                                <label>@T("tplName") <input @bind="row.Rename" @bind:event="oninput" /></label>
+                                @if (!templates.ValidRename(row))
+                                {
+                                    <SettingsError Heading="@T("settingsError")" Message="@T("tplNameError")" />
+                                }
                             }
                         }
-                    }
-                    else { <span> · @T(row.Duplicate ? "tplSkip" : "tplAdd")</span> }
-                </article>
-            }
+                    </article>
+                }
+            </section>
             <div class="file-actions">
                 <button @onclick="Cancel">@T("tplCancel")</button>
                 <button class="primary" disabled="@(!p.Complete || !templates.Ready || p.Destructive && !_ack)"
@@ -151,15 +222,35 @@
 
     private string T(string key, params object[] args) =>
         string.Format(_labels.GetValueOrDefault(key, key), args);
+    private RenderFragment Heading(string icon, string title) => @<h3>
+        <span class="preference-symbol"><Icon Name="@icon" /></span> @T(title)
+    </h3>;
+
+    private RenderFragment Change(string key, string before, string after) => @<div class="review-line">
+        <span>@T(key)</span>
+        @if (before == after)
+        {
+            <span>@after</span>
+        }
+        else
+        {
+            <span class="review-change">
+                <span><span class="sr-only">@T("tplSaved") </span>@before</span>
+                <span aria-hidden="true">→</span>
+                <strong><span class="sr-only">@T("tplIncoming") </span>@after</strong>
+            </span>
+        }
+    </div>;
+
+    private static string Language(string id) => LanguageRegistry.Labels.TryGetValue(id, out var label) ? label : id;
     private string Group(string name) => name.Length == 0 ? T("groupNone") : name;
-    private static string Hosts(IEnumerable<string> hosts) => hosts.Any() ? string.Join(", ", hosts) : "–";
     private string Theme(string key) => T(key switch
         { "dark" => "themeDark", "light" => "themeLight", _ => "themeSystem" });
     private string Layout(string key) => T(key switch
         { "all" => "groupAll", "vertical-tabs" => "groupVertical", _ => "groupHorizontal" });
     private string ResumeText(Resume r) => T(r.Enabled ? "prefOn" : "prefOff", r.Minutes);
     private static string Describe(Pool pool) =>
-        $"{pool.Name} · {string.Join(", ", pool.Members)} ({pool.DefaultId ?? "–"})";
+        $"{pool.Name} · {string.Join(", ", pool.Members.Select(Language))} ({pool.DefaultId ?? "–"})";
     private string Counts(TemplateReview t) =>
         T("prefCounts", t.Additions, t.Replacements, t.Duplicates, t.Ignored, t.Conflicts);
 
@@ -273,13 +364,14 @@
 
     private static readonly string[] Keys = """
         groupExport groupImport settingsError appearance themeDark themeLight themeSystem groups groupMode
-        groupHorizontal groupVertical groupAll poolReview poolSkipped poolRemoved poolReplaced poolCleared
+        groupHorizontal groupVertical groupAll prefReview poolSkipped poolRemoved poolReplaced poolCleared
         poolActionreuse poolActionupdate poolActionadd poolActionchoose poolActioncollision poolDecide
         poolReplace poolSkip resumeHeading stashRetention managedSites sitesCounts tplLibrary prefCounts groupNone
-        tplSaved
+        tplSaved languagePools poolDefault poolNoDefault poolAssignment prefTheme prefResume prefIdle
         tplIncoming tplConflict tplChoose tplIgnore tplRename tplReplace tplName tplNameError tplSkip tplAdd
         tplCancel tplImported tplFile tplNewer tplLanguageError tplBodyError tplSyntax
-        prefTitle prefPrivacy prefSelected prefKeep prefLost prefHosts prefMinutes prefExpire prefAck prefSites
+        prefTitle prefPrivacy prefSelected prefKeep prefLost prefHosts prefAddedHosts
+        prefMinutes prefExpire prefAck prefSites
         prefActive prefInactive prefApply prefOn prefOff prefFailed prefInvalid prefNewer prefStale prefDone
         """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 }
