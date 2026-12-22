@@ -43,3 +43,23 @@ it("shows each affected pattern once when reviewing pool changes", () => {
     "site3.example",
   ]);
 });
+
+it.each([
+  ["Local", "Local (lab.example)"],
+  [undefined, "lab.example"],
+])("shows the kept group with saved alias %s", (alias, pattern) => {
+  const saved = { id: "local", pattern: "lab.example", alias };
+  const local: Settings = {
+    version: 1,
+    mode: "all",
+    selected: "",
+    groups: [saved],
+  };
+  const incoming = {
+    ...local,
+    groups: [{ ...saved, id: "other", alias: "Incoming" }],
+  };
+  const plan = planSettings(local, incoming, new Map(), []);
+  expect(plan.review.patterns[0]).toMatchObject({ pattern, unchanged: true });
+  expect(plan.result.groups).toEqual([saved]);
+});

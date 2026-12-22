@@ -255,7 +255,11 @@ export async function review(file: HTMLInputElement, inspector: Inspector) {
       return { field: error.field, newer: error.newer };
     if (error instanceof SettingsError)
       return { field: "/settings" + error.location, newer: error.newer };
-    if (error instanceof BadPool) return { field: "/settings/pools" };
+    if (error instanceof BadPool)
+      return {
+        field: "/settings/pools",
+        poolConflict: error.message || undefined,
+      };
     if (error instanceof SyntaxError || error instanceof TypeError)
       return { field: "/" };
     throw error;
