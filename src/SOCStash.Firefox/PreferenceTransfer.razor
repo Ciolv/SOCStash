@@ -27,13 +27,13 @@
     <p role="status">@_status</p>
     @if (_preview is { } p && _templates is { } templates)
     {
-        <fieldset disabled="@_busy">
+        <fieldset @key="templates" disabled="@_busy">
             <legend>@T("poolReview")</legend>
             <h3>@T("appearance")</h3>
             <p>@Theme(p.Previous) → @Theme(p.Theme)</p>
             <h3>@T("groups")</h3>
             <p>@T("groupMode") · @Layout(p.Current.Mode) → @Layout(p.Incoming.Mode)</p>
-            <p>@T("prefSelected", p.Current.Selected, p.Incoming.Selected)</p>
+            <p>@T("prefSelected", Group(p.PreviousGroup), Group(p.SelectedGroup))</p>
             @foreach (var pattern in p.Patterns)
             {
                 <p>@T(pattern.Unchanged ? "prefKeep" : "tplAdd") · @pattern.Pattern @pattern.Pool
@@ -69,8 +69,8 @@
             @foreach (var lost in p.Lost) { <p class="warning">@T("prefLost", lost)</p> }
             <h3>@T("resumeHeading")</h3>
             <p>@ResumeText(p.Current.Resume) → @ResumeText(p.Incoming.Resume)</p>
-            <p>@T("prefHosts", string.Join(", ", p.Current.Resume.Hosts),
-                string.Join(", ", p.Incoming.Resume.Hosts.Except(p.Current.Resume.Hosts)))</p>
+            <p>@T("prefHosts", Hosts(p.Current.Resume.Hosts),
+                Hosts(p.Incoming.Resume.Hosts.Except(p.Current.Resume.Hosts)))</p>
             <h3>@T("stashRetention")</h3>
             <p>@T("prefMinutes", p.Current.IdleMinutes, p.Incoming.IdleMinutes)</p>
             <p class="@(p.Destructive ? "warning" : "")">@T("prefExpire", p.Expired)</p>
@@ -113,7 +113,7 @@
                             }
                         }
                     }
-                    else { @T(row.Duplicate ? "tplSkip" : "tplAdd") }
+                    else { <span> · @T(row.Duplicate ? "tplSkip" : "tplAdd")</span> }
                 </article>
             }
             <div class="file-actions">
@@ -127,7 +127,7 @@
 
 @code {
     private sealed record Resume(bool Enabled, int Minutes, string[] Hosts);
-    private sealed record Options(string Mode, string Selected, int IdleMinutes, Resume Resume);
+    private sealed record Options(string Mode, int IdleMinutes, Resume Resume);
     private sealed record Pool(string Id, string Name, string[] Members, string? DefaultId);
     private sealed record Row(Pool Incoming, Pool? Existing, Pool? Collision, string Action,
         string? Decision, string[] Affected);
@@ -136,7 +136,8 @@
     private sealed record Site(string Pattern, bool Active);
     private sealed record SiteCounts(int Imported, int Skipped, int Duplicates);
     private sealed record Preview(string? Field, bool Newer, string Previous, string Theme, Options Current,
-        Options Incoming, PatternRow[] Patterns, Row[] Rows, Notice[] Notices, bool Complete, string[] Lost,
+        Options Incoming, string PreviousGroup, string SelectedGroup, PatternRow[] Patterns, Row[] Rows,
+        Notice[] Notices, bool Complete, string[] Lost,
         int Expired, bool Destructive, SiteCounts Counts, Site[] Sites, string Templates, QueryTemplate[] Items);
 
     private Dictionary<string, string> _labels = [];
@@ -150,6 +151,8 @@
 
     private string T(string key, params object[] args) =>
         string.Format(_labels.GetValueOrDefault(key, key), args);
+    private string Group(string name) => name.Length == 0 ? T("groupNone") : name;
+    private static string Hosts(IEnumerable<string> hosts) => hosts.Any() ? string.Join(", ", hosts) : "–";
     private string Theme(string key) => T(key switch
         { "dark" => "themeDark", "light" => "themeLight", _ => "themeSystem" });
     private string Layout(string key) => T(key switch
@@ -158,7 +161,7 @@
     private static string Describe(Pool pool) =>
         $"{pool.Name} · {string.Join(", ", pool.Members)} ({pool.DefaultId ?? "–"})";
     private string Counts(TemplateReview t) =>
-        T("tplCounts", t.Additions, t.Replacements, t.Duplicates, t.Ignored, t.Conflicts);
+        T("prefCounts", t.Additions, t.Replacements, t.Duplicates, t.Ignored, t.Conflicts);
 
     protected override async Task OnInitializedAsync()
     {
@@ -272,7 +275,8 @@
         groupExport groupImport settingsError appearance themeDark themeLight themeSystem groups groupMode
         groupHorizontal groupVertical groupAll poolReview poolSkipped poolRemoved poolReplaced poolCleared
         poolActionreuse poolActionupdate poolActionadd poolActionchoose poolActioncollision poolDecide
-        poolReplace poolSkip resumeHeading stashRetention managedSites sitesCounts tplLibrary tplCounts tplSaved
+        poolReplace poolSkip resumeHeading stashRetention managedSites sitesCounts tplLibrary prefCounts groupNone
+        tplSaved
         tplIncoming tplConflict tplChoose tplIgnore tplRename tplReplace tplName tplNameError tplSkip tplAdd
         tplCancel tplImported tplFile tplNewer tplLanguageError tplBodyError tplSyntax
         prefTitle prefPrivacy prefSelected prefKeep prefLost prefHosts prefMinutes prefExpire prefAck prefSites

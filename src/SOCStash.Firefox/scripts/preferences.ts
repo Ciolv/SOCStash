@@ -9,6 +9,8 @@ import {
 import { planActivation, type Entry } from "./activation/plan.js";
 import { theme, themeKey } from "./activation/theme.js";
 import {
+  project,
+  groupReference,
   settingsDocument,
   validateSettings,
   SettingsError,
@@ -181,8 +183,24 @@ function plan({ input, base, decisions }: Pending) {
       ),
     );
   const added = base.merged.entries.slice(base.entries.length);
+  const remaining = {
+    ...base.state,
+    stashes: base.state.stashes.filter((s) => !base.expired.includes(s.id)),
+  };
+  const selected = project(settings, remaining).selected;
+  const previous = project(base.settings, base.state).selected;
+  const name = (id: string) => {
+    const group = settings.groups.find((g) => g.id === id);
+    return group ? groupReference(group) : "";
+  };
   const preview = {
     ...review,
+    patterns: review.patterns.map((row, index) => ({
+      ...row,
+      pattern: groupReference(input.settings.groups[index]),
+    })),
+    selectedGroup: name(selected),
+    previousGroup: name(previous),
     lost,
     expired: base.expired.length,
     destructive:

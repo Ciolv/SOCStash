@@ -133,6 +133,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await expect(panel.getByRole("alert")).toContainText("/settings/pools");
   await review(file);
   await expect(apply).toBeEnabled();
+  await expect(panel).toContainText("Operations (siem.example.org)");
   await panel.getByText("Cancel").click();
   expect(await download()).toEqual(empty);
   const second = await context.newPage();
@@ -218,6 +219,18 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);
+  await second.evaluate(async () => {
+    const { exchange } = await import("/js/templates/library.js");
+    const { library } = await exchange();
+    library.items[0].body = "concurrent edit";
+    await exchange(library);
+  });
+  await apply.click();
+  await expect(panel).toContainText("concurrent edit");
+  await expect(apply).toBeDisabled();
+  await panel.getByLabel("Resolve conflict").selectOption("Replace");
+  await panel.getByLabel("Choose an action").selectOption("override");
+  await panel.getByRole("checkbox").check();
   await apply.click();
   await expect(apply).toBeHidden();
   expect((await download()).templates).toEqual(file.templates);
