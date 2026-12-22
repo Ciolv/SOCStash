@@ -565,7 +565,8 @@ See the [resume guide](../how-to-guides/resume-an-investigation.md).
 | PREF-01     | §1–8    | Implemented | Local export, combined review, impact checks and atomic import |
 
 The [sidebar specification](../../openspec/specs/sidebar-preferences/spec.md) defines the transfer.
-[Validation tests](../../tests/vitest/preferences.test.ts) exercise section boundaries.
+[Validation tests](../../tests/vitest/preferences.test.ts) exercise section boundaries and duplicate pool diagnostics.
+[Group review tests](../../tests/vitest/group-references.test.ts) verify kept rows use the saved alias and pattern.
 The [Firefox workflow](../../tests/playwright/workflows/preferences-transfer.spec.ts) covers a fresh profile,
 a failed write, cancellation, stale reviews, conflicts, expiry acknowledgement and a second sidebar.
 See [Transfer all settings](../how-to-guides/transfer-preferences.md) for the manual procedure.
