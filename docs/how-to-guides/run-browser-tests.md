@@ -81,7 +81,7 @@ for the division between browser workflow tests and Firefox binding checks.
    for host access yet.
 3. Choose **Enable on this site** and respond to Firefox's permission prompt. Denying
    access leaves an inactive entry. Allowing access activates the displayed host pattern.
-4. Choose **Open SOCStash**, then **Managed sites** from the application menu.
+4. Choose **Open sidebar**, then **Managed sites** from the application menu.
    Remove the entry and check that the host
    permission is released unless another entry still needs it.
 
@@ -94,7 +94,7 @@ until exact reload-free activation is verified.
 2. Hold **Ctrl** when you start selecting ordinary page text. You can release Ctrl after the
    selection gesture starts. Alternatively, select text normally and press **Ctrl+Shift+X**.
 3. Enter a field name in the prompt and press **Enter** or choose **Save**.
-4. Choose **Open SOCStash** from the toolbar and verify that the value appears in the active stash.
+4. Choose **Open sidebar** from the toolbar and verify that the value appears in the active stash.
 
 Repeat either gesture with the sidebar closed to verify that capture does not depend on it.
 

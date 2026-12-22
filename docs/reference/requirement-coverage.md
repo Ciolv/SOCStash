@@ -43,6 +43,8 @@ The [activation update](../../openspec/changes/archive/2026-12-21-complete-site-
 adds [shared URL matching](../../tests/vitest/activation-plan.test.ts) for path and query wildcards,
 a [single permission prompt](../../tests/vitest/activation-controls.test.ts) for shorthand,
 and [keyboard submission](../../tests/playwright/workflows/site-activation.spec.ts).
+[Toolbar tests](../../tests/playwright/workflows/popup.spec.ts) cover activation scope, keyboard access,
+fallback labels, unavailable sites and appearance in Firefox.
 [Coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale definitions, removal during
 a pending prompt and restoring access to open documents. These tests use controlled browser adapters.
 

@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 Ciolv
+// SPDX-License-Identifier: EUPL-1.2
+
+import { expect, test, type Page } from "@playwright/test";
+
+async function openPopup(page: Page, url: string, theme = "system") {
+  await page.setViewportSize({ width: 280, height: 480 });
+  await page.addInitScript(
+    ({ url, theme }) => {
+      localStorage.setItem("socstash.appearance", theme);
+      Object.assign(window, {
+        browser: {
+          tabs: { query: async () => [{ url }] },
+          i18n: {
+            getMessage: (key: string) => (key === "@@ui_locale" ? "en" : ""),
+          },
+          permissions: {
+            request: async ({ origins }: { origins: string[] }) => {
+              document.body.dataset.grant = origins.join();
+              return true;
+            },
+          },
+          runtime: {
+            sendMessage: async ({ pattern }: { pattern: string }) => [
+              { pattern, status: "active" },
+            ],
+          },
+          sidebarAction: {
+            open: async () => {
+              document.body.dataset.opened = "true";
+            },
+          },
+        },
+      });
+    },
+    { url, theme },
+  );
+  await page.goto("/popup.html");
+}
+
+test("toolbar wraps the activation scope and supports both actions from the keyboard", async ({
+  page,
+}) => {
+  const origin = "https://" + "a".repeat(60) + ".example.org";
+  await page.emulateMedia({ colorScheme: "light" });
+  await openPopup(page, origin + "/secret?private=1", "dark");
+  await expect(page.locator("#site")).toHaveText(origin + "/*");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(280);
+  const enable = page.getByRole("button", { name: "Enable on this site" });
+  await page.keyboard.press("Tab");
+  await expect(enable).toBeFocused();
+  await expect(enable).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-grant",
+    origin + "/*",
+  );
+  await expect(page.getByRole("status")).toHaveText("Active");
+  await page.getByRole("button", { name: "Open sidebar" }).press("Enter");
+  await expect(page.locator("body")).toHaveAttribute("data-opened", "true");
+});
+
+test("an unavailable site leaves a labelled sidebar action and respects system theme changes", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openPopup(page, "about:blank");
+  await expect(page.getByRole("status")).toHaveText(
+    "The current site is unavailable.",
+  );
+  await expect(page.locator("#enable")).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Open sidebar" }),
+  ).toBeVisible();
+  const root = page.locator("html");
+  const light = await root.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).not.toHaveCSS("background-color", light);
+});

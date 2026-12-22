@@ -9,15 +9,27 @@ SPDX-License-Identifier: CC0-1.0
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SOCStash</title>
-  <link rel="stylesheet" href="css/activation.css">
+  <link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="css/popup.css">
   <script type="module" src="js/activation/popup.js"></script>
 </head>
-<body class="activation">
-  <main>
-    <p id="site"></p>
-    <button id="enable" type="button" disabled></button>
-    <button id="settings" type="button"></button>
+<body>
+  <main class="activation popup">
+    <h1>
+      <svg class="symbolic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <use href="icons/lucide.svg#layers"></use>
+      </svg>
+      <span id="product"></span>
+    </h1>
+    <div class="site" hidden>
+      <svg class="symbolic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <use href="icons/lucide.svg#globe"></use>
+      </svg>
+      <bdi id="site" dir="ltr"></bdi>
+    </div>
+    <button id="enable" class="primary" type="button" disabled hidden></button>
     <p id="outcome" role="status"></p>
+    <button id="settings" type="button" hidden></button>
   </main>
 </body>
 </html>

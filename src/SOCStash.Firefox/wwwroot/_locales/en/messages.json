@@ -198,7 +198,10 @@
     "message": "Enable on this site"
   },
   "openSidebar": {
-    "message": "Open SOCStash"
+    "message": "Open sidebar"
+  },
+  "openSidebarFailed": {
+    "message": "Could not open the sidebar."
   },
   "managedSites": {
     "message": "Managed sites"
