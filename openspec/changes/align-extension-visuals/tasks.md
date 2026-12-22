@@ -21,4 +21,4 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 ## 3. Verification
 
 - [x] 3.1 Capture revised states and compare issue examples in light and dark Firefox.
-- [ ] 3.2 Run regression checks and strict OpenSpec validation. Update the issue register and coverage.
+- [x] 3.2 Run regression checks and strict OpenSpec validation. Update the issue register and coverage.
