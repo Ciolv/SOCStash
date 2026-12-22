@@ -26,7 +26,7 @@
         <ReviewHeading Symbol="languages" Title="@T("languagePools")" />
         @foreach (var notice in Notices)
         {
-            <p>@T(notice.Key, notice.Args)</p>
+            <p>@T(notice.Key, NoticeArgs(notice))</p>
         }
         @foreach (var row in Rows)
         {
@@ -61,7 +61,7 @@
                 @if (row.Action is "choose" or "collision")
                 {
                     <label>@T("poolDecide")
-                        <select value="@row.Decision" @onchange="e => Choose(row, e)">
+                        <select value="@(row.Decision ?? "")" @onchange="e => Choose(row, e)">
                             <option value="" disabled>@T("tplChoose")</option>
                             @if (row.Action == "choose")
                             {
@@ -101,6 +101,11 @@
     private Task Choose(PoolRow row, ChangeEventArgs e) =>
         Decide.InvokeAsync((row.Incoming.Id, e.Value!.ToString()!));
     private static string Language(string id) => LanguageRegistry.Labels.TryGetValue(id, out var label) ? label : id;
+    internal static string[] NoticeArgs(StashPanel.PoolNotice notice) => notice switch
+    {
+        { Key: "poolReplaced", Args: [var pool, var removed, var id] } => [pool, removed, Language(id)],
+        _ => notice.Args
+    };
     private static string Describe(LanguagePool pool) =>
-        $"{pool.Name} · {string.Join(", ", pool.Members.Select(Language))} ({pool.DefaultId ?? "–"})";
+        $"{pool.Name} · {string.Join(", ", pool.Members.Select(Language))} ({Language(pool.DefaultId ?? "–")})";
 }

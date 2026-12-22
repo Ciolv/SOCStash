@@ -13,6 +13,7 @@ public partial class StashPanel
 {
     private string _retentionText = StashCommands.DefaultIdleMinutes.ToString(CultureInfo.CurrentCulture);
     private string? _retentionError;
+    private TransferNotice.Result? _retentionSuccess;
     private bool _retentionDirty;
     private CancellationTokenSource? _expiryRefresh;
 
@@ -92,6 +93,7 @@ public partial class StashPanel
     {
         _retentionText = args.Value?.ToString() ?? "";
         _retentionDirty = true;
+        _retentionSuccess = null;
         _retentionError = null;
     }
 
@@ -108,15 +110,14 @@ public partial class StashPanel
         if (!await FinishInterruptionAsync()) return;
 
         _busy = true;
-        _retentionError = _error = _notice = null;
-        _noticeVersion++;
+        _retentionError = null;
+        _retentionSuccess = null;
         try
         {
             await module.InvokeVoidAsync("saveRetention", minutes);
             _retentionDirty = false;
             ReadRetention(minutes);
-            _notice = Label("stashRetentionSaved");
-            _ = ClearNoticeAsync(++_noticeVersion);
+            _retentionSuccess = new(Label("stashRetentionSaved"));
         }
         catch (JSException)
         {

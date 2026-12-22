@@ -10,9 +10,9 @@
             <span>@Success.Text</span>
         </div>
     }
-    else
+    else if (Status is not null)
     {
-        @Status
+        <div class="feedback">@Status</div>
     }
 </div>
 

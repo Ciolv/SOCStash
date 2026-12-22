@@ -28,6 +28,7 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
             [key]: JSON.parse(localStorage.getItem(key) ?? "null"),
           }),
           set: async (values: Record<string, unknown>) => {
+            if (sessionStorage.failPool) throw new Error("quota");
             for (const [key, value] of Object.entries(values))
               localStorage.setItem(key, JSON.stringify(value));
           },
@@ -73,9 +74,16 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await expect(selector).toBeDisabled();
   await preferences(page, "pools");
   await page.locator("#new-pool").click();
+  await expect(page.getByText(messages.poolUnavailable.message)).toBeVisible();
   await page.locator("#pool-name").fill("Elastic");
   await page.getByLabel("Lucene", { exact: true }).check();
   await expect(page.locator("#pool-default")).toHaveValue("lucene");
+  await page.evaluate(() => (sessionStorage.failPool = "yes"));
+  await page.getByRole("button", { name: "Save pool" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText([
+    messages.poolFailed.message,
+  ]);
+  await page.evaluate(() => delete sessionStorage.failPool);
   await page.getByLabel("Kibana Query Language", { exact: true }).check();
   await page.getByLabel("ES|QL", { exact: true }).check();
   await page.getByRole("button", { name: "Save pool" }).click();

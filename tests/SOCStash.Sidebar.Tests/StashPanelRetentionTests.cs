@@ -60,7 +60,9 @@ public sealed partial class StashPanelTests
         module.Setup<StashPanel.Snapshot>("read").SetResult(state with { IdleMinutes = 1 });
         await panel.Find(form).SubmitAsync();
         Assert.Empty(panel.FindAll("#stash-retention-error"));
-        Assert.Contains("Stash retention saved.", panel.Find("[role=status]").TextContent);
+        Assert.Contains("Stash retention saved.", panel.Find(".stash-retention [role=status]").TextContent);
+        panel.Find(input).Input("5");
+        Assert.Empty(panel.Find(".stash-retention [role=status]").TextContent);
     }
 
     [Fact]

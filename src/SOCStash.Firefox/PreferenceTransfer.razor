@@ -13,14 +13,14 @@
     <div class="transfer-panel">
         <p>@T("prefPrivacy")</p>
         <div class="file-actions">
-            <button disabled="@_busy" @onclick="Export">
-                <Icon Name="download" /> @T("groupExport")
-            </button>
             <label class="file-pick">
                 <Icon Name="upload" /> @T("groupImport")
                 <input id="preferences-file" type="file" accept=".json" @ref="_file"
                        disabled="@_busy" @onchange="Read" />
             </label>
+            <button disabled="@_busy" @onclick="Export">
+                <Icon Name="download" /> @T("groupExport")
+            </button>
         </div>
     </div>
     @if (_error is not null)

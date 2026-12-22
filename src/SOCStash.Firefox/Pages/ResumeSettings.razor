@@ -1,26 +1,30 @@
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 
-@if (_settings is not null)
+@if (_settings is not null || _error is not null)
 {
     <section class="resume-settings">
         <h2>@Label("resumeHeading")</h2>
-        <form @onsubmit="() => Save(null)" @onsubmit:preventDefault>
-            <label>
-                <input type="checkbox" style="width:auto;vertical-align:middle" @bind="_settings.Enabled" />
-                @Label("resumeEnabled")
-            </label>
-            <label for="resume-minutes">@Label("resumeMinutes")</label>
-            <input id="resume-minutes" type="number" min="1" max="720" required @bind="_settings.Minutes" />
-            <button type="submit" class="primary">@Label("resumeSave")</button>
-        </form>
-        @foreach (var host in _settings.Hosts)
+        @if (_settings is not null)
         {
-            <button type="button" class="site-pattern" @onclick="() => Save(host)">
-                @Label("resumeRestore").Replace("{0}", host)
-            </button>
+            <form @onsubmit="() => Save(null)" @onsubmit:preventDefault>
+                <label>
+                    <input type="checkbox" @bind="_settings.Enabled" />
+                    @Label("resumeEnabled")
+                </label>
+                <label for="resume-minutes">@Label("resumeMinutes")</label>
+                <input id="resume-minutes" type="number" min="1" max="720" required @bind="_settings.Minutes" />
+                <button type="submit" class="primary"><Icon Name="check" /> @Label("resumeSave")</button>
+            </form>
+            @foreach (var host in _settings.Hosts)
+            {
+                <button type="button" class="site-pattern" @onclick="() => Save(host)">
+                    <Icon Name="rotate-ccw-clock" /> @Label("resumeRestore").Replace("{0}", host)
+                </button>
+            }
         }
-        <p role="status">@_notice</p>
+        <p class="feedback" role="alert">@_error</p>
+        <TransferNotice Success="_success" />
     </section>
 }
 
@@ -37,7 +41,8 @@
     private DotNetObjectReference<ResumeSettings>? _reference;
     private Dictionary<string, string> _strings = [];
     private Preferences? _settings;
-    private string? _notice;
+    private string? _error;
+    private TransferNotice.Result? _success;
 
     private string Label(string key) => _strings.GetValueOrDefault(key, "");
 
@@ -55,7 +60,7 @@
         }
         catch (JSException)
         {
-            _notice = Label("resumeFailed");
+            _error = Label("resumeFailed");
         }
     }
 
@@ -66,10 +71,11 @@
         try
         {
             _settings = await _module.InvokeAsync<Preferences?>("readResumeSettings");
+            _error = null;
         }
         catch (JSException)
         {
-            _notice = Label("resumeFailed");
+            _error = Label("resumeFailed");
         }
         await InvokeAsync(StateHasChanged);
     }
@@ -77,14 +83,16 @@
     private async Task Save(string? host)
     {
         if (_settings is null || _module is null) return;
+        _error = null;
+        _success = null;
         try
         {
             await _module.InvokeVoidAsync("saveResumeSettings", _settings.Enabled, _settings.Minutes, host);
-            _notice = Label("resumeSaved");
+            _success = new(Label("resumeSaved"));
         }
         catch (JSException)
         {
-            _notice = Label("resumeFailed");
+            _error = Label("resumeFailed");
         }
     }
 

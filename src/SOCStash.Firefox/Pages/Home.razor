@@ -100,7 +100,7 @@
                     }
                 </div>
                 <p>@Label("appearanceHint")</p>
-                <p role="status">@_appearanceError</p>
+                <p class="feedback" role="alert">@_appearanceError</p>
             </section>
         }
         @if (_view == "preferences")
@@ -109,15 +109,17 @@
         }
     }
     <SOCStash.Firefox.Stashes.StashPanel OpenTemplates="OpenTemplates" />
-    <p role="status">@ShortcutNotice</p>
+    <p class="feedback @(_shortcutFailed ? "feedback-error" : null)" role="status">@ShortcutNotice</p>
     @if (Offer is { } offer)
     {
-        <section aria-label="@Label("stashShortcutDescription")">
+        <section class="shortcut-offer" aria-label="@Label("stashShortcutDescription")">
             @if (offer.Pattern is { } pattern)
             {
                 <p class="site-pattern">@pattern</p>
                 <div class="site-actions">
-                    <button type="button" disabled="@Busy" @onclick="() => ActivateOfferAsync(offer, pattern)">
+                    <button type="button" class="primary" disabled="@Busy"
+                            @onclick="() => ActivateOfferAsync(offer, pattern)">
+                        <Icon Name="globe" />
                         @Label(offer.Restore ? "stashShortcutRestore" : "stashShortcutEnable")
                     </button>
                     <button type="button" @onclick="() => DismissOfferAsync(offer)">@Label("stashCancel")</button>
@@ -125,7 +127,7 @@
             }
             else
             {
-                <p role="status">@Label("siteUnavailable")</p>
+                <p role="status" class="feedback feedback-error">@Label("siteUnavailable")</p>
             }
         </section>
     }
@@ -141,7 +143,7 @@
             </button>
         </form>
         <span id="site-query-hint" aria-live="polite">@QueryHint</span>
-        <p role="status">@Error</p>
+        <p class="feedback" role="alert">@Error</p>
         @if (Ready && Entries.Length == 0)
         {
             <p>@Label("emptySites")</p>
@@ -333,6 +335,7 @@
     private string? Error { get; set; }
     private ShortcutOffer? Offer { get; set; }
     private string? ShortcutNotice { get; set; }
+    private bool _shortcutFailed;
     private long _shortcutRevision;
     private bool Ready { get; set; }
     private bool Busy { get; set; }
@@ -399,6 +402,7 @@
         {
             if (_module is { } module && await module.InvokeAsync<bool>("shortcutUnavailable"))
             {
+                _shortcutFailed = true;
                 ShortcutNotice = Label("stashShortcutUnavailable");
                 await InvokeAsync(StateHasChanged);
             }
@@ -418,7 +422,9 @@
             var entries = await module.InvokeAsync<EntryView[]?>("activateShortcutOffer", offer.Id);
             if (entries is null) return;
             Entries = entries;
-            ShortcutNotice = Label(Entries.FirstOrDefault(entry => entry.Pattern == pattern)?.Status switch
+            var status = Entries.FirstOrDefault(entry => entry.Pattern == pattern)?.Status;
+            _shortcutFailed = status != "active";
+            ShortcutNotice = Label(status switch
             {
                 "active" => "siteEnabled",
                 "denied" => "denied",
@@ -429,6 +435,7 @@
         }
         catch (JSException)
         {
+            _shortcutFailed = true;
             ShortcutNotice = Label("failed");
         }
         finally
@@ -534,6 +541,7 @@
 
     private async Task UpdateQueryHintAsync()
     {
+        Error = null;
         QueryHint = null;
         var draft = Pattern;
         if (_module is null) return;

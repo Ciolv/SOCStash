@@ -224,6 +224,9 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await review(file);
   await expect(apply).toBeDisabled();
   await expect(preview.locator(".warning").getByRole("checkbox")).toBeVisible();
+  await expect(panel.getByLabel("Choose an action")).toHaveValue("");
+  await expect(panel).toContainText("Kibana Query Language");
+  await expect(panel).not.toContainText("(kql)");
   await panel.getByLabel("Resolve conflict").selectOption("Replace");
   await panel.getByLabel("Choose an action").selectOption("override");
   await expect(panel).toContainText("expiring immediately · 1");

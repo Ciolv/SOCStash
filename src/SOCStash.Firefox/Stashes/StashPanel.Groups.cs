@@ -34,6 +34,7 @@ public partial class StashPanel
     private string _alias = "";
     private string? _inline;
     private string? _groupError;
+    private bool _workspaceGroupAction;
     private string? _groupFocus;
     private Preview[]? _preview;
     private readonly HashSet<string> _chosen = [];
@@ -96,9 +97,10 @@ public partial class StashPanel
         }
     }
 
-    private async Task RunGroupAsync(Func<Task> action)
+    private async Task RunGroupAsync(Func<Task> action, bool workspace = false)
     {
         if (_module is null || _savingGroup || _edit is not null) return;
+        _workspaceGroupAction = workspace;
         _savingGroup = true;
         _groupSuccess = null;
         _groupError = null;
@@ -141,7 +143,7 @@ public partial class StashPanel
             _chosen.Clear();
         }
         await RefreshStashes();
-    });
+    }, workspace: action == "select" || _inline is not null);
 
     private Task PreviewAsync(string? pattern = null) => RunGroupAsync(async () =>
     {
@@ -185,7 +187,7 @@ public partial class StashPanel
             _groupError = Label("poolChanged");
             return;
         }
-        if (_review?.Notices is { Length: > 0 } notices) _poolNotice = FormatNotices(notices);
+        if (_review?.Notices is { Length: > 0 } notices) _poolNotices = notices;
         _review = null;
         _preview = null;
         EditGroup();
@@ -196,7 +198,7 @@ public partial class StashPanel
     private Task ChooseGroupAsync(Group group)
     {
         if (_mode != "all") return ChangeGroupAsync("select", group.Id);
-        return RunGroupAsync(() => GroupCallAsync<object?>("focusGroup", "section-" + group.Id, true));
+        return RunGroupAsync(() => GroupCallAsync<object?>("focusGroup", "section-" + group.Id, true), workspace: true);
     }
 
     private async Task NavigateGroupAsync(KeyboardEventArgs args, Group group)

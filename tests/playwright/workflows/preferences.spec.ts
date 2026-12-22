@@ -58,6 +58,8 @@ test("preferences adapt to width, follow the OS and persist an explicit choice",
   await page.locator("#preferences-open").click();
   const categories = page.locator(".preference-nav");
   await expect(categories).toBeVisible();
+  await page.locator("#preferences-file").press("Tab");
+  await expect(page.locator(".transfer .file-actions button")).toBeFocused();
   await page.locator("[data-destination=appearance]").click();
   await expect(categories).toBeHidden();
   const color = () =>

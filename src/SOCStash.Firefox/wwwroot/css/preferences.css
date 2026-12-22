@@ -34,7 +34,8 @@
 .activation:not([data-view="sites"]) .managed-sites,
 .activation:not([data-view="resume"]) .resume-settings,
 .activation:not([data-view="retention"]) .stash-retention,
-.activation:not([data-view="groups"]) .group-settings,
+.activation:not([data-view="groups"]) :is(.group-settings, .group-feedback),
+.activation:not([data-view="groups"], [data-view="pools"], [data-view="workspace"]) .language-feedback,
 .activation:not([data-view="pools"]) .pool-settings,
 .activation:not([data-view="templates"]) .template-settings,
 .activation:not([data-view="workspace"]) .workspace-only,
@@ -85,13 +86,42 @@
   padding-block: 0.75rem;
 }
 .activation .pool-settings { text-align: start; }
-.activation .resume-settings form { display: grid; gap: 0.5rem; }
-.activation .resume-settings input[type="checkbox"] { min-height: auto; }
+.activation :is(.resume-settings, .stash-retention) form { display: grid; gap: 0.5rem; }
+.resume-settings form > button { justify-self: start; }
+.resume-settings label:has(input) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.activation .resume-settings input[type="checkbox"] {
+  flex: none;
+  min-height: auto;
+  width: auto;
+  margin: 0.2rem 0 0;
+}
+.activation .resume-settings .site-pattern {
+  display: flex;
+  justify-content: flex-start;
+  text-align: start;
+  margin-block: 0.625rem 0;
+}
+.resume-settings .site-pattern svg { color: var(--brand); }
+:is(.resume-settings, .stash-retention) label[for] { font-weight: 600; }
+#site-query-hint, #pool-empty { color: var(--quiet); font-size: 0.8125rem; }
+.shortcut-offer {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  grid-column: 1 / -1;
+}
+.shortcut-offer .site-actions { margin-block-start: 0.625rem; }
 .activation .stash-retention input { inline-size: 100%; }
 .activation .managed-sites form { margin-block: 1rem; }
 
 /* Management controls stay recognizable without hover, including the native file chooser. */
-:is(.managed-sites, .group-settings, .pool-settings, .template-settings, .transfer) {
+:is(.managed-sites, .group-settings, .pool-settings, .template-settings, .transfer,
+    .resume-settings, .stash-retention, .shortcut-offer) {
   :is(button, .file-pick) {
     display: inline-flex;
     align-items: center;
@@ -174,6 +204,7 @@
   margin: 0;
 }
 .managed-sites > article p { margin: 0; }
+.managed-sites [data-state="failed"] .site-state { color: var(--danger); }
 .site-pattern { font-weight: 550; }
 .site-state { font-size: 0.8125rem; }
 .managed-sites [data-state="active"] .site-state {
@@ -184,13 +215,20 @@
   background: var(--soft);
   font-weight: 600;
 }
-@container sites (14rem <= width < 18rem) {
+@container sites (14rem <= width < 22rem) {
   .managed-sites > article { grid-template-columns: minmax(0, 1fr) fit-content(50%); }
   .managed-sites .site-pattern { grid-column: 1 / -1; }
   .managed-sites .site-actions { justify-content: flex-end; }
+  .managed-sites [data-state]:has(.site-actions button + button) .site-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .managed-sites [data-state]:has(.site-actions button + button) .site-state { grid-column: 1 / -1; }
 }
 @container sites (min-width: 18rem) {
   .managed-sites form { grid-template-columns: minmax(0, 1fr) fit-content(45%); }
+}
+@container sites (min-width: 22rem) {
   .managed-sites > article { grid-template-columns: minmax(0, 1fr) fit-content(40%); }
   .managed-sites .site-actions {
     grid-column: -2;
@@ -227,6 +265,7 @@
   .activation > :is(.appearance-settings, .managed-sites, .resume-settings, .stash-panel) {
     grid-column: 2;
   }
+  .activation[data-view="preferences"] > .transfer { grid-column: 2; grid-row: span 5; }
   #preferences-back, .preference-nav button > svg, .preference-nav small { display: none; }
 }
 

@@ -71,6 +71,9 @@ test("sidebar rejects invalid input and requests both shorthand origins together
   await input.fill("file:///example");
   await input.press("Enter");
   await expect(page.getByText(messages.invalidPattern.message)).toBeVisible();
+  await input.fill(draft);
+  await expect(hint).toBeVisible();
+  await expect(page.getByText(messages.invalidPattern.message)).toBeHidden();
   await input.fill("Example.test");
   await input.press("Enter");
   await expect(page.locator(".managed-sites .site-pattern")).toHaveText([
@@ -81,4 +84,10 @@ test("sidebar rejects invalid input and requests both shorthand origins together
     page.getByRole("button", { name: /^Grant access:/ }),
   ).toHaveCount(2);
   await expect(input).toHaveValue("");
+  await page.setViewportSize({ width: 360, height: 640 });
+  const grant = page.getByRole("button", { name: /^Grant access:/ }).first();
+  const remove = page.getByRole("button", { name: /^Remove:/ }).first();
+  expect(await grant.evaluate((button) => button.clientHeight)).toBe(
+    await remove.evaluate((button) => button.clientHeight),
+  );
 });

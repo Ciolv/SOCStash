@@ -117,14 +117,15 @@
                            aria-describedby="@(_retentionError is null ? null : "stash-retention-error")"
                            readonly="@_busy" />
                     <button type="submit" class="primary" disabled="@_busy" data-edit-interruption>
-                        @Label("stashRetentionSave")
+                        <Icon Name="check" /> @Label("stashRetentionSave")
                     </button>
                 </div>
                 @if (_retentionError is not null)
                 {
-                    <p id="stash-retention-error" role="alert">@_retentionError</p>
+                    <p id="stash-retention-error" class="feedback" role="alert">@_retentionError</p>
                 }
             </form>
+            <TransferNotice Success="_retentionSuccess" />
         </section>
         <section class="language-settings pool-settings">
             <h2>@Label("languagePools")</h2>
@@ -188,14 +189,17 @@
                             }
                         </fieldset>
                         <label for="pool-default">@Label("poolDefault")</label>
+                        @if (editing.Members.Count == 0)
+                        {
+                            <span id="pool-empty">@Label("poolUnavailable")</span>
+                        }
                         <select id="pool-default" value="@(editing.DefaultId ?? "")"
+                                aria-describedby="@(editing.Members.Count == 0 ? "pool-empty" : null)"
                                 disabled="@(editing.Members.Count == 0)"
                                 @onchange='e => editing.Select(e.Value?.ToString() ?? "")'>
                             @if (editing.DefaultId is null)
                             {
-                                <option value="" disabled>
-                                    @Label(editing.Members.Count == 0 ? "poolUnavailable" : "poolRequired")
-                                </option>
+                                <option value="" disabled>@Label("tplChoose")</option>
                             }
                             @foreach (var id in editing.Members)
                             {
@@ -217,14 +221,25 @@
                     </button>
                 }
             </fieldset>
+            @if (_poolError is not null)
+            {
+                <p class="feedback" role="alert">@_poolError</p>
+            }
         </section>
-        @if (_poolError is not null || _languageFailed)
+        @if (_overrideError is not null)
         {
-            <p role="alert">@(_poolError ?? Label("poolFailed"))</p>
+            <p class="feedback workspace-only" role="alert">@_overrideError</p>
         }
-        @if (_poolNotice is not null)
+        @if (_languageFailed)
         {
-            <p role="status">@_poolNotice</p>
+            <p class="feedback language-feedback" role="alert">@Label("poolFailed")</p>
+        }
+        @if (_poolNotices.Length > 0)
+        {
+            var failed = _poolNotices.Any(n => n.Key is "poolFailed" or "poolOverrideFailed");
+            <p class="feedback language-feedback @(failed ? "feedback-error" : null)" role="status">
+                @FormatNotices(_poolNotices)
+            </p>
         }
         <section class="group-settings">
             <h2>@Label("groups")</h2>
@@ -351,11 +366,15 @@
         </section>
         @if (_alias.Trim().Length > 0 && _groups.Any(g => g.Id != _groupId && g.Alias == _alias.Trim()))
         {
-            <p role="status">@Label("groupCollision")</p>
+            <p class="feedback @(_inline is null ? "group-feedback" : "workspace-only")" role="status">
+                @Label("groupCollision")
+            </p>
         }
         @if (_groupError is not null)
         {
-            <SettingsError Heading="@Label("settingsError")" Message="@_groupError" />
+            <div class="@(_workspaceGroupAction ? "workspace-only" : "group-feedback")">
+                <SettingsError Heading="@Label("settingsError")" Message="@_groupError" />
+            </div>
         }
         <div id="stash-navigation" class="group-layout workspace-only @_mode @(_switcher ? "expanded" : "compact")"
              @onkeydown="SwitcherKey">
