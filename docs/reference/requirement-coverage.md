@@ -129,6 +129,7 @@ The [rendered field change](../../openspec/changes/archive/2026-12-21-extend-ren
 extends capture in authorized top-level documents. The [manual selection workflows][rendered-tests]
 cover live text controls, mixed selections and password exclusion. The [detection workflows][detected-workflows]
 cover nearby labels, linked values in tables, definitions and declarative rule fallback. No profiles ship.
+Firefox tests check Ctrl outlines on light and dark surfaces and with forced colors enabled.
 The [append tests][detected-core-tests] check type metadata and duplicate handling across capture paths.
 The [table change](../../openspec/changes/archive/2026-12-21-capture-explicit-table-fields/proposal.md)
 covers CAP-03 §7 and CAP-04 §7 for named headers and one-to-one row or column scopes.

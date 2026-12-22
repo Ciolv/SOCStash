@@ -60,6 +60,8 @@
     if (!overlay) return;
     const root = overlay.shadowRoot!;
     root.replaceChildren();
+    // Prefer the site's scheme, falling back to the browser on unthemed pages.
+    const scheme = getComputedStyle(document.documentElement).colorScheme;
     for (const candidate of candidates) {
       const a = candidate.label.getBoundingClientRect();
       const b = candidate.value.getBoundingClientRect();
@@ -86,8 +88,11 @@
         const outline = document.createElement("div");
         outline.style.cssText =
           `position:fixed;pointer-events:none;box-sizing:border-box;` +
-          `border:2px solid #0064c8;left:${rect.left}px;top:${rect.top}px;` +
+          "border:2px solid light-dark(#08744c,#76e1ad);border-radius:6px;" +
+          "box-shadow:0 0 0 1px light-dark(#fff,#101a17);" +
+          `left:${rect.left}px;top:${rect.top}px;` +
           `width:${rect.right - rect.left}px;height:${rect.bottom - rect.top}px`;
+        outline.style.colorScheme = scheme === "normal" ? "light dark" : scheme;
         root.append(outline);
       }
     }
@@ -104,6 +109,7 @@
     overlay = document.createElement("div");
     overlay.style.cssText =
       "all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646";
+    overlay.ariaHidden = "true";
     overlay.attachShadow({ mode: "open" });
     document.documentElement.append(overlay);
     scan();
