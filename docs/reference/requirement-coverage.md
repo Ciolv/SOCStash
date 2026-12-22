@@ -116,6 +116,9 @@ The [large stash workflow](../../tests/playwright/workflows/large-stash.spec.ts)
 reveals focused controls under the [rendering contract](../../openspec/specs/sidebar-rendering/spec.md).
 This verifies rendering and focus, without setting a timing threshold for scrolling.
 
+The [retention workflow](../../tests/playwright/workflows/stash-retention.spec.ts) verifies the divider
+between stash summaries after pinning and unpinning under STASH-01 and STASH-08.
+
 ## Captured pair editing
 
 Evidence: [pair editing spec][edit-spec], [archived findings][edit-findings], [edit rules tests][edit-core-tests],
