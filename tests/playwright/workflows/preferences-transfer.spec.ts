@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "./coverage-fixture";
-import { expectFileActions } from "./preferences";
+import { expectFileActions, expectTransferNotice } from "./preferences";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 import { readFile } from "node:fs/promises";
@@ -11,6 +11,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   context,
   page,
 }) => {
+  test.setTimeout(90_000);
   await page.setViewportSize({ width: 196, height: 700 });
   await context.addInitScript((strings) => {
     const signal = { addListener() {}, removeListener() {} };
@@ -75,6 +76,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
     return JSON.parse(await readFile(await (await pending).path(), "utf8"));
   };
   const empty = await download();
+  await expectTransferNotice(panel, "Download requested.");
   expect(empty.templates.templates).toEqual([]);
   expect(empty.settings.pools).toEqual([]);
   const file = {
@@ -167,7 +169,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await apply.click();
   await expect(panel).toContainText("Review again");
   await apply.click();
-  await expect(panel).toContainText("Saved Dark");
+  await expectTransferNotice(panel, "Saved Dark");
   await expect(second.locator("main")).toHaveAttribute("data-theme", "dark");
   const saved = await download();
   expect(saved.templates).toEqual(file.templates);

@@ -202,19 +202,7 @@
         }
         else
         {
-            <div id="site-result" role="status" aria-atomic="true">
-                @if (_noticeTimer is not null)
-                {
-                    <div class="site-notice">
-                        <Icon Name="check" />
-                        <span>@FileNotice</span>
-                    </div>
-                }
-                else
-                {
-                    @FileNotice
-                }
-            </div>
+            <TransferNotice Id="site-result" Success="_siteSuccess" Status="@FileNotice" />
         }
     </section>
     <ResumeSettings />
@@ -473,6 +461,7 @@
     private ElementReference _file;
     private string? FileError { get; set; }
     private string? FileNotice { get; set; }
+    private TransferNotice.Result? _siteSuccess;
     private SitePreview? _siteReview;
     public sealed record SitePreview(SiteImportReview.SiteCounts Counts, SiteImportReview.Site[] Sites);
     public sealed record FileResult(int Imported, int Skipped, int Duplicates, bool ActivationFailed,
@@ -487,6 +476,7 @@
     {
         if (Busy || _module is null) return;
         _siteReview = null;
+        _siteSuccess = null;
         FileError = FileNotice = null;
         try { await _module.InvokeVoidAsync("cancelSites"); }
         catch (JSException) { FileError = Label("sitesReadFailed"); }
@@ -496,8 +486,7 @@
     {
         if (_module is not { } module || Busy) return;
         Busy = true;
-        _noticeTimer?.Cancel();
-        _noticeTimer = null;
+        _siteSuccess = null;
         FileNotice = null;
         FileError = null;
         try
@@ -505,8 +494,7 @@
             if (!import)
             {
                 await module.InvokeVoidAsync("exportSites");
-                FileNotice = Label("sitesDownload");
-                _ = DismissNoticeAsync();
+                _siteSuccess = new(Label("sitesDownload"));
                 return;
             }
 
@@ -527,10 +515,10 @@
                 return;
             }
 
-            FileNotice = string.Format(System.Globalization.CultureInfo.CurrentCulture, Label("sitesCounts"),
+            var summary = string.Format(System.Globalization.CultureInfo.CurrentCulture, Label("sitesCounts"),
                 result.Imported, result.Skipped, result.Duplicates);
-            if (result.ActivationFailed) FileError = FileNotice + " " + Label("sitesActivationFailed");
-            else _ = DismissNoticeAsync();
+            if (result.ActivationFailed) FileError = summary + " " + Label("sitesActivationFailed");
+            else _siteSuccess = new(summary);
         }
         catch (JSException)
         {
@@ -600,30 +588,8 @@
         }
     }
 
-    private CancellationTokenSource? _noticeTimer;
-
-    private async Task DismissNoticeAsync()
-    {
-        using var timer = new CancellationTokenSource();
-        _noticeTimer = timer;
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(5), timer.Token);
-            if (_noticeTimer != timer) return;
-            _noticeTimer = null;
-            FileNotice = null;
-            StateHasChanged();
-        }
-        catch (OperationCanceledException) when (timer.IsCancellationRequested)
-        {
-            // A new file action or sidebar shutdown superseded this notice.
-        }
-    }
-
     public async ValueTask DisposeAsync()
     {
-        _noticeTimer?.Cancel();
-        _noticeTimer = null;
         if (_module is { } module)
         {
             _module = null;

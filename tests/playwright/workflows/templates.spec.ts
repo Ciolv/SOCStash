@@ -7,6 +7,7 @@ import {
   expectDeletion,
   expectFileActions,
   expectSettingsAction,
+  expectTransferNotice,
 } from "./preferences";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
@@ -91,6 +92,8 @@ test("copies independent occurrences and keeps source after reload", async ({
   await expect(selected).toBeDisabled();
   await panel.getByRole("checkbox").check();
   await expect(selected).toBeEnabled();
+  await selected.click();
+  await expectTransferNotice(panel, "Download requested.");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);
@@ -146,7 +149,9 @@ test("reviews conflicts and offers exact text on clipboard rejection", async ({
   const confirm = panel.getByText("Confirm import");
   await load("first");
   await confirm.click();
-  await expect(panel.getByRole("status")).toContainText("Added 1");
+  await expectTransferNotice(panel, "Added 1");
+  await panel.getByRole("button", { name: "Export all" }).click();
+  await expectTransferNotice(panel, "Download requested.");
   await page.setViewportSize({ width: 196, height: 700 });
   await load("second");
   const preview = panel.getByRole("group", { name: "Review changes" });

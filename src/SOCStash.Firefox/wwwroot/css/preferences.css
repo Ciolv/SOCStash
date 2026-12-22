@@ -134,7 +134,7 @@
   padding-block-start: 0.875rem;
 }
 .site-files .file-actions { border: 0; padding: 0; }
-.site-notice {
+.transfer-notice {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;

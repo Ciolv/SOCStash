@@ -241,7 +241,7 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export sites" }).press("Enter");
   const path = await (await download).path();
-  const notice = page.locator("#site-result .site-notice");
+  const notice = page.locator("#site-result .transfer-notice");
   await expect(notice).toHaveText("Download requested.");
   await expect(notice.locator("svg")).toBeVisible();
   await expect(notice).toHaveCount(0, { timeout: 8000 });

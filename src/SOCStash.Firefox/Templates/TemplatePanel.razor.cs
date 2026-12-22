@@ -35,7 +35,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         "tplRetry", "tplManual", "tplClose", "tplPick", "tplCopy", "tplLanguageError", "tplBodyError", "tplSyntax",
         "tplFile", "tplNewer", "tplInvalid", "tplImported", "tplStale", "tplRemoved", "tplWriteError", "tplReadError",
         "tplChanged", "tplIneligible", "tplFormat", "tplBlank", "tplCopied", "tplMissing", "tplRejected",
-        "tplExportError", "prefCounts", "prefReview", "settingsError",
+        "tplExportError", "sitesDownload", "prefCounts", "prefReview", "settingsError",
         "tplSuccess", "tplZero", "tplSearch", "tplFrequent", "tplResults", "tplNoResults", "tplLibrarySearch", "tplMore"
     ];
     private Dictionary<string, string> _strings = [];

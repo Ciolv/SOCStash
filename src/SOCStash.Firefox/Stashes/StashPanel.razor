@@ -318,11 +318,11 @@
                         <Icon Name="upload" /> @Label("groupImport")
                         <input id="group-file" type="file" accept=".json" @ref="_file" @onchange="ReviewAsync" />
                     </label>
-                    <button type="button"
-                            @onclick='() => RunGroupAsync(() => GroupCallAsync<object?>("downloadSettings"))'>
+                    <button type="button" @onclick="ExportGroupsAsync">
                         <Icon Name="download" /> @Label("groupExport")
                     </button>
                 </div>
+                <TransferNotice Success="_groupSuccess" />
                 @if (_review is { } review)
                 {
                     <ImportReview Labels="_strings" Busy="_savingGroup" Ready="review.Complete"
@@ -783,7 +783,7 @@
         "groups", "groupMode", "groupVertical", "groupHorizontal", "groupAll",
         "groupNone", "groupEdit", "groupRemove", "removeGroupPrompt", "groupPattern", "groupAlias",
         "groupAdd", "groupSave", "groupPreview", "groupNoHosts", "groupConfirm",
-        "groupExport", "groupImport", "groupReplace", "prefApply", "groupCollision",
+        "groupExport", "groupImport", "groupImported", "sitesDownload", "groupReplace", "prefApply", "groupCollision",
         "groupActive", "groupInvalid", "groupAliasInvalid", "groupConflict", "groupFileInvalid",
         "settingsError", "groupFileNewer", "groupFileInvalidAt",
         "stashSwitch", "stashActions", "stashUnpin", "stashFields", "stashCopyShort",

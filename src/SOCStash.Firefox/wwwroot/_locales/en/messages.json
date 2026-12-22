@@ -538,6 +538,9 @@
   "groupExport": {
     "message": "Export settings"
   },
+  "groupImported": {
+    "message": "Group settings imported."
+  },
   "groupImport": {
     "message": "Import settings"
   },

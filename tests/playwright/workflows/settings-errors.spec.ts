@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
-import { preferences } from "./preferences";
+import { expectTransferNotice, preferences } from "./preferences";
 import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
@@ -9,6 +9,7 @@ import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages
 test("settings review distinguishes unsupported versions and invalid fields", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 196, height: 640 });
   await page.addInitScript((strings) => {
     const signal = { addListener() {}, removeListener() {} };
@@ -47,6 +48,9 @@ test("settings review distinguishes unsupported versions and invalid fields", as
       buffer: Buffer.from(JSON.stringify(file)),
     });
   await page.emulateMedia({ colorScheme: "dark" });
+  const groups = page.locator(".group-settings");
+  await groups.getByText("Export settings").click();
+  await expectTransferNotice(groups, "Download requested.");
   await review({ version: 2 });
   const alert = page.getByRole("alert").filter({ hasText: "Error" });
   await expect(alert.locator("strong")).toHaveText("Error");
@@ -65,7 +69,7 @@ test("settings review distinguishes unsupported versions and invalid fields", as
   expect(await alert.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
-  await review({
+  const incoming = {
     version: 1,
     mode: "all",
     selected: "",
@@ -81,7 +85,8 @@ test("settings review distinguishes unsupported versions and invalid fields", as
     pools: [
       { id: "elastic", name: "Elastic", members: ["kql"], defaultId: "kql" },
     ],
-  });
+  };
+  await review(incoming);
   const preview = page.getByRole("group", { name: "Review changes" });
   await expect(preview.locator("h3 .preference-symbol")).toHaveCount(3);
   await expect(preview).toContainText("Operations (one.test)");
@@ -92,4 +97,8 @@ test("settings review distinguishes unsupported versions and invalid fields", as
   await preview.getByRole("button", { name: "Cancel" }).press("Enter");
   await expect(preview).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("written"))).toBeNull();
+  await expect(groups.locator(".transfer-notice")).toHaveCount(0);
+  await review(incoming);
+  await preview.getByText("Apply settings").click();
+  await expectTransferNotice(groups, "Group settings imported.");
 });
