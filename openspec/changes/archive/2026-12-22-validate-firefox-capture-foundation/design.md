@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 See [proposal.md](./proposal.md) for the scope. The existing profile smoke test checks that SOCStash is enabled
 after reopening Firefox. It does not observe document execution or background command recovery.
-[ADR 0002](../../../adr/0002-background-coordinates-commands.md) leaves the Firefox C# hosting mechanism open.
+[ADR 0002](../../../../adr/0002-background-coordinates-commands.md) leaves the Firefox C# hosting mechanism open.
 
 ## Goals / Non-Goals
 
@@ -33,7 +33,7 @@ observable in a packaged fixture build.
    operations. Use xUnit with controlled adapters for the application behavior and packaged Firefox for the real
    runtime and storage path. A sidebar-hosted command or a TypeScript copy of the rule would not test ADR 0002.
 3. **Observe transaction outcomes directly.** Following
-   [ADR 0003](../../../adr/0003-store-active-stash-with-stashes.md), keep stash state and the active pointer in one
+   [ADR 0003](../../../../adr/0003-store-active-stash-with-stashes.md), keep stash state and the active pointer in one
    IndexedDB database. Include a fixture operation that updates both atomically. Use explicit checkpoints to
    distinguish interruption before commit from interruption after commit but before notification. After a cold
    restart, read committed state afresh rather than relying on an in-memory queue or a sidebar cache.
@@ -45,7 +45,7 @@ observable in a packaged fixture build.
 - **A browser restart can hide the background lifecycle being tested.** Verify that a new background instance
   handles the command with the sidebar closed. Record separately whether Firefox itself was restarted.
 - **Native interactions may not be automatable.** Reuse the dedicated profile documented in
-  [ADR 0005](../../../adr/0005-separate-workflow-and-firefox-binding-tests.md). Record reproducible manual checks
+  [ADR 0005](../../../../adr/0005-separate-workflow-and-firefox-binding-tests.md). Record reproducible manual checks
   where Playwright cannot drive or observe the native behavior. Do not treat a fixture workflow as native evidence.
 
 ## Migration Plan

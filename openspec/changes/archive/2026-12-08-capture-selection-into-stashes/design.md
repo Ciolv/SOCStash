@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 The [proposal](proposal.md) builds on the shipped toolbar permission flow and the activation coordinator's
 document-scoped instrumentation connection. That connection currently has no capture handlers. The Blazor
 sidebar manages site entries, and the shared Core has no shipped stash commands. The
-[spike findings](../../validate-firefox-capture-foundation/findings.md) exercised fixture C# rules and IndexedDB
+[spike findings](../2026-12-22-validate-firefox-capture-foundation/findings.md) exercised fixture C# rules and IndexedDB
 in a Developer Edition event page, not the product extension or ESR.
 
 ## Goals / Non-Goals

@@ -20,6 +20,12 @@ If the change is feasibility work only or covers no requirement, leave the cover
 
 ## Firefox site activation
 
+The [capture foundation findings][foundation-evidence] document why host-wide registration failed
+the query-specific activation check in the Firefox fixture. This feasibility study also tested
+background command ordering and recovery after interruption.
+
+[foundation-evidence]: ../../openspec/changes/archive/2026-12-22-validate-firefox-capture-foundation/findings.md
+
 Evidence: [main activation spec][activation-spec], [archived scope][activation-proposal],
 and [Firefox ESR verification][activation-evidence]. No requirement below is fully implemented as a whole.
 
