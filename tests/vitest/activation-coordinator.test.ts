@@ -85,7 +85,7 @@ it("does not restore a removed entry when an older permission prompt resolves", 
   expect(grants.size).toBe(0);
 });
 
-it("registers only exactly representable and granted entries, removing stale registrations", async () => {
+it("registers a checker only on granted hosts, removing stale registrations", async () => {
   const { coordinator, grants, registrations } = fixture();
   grants.add(wide);
   await coordinator.request({
@@ -99,10 +99,11 @@ it("registers only exactly representable and granted entries, removing stale reg
     pattern: constrained,
   });
   expect(views).toContainEqual(
-    expect.objectContaining({ pattern: constrained, status: "unsupported" }),
+    expect.objectContaining({ pattern: constrained, status: "active" }),
   );
   expect([...registrations.values()].map(({ matches }) => matches)).toEqual([
     [wide],
+    [narrow],
   ]);
   grants.clear();
   expect(await coordinator.request({ type: "activation-list" })).toContainEqual(
@@ -144,13 +145,15 @@ it("targets the currently matching document and tears down its connection on ent
   });
   expect(api.scripting.executeScript).toHaveBeenCalledExactlyOnceWith({
     target: { tabId: 2, documentIds: ["current"] },
-    files: ["js/capture/detection.js", "js/activation/instrumentation.js"],
+    files: ["js/activation/url-gate.js"],
   });
   const stop = vi.fn();
   const forget = coordinator.connect(
     "https://sub.example.test/",
     "current",
     stop,
+    vi.fn(),
+    2,
   );
   await coordinator.request({ type: "activation-remove", pattern: narrow });
   expect(stop).toHaveBeenCalledOnce();
@@ -314,11 +317,7 @@ it("reconciles once with local grants, including on restart", async () => {
   grants.clear();
   const restart = createCoordinator(api as unknown as FirefoxApi);
   const views = await restart.request({ type: "activation-list" }, true);
-  expect(views.map((v) => v.status)).toEqual([
-    "revoked",
-    "revoked",
-    "unsupported",
-  ]);
+  expect(views.map((v) => v.status)).toEqual(["revoked", "revoked", "revoked"]);
   expect(registrations.size).toBe(0);
 });
 
@@ -422,4 +421,171 @@ it("forgets an interrupted dispatch when access is revoked before a connection o
   grants.add(narrow);
   await coordinator.request({ type: "activation-list" }, true);
   expect(api.scripting.executeScript).toHaveBeenCalledTimes(2);
+});
+
+it("checks existing and new routes against the port, path, query and current document", async () => {
+  const { coordinator, api, grants, registrations } = fixture();
+  const pattern = "https://sub.example.test:8443/record/*?case=Blue";
+  const url = "https://sub.example.test:8443/record/2?case=Blue";
+  const sender = { url, documentId: "current", tab: { id: 2 }, frameId: 0 };
+  grants.add(narrow);
+  api.tabs.query.mockResolvedValue([
+    { id: 2, url: "https://sub.example.test/private" },
+  ]);
+  await coordinator.request({ type: "activation-save", pattern });
+  expect([...registrations.values()]).toMatchObject([
+    { matches: [narrow], js: ["js/activation/url-gate.js"] },
+  ]);
+  expect(api.scripting.executeScript).toHaveBeenCalledOnce();
+  const ready = vi.fn();
+  const stop = vi.fn();
+  coordinator.connect(
+    "https://sub.example.test/other",
+    "current",
+    stop,
+    ready,
+    2,
+  );
+  await coordinator.request({ type: "activation-list" });
+  expect(ready).toHaveBeenLastCalledWith(undefined);
+  expect(api.scripting.executeScript).toHaveBeenCalledOnce();
+  const frame = { documentId: "current", url };
+  api.webNavigation.getFrame.mockResolvedValue(frame);
+  await coordinator.navigate(2);
+  expect(ready).toHaveBeenLastCalledWith(url);
+  expect(api.scripting.executeScript).toHaveBeenLastCalledWith({
+    target: { tabId: 2, documentIds: ["current"] },
+    files: ["js/capture/detection.js", "js/activation/instrumentation.js"],
+  });
+  const authorize = () => coordinator.capture(sender, (check) => check());
+  expect(await authorize()).toBe(true);
+  for (const other of [
+    url.replace(":8443", ""),
+    url.replace("Blue", "blue"),
+    url + "&x",
+  ]) {
+    frame.url = other;
+    await coordinator.navigate(2);
+    expect(ready).toHaveBeenLastCalledWith(undefined);
+    expect(await authorize()).toBe(false);
+    expect(await coordinator.hasCaptureGrant(other)).toBe(false);
+    expect(await coordinator.hasSiteGrant(other)).toBe(false);
+  }
+  frame.url = url;
+  await coordinator.navigate(2);
+  expect(ready).toHaveBeenLastCalledWith(url);
+  expect(api.scripting.executeScript).toHaveBeenCalledTimes(2);
+  await coordinator.request({
+    type: "activation-save",
+    pattern: narrow + "/other",
+  });
+  await coordinator.request({ type: "activation-remove", pattern });
+  expect(ready).toHaveBeenLastCalledWith(undefined);
+  expect(grants.has(narrow)).toBe(true);
+  grants.clear();
+  await coordinator.request({ type: "activation-list" });
+  expect(stop).toHaveBeenCalledOnce();
+});
+
+it("refuses a stale capture even if the replacement route also matches", async () => {
+  const { coordinator, grants } = fixture();
+  grants.add(narrow);
+  await coordinator.request({ type: "activation-save", pattern: narrow });
+  const sender = {
+    url: "https://sub.example.test/before",
+    documentId: "current",
+    tab: { id: 2 },
+    frameId: 0,
+  };
+  expect(await coordinator.capture(sender, (check) => check())).toBe(false);
+});
+
+it("does not grant capture if the route changes while loading tools", async () => {
+  const { coordinator, api, grants } = fixture();
+  grants.add(narrow);
+  const pattern = "https://sub.example.test/other";
+  await coordinator.request({ type: "activation-save", pattern });
+  api.scripting.executeScript.mockImplementationOnce(async () => {
+    api.webNavigation.getFrame.mockResolvedValue({
+      documentId: "current",
+      url: "https://sub.example.test/private",
+    });
+    return [{}];
+  });
+  const ready = vi.fn();
+  coordinator.connect(pattern, "current", vi.fn(), ready, 2);
+  await coordinator.navigate(2);
+  expect(ready).toHaveBeenCalled();
+  expect(ready.mock.calls.every(([url]) => url === undefined)).toBe(true);
+});
+
+it("disarms a failed capture tool injection until explicit retry", async () => {
+  const { api, grants } = fixture();
+  const reportFailure = vi.fn();
+  const coordinator = createCoordinator(
+    api as unknown as FirefoxApi,
+    reportFailure,
+  );
+  grants.add(narrow);
+  const pattern = "https://sub.example.test/other";
+  await coordinator.request({ type: "activation-save", pattern });
+  api.scripting.executeScript.mockRejectedValueOnce(new Error("load failed"));
+  const ready = vi.fn();
+  coordinator.connect(pattern, "current", vi.fn(), ready, 2);
+  await coordinator.navigate(2);
+  expect(await coordinator.request({ type: "activation-list" })).toEqual([
+    { pattern, status: "failed" },
+  ]);
+  expect(reportFailure).toHaveBeenCalledOnce();
+  expect(ready).toHaveBeenLastCalledWith(undefined);
+  expect(api.scripting.executeScript).toHaveBeenCalledOnce();
+  expect(await coordinator.hasCaptureGrant(pattern)).toBe(false);
+  expect(
+    await coordinator.request({ type: "activation-save", pattern }),
+  ).toEqual([{ pattern, status: "active" }]);
+});
+
+it("shares one host checker across ports, keeps both constraints on restart and releases the final grant", async () => {
+  const { coordinator, api, registrations, grants } = fixture();
+  grants.add(narrow);
+  const first = "https://sub.example.test:8443/path";
+  const second = "https://sub.example.test:9443/path";
+  await coordinator.transfer(file(first, second), true);
+  expect(registrations.size).toBe(1);
+  const restart = createCoordinator(api as unknown as FirefoxApi);
+  await restart.request({ type: "activation-list" }, true);
+  expect(await restart.hasCaptureGrant(first)).toBe(true);
+  expect(await restart.hasCaptureGrant(second)).toBe(true);
+  expect(await restart.hasCaptureGrant("https://sub.example.test/path")).toBe(
+    false,
+  );
+  await restart.request({ type: "activation-remove", pattern: first });
+  expect(await restart.hasCaptureGrant(first)).toBe(false);
+  expect(registrations.size).toBe(1);
+  expect(grants.has(narrow)).toBe(true);
+  await restart.request({ type: "activation-remove", pattern: second });
+  expect(registrations.size).toBe(0);
+  expect(grants.size).toBe(0);
+});
+
+it("stops a live gate when the current authorization cannot be read", async () => {
+  const { coordinator, api, grants } = fixture();
+  grants.add(narrow);
+  await coordinator.request({ type: "activation-save", pattern: narrow });
+  const stop = vi.fn();
+  const ready = vi.fn();
+  coordinator.connect(
+    "https://sub.example.test/other",
+    "current",
+    stop,
+    ready,
+    2,
+  );
+  await coordinator.navigate(2);
+  expect(ready).toHaveBeenLastCalledWith("https://sub.example.test/other");
+  api.storage.local.get.mockRejectedValueOnce(new Error("unavailable"));
+  await expect(
+    coordinator.request({ type: "activation-list" }),
+  ).rejects.toThrow("unavailable");
+  expect(stop).toHaveBeenCalledOnce();
 });

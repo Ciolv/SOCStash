@@ -56,9 +56,9 @@ describe("Firefox activation planning", () => {
     "https://example.test/alerts/*",
     "https://example.test/?case=*",
     "https://example.test:8443/*",
-  ])("keeps valid but unverified scope %s inactive", (pattern) => {
+  ])("activates constrained scope %s with host access", (pattern) => {
     expect(parsePattern(pattern)?.pattern).toBe(pattern);
-    expect(planActivation({ pattern }, true)).toBe("unsupported");
+    expect(planActivation({ pattern }, true)).toBe("active");
   });
 
   it("distinguishes denied and missing grants", () => {

@@ -129,7 +129,8 @@ export function observe(listener: Sidebar) {
   const refresh = () =>
     void listener.invokeMethodAsync("RefreshActivation").catch(() => undefined);
   shortcutListener = (message) => {
-    if (message.type === "stash-shortcut-changed") {
+    if (message.type === "activation-failed") refresh();
+    else if (message.type === "stash-shortcut-changed") {
       shortcutRevision++;
       currentOffer = undefined;
       void listener.invokeMethodAsync("RefreshShortcut").catch(() => undefined);

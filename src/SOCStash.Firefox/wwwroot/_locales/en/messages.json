@@ -255,7 +255,7 @@
     "message": "The current site is unavailable."
   },
   "activationHint": {
-    "message": "Use the toolbar for this site. A bare host includes subdomains on HTTP and HTTPS."
+    "message": "A bare host includes subdomains on HTTP and HTTPS. Firefox grants host access. SOCStash checks URLs on that host and only reads page content on matching pages."
   },
   "siteQueryHint": {
     "message": "Extra query parameters can prevent a match. A final * matches any remaining text."

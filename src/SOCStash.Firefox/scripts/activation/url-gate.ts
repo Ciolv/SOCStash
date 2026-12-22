@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 Ciolv
+// SPDX-License-Identifier: EUPL-1.2
+
+// Isolated world, top-level documents only. No page content access here.
+(() => {
+  type Tools = {
+    start(check: () => boolean): void;
+    stop(): void;
+    interrupt(): void;
+    feedback(text: string): void;
+  };
+  const scope = globalThis as typeof globalThis & {
+    socstashActivation?: ReturnType<typeof browser.runtime.connect>;
+    socstashCapture?: Tools;
+  };
+  const route = () => location.href.split("#", 1)[0];
+
+  function connect() {
+    const port = browser.runtime.connect({ name: "site-instrumentation" });
+    scope.socstashActivation = port;
+    let established = false;
+    let authorized: string | undefined;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    function pause() {
+      authorized = undefined;
+      clearInterval(timer);
+      scope.socstashCapture?.stop();
+    }
+    function allowed() {
+      if (!authorized || port !== scope.socstashActivation) return false;
+      if (route() === authorized) return true;
+      recheck();
+      return false;
+    }
+    function recheck() {
+      pause();
+      try {
+        port.postMessage({ type: "capture-check" });
+      } catch {
+        // A disconnected background must authorize the new route before use.
+      }
+    }
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", recheck);
+    port.onMessage.addListener((message) => {
+      if (scope.socstashActivation !== port) return;
+      if (message.type === "capture-stop") {
+        established = false;
+        pause();
+      } else if (message.type === "capture-idle") {
+        established = true;
+        pause();
+      } else if (message.type === "capture-ready") {
+        established = true;
+        const expected = message.url.split("#", 1)[0];
+        if (route() !== expected) {
+          pause();
+          return;
+        }
+        if (authorized === expected) return;
+        if (authorized) pause();
+        authorized = expected;
+        // Clear idle overlays even if history notifications are delayed.
+        timer = setInterval(allowed, 100);
+        scope.socstashCapture?.start(allowed);
+      } else if (message.type === "stash-shortcut-feedback" && allowed()) {
+        scope.socstashCapture?.feedback(message.text);
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      if (scope.socstashActivation !== port) return;
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", recheck);
+      clearInterval(timer);
+      if (allowed()) scope.socstashCapture?.interrupt();
+      else pause();
+      authorized = undefined;
+      delete scope.socstashActivation;
+      if (established) connect();
+    });
+  }
+
+  if (!scope.socstashActivation) connect();
+})();

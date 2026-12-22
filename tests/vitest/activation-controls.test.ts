@@ -53,23 +53,29 @@ it.each([true, false])(
   },
 );
 
-it("saves a path-specific pattern without asking for access and routes list and remove", async () => {
+it("requests only the scheme and host for a constrained entry", async () => {
   const sendMessage = vi.fn().mockResolvedValue([]);
   const request = vi.fn();
   vi.stubGlobal("browser", {
     runtime: { sendMessage },
     permissions: { request },
   });
-  const restricted = "https://example.test/specific";
+  const restricted = "https://example.test:8443/specific?q=1";
   await requestAccess(restricted);
   await list();
   await remove(restricted);
   expect(sendMessage.mock.calls).toEqual([
-    [{ type: "activation-save", pattern: restricted }],
+    [
+      expect.objectContaining({
+        type: "activation-begin",
+        pattern: restricted,
+      }),
+    ],
+    [expect.objectContaining({ type: "activation-save", pattern: restricted })],
     [{ type: "activation-list" }],
     [{ type: "activation-remove", pattern: restricted }],
   ]);
-  expect(request).not.toHaveBeenCalled();
+  expect(request).toHaveBeenCalledExactlyOnceWith({ origins: [pattern] });
 });
 
 it("uses available browser labels and falls back to English or the message key", async () => {
