@@ -61,6 +61,49 @@
     );
   }
 
+  // Firefox includes listbox options and output text in an enclosing label's innerText.
+  // Read only caption nodes, without changing page content or the analyst's selection.
+  function caption(label: HTMLElement, value: HTMLElement, started: number) {
+    if (label === value) return "";
+    if (!label.childElementCount) return label.innerText.trim();
+
+    const parts: string[] = [];
+    let excluded = false;
+    function read(element: Element, depth: number): boolean {
+      if (depth > 12) return false;
+      const style = getComputedStyle(element);
+      if (
+        element === value ||
+        element.matches(
+          "input,textarea,select,button,output,meter,progress,script,style",
+        ) ||
+        style.display === "none" ||
+        style.visibility !== "visible" ||
+        Number(style.opacity) === 0
+      ) {
+        excluded = true;
+        return true;
+      }
+      if (element instanceof HTMLBRElement) parts.push(" ");
+      for (const child of element.childNodes) {
+        if (performance.now() - started >= 50) return false;
+        if (child instanceof Text) {
+          const text = child.data;
+          parts.push(
+            style.whiteSpaceCollapse === "collapse"
+              ? text.replace(/[ \t\n\r\f]+/gu, " ")
+              : text,
+          );
+        } else if (child instanceof Element && !read(child, depth + 1))
+          return false;
+      }
+      return true;
+    }
+
+    if (!read(label, 0)) return "";
+    return (excluded ? parts.join("") : label.innerText).trim();
+  }
+
   function shownValue(element: HTMLElement): string {
     if (element instanceof HTMLInputElement) {
       if (
@@ -334,7 +377,7 @@
     for (const relation of resolveAssociations(relations)) {
       if (performance.now() - started >= 50 || result.length >= 500) break;
       if (!visible(relation.label) || !visible(relation.value)) continue;
-      const key = relation.label.innerText.trim();
+      const key = caption(relation.label, relation.value, started);
       const text = shownValue(relation.value).trim();
       if (key && text) result.push({ ...relation, key, text });
     }

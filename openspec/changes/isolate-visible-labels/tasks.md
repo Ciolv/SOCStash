@@ -6,9 +6,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 1. Detected labels
 
-- [ ] 1.1 Cover nested controls, hidden captions and live values in Firefox.
-- [ ] 1.2 Extract the visible caption within the existing scan limits.
+- [x] 1.1 Cover nested controls, hidden captions and live values in Firefox.
+- [x] 1.2 Extract the visible caption within the existing scan limits.
 
 ## 2. Verification
 
-- [ ] 2.1 Run detection workflows, script tests, hooks and OpenSpec validation.
+- [x] 2.1 Run detection workflows, script tests, hooks and OpenSpec validation.

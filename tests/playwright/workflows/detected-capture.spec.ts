@@ -508,3 +508,39 @@ test("table fields reject ambiguous, cross-table, guessed and compound values", 
   });
   expect(candidates).toEqual([["preferred", "single"]]);
 });
+
+test("visible captions exclude nested values, options and hidden text", async ({
+  page,
+}) => {
+  await prepare(
+    page,
+    "<label><strong>event.</strong>risk_score:<span><output>23</output></span></label>" +
+      "<label>Severity: <span><select multiple>" +
+      "<option selected>Low</option><option>High</option></select></span></label>" +
+      '<label>Case <span style="opacity:0">decoy</span><em>ID</em><textarea>old</textarea></label>' +
+      "<label><output>Value only</output></label>" +
+      '<label><span hidden>secret</span><span style="opacity:0">hidden</span><input value="42"></label>',
+  );
+  const candidates = await page.evaluate(() => {
+    document.querySelector("select")!.selectedIndex = 1;
+    document.querySelector("textarea")!.value = "updated";
+    const original = document.body.innerHTML;
+    const pairs = Reflect.get(globalThis, "socstashDetection")
+      .detectCandidates()
+      .map(({ key, text }: { key: string; text: string }) => [key, text]);
+    return { pairs, unchanged: original === document.body.innerHTML };
+  });
+  expect(candidates).toEqual({
+    pairs: [
+      ["event.risk_score:", "23"],
+      ["Severity:", "High"],
+      ["Case ID", "updated"],
+    ],
+    unchanged: true,
+  });
+  await page.keyboard.press("Control+Shift+Y");
+  await page.getByRole("button", { name: "Severity: High" }).click();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toMatchObject([{ detectedDraft: { key: "Severity:", value: "High" } }]);
+});
