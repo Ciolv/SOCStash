@@ -18,12 +18,16 @@ public sealed class StashCommands(TimeProvider clock)
     public StashState Read(StashState? state) =>
         state is not null && state.Stashes.Any(stash => stash.Id == state.ActiveId) ? state : Create(state);
 
+    public static bool CanExpire(Stash stash, Guid activeId) =>
+        !stash.Pinned && (stash.Id != activeId || stash.Pairs.Count > 0);
+
     public StashState? PruneExpired(StashState? state, int idleMinutes)
     {
         if (state is null) return null;
 
         var cutoff = clock.GetUtcNow() - TimeSpan.FromMinutes(idleMinutes);
-        var retained = state.Stashes.Where(stash => stash.Pinned || stash.LastActivityAt >= cutoff).ToArray();
+        var retained = state.Stashes
+            .Where(stash => !CanExpire(stash, state.ActiveId) || stash.LastActivityAt >= cutoff).ToArray();
         if (retained.Length == state.Stashes.Count) return state;
 
         return state with { Stashes = retained, LastIssuedNumber = LastIssuedNumber(state) };

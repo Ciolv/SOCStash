@@ -37,7 +37,7 @@ public sealed class StashCreationTimeTests
     {
         var clock = new Clock();
         var commands = new StashCommands(clock);
-        var first = commands.Read(null);
+        var first = commands.Append(null, new("field", "value", "", "")).State!;
         Assert.Equal(clock.Now, first.Stashes[0].CreatedAt);
         clock.Now = clock.Now.AddMinutes(2);
         var replacement = commands.Read(commands.PruneExpired(first, 1));

@@ -909,8 +909,8 @@ stable derived label keeps unnamed stashes distinguishable without inventing ide
 
 **Statement**
 
-1. **Expiry rule.** Every unpinned stash MUST be removed automatically once its idle period - the time
-   since its last activity - exceeds the configured duration.
+1. **Expiry rule.** Except for the empty active stash (§8), an unpinned stash MUST be removed
+   automatically once the time since its last activity exceeds the configured duration.
 2. **Default and range.** The duration MUST default to 180 minutes and MUST be configurable in whole
    minutes within 1 minute to 1440 minutes.
 3. **Activity definition.** Activity MUST be any of: capturing a pair, saving an edit, deleting a pair
@@ -928,8 +928,12 @@ stable derived label keeps unnamed stashes distinguishable without inventing ide
    undoable and MUST NOT produce an undo toast.
 7. **No notice.** Automatic removal MUST NOT produce any user-facing notice, banner, or interruption.
    Stashes are removed silently.
-8. **Active stash is not exempt.** An active stash MUST expire by the same rule. When it does,
-   `STASH-03 §2` MUST apply and a new empty active stash MUST be created before the next capture.
+8. **Empty active stash.** While the active stash has zero pairs, it MUST keep its identity, number,
+   activity time and metadata across idle periods and restarts. This includes named stashes and
+   stashes with a URL or language override. Clearing the final pair restores the exemption.
+   Capture starts a new idle period. Switching away ends the exemption without renewing activity.
+   Normal expiry then applies at the next evaluation. Manual deletion remains available.
+   When a populated active stash expires, `STASH-03 §2` MUST apply before the next capture.
 9. **Retention applies to stashes, not pairs.** A stash MUST NOT be removed for its pair count,
    however large. Pair accumulation is unbounded (`CAP-05 §1`).
 10. **Pinned stashes.** Pinned stashes MUST never be removed by this requirement (`STASH-08 §2`).

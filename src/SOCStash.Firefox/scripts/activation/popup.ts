@@ -72,6 +72,10 @@ async function prepare() {
   });
 }
 
+// Even on an unavailable site, opening the popup may be the first interaction
+// after expiry. Maintenance must not delay the toolbar controls.
+void browser.runtime.sendMessage({ type: "stash-sweep" }).catch(console.error);
+
 void prepare().catch(() => {
   output.textContent = labels.failed;
 });

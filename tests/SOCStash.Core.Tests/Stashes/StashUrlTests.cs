@@ -66,7 +66,10 @@ public sealed class StashUrlTests
         Assert.Equal(StashUrlStatus.Conflict, StashCommands.EditUrl(edited, target.Id, null, null, null).Status);
 
         clock.Now = clock.Now.AddTicks(1);
-        var retained = commands.Read(commands.PruneExpired(edited, 1));
+        var preserved = commands.Read(commands.PruneExpired(edited, 1));
+        Assert.Equal(target.Id, preserved.ActiveId);
+        Assert.True(commands.CreateOrSelect(preserved, url).Reused);
+        var retained = commands.Read(commands.PruneExpired(commands.Create(preserved), 1));
         Assert.Equal(StashUrlStatus.Missing, StashCommands.EditUrl(retained, target.Id, url, "user", null).Status);
         Assert.False(commands.CreateOrSelect(retained, url).Reused);
     }

@@ -15,6 +15,7 @@ async function installBrowserFixture(
   context: BrowserContext,
   page: Page,
   minutesOld: number,
+  empty = false,
 ) {
   await context.addInitScript(
     ({ strings }) => {
@@ -77,7 +78,7 @@ async function installBrowserFixture(
   );
   await page.goto("/retention-seed");
   await page.evaluate(
-    async ({ firstId, activeId, minutesOld }) => {
+    async ({ firstId, activeId, minutesOld, empty }) => {
       const { transact } = await import("/js/stashes/store.js");
       const request = indexedDB.open("socstash-stashes", 1);
       request.onupgradeneeded = () =>
@@ -101,8 +102,21 @@ async function installBrowserFixture(
         lastActivityAt: new Date(
           Date.now() - minutesOld * 60_000,
         ).toISOString(),
-        pairs: [],
-        captureCount: 0,
+        pairs: empty
+          ? []
+          : [
+              {
+                key: "previous",
+                value: "expired",
+                seq: 1,
+                position: 1,
+                captureTimestamp: new Date().toISOString(),
+                sourceUrl: "",
+                pageTitle: "",
+                captureMethod: "selection",
+              },
+            ],
+        captureCount: empty ? 0 : 1,
       };
       const state = { activeId, stashes: [kept, active] };
       await transact(db, () => JSON.stringify({ state, changed: true }), {
@@ -110,7 +124,7 @@ async function installBrowserFixture(
       });
       db.close();
     },
-    { firstId, activeId, minutesOld },
+    { firstId, activeId, minutesOld, empty },
   );
 }
 
@@ -211,3 +225,33 @@ for (const mode of ["selection", "detected"] as const) {
     await expect(page.locator(`#select-${activeId}`)).toHaveCount(0);
   });
 }
+
+test("an idle empty active stash keeps its number and receives the next capture", async ({
+  context,
+  page,
+}) => {
+  await installBrowserFixture(context, page, 240, true);
+  await openStashSidebar(page);
+  await openStashSidebar(page, "reload");
+  await expect(page.locator("#stash-switcher")).toHaveAccessibleName(
+    "Switch stash, active: Temporary",
+  );
+  const reply = await page.evaluate(() =>
+    Reflect.get(globalThis, "browser").runtime.sendMessage({
+      type: "stash-append",
+      draft: {
+        key: "field",
+        value: "after idle",
+        sourceUrl: "fixture",
+        pageTitle: "",
+      },
+    }),
+  );
+  expect(reply).toMatchObject({
+    status: "Saved",
+    initialized: false,
+    stashNumber: 2,
+    state: { activeId },
+  });
+  await expect(page.locator(".stash-value")).toHaveText("after idle");
+});

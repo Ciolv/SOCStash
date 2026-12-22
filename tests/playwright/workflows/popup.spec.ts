@@ -21,9 +21,16 @@ async function openPopup(page: Page, url: string, theme = "system") {
             },
           },
           runtime: {
-            sendMessage: async ({ pattern }: { pattern: string }) => [
-              { pattern, status: "active" },
-            ],
+            sendMessage: async (message: {
+              type: string;
+              pattern?: string;
+            }) => {
+              if (message.type === "stash-sweep") {
+                document.body.dataset.sweep = JSON.stringify(message);
+                return;
+              }
+              return [{ pattern: message.pattern, status: "active" }];
+            },
           },
           sidebarAction: {
             open: async () => {
@@ -71,6 +78,10 @@ test("an unavailable site leaves a labelled sidebar action and respects system t
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await openPopup(page, "about:blank");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-sweep",
+    JSON.stringify({ type: "stash-sweep" }),
+  );
   await expect(page.getByRole("status")).toHaveText(
     "The current site is unavailable.",
   );

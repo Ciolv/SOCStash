@@ -133,6 +133,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
     isSidebar(sender.url)
   ) {
     reply = shortcut.checkRegistration(true);
+  } else if (message.type === "stash-sweep") {
+    if (sender.url === browser.runtime.getURL("popup.html"))
+      reply = retention.run({ type: "stash-sweep" }).then(() => undefined);
   } else if (message.type === "stash-retention") {
     if (isSidebar(sender.url)) reply = retention.save(message.minutes);
   } else if (message.type === "take-url-recovery") {
