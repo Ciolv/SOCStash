@@ -530,3 +530,23 @@ The replacement SHALL persist independently of the original creation number and 
 
 - **WHEN** a new, newly unnamed or restored stash would show a label already used by a custom name
 - **THEN** its fallback skips every occupied label without changing stored names or pair order
+
+### Requirement: Preserve the creation time of each stash
+
+Every newly allocated stash SHALL store an immutable UTC createdAt under the stash record contract.
+Activity, reuse and persistence SHALL retain that value.
+
+#### Scenario: An investigation is resumed
+
+- **WHEN** a later creation request selects an existing URL owner
+- **THEN** its creation time remains unchanged
+
+#### Scenario: Replacement after expiry
+
+- **WHEN** an expired active stash is replaced
+- **THEN** the replacement records its own creation time
+
+#### Scenario: Older record
+
+- **WHEN** a saved stash has no creation time
+- **THEN** its creation time remains unknown and its activity timestamp still governs expiry

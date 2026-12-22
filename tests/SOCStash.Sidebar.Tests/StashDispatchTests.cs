@@ -76,6 +76,12 @@ public sealed class StashDispatchTests
         Assert.Equal(JsonValueKind.Null, stashes[0].GetProperty("creationUrl").ValueKind);
         Assert.Equal(JsonValueKind.Null, stashes[0].GetProperty("creationUrlSource").ValueKind);
         Assert.Equal(8, stashes[1].GetProperty("number").GetInt32());
+        Assert.Equal(JsonValueKind.Null, stashes[0].GetProperty("createdAt").ValueKind);
+        var createdAt = stashes[1].GetProperty("createdAt").GetDateTimeOffset();
+        Assert.Equal(stashes[1].GetProperty("lastActivityAt").GetDateTimeOffset(), createdAt);
+        using var reloaded = JsonDocument.Parse(StashDispatch.Apply(state.GetRawText(), """{"type":"stash-read"}"""));
+        var restored = reloaded.RootElement.GetProperty("state").GetProperty("stashes");
+        Assert.Equal(createdAt, restored[1].GetProperty("createdAt").GetDateTimeOffset());
 
         var surviving = JsonSerializer.Serialize(new
         {
