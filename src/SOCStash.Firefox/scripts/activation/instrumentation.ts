@@ -8,6 +8,13 @@
   const label = (key: string) => browser.i18n.getMessage(key);
   let modifierLatched = false;
   let dismiss: (() => void) | undefined;
+  type Draft = {
+    value: string;
+    rect: DOMRect;
+    declaration: ReturnType<typeof typeFor>;
+    key: string;
+  };
+  let snapshot: (() => Draft | undefined) | undefined;
   let status: AbortController | undefined;
   let listeners: AbortController | undefined;
   type Candidate = {
@@ -346,42 +353,69 @@
     return parts.join("");
   }
 
-  function selectedContent() {
+  function selectedField() {
     const active = document.activeElement;
     if (
-      active instanceof HTMLTextAreaElement ||
-      active instanceof HTMLInputElement
-    ) {
-      if (active instanceof HTMLInputElement && active.type === "password")
-        return;
-      const { selectionStart, selectionEnd } = active;
-      if (
-        selectionStart !== null &&
-        selectionEnd !== null &&
-        selectionEnd > selectionStart
-      ) {
-        return {
-          text: active.value.slice(selectionStart, selectionEnd),
-          rect: active.getBoundingClientRect(),
-          declaration: typeFor(active),
-        };
-      }
-    }
+      !(
+        active instanceof HTMLTextAreaElement ||
+        active instanceof HTMLInputElement
+      ) ||
+      active.type === "password"
+    )
+      return;
+    const { selectionStart, selectionEnd } = active;
+    if (
+      selectionStart === null ||
+      selectionEnd === null ||
+      selectionEnd <= selectionStart
+    )
+      return;
+    return {
+      text: active.value.slice(selectionStart, selectionEnd),
+      rect: active.getBoundingClientRect(),
+      declaration: typeFor(active),
+    };
+  }
+
+  function selectedContent() {
+    const field = selectedField();
+    if (field) return field;
+    if (document.activeElement?.matches('input[type="password"]')) return;
     const selection = document.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) return;
-    const range = selection.getRangeAt(0);
-    const common = range.commonAncestorContainer;
+    const ranges = Array.from({ length: selection.rangeCount }, (_, i) =>
+      selection.getRangeAt(i),
+    );
+    const first = ranges[0];
+    const common = first.commonAncestorContainer;
     const element = common instanceof Element ? common : common.parentElement;
     const detector = scope.socstashDetection as Detector | undefined;
     const mixed =
-      common instanceof Element &&
-      common.querySelector("input,textarea,select");
-    const text =
-      mixed && detector ? mixedText(range, detector) : selection.toString();
+      detector &&
+      ranges.some((range) => {
+        const root = range.commonAncestorContainer;
+        return (
+          root instanceof Element &&
+          Array.from(root.querySelectorAll("input,textarea,select")).some(
+            (control) => range.intersectsNode(control),
+          )
+        );
+      });
+    const text = mixed
+      ? ranges
+          .map((range) =>
+            range.commonAncestorContainer instanceof Text
+              ? range.toString()
+              : mixedText(range, detector),
+          )
+          .join("")
+      : selection.toString();
     return {
       text,
-      rect: range.getBoundingClientRect(),
-      declaration: typeFor(element?.closest("[data-type]") ?? null),
+      rect: first.getBoundingClientRect(),
+      declaration: typeFor(
+        ranges.length === 1 ? (element?.closest("[data-type]") ?? null) : null,
+      ),
     };
   }
 
@@ -505,12 +539,13 @@
     value: string,
     rect: DOMRect,
     declaration: ReturnType<typeof typeFor>,
+    initialKey = "",
   ) {
     const focus = document.activeElement;
     const events = new AbortController();
     const options = { signal: events.signal };
     let pending = false;
-    let enteredKey = "";
+    let enteredKey = initialKey;
     const tooLarge = new TextEncoder().encode(value).length > 8192;
     const prompt = document.createElement("form");
     const heading = document.createElement("h2");
@@ -523,6 +558,7 @@
     const field = document.createElement("label");
     field.textContent = label("captureFieldName");
     const key = document.createElement("input");
+    key.value = initialKey;
     key.autocomplete = "off";
     key.spellcheck = false;
     field.append(key);
@@ -547,11 +583,14 @@
     function close() {
       const restore = document.activeElement === host;
       events.abort();
+      snapshot = undefined;
       dismiss = undefined;
       if (restore && focus instanceof HTMLElement)
         focus.focus({ preventScroll: true });
     }
 
+    snapshot = () =>
+      pending ? undefined : { value, rect, declaration, key: enteredKey };
     dismiss = close;
     cancel.addEventListener("click", close, options);
     key.addEventListener(
@@ -723,7 +762,9 @@
               event.clientX - pointerStart.x,
               event.clientY - pointerStart.y,
             ) > 4;
-          const dragged = moved && selection?.isCollapsed === false;
+          const dragged =
+            moved &&
+            (selection?.isCollapsed === false || selectedField() !== undefined);
           const changed = text.length > 0 && text !== pointerStart.selection;
           const ctrlClick = event.ctrlKey && !moved;
           if (
@@ -838,11 +879,26 @@
     status?.abort();
   }
 
-  function connect() {
+  function connect(draft?: Draft) {
     const port = browser.runtime.connect({ name: "site-instrumentation" });
     scope[marker] = port;
     let active = false;
+    const interrupted = new AbortController();
+    const deadline = Date.now() + 5000;
+    function discard() {
+      draft = undefined;
+      interrupted.abort();
+    }
+    if (draft) {
+      const options = { signal: interrupted.signal, capture: true };
+      document.addEventListener("pointerdown", discard, options);
+      document.addEventListener("keydown", discard, options);
+      window.addEventListener("pagehide", discard, options);
+      const timeout = setTimeout(discard, 5000);
+      interrupted.signal.addEventListener("abort", () => clearTimeout(timeout));
+    }
     port.onMessage.addListener((message) => {
+      if (scope[marker] !== port) return;
       if (message.type === "stash-shortcut-feedback") {
         if (active)
           showStatus(
@@ -852,16 +908,22 @@
       } else if (message.type === "capture-ready") {
         active = true;
         start();
+        if (draft && Date.now() < deadline)
+          renderPrompt(draft.value, draft.rect, draft.declaration, draft.key);
+        discard();
       } else if (message.type === "capture-stop") {
+        discard();
         active = false;
         stop();
       }
     });
     port.onDisconnect.addListener(() => {
       if (scope[marker] === port) {
+        discard();
+        const unsent = snapshot?.();
         stop();
         delete scope[marker];
-        if (active) connect();
+        if (active) connect(unsent);
       }
     });
   }

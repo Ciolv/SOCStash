@@ -70,8 +70,10 @@ These rows cover only this slice, not full requirements.
 | [USE-01][use-01]     | §1–9, §11–14 | Partial | Inline active stash details, no full action set or groups             |
 | [BIND-02][bind-02]   | §1–6, §9–10  | Partial | Sidebar and rehydration for this slice, no clipboard operations       |
 
-Full selection fidelity for form controls and widgets, clipboard actions, templates,
-grouping, expiry, and large-list performance remain outside this slice. No claim is made for those clauses.
+The [selection workflows][rendered-tests] now exercise CAP-02 §1–6 and §12 for Ctrl drags in live fields,
+disjoint Firefox selections with controls and recovery of an unsent prompt after renewed authorization.
+The reconnect tests simulate port events. They do not verify native Firefox idle timing or arbitrary widgets.
+Clipboard actions, templates, grouping, expiry and large-list performance are covered in separate slices.
 The evidence uses a dedicated Firefox 153.8.0 ESR test profile and does not establish disk-failure durability.
 
 ## Firefox sidebar layout refinement
