@@ -57,7 +57,7 @@ Each invalid string SHALL count as one skip.
 #### Scenario: Assess access locally
 
 - **WHEN** imported patterns include a supported granted site, a supported site without access and a constrained site
-- **THEN** the first follows normal activation, the second offers access recovery and the third follows its exact URL constraints
+- **THEN** the first activates, the second offers access recovery and the third keeps its exact constraints
 - **AND** the same authorization checks apply after restart
 
 #### Scenario: A write fails

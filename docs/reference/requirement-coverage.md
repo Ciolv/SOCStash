@@ -31,11 +31,11 @@ and [Firefox ESR verification][activation-evidence]. No requirement below is ful
 
 | Requirement        | Clauses            | Status          | Coverage                                                 |
 | ------------------ | ------------------ | --------------- | -------------------------------------------------------- |
-| [CAP-01][cap-01]   | §1–2, §5–6, §13–14 | Partial         | Host-wide activation, persistence, removal, revocation   |
+| [CAP-01][cap-01]   | §1–2, §5–6, §13–14 | Partial         | URL gating, persistence, removal and grant revocation    |
 | [CAP-01][cap-01]   | §3–4, §7–8         | Implemented     | Host shorthand, explicit patterns and toolbar activation |
 | [CAP-01][cap-01]   | §9–12              | Implemented     | Versioned local export and validated allowlist merge     |
 | [BIND-01][bind-01] | §1–3               | Implemented     | Firefox MV3, optional grants, and native toolbar flow    |
-| [BIND-01][bind-01] | §4–12              | Partial         | Exact host registration, grant recovery and teardown     |
+| [BIND-01][bind-01] | §4–12              | Partial         | Host checker, document dispatch and URL revalidation     |
 | [BIND-02][bind-02] | §1–3, §5–6         | Partial         | Native sidebar and persisted state for included actions  |
 | [USE-01][use-01]   | §1–14              | Partial         | Minimal stash view, with the limitations described below |
 
@@ -58,9 +58,13 @@ fallback labels, unavailable sites and appearance in Firefox.
 [Coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale definitions, removal during
 a pending prompt and restoring access to open documents. These tests use controlled browser adapters.
 
-Path, query and port constraints stay inactive under `BIND-01 §5`. The [Firefox ESR probe][activation-evidence]
-shows that a document ID can survive a same-document URL change. Host-wide entries preserve their authorization
-scope through that transition. The new shorthand prompt has no separate packaged ESR verification.
+The [URL checker decision](../../adr/0006-check-document-urls.md) limits interaction to matching routes.
+The [rendered Firefox test](../../tests/playwright/workflows/url-gate.spec.ts) covers same-document
+changes, stale authorization, field detection, prompt teardown, submission and shortcut feedback.
+Coordinator tests cover host grants, shared registrations, port checks, startup and revocation.
+A temporary Firefox 159 extension fixture with pregranted localhost access verified activation,
+removal, path, query and port matching, `pushState` and `replaceState`. This check did not verify
+a signed Firefox ESR installation or native permission prompts.
 
 ## Selection capture and analyst stashes
 

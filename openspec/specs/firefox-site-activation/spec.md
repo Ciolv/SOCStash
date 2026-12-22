@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Purpose
 
-Define the Firefox activation boundary so permission to access a host does not authorize execution
+Define the Firefox activation boundary so permission to access a host does not authorize page interaction
 in documents outside an enabled entry.
 
 ## Requirements
@@ -16,17 +16,30 @@ in documents outside an enabled entry.
 ### Requirement: Verified activation scope
 
 The Firefox binding SHALL activate an entry only through a mechanism that preserves `CAP-01 §1, §5–6`
-for both already-open and newly loaded documents. A broad host grant alone SHALL NOT authorize execution.
+for both already-open and newly loaded documents. On configured hosts with access, only the URL
+checker MAY run outside matching routes. The checker SHALL use no page content. The binding
+SHALL stop page interaction on route exit and reauthorize on entry, including same-document changes.
 
 #### Scenario: Nonmatching document shares a granted host
 
 - **WHEN** a new or already-open document on a granted host fails the enabled entry's path or query match
-- **THEN** no extension code runs in that document and a matching control on the same host is instrumented
+- **THEN** only the URL checker runs there and capture remains available in a matching document
 
 #### Scenario: Document changes while activation is pending
 
 - **WHEN** a matching document is replaced by a nonmatching one before pending activation executes
 - **THEN** the replacement document is not instrumented
+
+#### Scenario: History changes without loading a new document
+
+- **WHEN** a matching page switches to a nonmatching path or query before Firefox reports the change
+- **THEN** capture actions and deferred detection are blocked immediately and existing overlays are removed
+- **AND** returning to a match requires renewed authorization
+
+#### Scenario: Explicit port
+
+- **WHEN** a configured entry specifies port 8443
+- **THEN** the host grant permits URL checks on other ports but this entry authorizes capture only on 8443
 
 ### Requirement: Unverified entries remain inactive
 
@@ -124,7 +137,7 @@ Each invalid string SHALL count as one skip.
 #### Scenario: Assess access locally
 
 - **WHEN** imported patterns include a supported granted site, a supported site without access and a constrained site
-- **THEN** the first follows normal activation, the second offers access recovery and the third remains unsupported
+- **THEN** the first activates, the second offers access recovery and the third keeps its exact constraints
 - **AND** the same authorization checks apply after restart
 
 #### Scenario: A write fails

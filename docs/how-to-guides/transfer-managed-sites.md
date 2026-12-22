@@ -13,7 +13,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 3. In the destination profile, choose **Import sites** and select the file. Existing sites stay in place.
    Sites covered by existing grants can activate immediately. Firefox permissions stay in the original profile.
 4. Review the counts and site states. Use **Grant access** only for sites you trust.
-   Constrained patterns stay inactive until Firefox can enforce their scope.
+   Firefox requests host access even when a pattern specifies a port, path or query.
 5. Check a second open sidebar and restart Firefox to confirm the same entries appear. Reimporting the file
    should count those patterns as duplicates. To undo an addition, remove that individual site.
 
@@ -28,6 +28,8 @@ and requests HTTP and HTTPS access together. Review both origins before approvin
 each entry separately. After denial or revocation, use **Grant access** on the affected entry.
 Restoring permission also activates matching open documents without a reload.
 
-Patterns with a path or query constraint or an explicit port stay visible and inactive. Firefox
-cannot guarantee that a document still has the same path or query when instrumentation starts.
-Avoid broadening a pattern unless you trust the entire scope.
+For a specific record type, use a pattern such as `https://console.example:8443/events/*?case=Blue`.
+The port, path and query must match. Extra query parameters require an appropriate wildcard.
+Firefox grants access to the host across ports. SOCStash checks URLs there, including after
+navigation without a reload. Only matching pages can show prompts, highlight fields or capture data.
+Remove broader entries on the same host if you want to limit capture to the narrower pattern.

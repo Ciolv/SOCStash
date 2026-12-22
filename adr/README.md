@@ -15,3 +15,4 @@ explains how the decisions fit together.
 3. [Store the active-stash pointer with stashes](0003-store-active-stash-with-stashes.md)
 4. [Activate sites from Firefox extension controls](0004-activate-sites-from-the-sidebar.md)
 5. [Separate browser workflow tests from Firefox binding tests](0005-separate-workflow-and-firefox-binding-tests.md)
+6. [Check document URLs before page interaction](0006-check-document-urls.md)
