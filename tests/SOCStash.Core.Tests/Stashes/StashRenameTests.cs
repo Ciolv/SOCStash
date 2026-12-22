@@ -15,6 +15,28 @@ public sealed class StashRenameTests
     }
 
     [Fact]
+    public void FallbackSkipsEveryOccupiedNameAndKeepsTheReplacementAfterClearing()
+    {
+        var clock = new Clock();
+        var commands = new StashCommands(clock);
+        var first = commands.Create(null);
+        var state = commands.Create(commands.Create(commands.Create(first)));
+        foreach (var stash in state.Stashes.Skip(1))
+            state = commands.Rename(state, stash.Id, null, stash.Number == 4 ? "Case 5" : "Case 1").State!;
+
+        var resolved = StashCommands.ResolveLabels(state, "Case {0}");
+        Assert.Equal(first.Stashes[0] with { FallbackNumber = 6 }, resolved.Stashes[0]);
+        Assert.Equal(state.Stashes.Skip(1), resolved.Stashes.Skip(1));
+        Assert.Equal(6, resolved.LastIssuedNumber);
+        Assert.Same(resolved, StashCommands.ResolveLabels(resolved, "Case {0}"));
+
+        var cleared = commands.Rename(resolved, resolved.Stashes[1].Id, "Case 1", "").State!;
+        cleared = commands.Rename(cleared, cleared.Stashes[2].Id, "Case 1", "").State!;
+        Assert.Same(cleared, StashCommands.ResolveLabels(cleared, "Case {0}"));
+        Assert.Equal(7, commands.Create(cleared).Stashes[^1].Number);
+    }
+
+    [Fact]
     public void RenameTargetsTheInactiveIdentityAndPreservesPairsAndTheActiveStash()
     {
         var clock = new Clock();

@@ -550,3 +550,47 @@ test("creation URL claims commit once and an aborted claim preserves the active 
   expect(result.state.activeId).toBe(result.state.stashes[0].id);
   expect(result.state.stashes[0].creationUrlSource).toBe("observed");
 });
+
+test("localized fallback survives a rename, another read and a cleared name", async ({
+  page,
+}) => {
+  await page.route("**/stash-label-fixture", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>Labels</title>" }),
+  );
+  await page.goto("/stash-label-fixture");
+  const result = await page.evaluate(async () => {
+    Reflect.set(globalThis, "browser", {
+      runtime: {
+        getURL: (path: string) => new URL(path, location.origin).href,
+      },
+      i18n: { getMessage: () => "Fall {0}" },
+    });
+    const { dispatch } = await import("/js/stashes/store.js");
+    const { state: initial } = await dispatch({ type: "stash-read" });
+    await dispatch({ type: "stash-create" });
+    const rename = (expectedName: string | null, name: string) =>
+      dispatch({
+        type: "stash-rename",
+        id: initial.activeId,
+        rename: { expectedName, name },
+      });
+    await rename(null, "Fall 2");
+    const { state } = await dispatch({ type: "stash-read" });
+    await rename("Fall 2", "");
+    const capture = await dispatch({
+      type: "stash-append",
+      draft: {
+        key: "key",
+        value: "value",
+        sourceUrl: "fixture",
+        pageTitle: "",
+      },
+    });
+    return [
+      state.stashes[0].name,
+      state.stashes[1].fallbackNumber,
+      capture.stashNumber,
+    ];
+  });
+  expect(result).toEqual(["Fall 2", 3, 3]);
+});

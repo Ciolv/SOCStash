@@ -1212,7 +1212,8 @@
     private string SelectLabel(Stash stash, bool active) =>
         Format("stashSelectName", DisplayLabel(stash), Label(active ? "active" : "stashActivate"));
 
-    private string DisplayLabel(Stash stash) => stash.Name ?? Format("stashLabel", stash.Number);
+    private string DisplayLabel(Stash stash) =>
+        stash.Name ?? Format("stashLabel", stash.FallbackNumber ?? stash.Number);
 
     private string Label(string key) => _strings.GetValueOrDefault(key, "");
     private string Format(string key, params object[] values) =>

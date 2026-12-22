@@ -30,7 +30,7 @@ public static partial class StashDispatch
         if (current is not null && command.Type is not ("stash-create" or "stash-peek" or "stash-offer"))
             current = Commands.Read(current);
 
-        var result = Execute(current, command);
+        var result = ResolveLabels(Execute(current, command), command.LabelFormat ?? "Stash {0}");
         var initialized = result.Initialized || (current is not null && current.ActiveId != state?.ActiveId);
         var nextExpiry = result.State?.Stashes.Where(stash => !stash.Pinned)
             .Select(stash => (DateTimeOffset?)stash.LastActivityAt).Min()?.AddMinutes(idleMinutes);
@@ -41,6 +41,21 @@ public static partial class StashDispatch
             IdleMinutes = idleMinutes,
             NextExpiry = nextExpiry
         }, StashJson.Default.StashReply);
+    }
+
+    private static StashReply ResolveLabels(StashReply result, string format)
+    {
+        if (result.State is null) return result;
+        var state = StashCommands.ResolveLabels(result.State, format);
+        int DisplayNumber(int number) =>
+            state.Stashes.FirstOrDefault(stash => stash.Number == number)?.FallbackNumber ?? number;
+
+        return result with
+        {
+            State = state,
+            StashNumber = result.StashNumber is int number ? DisplayNumber(number) : null,
+            Offer = result.Offer is { } offer ? offer with { Number = DisplayNumber(offer.Number) } : null
+        };
     }
 
     private static StashReply Execute(StashState? state, StashRequest command)
@@ -172,7 +187,7 @@ internal sealed record UrlEditDraft(string? ExpectedUrl, string? ExpectedSource,
 internal sealed record StashRequest(string Type, Guid Id, CaptureDraft? Draft, EditDraft? Edit,
     DetectedCaptureDraft? DetectedDraft, CapturedPair? Pair, IReadOnlyList<CapturedPair>? Pairs, RenameDraft? Rename,
     bool? Pinned, int IdleMinutes, StashDeletion? Deletion, string? CreationUrl, UrlEditDraft? UrlEdit,
-    LanguageEdit? Language);
+    LanguageEdit? Language, string? LabelFormat);
 
 internal sealed record ResumeOffer(Guid Id, int Number, string? Name, int Count, DateTimeOffset Activity);
 

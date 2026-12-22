@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+using System.Globalization;
 using System.Text;
 
 namespace SOCStash.Core.Stashes;
@@ -31,6 +32,29 @@ public sealed class StashCommands(TimeProvider clock)
     private static int LastIssuedNumber(StashState? state) => state is { LastIssuedNumber: > 0 }
         ? state.LastIssuedNumber
         : state?.Stashes.Select(stash => stash.Number).DefaultIfEmpty().Max() ?? 0;
+
+    public static StashState ResolveLabels(StashState state, string format)
+    {
+        var names = state.Stashes.Select(stash => stash.Name).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        if (names.Count == 0 || !format.Contains("{0}", StringComparison.Ordinal)) return state;
+
+        string Label(int number) => format.Replace("{0}", number.ToString(CultureInfo.InvariantCulture),
+            StringComparison.Ordinal);
+
+        var last = LastIssuedNumber(state);
+        Stash[]? updated = null;
+        for (var index = 0; index < state.Stashes.Count; index++)
+        {
+            var stash = state.Stashes[index];
+            if (stash.Name is not null || !names.Contains(Label(stash.FallbackNumber ?? stash.Number))) continue;
+
+            do { last = checked(last + 1); } while (names.Contains(Label(last)));
+            updated ??= state.Stashes.ToArray();
+            updated[index] = stash with { FallbackNumber = last };
+        }
+
+        return updated is null ? state : state with { Stashes = updated, LastIssuedNumber = last };
+    }
 
     public StashState Create(StashState? state) => CreateNew(state, null);
 
