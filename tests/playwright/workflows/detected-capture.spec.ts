@@ -185,10 +185,9 @@ test("detected capture announces a newly active stash only on creation", async (
   await page.evaluate(() =>
     Reflect.set(globalThis, "captureInitialized", true),
   );
-  await page.keyboard.press("Control+Shift+Y");
-  await page
-    .getByRole("button", { name: "Source IP: 10.0.0.1" })
-    .press("Enter");
+  await page.keyboard.down("Control");
+  await page.locator("label").click();
+  await page.keyboard.up("Control");
   await expect(page.getByRole("status")).toHaveText(
     "Created Stash 1, made it active, and saved Source IP: 10.0.0.1.",
   );
