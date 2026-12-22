@@ -29,6 +29,15 @@ export type ResumeMessage =
 
 type Settings = { enabled: boolean; minutes: number; hosts: string[] };
 type Session = { opened?: string; later: Record<string, number> };
+type Trigger = {
+  tabId: number;
+  until: number;
+  url?: string;
+  documentId?: string;
+  windowId?: number;
+  stashId?: string;
+};
+type Pending = Required<Trigger>;
 type Offer = {
   token: string;
   port: Port;
@@ -38,6 +47,7 @@ type Offer = {
   until: number;
   url: string;
 };
+const offerLifetime = 15000;
 const setting = "resumeSettings";
 const sessionKey = (tabId: number) => "resumeTab:" + tabId;
 
@@ -100,7 +110,7 @@ export function observeResume(
   retention: ReturnType<typeof createStashRetention>,
 ) {
   const sidebars = new Map<number, Port>();
-  const pending = new Map<number, NavigationEvent>();
+  const pending = new Map<number, Pending>();
   const offers = new Map<number, Offer>();
   const session = api.storage.session;
   let enabled = true;
@@ -157,15 +167,17 @@ export function observeResume(
     );
   }
 
-  async function offer(tabId: number, event?: NavigationEvent) {
-    if (!enabled) return;
+  async function eligibleDocument(event: Trigger) {
+    const { tabId, until } = event;
+    if (!enabled || until <= Date.now()) return;
     const tab = await api.tabs.get(tabId);
     const { windowId } = tab;
     // A commit can reach Firefox before tabs.get reflects the new URL.
-    const expectedUrl = event?.url ?? tab.url;
+    const expectedUrl = event.url ?? tab.url;
     if (
       !tab.active ||
       windowId === undefined ||
+      (event.windowId !== undefined && event.windowId !== windowId) ||
       !expectedUrl ||
       !(await allowed(expectedUrl))
     )
@@ -174,7 +186,7 @@ export function observeResume(
     if (
       !frame ||
       frame.url !== expectedUrl ||
-      (event?.documentId && event.documentId !== frame.documentId)
+      (event.documentId && event.documentId !== frame.documentId)
     )
       return;
     const { url, documentId } = frame;
@@ -185,19 +197,27 @@ export function observeResume(
     const data = await load(tabId);
     const key = parsed.hostname + parsed.pathname + parsed.hash;
     if (data.opened || data.later[key] > Date.now()) return;
+    return { url, documentId, windowId };
+  }
+
+  function waitForSidebar(match: Pending) {
+    const { windowId, until } = match;
+    pending.set(windowId, match);
+    setTimeout(() => {
+      if (pending.get(windowId) === match) pending.delete(windowId);
+    }, until - Date.now());
+  }
+
+  async function offer(event: Trigger) {
+    const document = await eligibleDocument(event);
+    if (!document) return;
+    const { tabId, until, stashId } = event;
+    const { url, documentId, windowId } = document;
     const port = sidebars.get(windowId);
-    if (!port) {
-      // Only a recent eligible event can produce an offer when the sidebar first opens.
-      const waiting = { tabId, frameId: 0, url, documentId };
-      pending.set(windowId, waiting);
-      setTimeout(() => {
-        if (pending.get(windowId) === waiting) pending.delete(windowId);
-      }, 15000);
-      return;
-    }
     const previous = offers.get(tabId);
     if (
-      previous?.port === port &&
+      previous &&
+      previous.port === port &&
       previous.url === url &&
       previous.documentId === documentId &&
       previous.until > Date.now()
@@ -208,7 +228,18 @@ export function observeResume(
       type: "stash-offer",
       creationUrl: url,
     });
-    if (!offer || !(await current(tabId, { documentId, url, windowId, port })))
+    if (
+      !offer ||
+      (stashId !== undefined && stashId !== offer.id) ||
+      until <= Date.now()
+    )
+      return;
+    if (!port) {
+      if (stashId === undefined)
+        waitForSidebar({ ...document, tabId, until, stashId: offer.id });
+      return;
+    }
+    if (!(await current(tabId, { ...document, port })) || until <= Date.now())
       return;
     const token = crypto.randomUUID();
     const label =
@@ -223,7 +254,7 @@ export function observeResume(
     });
     setTimeout(() => {
       if (offers.get(tabId)?.token === token) hide(tabId);
-    }, 15000);
+    }, offerLifetime);
     offers.set(tabId, {
       token,
       port,
@@ -231,7 +262,7 @@ export function observeResume(
       documentId,
       id: offer.id,
       url,
-      until: Date.now() + 15000,
+      until: Date.now() + offerLifetime,
     });
   }
 
@@ -283,6 +314,7 @@ export function observeResume(
 
   function committed(event: NavigationEvent) {
     if (event.frameId !== 0) return;
+    const until = Date.now() + offerLifetime;
     return enqueue(async () => {
       if (!enabled) return;
       const { tabId, url } = event;
@@ -295,7 +327,7 @@ export function observeResume(
         await session.set({ [sessionKey(tabId)]: data });
       }
       if (!URL.canParse(url) || !/^https?:/.test(url)) return;
-      await offer(tabId, event);
+      await offer({ ...event, until });
     });
   }
 
@@ -305,13 +337,15 @@ export function observeResume(
   }: {
     tabId: number;
     windowId: number;
-  }) =>
-    enqueue(async () => {
+  }) => {
+    const until = Date.now() + offerLifetime;
+    return enqueue(async () => {
       pending.delete(windowId);
       for (const [id, previous] of offers)
         if (previous.windowId === windowId && id !== tabId) hide(id);
-      await offer(tabId);
+      await offer({ tabId, windowId, until });
     });
+  };
   const removed = (tabId: number) =>
     enqueue(async () => {
       withdraw(tabId);
@@ -338,13 +372,14 @@ export function observeResume(
       listen(enabled);
       pending.clear();
     }
+    const unavailable = async (url: string) =>
+      !enabled ||
+      settings.hosts.includes(new URL(url).hostname) ||
+      !(await allowed(url));
     for (const [id, offer] of offers)
-      if (
-        !enabled ||
-        settings.hosts.includes(new URL(offer.url).hostname) ||
-        !(await allowed(offer.url))
-      )
-        hide(id);
+      if (await unavailable(offer.url)) hide(id);
+    for (const [windowId, match] of pending)
+      if (await unavailable(match.url)) pending.delete(windowId);
   }
 
   listen(true);
@@ -368,7 +403,7 @@ export function observeResume(
         if (!enabled || sidebars.get(windowId) !== port) return;
         const event = pending.get(windowId);
         pending.delete(windowId);
-        if (event) await offer(event.tabId, event);
+        if (event) await offer(event);
       });
     },
     async open(options: { windowId: number; active: boolean; url: string }) {
