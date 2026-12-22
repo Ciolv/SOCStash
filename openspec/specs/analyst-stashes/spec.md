@@ -321,6 +321,13 @@ data and SHALL NOT create expiry notices or undo actions.
 - **AND** the pinned stash and the stash exactly at the boundary survive that evaluation
 - **AND** restoring a surviving active stash does not extend its lifetime
 
+#### Scenario: The toolbar popup is the first interaction after expiry
+
+- **GIVEN** an unpinned inactive stash passed its deadline while the sidebar was closed
+- **WHEN** the analyst opens the toolbar popup, even on an unavailable site
+- **THEN** the background removes the expired stash without waiting for another action
+- **AND** the popup receives no stash data and requests no site access for maintenance
+
 #### Scenario: Evict expired rows from a live sidebar
 
 - **WHEN** a listed eligible stash passes its deadline while a sidebar remains visible
