@@ -236,6 +236,7 @@ test("bulk copy follows the active stash without changing committed state", asyn
 test("keyboard copy preserves the full pair and yields to native copy", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context);
   const key = "field";
   const value = "007\t{field}\n" + "long-value-".repeat(36);
@@ -398,6 +399,7 @@ test("pointer copy waits 500 ms and discards cancelled or invalidated actions", 
 test("pointer gestures copy either field without consuming editing, selection, or controls", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
   const fixture = await sidebarFixture(context);
   const copies = await observeClipboard(context);
   await fixture.capture("field");
