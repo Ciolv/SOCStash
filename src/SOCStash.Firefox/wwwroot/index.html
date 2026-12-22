@@ -33,11 +33,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
         <div class="loading-progress-text"></div>
     </div>
 
-    <div id="blazor-error-ui">
-        An unhandled error has occurred.
+    <div id="blazor-error-ui" role="alert">
+        <span class="failure">An unhandled error has occurred.</span>
         <a href="." class="reload">Reload</a>
-        <span class="dismiss">🗙</span>
+        <button type="button" class="dismiss" aria-label="Dismiss">×</button>
     </div>
+    <script type="module" src="js/activation/startup.js"></script>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>
 

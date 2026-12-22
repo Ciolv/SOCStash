@@ -227,3 +227,66 @@ test("rejects stale library writes and refreshes an open conflict", async ({
     "external",
   );
 });
+
+test("template choices and recovery remain legible on a narrow dark sidebar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 196, height: 700 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openStashSidebar(page);
+  await page.evaluate(async () => {
+    const { exchange } = await import("/js/templates/library.js");
+    const result = await exchange({
+      revision: 0,
+      items: [
+        { name: "Network", languageId: "kql", body: "source:{{ip}}" },
+        { name: "Legacy query", languageId: "retired", body: "old" },
+      ],
+    });
+    new BroadcastChannel("socstash-query-templates").postMessage(
+      result.library.revision,
+    );
+  });
+  const result = page.locator(".template-copy:disabled");
+  await expect(result).toContainText("Language unavailable");
+  await expect(result.locator("small")).toHaveCSS("grid-column-start", "2");
+  await page.getByRole("button", { name: "Network", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("mark")).toHaveCSS("color", "rgb(118, 225, 173)");
+  const copy = dialog.getByRole("button", { name: "Copy" });
+  await expect(copy).toBeDisabled();
+  await dialog.getByRole("combobox").selectOption("1");
+  await expect(copy).toHaveCSS("background-color", "rgb(32, 63, 51)");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await page.evaluate(() => sessionStorage.setItem("reject", "1"));
+  await copy.click();
+  const panel = page.locator(".query-library");
+  await expect(panel.getByRole("alert")).toContainText(
+    "Clipboard write failed",
+  );
+  const close = panel.getByRole("button", { name: "Close", exact: true });
+  await expect(close).toHaveCSS("border-top-style", "solid");
+  await close.click();
+  await expect(panel.getByRole("alert")).toBeEmpty();
+});
+
+test("startup recovery uses a labeled keyboard control in dark mode", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 196, height: 400 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.route("**/blazor.webassembly.js", (route) => route.abort());
+  await page.goto("/");
+  const banner = page.locator("#blazor-error-ui");
+  await banner.evaluate((el) => (el.style.display = "block"));
+  await expect(banner).toHaveCSS("color", "rgb(234, 246, 240)");
+  const dismiss = banner.getByRole("button", { name: "Dismiss" });
+  await banner.getByRole("link").focus();
+  await page.keyboard.press("Tab");
+  await expect(dismiss).toBeFocused();
+  expect(await banner.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});

@@ -242,7 +242,6 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         catch (JSException)
         {
             _manual = text;
-            _error = L("tplRejected");
         }
     }
 

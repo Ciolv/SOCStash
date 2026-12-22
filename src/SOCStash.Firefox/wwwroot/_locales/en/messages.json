@@ -272,6 +272,15 @@
   "themeSaveFailed": {
     "message": "This appearance applies only until you close the sidebar."
   },
+  "startupError": {
+    "message": "An unhandled error has occurred."
+  },
+  "startupReload": {
+    "message": "Reload"
+  },
+  "startupDismiss": {
+    "message": "Dismiss"
+  },
   "extensionName": {
     "message": "SOCStash"
   },
