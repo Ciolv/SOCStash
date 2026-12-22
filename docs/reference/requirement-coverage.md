@@ -116,6 +116,11 @@ The [large stash workflow](../../tests/playwright/workflows/large-stash.spec.ts)
 reveals focused controls under the [rendering contract](../../openspec/specs/sidebar-rendering/spec.md).
 This verifies rendering and focus, without setting a timing threshold for scrolling.
 
+The [Firefox interface audit](ui-audit.md) extends [USE-01][use-01] and
+[PREF-01](requirements.md#pref-01-import-and-export-all-preferences)
+evidence to narrow menus, keyboard focus, contextual feedback, import choices and long field previews.
+Firefox workflow tests cover these interactions alongside the visual comparisons.
+
 ## Captured pair editing
 
 Evidence: [pair editing spec][edit-spec], [archived findings][edit-findings], [edit rules tests][edit-core-tests],
