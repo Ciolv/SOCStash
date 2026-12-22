@@ -129,3 +129,13 @@
   .pair-fields { grid-column: 1 / -1; }
   .pair-copy { justify-self: end; }
 }
+/* Rotated group tabs can leave less than a word of space for a field name. */
+@container (max-width: 7rem) {
+  .vertical-tabs.expanded .stash-key {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
