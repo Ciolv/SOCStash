@@ -877,8 +877,9 @@ attention stays on the page content.
 6. **Interruption.** A rename that is open when another action begins - creating, deleting, or
    switching a stash - MUST be resolved by `CAP-06 §17`: saved when valid, otherwise the action MUST
    be refused with an error.
-7. **Effect of renaming.** A rename MUST NOT alter pairs, `seq`, `position`, ordering, or pin state,
-   and MUST take effect immediately and persistently.
+7. **Effect of renaming.** A rename MUST preserve pairs, `seq`, `position`, pair order, pin state and
+   the active stash. It MUST take effect immediately and persistently. Changing a name updates
+   activity (§9), so the stash and its group MAY move under `STASH-01 §5` and `GRP-02 §10–11`.
 8. **Use in UI.** Everywhere a stash is referenced - list entry, stash view header, capture
    confirmation (`CAP-04 §8`), clear-all prompt (`CAP-07 §4`) - the label MUST be the user-assigned
    name when one is set, and the derived label otherwise.
@@ -1040,9 +1041,11 @@ out its expiry, and pinning would make it effectively permanent.
 
 **Statement**
 
-1. **Recorded at creation.** When a stash is created, the URL of the active tab in the window where
-   creation was initiated MUST be read at that moment and stored on the stash as `creationUrl`, with
-   `creationUrlSource = "observed"`.
+1. **Recorded at creation.** When the analyst explicitly creates a stash through the sidebar or
+   shortcut, the extension MUST read the initiating window's active tab URL at that moment and
+   store it as `creationUrl` with `creationUrlSource = "observed"`, subject to §2–4 and §7.
+   Automatic creation on first use, capture, expiry or deletion MUST leave both fields null.
+   It MUST NOT claim an existing URL owner or infer a URL from the tab or a captured pair.
 2. **Normalisation.** A URL MUST be normalised before storage by removing userinfo (`user:password@`)
    and preserving everything else - scheme, host, port, path, query, and fragment - verbatim.
    Normalisation MUST apply identically to every path that sets `creationUrl`: observation (§1),
@@ -1057,7 +1060,7 @@ out its expiry, and pinning would make it effectively permanent.
    its scheme is `http` or `https` (`CAP-01 §4`). There MUST NOT be a separate length cap: the stored
    value is bounded by the browser's own URL limit and by the origin's storage quota. Rejection MUST
    be reported inline and MUST NOT truncate.
-4. **Unavailable.** A stash MUST be created even when `creationUrl` cannot be determined, with
+4. **Unavailable.** Explicit creation MUST proceed even when `creationUrl` cannot be determined, with
    `creationUrl = null`, and creation MUST NOT be blocked or delayed. The user MUST be notified that
    no creation URL was recorded, that the field can be set in the stash view, and which route to use
    (§6). The notification MUST NOT be a prompt for a URL at creation time, and MUST NOT block the
@@ -1079,7 +1082,7 @@ out its expiry, and pinning would make it effectively permanent.
    No other path may change it.
 7. **Uniqueness.** At most one stash MUST exist per non-null `creationUrl`, compared as the exact
    normalised string including query and fragment.
-   11. Creating a stash while the initiating tab's URL already equals an existing stash's
+   11. Explicitly creating a stash while the initiating tab's URL already equals an existing stash's
        `creationUrl` MUST activate that existing stash instead of creating a new one, and MUST state
        which stash was activated. `STASH-04 §4` is amended accordingly.
    12. An edit under §6 that would equal another stash's `creationUrl` MUST be rejected with an inline
@@ -1113,7 +1116,7 @@ the field is creatable-empty, never guessed, and never silently populated.
 
 | Parameter           | Default                                         | Reason                                                         |
 | ------------------- | ----------------------------------------------- | -------------------------------------------------------------- |
-| Recorded            | at creation, from the active tab                | The only moment observation is possible                        |
+| Recorded            | on explicit creation, from the active tab       | Avoid URL claims during automatic creation                     |
 | User-settable       | yes: from current tab, by hand, or cleared      | The only fix for an unobservable tab                           |
 | `creationUrlSource` | `observed` / `user`                             | Distinguishes a fact from a declaration                        |
 | Fragment            | kept                                            | Hash-routed consoles put the record id there                   |
@@ -2435,12 +2438,12 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    `activeTab` access is reserved for site discovery under `BIND-01 §3`. Sidebar interaction does not
    grant `activeTab`. Recording an investigation URL and observing tabs for grouping MUST rely on
    current host access instead, and MUST stay within the allowlisted hosts.
-2. **Consequence.** `STASH-10 §11` is realised as: `creationUrl` is recorded when the tab's host is
-   covered by a current host grant (`BIND-01 §8`) and is `null` otherwise. `GRP-01` therefore cannot
+2. **Consequence.** Explicit creation under `STASH-10 §1, §11` records a usable tab URL only
+   with a current grant and an allowlist match. Otherwise the URL remains null. `GRP-01` cannot
    fire on a site where the extension is inert, and no exception to `CAP-01 §1` is needed. Where no
    grant exists, `STASH-10 §6.1` (set from the current tab) MUST be shown as unavailable with its
    explanation, and `STASH-10 §6.2` (edit by hand) remains available.
-3. **Reading the active tab.** Creation MUST read the creating window's active tab via
+3. **Reading the active tab.** Explicit creation MUST read the creating window's active tab via
    `tabs.query({ active: true, windowId })`, and MUST treat a missing `url` as "unavailable"
    (`STASH-10 §4`), not as an error. The same call serves `STASH-10 §6.1`.
 4. **Observation.** `tabs.onActivated` MUST be used for tab switches. Navigation MUST be observed with

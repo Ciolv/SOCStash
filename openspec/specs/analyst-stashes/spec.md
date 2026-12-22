@@ -239,6 +239,12 @@ The application SHALL support inline naming of any listed stash according to `ST
 - **THEN** the editor closes without committing its draft or recording activity
 - **AND** focus returns to the same stash's controls and the committed label is shown
 
+#### Scenario: Renaming changes recency
+
+- **WHEN** a saved rename changes a stash name
+- **THEN** the activity time resets expiry and participates in stash and group ordering
+- **AND** the row and its group may move within their pin tiers without changing the active stash or pair order
+
 ### Requirement: Resolve an interrupted rename safely
 
 The application SHALL apply `STASH-06 §4, §6` and `CAP-06 §10, §17` when an editor loses focus
@@ -437,6 +443,12 @@ allowlisted host access for observed URLs under `BIND-03 §1–3, §9`.
 - **WHEN** a legacy stash is loaded, or an active stash is initialized by first use, capture, expiry, or deletion
 - **THEN** the absence of an explicit creation URL leaves the property empty until the analyst sets it
 - **AND** no tab URL or pair source is inferred as a creation URL
+
+#### Scenario: Automatic replacement while a tab already has a URL owner
+
+- **WHEN** deletion or expiry requires an automatic replacement while another stash owns the active tab URL
+- **THEN** the application creates a fresh stash with null creation URL and source
+- **AND** it leaves the existing owner untouched
 
 ### Requirement: Resolve exact URL ownership without discarding stashes
 
