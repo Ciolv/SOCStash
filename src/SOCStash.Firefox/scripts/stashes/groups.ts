@@ -489,7 +489,7 @@ export function validateSettings(value: unknown) {
   };
 }
 
-export async function downloadSettings() {
+export async function settingsDocument() {
   const data = await readSettings();
   delete data.follow;
   data.idleMinutes =
@@ -497,6 +497,11 @@ export async function downloadSettings() {
     180;
   data.resume = (await browser.storage.local.get("resumeSettings"))
     .resumeSettings ?? { enabled: true, minutes: 10, hosts: [] };
+  return validateSettings({ ...data, pools: data.pools ?? [] });
+}
+
+export async function downloadSettings() {
+  const data = await settingsDocument();
   const link = document.createElement("a");
   link.href = URL.createObjectURL(
     new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { writer } from "../transfer-lock.js";
 import type { FirefoxApi } from "../activation/firefox.js";
 import type { dispatch } from "./store.js";
 
@@ -25,7 +26,7 @@ export function createStashRetention(
   let queue: Promise<unknown> = Promise.resolve();
 
   function enqueue<T>(operation: () => Promise<T>) {
-    const result = queue.then(operation);
+    const result = queue.then(() => writer(operation));
     queue = result.catch(() => undefined);
     return result;
   }

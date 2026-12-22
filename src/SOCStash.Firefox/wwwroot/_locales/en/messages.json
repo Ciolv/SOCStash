@@ -1,4 +1,82 @@
 {
+  "prefTitle": {
+    "message": "Transfer all settings"
+  },
+  "prefPrivacy": {
+    "message": "The local file can expose site patterns, URL queries, aliases, muted hosts and literal template text. Keep it private. Stashes and browser permissions stay here."
+  },
+  "prefReview": {
+    "message": "Review changes"
+  },
+  "prefTheme": {
+    "message": "Theme"
+  },
+  "prefResume": {
+    "message": "Resume reminders"
+  },
+  "prefIdle": {
+    "message": "Idle period"
+  },
+  "prefSelected": {
+    "message": "Selected group"
+  },
+  "prefKeep": {
+    "message": "Keep existing group"
+  },
+  "prefLost": {
+    "message": "Language override will be cleared for stash {0}."
+  },
+  "prefHosts": {
+    "message": "Muted hosts kept · {0}"
+  },
+  "prefAddedHosts": {
+    "message": "Muted hosts added · {0}"
+  },
+  "prefMinutes": {
+    "message": "{0} min"
+  },
+  "prefExpire": {
+    "message": "Stashes expiring immediately · {0}"
+  },
+  "prefAck": {
+    "message": "I understand that these stashes will be permanently deleted."
+  },
+  "prefCounts": {
+    "message": "Additions {0} · Replacements {1} · Duplicates {2} · Ignored {3} · Conflicts {4}"
+  },
+  "prefSites": {
+    "message": "Additions {0} · Skipped {1} · Duplicates {2}"
+  },
+  "prefActive": {
+    "message": "Will activate with existing access"
+  },
+  "prefInactive": {
+    "message": "Inactive"
+  },
+  "prefApply": {
+    "message": "Apply settings"
+  },
+  "prefOn": {
+    "message": "Enabled ({0} min)"
+  },
+  "prefOff": {
+    "message": "Disabled ({0} min)"
+  },
+  "prefFailed": {
+    "message": "Could not transfer settings. Check local storage and try again."
+  },
+  "prefInvalid": {
+    "message": "Invalid preferences at {0}."
+  },
+  "prefNewer": {
+    "message": "Newer file version at {0}. Update SOCStash before importing."
+  },
+  "prefStale": {
+    "message": "Saved data or impact changed. Review again before applying."
+  },
+  "prefDone": {
+    "message": "Saved {0} appearance and preferences. Groups added · {1}. Pools saved · {2}."
+  },
   "poolEdit": {
     "message": "Edit pool"
   },

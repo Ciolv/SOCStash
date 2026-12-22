@@ -550,3 +550,15 @@ See the [resume guide](../how-to-guides/resume-an-investigation.md).
 [stash-delete-findings]: ../../openspec/changes/archive/2026-12-16-delete-analyst-stashes/findings.md
 [stash-delete-core-tests]: ../../tests/SOCStash.Core.Tests/Stashes/StashDeletionTests.cs
 [stash-delete-sidebar-tests]: ../../tests/SOCStash.Sidebar.Tests/StashPanelDeletionTests.cs
+
+## Complete preference transfer
+
+| Requirement | Clauses | Status      | Evidence scope                                                 |
+| ----------- | ------- | ----------- | -------------------------------------------------------------- |
+| PREF-01     | §1–8    | Implemented | Local export, combined review, impact checks and atomic import |
+
+The [sidebar specification](../../openspec/specs/sidebar-preferences/spec.md) defines the transfer.
+[Validation tests](../../tests/vitest/preferences.test.ts) exercise section boundaries.
+The [Firefox workflow](../../tests/playwright/workflows/preferences-transfer.spec.ts) covers a fresh profile,
+a failed write, cancellation, stale reviews, conflicts, expiry acknowledgement and a second sidebar.
+See [Transfer all settings](../how-to-guides/transfer-preferences.md) for the manual procedure.

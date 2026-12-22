@@ -2,11 +2,12 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { writer } from "../transfer-lock.js";
 export { translate } from "../activation/controls.js";
 export { writePairText } from "../stashes/sidebar.js";
 
 type Source = { name: string; languageId: string; body: string };
-type Library = { revision: number; items: Source[] };
+export type Library = { revision: number; items: Source[] };
 const key = "socstash-query-templates";
 let channel: BroadcastChannel | undefined;
 
@@ -15,11 +16,15 @@ export function observe(listener: {
 }) {
   unobserve();
   channel = new BroadcastChannel(key);
+  if (typeof browser !== "undefined")
+    browser.storage?.onChanged?.addListener(libraryChanged);
   channel.onmessage = () =>
     void listener.invokeMethodAsync("ReloadTemplates").catch(() => undefined);
 }
 
 export function unobserve() {
+  if (typeof browser !== "undefined")
+    browser.storage?.onChanged?.removeListener?.(libraryChanged);
   channel?.close();
   channel = undefined;
 }
@@ -34,14 +39,27 @@ function open(): Promise<IDBDatabase> {
 }
 
 // Read, compare and replace inside one transaction across all open sidebars.
+const pointer = "templateLibrary";
+export async function activeLibrary() {
+  const saved =
+    typeof browser === "undefined"
+      ? undefined
+      : (await browser.storage?.local?.get(pointer))?.[pointer];
+  return typeof saved === "string" ? saved : key;
+}
+
 export async function exchange(next?: Library) {
+  return writer(async () => readOrSave(await activeLibrary(), next));
+}
+
+export async function readOrSave(address: string, next?: Library) {
   const db = await open();
   try {
     const result = await new Promise<{ saved: boolean; library: Library }>(
       (resolve, reject) => {
         const tx = db.transaction("sources", next ? "readwrite" : "readonly");
         const store = tx.objectStore("sources");
-        const request = store.get(key);
+        const request = store.get(address);
         let library: Library;
         let saved = false;
         request.onsuccess = () => {
@@ -51,7 +69,7 @@ export async function exchange(next?: Library) {
           };
           if (next && next.revision === library.revision) {
             library = { revision: library.revision + 1, items: next.items };
-            store.put(library, key);
+            store.put(library, address);
             saved = true;
           }
         };
@@ -107,11 +125,15 @@ async function completed(api: Downloads, id: number): Promise<boolean> {
   });
 }
 
-export async function exportFile(json: string, confirmSave: boolean) {
+export async function exportFile(
+  json: string,
+  confirmSave: boolean,
+  filename = "socstash-query-templates.json",
+) {
   const url = URL.createObjectURL(
     new Blob([json], { type: "application/json" }),
   );
-  const filename = "socstash-query-templates.json";
+
   try {
     if (!confirmSave) {
       const link = document.createElement("a");
@@ -133,4 +155,43 @@ export async function exportFile(json: string, confirmSave: boolean) {
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
+}
+
+// Stage outside the live library. Only the single storage write below makes
+// the new sources reachable. The caller holds the exclusive preferences lock.
+async function stage(address: string, library?: Library) {
+  const db = await open();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("sources", "readwrite");
+      const store = tx.objectStore("sources");
+      if (library) store.add(library, address);
+      else store.delete(address);
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function publish(
+  address: string,
+  library: Library,
+  values: Record<string, unknown>,
+) {
+  const next = crypto.randomUUID();
+  await stage(next, library);
+  try {
+    await browser.storage.local.set({ ...values, [pointer]: next });
+  } catch (error) {
+    await stage(next).catch(() => undefined);
+    throw error;
+  }
+  // Cleanup is independent of the already committed configuration.
+  await stage(address).catch(() => undefined);
+}
+function libraryChanged(changes: Record<string, unknown>, area: string) {
+  if (area === "local" && pointer in changes)
+    channel?.dispatchEvent(new MessageEvent("message"));
 }

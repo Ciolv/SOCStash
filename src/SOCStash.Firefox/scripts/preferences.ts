@@ -1,0 +1,308 @@
+// SPDX-FileCopyrightText: 2026 Ciolv
+// SPDX-License-Identifier: EUPL-1.2
+
+import {
+  exportFile as exportSites,
+  parseFile,
+  mergePatterns,
+} from "./activation/allowlist.js";
+import { planActivation, type Entry } from "./activation/plan.js";
+import { theme, themeKey } from "./activation/theme.js";
+import {
+  project,
+  groupReference,
+  settingsDocument,
+  validateSettings,
+  SettingsError,
+  settingsKey,
+  type State,
+} from "./stashes/groups.js";
+import { planSettings } from "./stashes/language-transfer.js";
+import { languageIds, choices } from "./stashes/language-settings.js";
+import { BadPool, type Decision } from "./stashes/language-pools.js";
+import { peekStoredState } from "./stashes/store.js";
+import {
+  activeLibrary,
+  readOrSave,
+  exchange,
+  publish,
+  exportFile,
+  type Library,
+} from "./templates/library.js";
+export { translate } from "./activation/controls.js";
+
+const documentType = "socstash-preferences";
+type Resume = { enabled: boolean; minutes: number; hosts: string[] };
+type Inspector = {
+  invokeMethodAsync(
+    method: string,
+    json: string,
+    minutes: number,
+  ): Promise<string[]>;
+};
+
+async function sites() {
+  const data = await browser.storage.local.get("siteActivation");
+  return (
+    (data.siteActivation as { entries: Entry[] } | undefined)?.entries ?? []
+  );
+}
+
+export async function savedTemplates() {
+  return (await exchange()).library.items;
+}
+
+export async function download(templates: string) {
+  const data = {
+    documentType,
+    schemaVersion: 1,
+    appearance: { theme: await theme() },
+    settings: await settingsDocument(),
+    sites: JSON.parse(exportSites(await sites())),
+    templates: JSON.parse(templates),
+  };
+  await exportFile(
+    JSON.stringify(data, null, 2),
+    false,
+    "socstash-preferences-v1.json",
+  );
+}
+
+class Invalid extends Error {
+  constructor(
+    readonly field: string,
+    readonly newer = false,
+  ) {
+    super(field);
+  }
+}
+
+export function parsePreferences(raw: string) {
+  const data = JSON.parse(raw);
+  if (data?.documentType !== documentType) throw new Invalid("/documentType");
+  if (data.schemaVersion !== 1)
+    throw new Invalid(
+      "/schemaVersion",
+      Number.isInteger(data.schemaVersion) && data.schemaVersion > 1,
+    );
+  for (const key of ["appearance", "settings", "sites", "templates"])
+    if (!data[key]) throw new Invalid("/" + key);
+  if (Object.keys(data).length !== 6) throw new Invalid("/");
+  if (
+    !["light", "dark", "system"].includes(data.appearance.theme) ||
+    Object.keys(data.appearance).length !== 1
+  )
+    throw new Invalid("/appearance/theme");
+  const settings = validateSettings(data.settings);
+  for (const [index, group] of settings.groups.entries())
+    if (group.poolId === "")
+      throw new Invalid("/settings/groups/" + index + "/poolId");
+  for (const key of ["pools", "idleMinutes", "resume"])
+    if (!(key in settings)) throw new Invalid("/settings/" + key);
+  const file = parseFile(JSON.stringify(data.sites));
+  if ("error" in file)
+    throw new Invalid(
+      "/sites" + (file.location ?? ""),
+      file.error === "sitesNewer",
+    );
+  return {
+    theme: data.appearance.theme as string,
+    settings,
+    sites: file.entries,
+    templates: JSON.stringify(data.templates),
+  };
+}
+
+type Incoming = ReturnType<typeof parsePreferences>;
+
+async function snapshot(input: Incoming, inspector: Inspector) {
+  const settings = await settingsDocument();
+  const entries = await sites();
+  const merged = mergePatterns(entries, input.sites);
+  const active: string[] = [];
+  for (const entry of merged.entries) {
+    if (planActivation(entry, true) !== "active") continue;
+    // Firefox grants cover hosts even when the activation rule is narrower.
+    const host = entry.pattern
+      .slice(0, entry.pattern.indexOf("/", entry.pattern.indexOf("://") + 3))
+      .replace(/:\d+$/, "");
+    if (await browser.permissions.contains({ origins: [host + "/*"] }))
+      active.push(entry.pattern);
+  }
+  const address = await activeLibrary();
+  const { library } = await readOrSave(address);
+  const raw = await peekStoredState();
+  const expired = await inspector.invokeMethodAsync(
+    "Expired",
+    raw,
+    input.settings.idleMinutes as number,
+  );
+  const state: State = JSON.parse(raw) ?? { stashes: [], activeId: "" };
+  return {
+    settings,
+    entries,
+    merged,
+    active,
+    library,
+    address,
+    state,
+    expired,
+    theme: await theme(),
+    ids: [...languageIds()],
+  };
+}
+type Base = Awaited<ReturnType<typeof snapshot>>;
+type Pending = {
+  input: Incoming;
+  base: Base;
+  decisions: Map<string, Decision>;
+};
+let pending: Pending | undefined;
+
+function plan({ input, base, decisions }: Pending) {
+  const { result, review } = planSettings(
+    base.settings,
+    input.settings,
+    decisions,
+    base.ids,
+  );
+  const before = base.settings.resume as Resume;
+  const after = input.settings.resume as Resume;
+  const hosts = [...new Set([...before.hosts, ...after.hosts])];
+  const { idleMinutes, ...settings } = result;
+  delete settings.resume;
+  const lost = base.state.stashes
+    .filter(
+      (s) =>
+        s.languageOverrideId &&
+        !choices(settings, s.creationUrl).includes(s.languageOverrideId),
+    )
+    .map((s) =>
+      [s.name || s.fallbackNumber || s.number, s.languageOverrideId].join(
+        " · ",
+      ),
+    );
+  const added = base.merged.entries.slice(base.entries.length);
+  const remaining = {
+    ...base.state,
+    stashes: base.state.stashes.filter((s) => !base.expired.includes(s.id)),
+  };
+  const selected = project(settings, remaining).selected;
+  const previous = project(base.settings, base.state).selected;
+  const name = (id: string) => {
+    const group = settings.groups.find((g) => g.id === id);
+    return group ? groupReference(group) : "";
+  };
+  const preview = {
+    ...review,
+    patterns: review.patterns.map((row, index) => ({
+      ...row,
+      pattern: groupReference(input.settings.groups[index]),
+    })),
+    selectedGroup: name(selected),
+    previousGroup: name(previous),
+    lost,
+    expired: base.expired.length,
+    destructive:
+      base.expired.length > 0 &&
+      Number(idleMinutes) < Number(base.settings.idleMinutes),
+    current: base.settings,
+    incoming: input.settings,
+    theme: input.theme,
+    previous: base.theme,
+    counts: base.merged.counts,
+    sites: added.map(({ pattern }) => ({
+      pattern,
+      active: base.active.includes(pattern),
+    })),
+    templates: input.templates,
+    items: base.library.items,
+  };
+  return {
+    preview,
+    values: {
+      [settingsKey]: settings,
+      [themeKey]: input.theme,
+      stashIdleMinutes: idleMinutes,
+      resumeSettings: { ...after, hosts },
+      siteActivation: { entries: base.merged.entries },
+    },
+  };
+}
+
+export function cancel() {
+  pending = undefined;
+}
+
+export async function review(file: HTMLInputElement, inspector: Inspector) {
+  cancel();
+  const source = file.files?.[0];
+  file.value = "";
+  if (!source) return null;
+  try {
+    const input = parsePreferences(
+      new TextDecoder("utf-8", { fatal: true }).decode(
+        await source.arrayBuffer(),
+      ),
+    );
+    pending = {
+      input,
+      base: await snapshot(input, inspector),
+      decisions: new Map(),
+    };
+    return plan(pending).preview;
+  } catch (error) {
+    cancel();
+    if (error instanceof Invalid)
+      return { field: error.field, newer: error.newer };
+    if (error instanceof SettingsError)
+      return { field: "/settings" + error.location, newer: error.newer };
+    if (error instanceof BadPool) return { field: "/settings/pools" };
+    if (error instanceof SyntaxError || error instanceof TypeError)
+      return { field: "/" };
+    throw error;
+  }
+}
+
+export function decide(id: string, value: Decision) {
+  if (!pending) throw new Error();
+  pending.decisions.set(id, value);
+  return plan(pending).preview;
+}
+
+async function commit(
+  inspector: Inspector,
+  items: Library["items"],
+  ack: boolean,
+) {
+  if (!pending) throw new Error();
+  const { base, input } = pending;
+  const current = await snapshot(input, inspector);
+  if (JSON.stringify(current) !== JSON.stringify(base)) {
+    pending = { base: current, input, decisions: new Map() };
+    return plan(pending).preview;
+  }
+  const { preview, values } = plan(pending);
+  if (!preview.complete || (preview.destructive && !ack)) return preview;
+  await publish(
+    base.address,
+    { revision: base.library.revision + 1, items },
+    values,
+  );
+  cancel();
+  return null;
+}
+
+export function confirm(
+  inspector: Inspector,
+  items: Library["items"],
+  ack: boolean,
+) {
+  return navigator.locks.request(settingsKey, () =>
+    navigator.locks.request("resumeSettings", () =>
+      navigator.locks.request("preferences", () =>
+        commit(inspector, items, ack),
+      ),
+    ),
+  );
+}

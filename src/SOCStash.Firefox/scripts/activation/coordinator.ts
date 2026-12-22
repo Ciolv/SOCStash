@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { writer } from "../transfer-lock.js";
 import type {
   ActivationRequest,
   FileRequest,
@@ -366,10 +367,12 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
 
   function transfer(message: FileRequest, fromSidebar: boolean) {
     if (!fromSidebar) return;
-    return enqueue<string | ImportResult>(async () =>
-      message.type === "sites-export"
-        ? exportFile((await load()).entries)
-        : importSites(message.raw),
+    return enqueue<string | ImportResult>(() =>
+      writer<string | ImportResult>(async () =>
+        message.type === "sites-export"
+          ? exportFile((await load()).entries)
+          : importSites(message.raw),
+      ),
     );
   }
 
@@ -377,8 +380,10 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
     message: ActivationRequest,
     existing = false,
   ): Promise<EntryView[]> {
-    return enqueue(async () =>
-      existing ? reconcile(await load(), true) : change(message),
+    return enqueue(() =>
+      writer(async () =>
+        existing ? reconcile(await load(), true) : change(message),
+      ),
     );
   }
 

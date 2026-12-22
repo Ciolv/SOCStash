@@ -103,6 +103,10 @@
                 <p role="status">@_appearanceError</p>
             </section>
         }
+        @if (_view == "preferences")
+        {
+            <PreferenceTransfer />
+        }
     }
     <SOCStash.Firefox.Stashes.StashPanel OpenTemplates="OpenTemplates" />
     <p role="status">@ShortcutNotice</p>
@@ -209,7 +213,6 @@
         ("dark", "moon", "themeDark")
     ];
 
-    private const string AppearanceKey = "socstash.appearance";
     private string _view = "workspace";
     private string _appearance = "system";
     private string? _appearanceError;
@@ -259,12 +262,14 @@
         await (_view == "workspace" ? _menu : _back).FocusAsync();
     }
 
-    private async Task RestoreAppearanceAsync()
+    [JSInvokable]
+    public async Task RestoreAppearanceAsync()
     {
         try
         {
-            var saved = await Js.InvokeAsync<string?>("localStorage.getItem", AppearanceKey);
-            if (saved is "light" or "dark") _appearance = saved;
+            var saved = await _module!.InvokeAsync<string?>("theme");
+            if (saved is "system" or "light" or "dark") _appearance = saved;
+            await InvokeAsync(StateHasChanged);
         }
         catch (JSException)
         {
@@ -278,7 +283,7 @@
         _appearanceError = null;
         try
         {
-            await Js.InvokeVoidAsync("localStorage.setItem", AppearanceKey, value);
+            await _module!.InvokeVoidAsync("saveTheme", value);
         }
         catch (JSException)
         {
@@ -318,8 +323,8 @@
     {
         try
         {
-            await RestoreAppearanceAsync();
             _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/activation/sidebar.js");
+            await RestoreAppearanceAsync();
             _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
             _reference = DotNetObjectReference.Create(this);
             await _module.InvokeVoidAsync("observe", _reference);
