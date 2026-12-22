@@ -246,6 +246,19 @@ const file = (...entries: string[]) => ({
   raw: JSON.stringify({ schemaVersion: 1, entries }),
 });
 
+async function confirmImport(
+  coordinator: ReturnType<typeof fixture>["coordinator"],
+  input: ReturnType<typeof file>,
+) {
+  const result = await coordinator.transfer(input, true);
+  if (!result || typeof result === "string" || !("preview" in result))
+    throw new Error("Missing preview");
+  return coordinator.transfer(
+    { ...input, confirmed: JSON.stringify(result.preview) },
+    true,
+  );
+}
+
 it("limits file operations to the sidebar, rejecting invalid files before storage", async () => {
   const { coordinator, api } = fixture();
   expect(coordinator.transfer(file(wide), false)).toBeUndefined();
@@ -270,13 +283,13 @@ it("serializes imports with saves without persisting pending tokens", async () =
     token: "keep",
   });
   const input = file(wide, narrow, wide, "file:///x");
-  const result = coordinator.transfer(input, true);
+  const result = confirmImport(coordinator, input);
   await Promise.all([saving, pending]);
   expect(await result).toEqual({ imported: 1, skipped: 1, duplicates: 2 });
   expect((await api.storage.local.get()).siteActivation).toEqual({
     entries: [{ pattern: narrow, denied: true }, { pattern: wide }],
   });
-  expect(await coordinator.transfer(input, true)).toMatchObject({
+  expect(await confirmImport(coordinator, input)).toMatchObject({
     imported: 0,
     duplicates: 3,
   });
@@ -291,16 +304,16 @@ it("serializes imports with saves without persisting pending tokens", async () =
 it("keeps a failed save separate from failures after commit", async () => {
   const { coordinator, api } = fixture();
   api.storage.local.set.mockRejectedValueOnce(new Error("quota"));
-  await expect(coordinator.transfer(file(wide), true)).rejects.toThrow("quota");
+  await expect(confirmImport(coordinator, file(wide))).rejects.toThrow("quota");
   expect(api.scripting.getRegisteredContentScripts).not.toHaveBeenCalled();
   api.scripting.getRegisteredContentScripts.mockRejectedValueOnce(
     new Error("offline"),
   );
-  expect(await coordinator.transfer(file(wide), true)).toMatchObject({
+  expect(await confirmImport(coordinator, file(wide))).toMatchObject({
     imported: 1,
     activationFailed: true,
   });
-  expect(await coordinator.transfer(file(wide), true)).toMatchObject({
+  expect(await confirmImport(coordinator, file(wide))).toMatchObject({
     duplicates: 1,
   });
 });
@@ -308,9 +321,9 @@ it("keeps a failed save separate from failures after commit", async () => {
 it("reconciles once with local grants, including on restart", async () => {
   const { coordinator, api, grants, registrations } = fixture();
   grants.add(narrow);
-  await coordinator.transfer(
+  await confirmImport(
+    coordinator,
     file(narrow, wide, "https://sub.example.test/A"),
-    true,
   );
   expect(api.scripting.getRegisteredContentScripts).toHaveBeenCalledTimes(1);
   expect([...registrations.keys()]).toEqual([registrationId(narrow)]);
@@ -550,7 +563,7 @@ it("shares one host checker across ports, keeps both constraints on restart and 
   grants.add(narrow);
   const first = "https://sub.example.test:8443/path";
   const second = "https://sub.example.test:9443/path";
-  await coordinator.transfer(file(first, second), true);
+  await confirmImport(coordinator, file(first, second));
   expect(registrations.size).toBe(1);
   const restart = createCoordinator(api as unknown as FirefoxApi);
   await restart.request({ type: "activation-list" }, true);
@@ -588,4 +601,32 @@ it("stops a live gate when the current authorization cannot be read", async () =
     coordinator.request({ type: "activation-list" }),
   ).rejects.toThrow("unavailable");
   expect(stop).toHaveBeenCalledOnce();
+});
+
+it("previews without changes and refreshes after a grant or concurrent addition", async () => {
+  const { coordinator, grants, api } = fixture();
+  const input = file(narrow, narrow, "file:///x");
+  const counts = { imported: 1, skipped: 1, duplicates: 1 };
+  const preview = { counts, sites: [{ pattern: narrow, active: false }] };
+  expect(await coordinator.transfer(input, true)).toEqual({ preview });
+  grants.add(narrow);
+  const active = { counts, sites: [{ pattern: narrow, active: true }] };
+  expect(
+    await coordinator.transfer(
+      { ...input, confirmed: JSON.stringify(preview) },
+      true,
+    ),
+  ).toEqual({ preview: active });
+  expect(api.storage.local.set).not.toHaveBeenCalled();
+  expect(api.scripting.getRegisteredContentScripts).not.toHaveBeenCalled();
+  await confirmImport(coordinator, input);
+  expect(
+    await coordinator.transfer(
+      { ...input, confirmed: JSON.stringify(active) },
+      true,
+    ),
+  ).toEqual({
+    preview: { counts: { imported: 0, skipped: 1, duplicates: 2 }, sites: [] },
+  });
+  expect(api.storage.local.set).toHaveBeenCalledTimes(1);
 });

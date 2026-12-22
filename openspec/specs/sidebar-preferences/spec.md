@@ -110,3 +110,12 @@ General Preferences SHALL provide accessible bottom actions implementing PREF-01
 
 - **WHEN** validation or saving fails or the analyst cancels
 - **THEN** leave the configuration intact and announce any errors with section details where known
+
+### Requirement: Consistent import review
+
+Full preferences, Groups, Templates and Managed sites SHALL use shared review sections, labels and accessible errors.
+
+#### Scenario: Review at minimum width
+
+- **WHEN** an analyst reviews any import at 196 px
+- **THEN** the actions, decisions and details wrap without horizontal scrolling and remain keyboard accessible

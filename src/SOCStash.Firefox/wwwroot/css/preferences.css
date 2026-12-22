@@ -80,7 +80,7 @@
   color: var(--brand);
   font-weight: 650;
 }
-.activation .managed-sites article, .activation .group-definition {
+.activation .managed-sites > article, .activation .group-definition {
   border-block-start: 1px solid var(--line);
   padding-block: 0.75rem;
 }
@@ -113,7 +113,7 @@
     background: var(--soft);
     border-color: color-mix(in srgb, var(--brand) 75%, var(--soft));
   }
-  :is(button:enabled:hover, .file-pick:has(:enabled):hover) {
+  :is(button:enabled:hover:where(:not(.delete-actions button)), .file-pick:has(:enabled):hover) {
     background: var(--soft);
     color: var(--brand);
     border-color: currentColor;
@@ -166,14 +166,14 @@
 .managed-sites > p:first-of-type, .site-files p { margin-block: 0.5rem 0; color: var(--quiet); }
 .managed-sites form { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .managed-sites form label { grid-column: 1 / -1; font-weight: 600; }
-.managed-sites article {
+.managed-sites > article {
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem 0.75rem;
   margin: 0;
 }
-.managed-sites article p { margin: 0; }
+.managed-sites > article p { margin: 0; }
 .site-pattern { font-weight: 550; }
 .site-state { font-size: 0.8125rem; }
 .managed-sites [data-state="active"] .site-state {
@@ -185,13 +185,13 @@
   font-weight: 600;
 }
 @container sites (14rem <= width < 18rem) {
-  .managed-sites article { grid-template-columns: minmax(0, 1fr) fit-content(50%); }
+  .managed-sites > article { grid-template-columns: minmax(0, 1fr) fit-content(50%); }
   .managed-sites .site-pattern { grid-column: 1 / -1; }
   .managed-sites .site-actions { justify-content: flex-end; }
 }
 @container sites (min-width: 18rem) {
   .managed-sites form { grid-template-columns: minmax(0, 1fr) fit-content(45%); }
-  .managed-sites article { grid-template-columns: minmax(0, 1fr) fit-content(40%); }
+  .managed-sites > article { grid-template-columns: minmax(0, 1fr) fit-content(40%); }
   .managed-sites .site-actions {
     grid-column: -2;
     grid-row: 1 / span 2;
@@ -199,7 +199,7 @@
   }
 }
 @container sites (min-width: 26rem) {
-  .managed-sites article[data-state="active"] {
+  .managed-sites > article[data-state="active"] {
     grid-template-columns: minmax(0, 1fr) fit-content(25%) fit-content(35%);
   }
   .managed-sites [data-state="active"] .site-actions { grid-row: 1; }
@@ -245,8 +245,8 @@
   margin-block-end: 0.125rem;
 }
 
-.transfer {
-  grid-column: 1 / -1;
+.transfer { grid-column: 1 / -1; }
+.transfer, .review-container {
   container: transfer / inline-size;
   min-inline-size: 0;
   overflow-wrap: anywhere;
@@ -260,7 +260,10 @@
 }
 .transfer-panel p { margin: 0; color: var(--quiet); font-size: 0.8125rem; }
 .transfer-panel > .file-actions { padding-block-start: 0.625rem; }
-.import-review {
+.review-container .settings-error { color: var(--danger); }
+.review-container .import-review {
+  display: block;
+  background: transparent;
   margin: 1.25rem 0 0;
   padding: 0;
   border: 0;
@@ -319,7 +322,8 @@
 .import-review .file-actions { justify-content: flex-end; }
 
 @container transfer (width < 18rem) {
-  .transfer-panel { padding: 0.625rem; }
+  .transfer-panel { padding: 0.5rem; }
+  .import-review select { padding-inline: 0.125rem; }
   .review-line { flex-direction: column; align-items: start; }
   .review-line > * { max-inline-size: 100%; }
   .file-actions > :is(button, .file-pick) { inline-size: 100%; }

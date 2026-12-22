@@ -163,19 +163,15 @@
                                 <Icon Name="trash" /> @Label("poolConfirm")
                             </button>
                         </div>
+                        @if (_deletingPool is { } deleting && deleting.Id == pool.Id)
+                        {
+                            <DeleteConfirmation Prompt="@Format("poolDelete", deleting.Name)" Target="@UsedBy(deleting)"
+                                                CancelLabel="@Label("stashCancel")" ActionLabel="@Label("poolConfirm")"
+                                                Cancel="CancelPool" Confirm="() => WritePoolAsync(deleting, null)" />
+                        }
                     </div>
                 }
-                @if (_deletingPool is { } deleting)
-                {
-                    <p>@Format("poolDelete", deleting.Name) @UsedBy(deleting)</p>
-                    <div class="site-actions">
-                        <button type="button" @onclick="CancelPool">@Label("stashCancel")</button>
-                        <button type="button" class="danger" @onclick="() => WritePoolAsync(deleting, null)">
-                            <Icon Name="trash" /> @Label("poolConfirm")
-                        </button>
-                    </div>
-                }
-                else if (_poolDraft is { } editing)
+                @if (_poolDraft is { } editing)
                 {
                     <form @onsubmit="SavePoolAsync" @onsubmit:preventDefault>
                         <label for="pool-name">@Label("poolName")</label>
@@ -257,10 +253,18 @@
                             <button type="button" @onclick="() => EditGroup(entry)">
                                 <Icon Name="pencil" /> @Label("groupEdit")
                             </button>
-                            <button type="button" class="danger" @onclick='() => ChangeGroupAsync("remove", entry.Id)'>
+                            <button type="button" class="danger" @onclick="() => _removingGroup = entry">
                                 <Icon Name="trash" /> @Label("groupRemove")
                             </button>
                         </div>
+                        @if (_removingGroup is { } pending && pending.Id == entry.Id &&
+                             pending.Pattern == entry.Pattern && pending.Alias == entry.Alias)
+                        {
+                            <DeleteConfirmation Prompt="@Label("removeGroupPrompt")" Target="@GroupDescription(entry)"
+                                                CancelLabel="@Label("stashCancel")" ActionLabel="@Label("groupRemove")"
+                                                Cancel="() => _removingGroup = null"
+                                                Confirm="() => RemoveGroupAsync(entry)" />
+                        }
                     </div>
                 }
                 @if (_inline is null)
@@ -321,57 +325,27 @@
                 </div>
                 @if (_review is { } review)
                 {
-                    <p>@Label("poolReview")</p>
-                    @foreach (var row in review.Rows)
-                    {
-                        <div class="group-definition">
-                            <strong>@row.Incoming.Name</strong>
-                            <div>@Label("poolAction" + row.Action)</div>
-                            <div>@MemberLabels(row.Incoming) · @Registered(row.Incoming.DefaultId)</div>
-                            @if (row.Affected.Length > 0)
-                            {
-                                <p>@Label("groups") · @string.Join(", ", row.Affected)</p>
-                            }
-                            @if (row.Action is "choose" or "collision")
-                            {
-                                <label>
-                                    @row.Incoming.Name
-                                    <select value="@(row.Decision ?? "")"
-                                            @onchange='e => DecideAsync(row.Incoming.Id, e.Value!.ToString()!)'>
-                                        <option value="" disabled>@Label("poolDecide")</option>
-                                        @if (row.Action == "choose")
-                                        {
-                                            <option value="override">@Label("poolReplace")</option>
-                                        }
-                                        <option value="skip">@Label("poolSkip")</option>
-                                    </select>
-                                </label>
-                            }
-                        </div>
-                    }
-                    <p>@FormatNotices(review.Notices)</p>
-                    @foreach (var item in review.Patterns)
-                    {
-                        <div>
-                            @item.Pattern · @(item.Pool ?? Label("poolNone"))
-                            @if (item.Unchanged)
-                            {
-                                @Label("poolUnchanged")
-                            }
-                            @if (item.Missing)
-                            {
-                                @Label("poolSkipped")
-                            }
-                        </div>
-                    }
-                    @if (review.IdleMinutes is { } minutes)
-                    {
-                        <p>@Label("stashIdleMinutes") @minutes</p>
-                    }
-                    <button type="button" @onclick="ImportAsync" disabled="@(!review.Complete)">
-                        @Label("groupApply")
-                    </button>
-                    <button type="button" @onclick="() => _review = null">@Label("stashCancel")</button>
+                    <ImportReview Labels="_strings" Busy="_savingGroup" Ready="review.Complete"
+                                  ApplyLabel="@Label("prefApply")" Confirm="ImportAsync" Cancel="() => _review = null">
+                        <GroupImportReview Labels="_strings" Patterns="review.Patterns" Rows="review.Rows"
+                                           Notices="review.Notices"
+                                           Decide="choice => DecideAsync(choice.Id, choice.Value)">
+                            <div class="review-line">
+                                <span>@Label("groupMode")</span>
+                                <span>@Label(GroupImportReview.ModeKey(review.Mode))</span>
+                            </div>
+                        </GroupImportReview>
+                        @if (review.IdleMinutes is { } minutes)
+                        {
+                            <section class="transfer-panel">
+                                <ReviewHeading Symbol="timer" Title="@Label("stashRetention")" />
+                                <div class="review-line">
+                                    <span>@Label("prefIdle")</span>
+                                    <span>@Format("prefMinutes", minutes)</span>
+                                </div>
+                            </section>
+                        }
+                    </ImportReview>
                 }
             </fieldset>
         </section>
@@ -597,11 +571,12 @@
     </div>
     @if (_confirmClear is { } confirmation)
     {
-        <div class="clear-confirmation" role="group" aria-labelledby="clear-message"
+        <div class="clear-confirmation delete-confirmation" role="group" aria-labelledby="clear-message"
              data-stash-owner="@confirmation.Id" @onkeydown="ClearKeyDown">
-            <p id="clear-message">@Format("stashClearConfirm", confirmation.Pairs.Count,
-                    DisplayLabel(FindStash(confirmation.Id) ?? confirmation))</p>
-            <div class="site-actions">
+            @{ var name = DisplayLabel(FindStash(confirmation.Id) ?? confirmation); }
+            <strong><Icon Name="trash" /><span id="clear-message">@Format("stashClearConfirm",
+                    confirmation.Pairs.Count, name)</span></strong>
+            <div class="delete-actions">
                 <button type="button" id="cancel-clear" @onclick="CancelClear">@Label("stashCancel")</button>
                 <button type="button" class="destructive-action" disabled="@_busy"
                         @onclick="() => ConfirmClearAsync(confirmation)" data-edit-interruption>
@@ -612,17 +587,19 @@
     }
     @if (_confirmDelete is { } deletion)
     {
-        <dialog id="stash-delete-dialog" class="stash-delete-confirmation" aria-labelledby="stash-delete-message"
+        <dialog id="stash-delete-dialog" class="stash-delete-confirmation delete-confirmation"
+                aria-labelledby="stash-delete-message"
                 aria-describedby="@(HasStashDraft(deletion.Id) ? "stash-delete-warning" : null)"
                 data-stash-owner="@deletion.Id" data-edit-interruption @onkeydown="DeleteKeyDown">
-            <p id="stash-delete-message">
+            <strong id="stash-delete-message">
+                <Icon Name="trash" />
                 @Format("stashDeleteConfirm", deletion.Label, deletion.Expected.Pairs.Count)
-            </p>
+            </strong>
             @if (HasStashDraft(deletion.Id))
             {
                 <p id="stash-delete-warning">@Label("stashDeleteDraftWarning")</p>
             }
-            <div class="site-actions">
+            <div class="delete-actions">
                 <button type="button" autofocus aria-disabled="@(_busy ? "true" : null)" @onclick="CancelDelete">
                     @Label("stashCancel")
                 </button>
@@ -798,14 +775,15 @@
         "poolNoDefault", "poolUnavailable", "poolRequired", "poolInvalid", "poolDelete", "poolConfirm",
         "poolFailed", "poolLanguage", "poolReset", "poolNoOverride", "poolInherited", "poolOverride",
         "poolEmpty", "poolNoneAvailable", "poolNone", "poolAssignment", "poolRemoved", "poolReplaced",
-        "poolCleared", "poolMissing", "poolOverrideRemoved", "poolInvalidChoice", "poolReview",
+        "poolCleared", "poolMissing", "poolOverrideRemoved", "poolInvalidChoice", "prefIdle", "prefMinutes",
         "poolDuplicate", "poolChanged", "poolActionreuse", "poolActionupdate", "poolActionadd",
         "poolActionchoose", "poolActioncollision", "poolDecide", "poolReplace", "poolSkip", "poolUnchanged",
-        "poolSkipped",
+        "poolSkipped", "prefReview", "tplCancel", "tplAdd", "tplChoose", "prefKeep", "prefLost",
+        "tplSaved", "tplIncoming",
         "groups", "groupMode", "groupVertical", "groupHorizontal", "groupAll",
-        "groupNone", "groupEdit", "groupRemove", "groupPattern", "groupAlias",
+        "groupNone", "groupEdit", "groupRemove", "removeGroupPrompt", "groupPattern", "groupAlias",
         "groupAdd", "groupSave", "groupPreview", "groupNoHosts", "groupConfirm",
-        "groupExport", "groupImport", "groupReplace", "groupApply", "groupCollision",
+        "groupExport", "groupImport", "groupReplace", "prefApply", "groupCollision",
         "groupActive", "groupInvalid", "groupAliasInvalid", "groupConflict", "groupFileInvalid",
         "settingsError", "groupFileNewer", "groupFileInvalidAt",
         "stashSwitch", "stashActions", "stashUnpin", "stashFields", "stashCopyShort",
@@ -884,15 +862,20 @@
                         @onclick="CancelEditAsync"><Icon Name="x" /></button>
             </div>
         }
-        @if (edit.Error is not null)
+        @if (edit.Error is not null && !edit.Duplicate)
         {
             <span role="alert">@edit.Error</span>
         }
         @if (edit.Duplicate)
         {
-            <div role="group" aria-label="@Label("editDuplicate")">
-                <button type="button" @onclick="CancelEditAsync">@Label("editDiscard")</button>
-                <button type="button" @onclick="DeleteDuplicateAsync">@Label("editDelete")</button>
+            <div class="delete-confirmation" role="group" aria-label="@Label("editDuplicate")" data-edit-interruption>
+                <strong role="alert"><Icon Name="trash" />@Label("editDuplicate")</strong>
+                <div class="delete-actions">
+                    <button type="button" @onclick="CancelEditAsync">@Label("editDiscard")</button>
+                    <button type="button" class="destructive-action" @onclick="DeleteDuplicateAsync">
+                        @Label("editDelete")
+                    </button>
+                </div>
             </div>
         }
     </div>;

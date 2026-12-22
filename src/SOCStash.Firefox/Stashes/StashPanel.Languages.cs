@@ -11,11 +11,8 @@ namespace SOCStash.Firefox.Stashes;
 public partial class StashPanel
 {
     public sealed record PoolNotice(string Key, string[] Args);
-    private sealed record PoolRow(LanguagePool Incoming, LanguagePool? Existing, string Action,
-        string? Decision, string[] Affected);
-    private sealed record PatternRow(string Pattern, bool Unchanged, string? Pool, bool Missing);
-    private sealed record Review(PatternRow[] Patterns, int? IdleMinutes, string? Error, PoolRow[] Rows,
-        PoolNotice[] Notices, bool Complete, string? Location);
+    private sealed record Review(GroupImportReview.PatternRow[] Patterns, int? IdleMinutes, string? Error,
+        GroupImportReview.PoolRow[] Rows, PoolNotice[] Notices, bool Complete, string? Location, string Mode);
 
     private LanguagePool[] _pools = [];
     private PoolDraft? _poolDraft;
@@ -65,8 +62,9 @@ public partial class StashPanel
         id is not null && LanguageRegistry.Labels.TryGetValue(id, out var value) ? value : Label("poolNoDefault");
 
     private IEnumerable<Group> Assigned(LanguagePool pool) => _groups.Where(g => g.PoolId == pool.Id);
-    private string UsedBy(LanguagePool pool) => string.Join(", ", Assigned(pool).Select(group =>
-        group.Alias is null ? group.Pattern : $"{group.Alias} ({group.Pattern})"));
+    private string UsedBy(LanguagePool pool) => string.Join(", ", Assigned(pool).Select(GroupDescription));
+    private static string GroupDescription(Group group) =>
+        group.Alias is null ? group.Pattern : $"{group.Alias} ({group.Pattern})";
     private string MemberLabels(LanguagePool pool) => string.Join(", ", pool.Members.Select(Registered));
 
     private void EditPool(LanguagePool? pool = null)

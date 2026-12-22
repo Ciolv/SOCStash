@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test, type Page } from "@playwright/test";
-import { expectFileActions, expectSettingsAction } from "./preferences";
+import {
+  expectDeletion,
+  expectFileActions,
+  expectSettingsAction,
+} from "./preferences";
 import { openSidebar, openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
@@ -191,7 +195,15 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
         },
         runtime: {
           onMessage: signal,
-          sendMessage: async ({ type, raw }: { type: string; raw: string }) => {
+          sendMessage: async ({
+            type,
+            raw,
+            confirmed,
+          }: {
+            type: string;
+            raw: string;
+            confirmed?: string;
+          }) => {
             if (type === "sites-export")
               return JSON.stringify({ schemaVersion: 1, entries: [pattern] });
             if (type === "sites-import") {
@@ -199,6 +211,13 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
               if (JSON.parse(raw).entries[0] !== pattern)
                 throw new Error("unexpected pattern");
               const imported = saved ? 0 : 1;
+              if (!confirmed)
+                return {
+                  preview: {
+                    counts: { imported, skipped: 0, duplicates: 1 - imported },
+                    sites: saved ? [] : [{ pattern, active: false }],
+                  },
+                };
               saved = true;
               listeners.forEach((listen) =>
                 listen({ siteActivation: {} }, "local"),
@@ -240,12 +259,27 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   await expect(result.locator("svg")).toBeVisible();
   await expect(result).toHaveCSS("color", "rgb(163, 44, 53)");
   await input.setInputFiles(path);
+  const review = page.getByRole("group", { name: "Review changes" });
+  const confirm = review.getByRole("button", { name: "Confirm import" });
+  await expect(review).toContainText(pattern);
+  await expect(review).toContainText("Inactive");
+  await expect(page.locator(".site-state")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+  await review.getByRole("button", { name: "Cancel" }).press("Enter");
+  await expect(review).toBeHidden();
+  await expect(page.locator(".site-state")).toHaveCount(0);
+  await input.setInputFiles(path);
+  await confirm.press("Enter");
   await expect(
     page
       .getByRole("status")
       .filter({ hasText: "Imported 1, skipped 0, duplicates 0." }),
   ).toBeVisible();
   await input.setInputFiles(path);
+  await expect(review).toContainText("Duplicates 1");
+  await confirm.press("Enter");
   await expect(page.locator("#site-result")).toHaveText(
     "Imported 0, skipped 0, duplicates 1.",
   );
@@ -276,4 +310,12 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
     ),
   );
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(5);
+  await remove.press("Enter");
+  const prompt = row.locator(".delete-confirmation");
+  await expectDeletion(prompt);
+  await expect(prompt).toContainText(pattern);
+  await expect(prompt.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(prompt).toHaveCount(0);
+  await expect(remove).toBeVisible();
 });

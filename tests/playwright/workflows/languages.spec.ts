@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import {
+  expectDeletion,
   expectFileActions,
   expectSettingsAction,
   preferences,
@@ -101,6 +102,11 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await expectSettingsAction(
     group.getByRole("button", { name: "Remove group" }),
   );
+  await group.getByRole("button", { name: "Remove group" }).click();
+  const prompt = group.locator(".delete-confirmation");
+  await expectDeletion(prompt);
+  await expect(prompt).toContainText("Operations (alpha.example)");
+  await prompt.getByRole("button", { name: "Cancel" }).click();
   await expectFileActions(groups, "Import settings");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -142,6 +148,8 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await expect(page.locator("section.language-settings")).toContainText(
     "Operations (alpha.example)",
   );
-  await page.getByRole("button", { name: "Delete pool" }).last().click();
+  const deletion = pool.locator(".delete-confirmation");
+  await expectDeletion(deletion);
+  await deletion.getByRole("button", { name: "Delete pool" }).click();
   await expect(selector).toBeDisabled();
 });

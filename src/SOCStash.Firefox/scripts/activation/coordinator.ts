@@ -5,6 +5,7 @@ import { writer } from "../transfer-lock.js";
 import type {
   ActivationRequest,
   FileRequest,
+  SiteImport,
   EntryView,
   FirefoxApi,
   RegisteredScript,
@@ -338,7 +339,10 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
     }
   }
 
-  async function importSites(raw: string): Promise<ImportResult> {
+  async function importSites({
+    raw,
+    confirmed,
+  }: SiteImport): Promise<ImportResult> {
     const document = parseFile(raw);
     if ("error" in document) return document;
     const settings = await load();
@@ -346,6 +350,18 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
       settings.entries,
       document.entries,
     );
+    // Inspect grants without registering scripts or changing the saved list.
+    const additions = await Promise.all(
+      entries.slice(settings.entries.length).map(inspectEntry),
+    );
+    const preview = {
+      counts,
+      sites: additions.map(({ pattern, status }) => ({
+        pattern,
+        active: status === "active",
+      })),
+    };
+    if (confirmed !== JSON.stringify(preview)) return { preview };
     if (!counts.imported) return counts;
     const updated = { ...settings, entries };
     await save(updated);
@@ -371,7 +387,7 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
       writer<string | ImportResult>(async () =>
         message.type === "sites-export"
           ? exportFile((await load()).entries)
-          : importSites(message.raw),
+          : importSites(message),
       ),
     );
   }

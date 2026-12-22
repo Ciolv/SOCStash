@@ -170,9 +170,6 @@
   "poolInvalidChoice": {
     "message": "Choose an available pool or No pool."
   },
-  "poolReview": {
-    "message": "Review the settings merge before applying it."
-  },
   "poolDuplicate": {
     "message": "Repeated pool name or ID, with conflicting file entries {0}."
   },
@@ -343,6 +340,12 @@
   },
   "addSite": {
     "message": "Add site"
+  },
+  "removeSitePrompt": {
+    "message": "Remove this managed site?"
+  },
+  "removeGroupPrompt": {
+    "message": "Remove this group? Stashes will be kept."
   },
   "removeSite": {
     "message": "Remove"
@@ -540,9 +543,6 @@
   },
   "groupReplace": {
     "message": "Replace group settings and apply imported preferences? This may change when stashes expire."
-  },
-  "groupApply": {
-    "message": "Replace settings"
   },
   "groupCollision": {
     "message": "This alias is in use. Both labels will include their pattern."
@@ -864,12 +864,6 @@
   },
   "tplImport": {
     "message": "Import templates"
-  },
-  "tplCounts": {
-    "message": "{0} additions, {1} replacements, {2} duplicates, {3} ignored, {4} conflicts."
-  },
-  "tplCompare": {
-    "message": "Compare sources"
   },
   "tplSaved": {
     "message": "Saved"

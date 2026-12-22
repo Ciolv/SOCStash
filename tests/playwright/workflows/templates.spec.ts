@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "./coverage-fixture";
-import { expectFileActions, expectSettingsAction } from "./preferences";
+import {
+  expectDeletion,
+  expectFileActions,
+  expectSettingsAction,
+} from "./preferences";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
@@ -76,6 +80,11 @@ test("copies independent occurrences and keeps source after reload", async ({
   await panel.getByLabel("Query source").fill("a:{{ip}} b:{{ip}} {{unknown}}");
   await panel.getByText("Save template").click();
   await expect(panel.locator(".template-entry")).toHaveCount(1);
+  await panel.locator(".template-entry button.danger").click();
+  const deletion = panel.locator(".delete-confirmation");
+  await expectDeletion(deletion);
+  await expect(deletion).toContainText("Address");
+  await deletion.getByRole("button", { name: "Cancel" }).click();
   await expectFileActions(panel, "Import templates");
   const selected = panel.getByRole("button", { name: "Export selected" });
   await expectSettingsAction(selected);
@@ -138,7 +147,15 @@ test("reviews conflicts and offers exact text on clipboard rejection", async ({
   await load("first");
   await confirm.click();
   await expect(panel.getByRole("status")).toContainText("Added 1");
+  await page.setViewportSize({ width: 196, height: 700 });
   await load("second");
+  const preview = panel.getByRole("group", { name: "Review changes" });
+  await expect(preview.locator("pre")).toHaveText(["first", "second"]);
+  await preview.getByLabel("Resolve conflict").selectOption("Rename");
+  await expect(preview.locator(".settings-error")).toBeVisible();
+  expect(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   await expect(confirm).toBeDisabled();
   await panel.getByLabel("Resolve conflict").selectOption("Replace");
   await confirm.click();

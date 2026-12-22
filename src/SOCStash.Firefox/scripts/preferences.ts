@@ -6,7 +6,7 @@ import {
   parseFile,
   mergePatterns,
 } from "./activation/allowlist.js";
-import { planActivation, type Entry } from "./activation/plan.js";
+import { hostScope, planActivation, type Entry } from "./activation/plan.js";
 import { theme, themeKey } from "./activation/theme.js";
 import {
   project,
@@ -121,12 +121,14 @@ async function snapshot(input: Incoming, inspector: Inspector) {
   const merged = mergePatterns(entries, input.sites);
   const active: string[] = [];
   for (const entry of merged.entries) {
-    if (planActivation(entry, true) !== "active") continue;
-    // Firefox grants cover hosts even when the activation rule is narrower.
-    const host = entry.pattern
-      .slice(0, entry.pattern.indexOf("/", entry.pattern.indexOf("://") + 3))
-      .replace(/:\d+$/, "");
-    if (await browser.permissions.contains({ origins: [host + "/*"] }))
+    const scope = hostScope(entry.pattern);
+    if (
+      scope &&
+      planActivation(
+        entry,
+        await browser.permissions.contains({ origins: [scope] }),
+      ) === "active"
+    )
       active.push(entry.pattern);
   }
   const address = await activeLibrary();
@@ -195,10 +197,6 @@ function plan({ input, base, decisions }: Pending) {
   };
   const preview = {
     ...review,
-    patterns: review.patterns.map((row, index) => ({
-      ...row,
-      pattern: groupReference(input.settings.groups[index]),
-    })),
     selectedGroup: name(selected),
     previousGroup: name(previous),
     lost,

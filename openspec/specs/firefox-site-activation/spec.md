@@ -220,3 +220,22 @@ wildcard, without reading tab URLs, rewriting the pattern or blocking submission
 
 - **WHEN** the analyst ends the pattern with a wildcard or replaces it with host shorthand
 - **THEN** the hint clears without a permission request
+
+### Requirement: Confirm standalone site imports
+
+Managed sites SHALL preview additions, skips, duplicates and activation under existing grants before saving.
+
+#### Scenario: Preview and cancel
+
+- **WHEN** an analyst selects a valid file then cancels the preview
+- **THEN** no entries, permissions or registrations change
+
+#### Scenario: Confirm an import
+
+- **WHEN** an analyst confirms a current preview
+- **THEN** merge the reviewed sites without requesting access and announce actual counts
+
+#### Scenario: Changed outcome
+
+- **WHEN** another edit or grant changes the reviewed outcome
+- **THEN** refresh the preview and require confirmation again before writing

@@ -31,3 +31,16 @@ export async function expectFileActions(section: Locator, name: string) {
     "solid",
   );
 }
+
+export async function expectDeletion(panel: Locator) {
+  await expect(panel.locator("strong svg")).toBeVisible();
+  const action = panel.locator(".destructive-action");
+  await panel.page().mouse.move(0, 0);
+  await expect(action).toHaveCSS("background-color", "rgb(165, 29, 45)");
+  await action.hover();
+  await expect(action).toHaveCSS("background-color", "rgb(130, 22, 37)");
+  await expect(action).toHaveCSS("color", "rgb(255, 255, 255)");
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+}

@@ -162,10 +162,17 @@
                     }
                     <button type="button" class="danger" disabled="@Busy"
                             aria-label='@SiteActionLabel("removeSite", entry.Pattern)'
-                            @onclick='() => ChangeAsync("remove", entry.Pattern)'>
+                            @onclick="() => _removingSite = entry.Pattern">
                         <Icon Name="trash" /> @Label("removeSite")
                     </button>
                 </div>
+                @if (_removingSite == entry.Pattern)
+                {
+                    <DeleteConfirmation Prompt="@Label("removeSitePrompt")" Target="@entry.Pattern"
+                                        CancelLabel="@Label("stashCancel")" ActionLabel="@Label("removeSite")"
+                                        Cancel="() => _removingSite = null" Busy="Busy"
+                                        Confirm="() => RemoveSiteAsync(entry.Pattern)" />
+                }
             </article>
         }
         <footer class="site-files">
@@ -182,6 +189,13 @@
                 </button>
             </div>
         </footer>
+        @if (_siteReview is { } preview)
+        {
+            <ImportReview Labels="_strings" Busy="Busy" ApplyLabel="@Label("tplConfirmImport")"
+                          Confirm="ConfirmSitesAsync" Cancel="CancelSitesAsync">
+                <SiteImportReview Labels="_strings" Counts="preview.Counts" Sites="preview.Sites" />
+            </ImportReview>
+        }
         @if (FileError is not null)
         {
             <SettingsError Id="site-result" Heading="@Label("settingsError")" Message="@FileError" />
@@ -261,8 +275,11 @@
 
     private void OpenTemplates() => Navigate("templates");
 
+    private string? _removingSite;
+
     private void Navigate(string view)
     {
+        _removingSite = null;
         _view = view;
         _focusNavigation = true;
     }
@@ -312,9 +329,10 @@
         "languagePools", "poolsHint", "captureSettings", "sitesHint", "themeSystem", "themeLight",
         "themeDark", "appearanceHint", "themeSaveFailed",
         "extensionName", "managedSites", "activationHint", "sitePattern", "siteQueryHint", "addSite", "emptySites",
-        "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite",
+        "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite", "removeSitePrompt",
         "siteActionForPattern", "invalidPattern", "siteUnavailable", "stashShortcutDescription",
         "stashShortcutEnable", "stashShortcutRestore", "stashShortcutUnavailable", "stashCancel",
+        "prefReview", "tplCancel", "tplConfirmImport", "prefSites", "prefInactive", "prefActive", "prefStale",
         "settingsError", "sitesImport", "sitesExport", "sitesPrivacy", "sitesInvalid", "sitesNewer", "sitesCounts",
         "sitesActivationFailed", "sitesReadFailed", "sitesExportFailed", "sitesDownload"
     ];
@@ -455,13 +473,26 @@
     private ElementReference _file;
     private string? FileError { get; set; }
     private string? FileNotice { get; set; }
+    private SitePreview? _siteReview;
+    public sealed record SitePreview(SiteImportReview.SiteCounts Counts, SiteImportReview.Site[] Sites);
     public sealed record FileResult(int Imported, int Skipped, int Duplicates, bool ActivationFailed,
-        string? Error, string? Location);
+        string? Error, string? Location, SitePreview? Preview = null);
 
     private Task ImportAsync() => FileActionAsync(true);
     private Task ExportAsync() => FileActionAsync(false);
 
-    private async Task FileActionAsync(bool import)
+    private Task ConfirmSitesAsync() => FileActionAsync(true, true);
+
+    private async Task CancelSitesAsync()
+    {
+        if (Busy || _module is null) return;
+        _siteReview = null;
+        FileError = FileNotice = null;
+        try { await _module.InvokeVoidAsync("cancelSites"); }
+        catch (JSException) { FileError = Label("sitesReadFailed"); }
+    }
+
+    private async Task FileActionAsync(bool import, bool confirm = false)
     {
         if (_module is not { } module || Busy) return;
         Busy = true;
@@ -479,7 +510,16 @@
                 return;
             }
 
-            var result = await module.InvokeAsync<FileResult?>("importSites", _file);
+            if (!confirm) _siteReview = null;
+            var result = confirm
+                ? await module.InvokeAsync<FileResult?>("confirmSites")
+                : await module.InvokeAsync<FileResult?>("importSites", _file);
+            _siteReview = result?.Preview;
+            if (_siteReview is not null)
+            {
+                if (confirm) FileNotice = Label("prefStale");
+                return;
+            }
             if (result is null) return;
             if (result.Error is { } error)
             {
@@ -527,6 +567,12 @@
             Pattern = "";
             QueryHint = null;
         }
+    }
+
+    private Task RemoveSiteAsync(string pattern)
+    {
+        _removingSite = null;
+        return ChangeAsync("remove", pattern);
     }
 
     private async Task<bool> ChangeAsync(string operation, string pattern)

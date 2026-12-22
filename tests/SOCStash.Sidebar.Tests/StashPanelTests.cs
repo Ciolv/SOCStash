@@ -114,7 +114,7 @@ public sealed partial class StashPanelTests : BunitContext
         panel.Find("input.edit-field").KeyDown(
             new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
         read.SetResult(new(new(First.Id, [empty]), false));
-        panel.Find(".pair-field [role=group] button:last-child").Click();
+        panel.Find(".pair-field .delete-confirmation .destructive-action").Click();
         Assert.Single(delete.Invocations);
         Assert.Empty(panel.FindAll(".stash-key"));
         Assert.DoesNotContain("Undo", panel.Markup, StringComparison.OrdinalIgnoreCase);
