@@ -4,7 +4,10 @@
 
 namespace SOCStash.Core.Stashes;
 
-public sealed record StashState(Guid ActiveId, IReadOnlyList<Stash> Stashes, int LastIssuedNumber = 0);
+public sealed record StashState(Guid ActiveId, IReadOnlyList<Stash> Stashes, int LastIssuedNumber = 0)
+{
+    public long GroupRevision { get; init; }
+}
 
 public sealed record Stash(
     Guid Id,

@@ -31,6 +31,13 @@ public static partial class StashDispatch
             current = Commands.Read(current);
 
         var result = ResolveLabels(Execute(current, command), command.LabelFormat ?? "Stash {0}");
+        // A closed sidebar can miss an entire activation cycle. Persist its revision
+        // in the same transaction, including active undo which leaves CaptureCount intact.
+        if (state is not null && result.State is { } next &&
+            (state.ActiveId != next.ActiveId ||
+             (command.Type == "stash-restore" && command.Id == next.ActiveId && result.Status == "Saved")))
+            result = result with { State = next with { GroupRevision = state.GroupRevision + 1 } };
+
         var initialized = result.Initialized || (current is not null && current.ActiveId != state?.ActiveId);
         var nextExpiry = result.State?.Stashes.Where(stash => !stash.Pinned)
             .Select(stash => (DateTimeOffset?)stash.LastActivityAt).Min()?.AddMinutes(idleMinutes);
