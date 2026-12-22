@@ -241,6 +241,10 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export sites" }).press("Enter");
   const path = await (await download).path();
+  const notice = page.locator("#site-result .transfer-notice");
+  await expect(notice).toHaveText("Download requested.");
+  await expect(notice.locator("svg")).toBeVisible();
+  await expect(notice).toHaveCount(0, { timeout: 8000 });
   const input = page.getByLabel("Import sites");
   await page.emulateMedia({ colorScheme: "light" });
   await input.setInputFiles({
@@ -279,6 +283,8 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   await expect(page.locator("#site-result")).toHaveText(
     "Imported 0, skipped 0, duplicates 1.",
   );
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveCount(0, { timeout: 8000 });
   await page
     .getByRole("button", { name: "Grant access: " + pattern })
     .press("Enter");

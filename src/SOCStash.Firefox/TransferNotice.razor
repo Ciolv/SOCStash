@@ -1,0 +1,59 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+@implements IDisposable
+
+<div id="@Id" role="status" aria-atomic="true">
+    @if (_visible && Success is not null)
+    {
+        <div class="transfer-notice">
+            <Icon Name="check" />
+            <span>@Success.Text</span>
+        </div>
+    }
+    else
+    {
+        @Status
+    }
+</div>
+
+@code {
+    // Each completed transfer gets its own lifetime, even for identical messages.
+    public sealed class Result(string text)
+    {
+        public string Text { get; } = text;
+    }
+
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public Result? Success { get; set; }
+    [Parameter] public string? Status { get; set; }
+
+    private Result? _previous;
+    private CancellationTokenSource? _timer;
+    private bool _visible;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Success == _previous) return;
+        _previous = Success;
+        _timer?.Cancel();
+        _timer = null;
+        _visible = Success is not null;
+        if (!_visible) return;
+
+        using var timer = new CancellationTokenSource();
+        _timer = timer;
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), timer.Token);
+            if (_timer != timer) return;
+            _visible = false;
+            _timer = null;
+        }
+        catch (OperationCanceledException) when (timer.IsCancellationRequested)
+        {
+            // A new file action or sidebar shutdown superseded this notice.
+        }
+    }
+
+    public void Dispose() => _timer?.Cancel();
+}

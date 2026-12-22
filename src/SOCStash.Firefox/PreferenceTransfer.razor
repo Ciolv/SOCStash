@@ -27,7 +27,7 @@
     {
         <SettingsError Heading="@T("settingsError")" Message="@_error" />
     }
-    <p role="status">@_status</p>
+    <TransferNotice Success="_success" Status="@_status" />
     @if (_preview is { } p && _templates is { } templates)
     {
         <ImportReview @key="templates" Labels="_labels" ApplyLabel="@T("prefApply")" Busy="_busy"
@@ -89,6 +89,7 @@
     private Preview? _preview;
     private TemplateReview? _templates;
     private string? _error, _status;
+    private TransferNotice.Result? _success;
 
     private string T(string key, params object[] args) =>
         string.Format(_labels.GetValueOrDefault(key, key), args);
@@ -145,6 +146,7 @@
         if (_busy) return;
         _busy = true;
         _error = _status = null;
+        _success = null;
         try { await action(); }
         catch (InvalidOperationException) { _error = T("prefFailed"); }
         finally { _busy = false; }
@@ -154,6 +156,7 @@
     {
         var items = await Call<QueryTemplate[]>("savedTemplates");
         await Call<object?>("download", TemplateDocument.Export(items));
+        _success = new(T("sitesDownload"));
     });
 
     private Task Cancel() => Run(async () =>
@@ -203,10 +206,10 @@
             return;
         }
         _preview = null;
-        _status = T("prefDone", Theme(p.Theme), p.Patterns.Count(g => !g.Unchanged),
+        _success = new(T("prefDone", Theme(p.Theme), p.Patterns.Count(g => !g.Unchanged),
             p.Rows.Count(r => r.Action is "add" or "update" || r.Decision == "override")) + " " +
             T("managedSites") + " · " + T("sitesCounts", p.Counts.Imported, p.Counts.Skipped, p.Counts.Duplicates)
-            + " " + T("tplLibrary") + " · " + T("tplImported", t.Additions, t.Replacements);
+            + " " + T("tplLibrary") + " · " + T("tplImported", t.Additions, t.Replacements));
     });
 
     public async ValueTask DisposeAsync()
@@ -222,7 +225,7 @@
     }
 
     private static readonly string[] Keys = """
-        groupExport groupImport settingsError appearance themeDark themeLight themeSystem groups groupMode
+        groupExport groupImport sitesDownload settingsError appearance themeDark themeLight themeSystem groups groupMode
         groupHorizontal groupVertical groupAll prefReview poolSkipped poolRemoved poolReplaced poolCleared
         poolActionreuse poolActionupdate poolActionadd poolActionchoose poolActioncollision poolDecide
         poolReplace poolSkip resumeHeading stashRetention managedSites sitesCounts tplLibrary prefCounts groupNone

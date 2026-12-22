@@ -134,6 +134,19 @@
   padding-block-start: 0.875rem;
 }
 .site-files .file-actions { border: 0; padding: 0; }
+.transfer-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+  padding: 0.625rem;
+  color: var(--brand);
+  background: var(--soft);
+  border-inline-start: 0.25rem solid currentColor;
+  border-radius: 0.5rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
 .file-pick { position: relative; cursor: pointer; }
 .file-pick input[type="file"] {
   position: absolute;

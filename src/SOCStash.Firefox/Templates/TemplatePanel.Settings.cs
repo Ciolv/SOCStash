@@ -12,6 +12,7 @@ namespace SOCStash.Firefox.Templates;
 public sealed partial class TemplatePanel
 {
     private string? _settingsNotice;
+    private TransferNotice.Result? _transferSuccess;
     private string? _settingsError;
     private readonly HashSet<QueryTemplate> _selected = [];
     private bool _editing;
@@ -35,6 +36,7 @@ public sealed partial class TemplatePanel
         _original = null;
         _name = _languageId = _body = "";
         _deleting = [];
+        _transferSuccess = null;
         _removeLanguage = _settingsError = _settingsNotice = null;
         _review = null;
     }
@@ -116,10 +118,12 @@ public sealed partial class TemplatePanel
 
     private async Task ExportAsync(IEnumerable<QueryTemplate> scope)
     {
+        _transferSuccess = null;
         _settingsError = _settingsNotice = null;
         try
         {
             await _module!.InvokeAsync<bool>("exportFile", TemplateDocument.Export(scope), false);
+            _transferSuccess = new(L("sitesDownload"));
         }
         catch (JSException)
         {
@@ -169,15 +173,16 @@ public sealed partial class TemplatePanel
             if (_error is not null) _settingsError = _error;
             if (_review != plan || _settingsError is not null) return;
             Cancel();
-            _settingsNotice = result;
+            _transferSuccess = new(result);
             return;
         }
-        await CommitAsync(plan.Result(), result);
+        await CommitAsync(plan.Result(), result, imported: true);
     }
 
-    private async Task CommitAsync(QueryTemplate[] items, string success)
+    private async Task CommitAsync(QueryTemplate[] items, string success, bool imported = false)
     {
         _busy = true;
+        _transferSuccess = null;
         _settingsError = _settingsNotice = null;
         try
         {
@@ -186,7 +191,8 @@ public sealed partial class TemplatePanel
             if (result.Saved)
             {
                 Cancel();
-                _settingsNotice = success;
+                if (imported) _transferSuccess = new(success);
+                else _settingsNotice = success;
             }
             else _settingsError = L("tplStale");
             Apply(result.Library);

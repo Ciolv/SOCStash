@@ -40,6 +40,7 @@ public partial class StashPanel
     private ElementReference _file;
     private Review? _review;
     private bool _savingGroup;
+    private TransferNotice.Result? _groupSuccess;
 
     private void RefreshGroups(GroupView? view)
     {
@@ -99,6 +100,7 @@ public partial class StashPanel
     {
         if (_module is null || _savingGroup || _edit is not null) return;
         _savingGroup = true;
+        _groupSuccess = null;
         _groupError = null;
         try
         {
@@ -152,6 +154,12 @@ public partial class StashPanel
         _chosen.UnionWith(_preview.Select(item => item.Pattern).Where(selection.Contains));
     });
 
+    private Task ExportGroupsAsync() => RunGroupAsync(async () =>
+    {
+        await GroupCallAsync<object?>("downloadSettings");
+        _groupSuccess = new(Label("sitesDownload"));
+    });
+
     private Task ReviewAsync() => RunGroupAsync(async () =>
     {
         _review = await GroupCallAsync<Review?>("reviewSettings", _file);
@@ -182,6 +190,7 @@ public partial class StashPanel
         _preview = null;
         EditGroup();
         await RefreshStashes();
+        _groupSuccess = new(Label("groupImported"));
     });
 
     private Task ChooseGroupAsync(Group group)

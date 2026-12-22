@@ -57,7 +57,10 @@
         </div>
         <div class="template-settings">
             <h2>@L("tplTitle")</h2>
-            <p role="status">@_settingsNotice</p>
+            @if (_settingsNotice is not null)
+            {
+                <p role="status">@_settingsNotice</p>
+            }
             @if (!string.IsNullOrEmpty(_settingsError))
             {
                 <SettingsError Heading="@L("settingsError")" Message="@_settingsError" />
@@ -166,6 +169,7 @@
                         <Icon Name="download" /> @L("tplExportSelected")
                     </button>
                 </div>
+                <TransferNotice Success="_transferSuccess" />
                 @if (_review is { } review)
                 {
                     <ImportReview @key="review" Labels="_strings" Busy="_busy" Ready="review.Ready"

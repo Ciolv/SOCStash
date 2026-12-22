@@ -44,3 +44,14 @@ export async function expectDeletion(panel: Locator) {
     true,
   );
 }
+
+export async function expectTransferNotice(panel: Locator, text: string) {
+  const notice = panel.locator('[role="status"] .transfer-notice');
+  await expect(notice).toContainText(text);
+  await expect(notice.locator("svg")).toBeVisible();
+  await expect(notice).toHaveCSS("border-inline-start-style", "solid");
+  expect(await notice.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await expect(notice).toHaveCount(0, { timeout: 8000 });
+}
