@@ -21,10 +21,17 @@ async function prepare(page: Page) {
         runtime: {
           connect: () => ({
             onMessage: {
-              addListener: (listener: (message: { type: string }) => void) =>
-                listener({ type: "capture-ready" }),
+              addListener: (listener: (message: { type: string }) => void) => {
+                const fixture = Reflect.get(globalThis, "captureFixture");
+                fixture.notify = listener;
+                if (!fixture.disconnect) listener({ type: "capture-ready" });
+              },
             },
-            onDisconnect: { addListener: () => undefined },
+            onDisconnect: {
+              addListener: (listener: () => void) => {
+                Reflect.get(globalThis, "captureFixture").disconnect = listener;
+              },
+            },
           }),
           sendMessage: (request: unknown) => {
             const fixture = Reflect.get(globalThis, "captureFixture");
@@ -354,4 +361,136 @@ test("password selections never open a capture prompt", async ({ page }) => {
   await expect(page.getByRole("textbox", { name: "Field name" })).toHaveCount(
     0,
   );
+});
+
+test("one capture includes disjoint mixed ranges in document order", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.locator("#value").evaluate((root) => {
+    root.innerHTML =
+      '<span>A<input value="1"></span>skip<span>B<textarea>2</textarea></span>';
+    for (const part of Array.from(root.children).reverse()) {
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      document.getSelection()!.addRange(range);
+    }
+  });
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await input.fill("manual");
+  await input.press("Enter");
+  const fixture = await page.evaluate(() =>
+    Reflect.get(globalThis, "captureFixture"),
+  );
+  expect(fixture.count).toBe(1);
+  expect(fixture.request.draft.value).toBe("A1B2");
+});
+
+test("Ctrl drag captures the selected part of a live field", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.locator("#value").evaluate((root) => {
+    root.innerHTML = '<input value="before123after">';
+  });
+  const control = page.locator("#value input");
+  await control.hover();
+  await page.keyboard.down("Control");
+  await page.mouse.down();
+  await page.keyboard.up("Control");
+  const box = (await control.boundingBox())!;
+  await page.mouse.move(box.x + 12, box.y + 8);
+  await control.evaluate((element: HTMLInputElement) =>
+    element.setSelectionRange(6, 9),
+  );
+  await page.mouse.up();
+  await expect(page.locator(".capture-preview")).toHaveText("123", {
+    timeout: 2000,
+  });
+});
+
+async function interruptDraft(page: Page) {
+  await prepare(page);
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await input.fill("Draft");
+  await page.evaluate(() =>
+    Reflect.get(globalThis, "captureFixture").disconnect(),
+  );
+  await expect(input).toHaveCount(0);
+  return input;
+}
+
+test("a reconnect requires renewed access before the analyst can save the draft", async ({
+  page,
+}) => {
+  const input = await interruptDraft(page);
+  await page.evaluate(() =>
+    Reflect.get(globalThis, "captureFixture").notify({ type: "capture-ready" }),
+  );
+  await expect(input).toHaveValue("Draft", { timeout: 2000 });
+  await expect(input).toBeFocused();
+  await input.press("Enter");
+  const fixture = await page.evaluate(() =>
+    Reflect.get(globalThis, "captureFixture"),
+  );
+  expect(fixture.count).toBe(1);
+  expect(fixture.request.draft.key).toBe("Draft");
+});
+
+for (const reason of ["revocation", "interaction", "timeout"]) {
+  test(`an interrupted draft is discarded after ${reason}`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    const input = await interruptDraft(page);
+    if (reason === "revocation")
+      await page.evaluate(() =>
+        Reflect.get(globalThis, "captureFixture").notify({
+          type: "capture-stop",
+        }),
+      );
+    else if (reason === "interaction") await page.keyboard.press("Escape");
+    else await page.clock.fastForward(5100);
+    await page.evaluate(() =>
+      Reflect.get(globalThis, "captureFixture").notify({
+        type: "capture-ready",
+      }),
+    );
+    await expect(input).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => Reflect.get(globalThis, "captureFixture").count,
+      ),
+    ).toBe(0);
+  });
+}
+
+test("a reconnect never restores or replays an in-flight save", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    Reflect.get(globalThis, "browser").runtime.sendMessage = () => {
+      Reflect.get(globalThis, "captureFixture").count++;
+      return new Promise(() => undefined);
+    };
+  });
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await input.fill("Source");
+  await input.press("Enter");
+  await expect(input).not.toBeEditable();
+  await page.evaluate(() => {
+    const fixture = Reflect.get(globalThis, "captureFixture");
+    fixture.disconnect();
+    fixture.notify({ type: "capture-ready" });
+  });
+  await expect(input).toHaveCount(0);
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captureFixture").count),
+  ).toBe(1);
 });
