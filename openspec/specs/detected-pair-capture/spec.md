@@ -145,3 +145,17 @@ Discovery SHALL include open shadow trees within the same CAP-03 scan limits and
 
 - **WHEN** the contents of a discovered open root change while Ctrl is held
 - **THEN** highlights refresh and stop with the existing document listeners
+
+### Requirement: Respect clipping during detection and capture
+
+Under CAP-03 §7 and CAP-04 §1 the extension SHALL reject a pair if an ancestor fully clips either end.
+
+#### Scenario: Hidden label or field
+
+- **WHEN** the label or value lies entirely outside the visible area of an overflow container
+- **THEN** the pair has no highlight and cannot be captured through the pointer or keyboard
+
+#### Scenario: Partly visible pair
+
+- **WHEN** scrolling exposes part of both elements of an otherwise eligible pair
+- **THEN** the pair becomes eligible for detection and capture
