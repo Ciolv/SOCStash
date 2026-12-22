@@ -5,6 +5,21 @@
 import { expect, test } from "@playwright/test";
 import { openSidebar } from "./stash-sidebar";
 
+test("the application menu renders an icon from the bundled Lucide sprite", async ({
+  page,
+}) => {
+  await openSidebar(page);
+  const menu = page.locator("#application-menu svg");
+  await expect(menu).toHaveAttribute("aria-hidden", "true");
+  await expect(menu.locator("use")).toHaveAttribute(
+    "href",
+    "icons/lucide.svg#menu",
+  );
+  await expect
+    .poll(() => menu.evaluate((svg: SVGSVGElement) => svg.getBBox().width))
+    .toBeGreaterThan(0);
+});
+
 test("application menu supports keyboard dismissal and management shortcuts", async ({
   page,
 }) => {

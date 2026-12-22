@@ -83,9 +83,15 @@ and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 ## License
 
 SOCStash follows the [REUSE specification](https://reuse.software/).
-Every file carries SPDX copyright and license headers, and the full license texts
+Files carry SPDX metadata directly or via sidecars and [REUSE.toml](REUSE.toml), and the full license texts
 can be found in the [LICENSES](LICENSES/) directory.
 
 - Source code: EUPL-1.2
 - Documentation: CC-BY-SA-4.0
 - Configuration: CC0-1.0
+
+The extension bundles 29 unchanged SVG symbols from the sprite in
+[lucide-static 1.95.0](https://www.npmjs.com/package/lucide-static/v/1.95.0).
+The [upstream notices](src/SOCStash.Firefox/wwwroot/icons/lucide-notices.txt)
+cover Lucide (ISC) and icons derived from Feather (MIT). Both the sprite and
+notices ship locally with the extension.

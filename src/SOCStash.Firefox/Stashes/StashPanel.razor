@@ -723,7 +723,7 @@
                         </button>
                         <button type="button" disabled="@_busy" data-edit-interruption
                                 @onclick="() => ClearUrlAsync(id)">
-                            <Icon Name="unlink" /> @Label("stashUrlClear")
+                            <Icon Name="link-broken" /> @Label("stashUrlClear")
                         </button>
                     }
                 }
@@ -733,13 +733,13 @@
                     <button type="button" id="@($"clear-{id}")" class="stash-clear danger"
                             disabled="@_busy" aria-label="@Format("stashClearName", name)"
                             @onclick="() => RequestClearAsync(id)" data-edit-interruption>
-                        <Icon Name="trash-2" /> @Label("stashClear")
+                        <Icon Name="trash" /> @Label("stashClear")
                     </button>
                 }
                 <button type="button" id="@DeleteControlId(id)" class="stash-delete danger"
                         aria-label="@Format("stashDeleteFor", name)" aria-disabled="@(_busy ? "true" : null)"
                         data-edit-interruption data-stash-delete @onclick="() => RequestDeleteAsync(id)">
-                    <Icon Name="trash-2" /> @Label("stashDelete")
+                    <Icon Name="trash" /> @Label("stashDelete")
                 </button>
             </div>
         </div>;
