@@ -69,4 +69,4 @@ No new host scope, clipboard permission, tab permission, or runtime dependency i
 [requirements]: ../../../../docs/reference/requirements.md
 [activation]: ../../../specs/firefox-site-activation/spec.md
 [esr]: ../2026-12-07-exact-firefox-site-activation/findings.md
-[spike]: ../../validate-firefox-capture-foundation/findings.md
+[spike]: ../2026-12-22-validate-firefox-capture-foundation/findings.md

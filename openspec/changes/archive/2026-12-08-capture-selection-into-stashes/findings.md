@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Mozilla Firefox 153.8.0 ESR loaded an unsigned test variant of the published SOCStash XPI with
 the product ID `socstash@ciolv`, the product event page, and the product sidebar configuration.
-The test variant added the [capture foundation fixture](../../validate-firefox-capture-foundation/findings.md)
+The test variant added the [capture foundation fixture](../2026-12-22-validate-firefox-capture-foundation/findings.md)
 listeners and managed payload under a separate runtime directory. The listeners were exercised by
 the fixture options tab with the native sidebar closed. The fixture did not replace production activation code.
 
