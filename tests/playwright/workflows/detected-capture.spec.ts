@@ -544,3 +544,44 @@ test("visible captions exclude nested values, options and hidden text", async ({
     await page.evaluate(() => Reflect.get(globalThis, "captured")),
   ).toMatchObject([{ detectedDraft: { key: "Severity:", value: "High" } }]);
 });
+
+test("open shadow discovery observes changes, respects host visibility and scopes label IDs", async ({
+  page,
+}) => {
+  await prepare(page, '<span id="title">Decoy</span><div id="host"></div>');
+  await page.evaluate(() => {
+    for (const mode of ["closed", "open"] as const) {
+      const host = document.createElement("div");
+      document.body.append(host);
+      if (mode === "open") host.style.opacity = "0";
+      host.attachShadow({ mode }).innerHTML =
+        '<label>Excluded<input value="secret"></label>';
+    }
+    const inner = document.createElement("div");
+    document
+      .querySelector("#host")!
+      .attachShadow({ mode: "open" })
+      .append(inner);
+    inner.attachShadow({ mode: "open" }).innerHTML =
+      '<span id="title">Local</span>';
+  });
+  await page.keyboard.down("Control");
+  const outlines = page.locator("div[aria-hidden=true] >> css=div");
+  await expect(outlines).toHaveCount(0);
+  await page.locator("#host").evaluate((host) => {
+    const root = host.shadowRoot!.firstElementChild!.shadowRoot!;
+    const input = document.createElement("input");
+    input.setAttribute("aria-labelledby", "title");
+    input.value = "current";
+    root.append(input);
+  });
+  await expect(outlines).toHaveCount(1);
+  await page.keyboard.up("Control");
+  await expect(outlines).toHaveCount(0);
+  await page.keyboard.press("Control+Shift+Y");
+  await expect(page.getByRole("button")).toHaveText(["Local: current"]);
+  await page.getByRole("button").click();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toMatchObject([{ detectedDraft: { key: "Local", value: "current" } }]);
+});

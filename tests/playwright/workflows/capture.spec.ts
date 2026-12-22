@@ -494,3 +494,80 @@ test("a reconnect never restores or replays an in-flight save", async ({
     await page.evaluate(() => Reflect.get(globalThis, "captureFixture").count),
   ).toBe(1);
 });
+
+test("nested open shadow fields preserve focus, selected text and type", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.locator("#value").evaluate((host) => {
+    const inner = document.createElement("div");
+    host.attachShadow({ mode: "open" }).append(inner);
+    const field = document.createElement("textarea");
+    field.dataset.type = "number";
+    field.value = "before 007 after";
+    inner.attachShadow({ mode: "open" }).append(field);
+    field.focus();
+    field.setSelectionRange(7, 10);
+  });
+  const input = page.getByRole("textbox", { name: "Field name" });
+  await page.keyboard.press("Control+Shift+x");
+  await expect(input).toBeFocused();
+  await input.press("Escape");
+  await expect(page.locator("textarea")).toBeFocused();
+  await page.keyboard.press("Control+Shift+x");
+  await input.fill("manual");
+  await input.press("Enter");
+  const fixture = await page.evaluate(() =>
+    Reflect.get(globalThis, "captureFixture"),
+  );
+  expect(fixture.count).toBe(1);
+  expect(fixture.request.draft).toMatchObject({
+    key: "manual",
+    value: "007",
+    rawType: "number",
+  });
+});
+
+test("manual capture accepts open shadow text and excludes closed trees", async ({
+  page,
+}) => {
+  await prepare(page);
+  const input = page.getByRole("textbox", { name: "Field name" });
+  for (const mode of ["closed", "open"] as const) {
+    await page.evaluate((mode) => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const inner = document.createElement("div");
+      host.attachShadow({ mode }).append(inner);
+      const shadow = inner.attachShadow({ mode: "open" });
+      shadow.innerHTML = "<span>selected</span>";
+      const selection = document.getSelection()!;
+      selection.removeAllRanges();
+      const range = document.createRange();
+      range.selectNodeContents(shadow.firstChild!);
+      selection.addRange(range);
+    }, mode);
+    await page.keyboard.press("Control+Shift+x");
+    await expect(input).toHaveCount(mode === "closed" ? 0 : 1);
+  }
+  await expect(page.locator(".capture-preview")).toHaveText("selected");
+});
+
+test("a mixed shadow range keeps direct text and current safe values", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.locator("#value").evaluate((host) => {
+    const tree = host.attachShadow({ mode: "open" });
+    tree.innerHTML =
+      'start<textarea>original</textarea><input type="password" value="secret">end';
+    tree.querySelector("textarea")!.value = "updated";
+    const range = document.createRange();
+    range.selectNodeContents(tree);
+    const selection = document.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.keyboard.press("Control+Shift+x");
+  await expect(page.locator(".capture-preview")).toHaveText("startupdatedend");
+});
