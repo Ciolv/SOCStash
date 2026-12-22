@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { expectDeletion } from "./preferences";
 import { expect, test, type BrowserContext } from "@playwright/test";
 import type {
   CapturedPair,
@@ -614,6 +615,7 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
   const confirm = primary.getByRole("group", {
     name: "Clear 4 pairs from Stash 1? This cannot be undone.",
   });
+  await expectDeletion(confirm);
   const cancel = confirm.getByRole("button", { name: "Cancel" });
   await expect(cancel).toBeFocused();
   await cancel.press("Escape");
@@ -700,6 +702,7 @@ test("whole-stash confirmation preserves a real field draft until commit", async
   const dialog = sidebar.getByRole("dialog");
   await remove.click();
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await expectDeletion(dialog);
   await expect(dialog).toContainText("discard its unsaved edit");
   await sidebar.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

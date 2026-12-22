@@ -162,10 +162,17 @@
                     }
                     <button type="button" class="danger" disabled="@Busy"
                             aria-label='@SiteActionLabel("removeSite", entry.Pattern)'
-                            @onclick='() => ChangeAsync("remove", entry.Pattern)'>
+                            @onclick="() => _removingSite = entry.Pattern">
                         <Icon Name="trash" /> @Label("removeSite")
                     </button>
                 </div>
+                @if (_removingSite == entry.Pattern)
+                {
+                    <DeleteConfirmation Prompt="@Label("removeSitePrompt")" Target="@entry.Pattern"
+                                        CancelLabel="@Label("stashCancel")" ActionLabel="@Label("removeSite")"
+                                        Cancel="() => _removingSite = null" Busy="Busy"
+                                        Confirm="() => RemoveSiteAsync(entry.Pattern)" />
+                }
             </article>
         }
         <footer class="site-files">
@@ -256,8 +263,11 @@
 
     private void OpenTemplates() => Navigate("templates");
 
+    private string? _removingSite;
+
     private void Navigate(string view)
     {
+        _removingSite = null;
         _view = view;
         _focusNavigation = true;
     }
@@ -307,7 +317,7 @@
         "languagePools", "poolsHint", "captureSettings", "sitesHint", "themeSystem", "themeLight",
         "themeDark", "appearanceHint", "themeSaveFailed",
         "extensionName", "managedSites", "activationHint", "sitePattern", "siteQueryHint", "addSite", "emptySites",
-        "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite",
+        "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite", "removeSitePrompt",
         "siteActionForPattern", "invalidPattern", "siteUnavailable", "stashShortcutDescription",
         "stashShortcutEnable", "stashShortcutRestore", "stashShortcutUnavailable", "stashCancel",
         "prefReview", "tplCancel", "tplConfirmImport", "prefSites", "prefInactive", "prefActive", "prefStale",
@@ -541,6 +551,12 @@
             Pattern = "";
             QueryHint = null;
         }
+    }
+
+    private Task RemoveSiteAsync(string pattern)
+    {
+        _removingSite = null;
+        return ChangeAsync("remove", pattern);
     }
 
     private async Task<bool> ChangeAsync(string operation, string pattern)

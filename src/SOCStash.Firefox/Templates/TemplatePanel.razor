@@ -139,17 +139,18 @@
                 }
                 @if (_deleting.Length != 0)
                 {
-                    <p>@L("tplConfirmDelete") @_removeLanguage @string.Join(", ", _deleting.Select(t => t.Name))</p>
-                    <div class="site-actions">
-                        <button type="button" @onclick="Cancel">@L("tplCancel")</button>
+                    var names = string.Join(", ", _deleting.Select(t => t.Name));
+                    <DeleteConfirmation Prompt="@L("tplConfirmDelete")" Target="@($"{_removeLanguage} {names}".Trim())"
+                                        CancelLabel="@L("tplCancel")" Cancel="Cancel"
+                                        ActionLabel="@L(_removeLanguage is null ? "tplConfirm" : "tplDeleteOnly")"
+                                        Confirm="() => DeleteAsync(false)">
                         @if (_removeLanguage is not null)
                         {
-                            <button type="button" @onclick="() => DeleteAsync(true)">@L("tplExportDelete")</button>
+                            <button type="button" class="destructive-action" @onclick="() => DeleteAsync(true)">
+                                @L("tplExportDelete")
+                            </button>
                         }
-                        <button type="button" @onclick="() => DeleteAsync(false)">
-                            @L(_removeLanguage is null ? "tplConfirm" : "tplDeleteOnly")
-                        </button>
-                    </div>
+                    </DeleteConfirmation>
                 }
                 <div class="file-actions">
                     <label class="file-pick">

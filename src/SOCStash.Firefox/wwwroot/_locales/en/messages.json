@@ -341,6 +341,12 @@
   "addSite": {
     "message": "Add site"
   },
+  "removeSitePrompt": {
+    "message": "Remove this managed site?"
+  },
+  "removeGroupPrompt": {
+    "message": "Remove this group? Stashes will be kept."
+  },
   "removeSite": {
     "message": "Remove"
   },

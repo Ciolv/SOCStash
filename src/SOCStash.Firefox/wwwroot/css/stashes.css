@@ -129,13 +129,6 @@
 .fields-heading :is(span, button) { font-size: 0.78rem; color: var(--quiet); font-weight: 450; }
 .fields-heading h2 { font-size: 0.875rem; }
 .stash-empty { padding-block: 1rem; color: var(--quiet); text-align: center; }
-.clear-confirmation, .stash-delete-confirmation {
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 1rem;
-}
 .stash-delete-confirmation::backdrop { background: rgb(0 0 0 / 40%); }
 .stash-panel .language-settings { min-inline-size: 0; margin: 0; text-align: end; }
 .stash-panel #stash-language {

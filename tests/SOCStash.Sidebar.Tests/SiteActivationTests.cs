@@ -65,7 +65,13 @@ public sealed class SiteActivationTests : BunitContext
         sidebar.Find(".managed-sites form").Submit();
         Assert.Contains("localized-unsupported", sidebar.Find("article").TextContent, StringComparison.Ordinal);
 
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
         sidebar.Find("article button").Click();
+        Assert.Contains(pattern, sidebar.Find(".delete-confirmation").TextContent, StringComparison.Ordinal);
+        sidebar.Find(".delete-confirmation button").Click();
+        Assert.Empty(sidebar.FindAll(".delete-confirmation"));
+        sidebar.Find("article button").Click();
+        sidebar.Find(".delete-confirmation .destructive-action").Click();
         Assert.Empty(sidebar.FindAll("article"));
     }
 
