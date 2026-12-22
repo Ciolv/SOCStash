@@ -273,6 +273,8 @@ and [sidebar workflow](../../tests/playwright/workflows/languages.spec.ts).
 | LANG-03     | §1–10   | Implemented | Group references, reviewed settings merge and ID mapping   |
 | LANG-04     | §1–5    | Partial     | Inheritance, explicit overrides and invalidation on read   |
 
+The saved pool overview displays registered labels for both members and defaults at 196 CSS pixels.
+A failed automatic clear identifies the stash and the original language ID, including withdrawn IDs.
 The registry ships with the extension. A new build rechecks stored IDs on load.
 The [recovery tests](../../tests/vitest/language-transfer.test.ts) exercise LANG-04 §5 across sidebar reload.
 Failed clears retain only stash and language IDs locally. A sidebar storage snapshot survives a failed retry write.
