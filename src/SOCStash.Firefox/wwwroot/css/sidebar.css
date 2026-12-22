@@ -109,3 +109,28 @@ main.activation {
 }
 
 .activation .undo-toast button { color: var(--brand); }
+
+.resume-banner {
+  position: sticky;
+  inset-block-start: 0.25rem;
+  z-index: 3;
+  grid-column: 1 / -1;
+  max-block-size: 55vh;
+  overflow: auto;
+  margin-block-end: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 8%);
+}
+.resume-banner [role="status"] { padding-inline-end: 2rem; }
+.resume-banner strong svg { color: var(--brand); margin-inline-end: 0.25rem; }
+.resume-banner small { display: block; color: var(--quiet); font-size: 0.8rem; margin-block-start: 0.2rem; }
+.resume-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-block-start: 0.5rem; }
+.resume-actions .primary { color: var(--paper); background: var(--brand); }
+.resume-banner .icon-button { position: absolute; inset-block-start: 0.4rem; inset-inline-end: 0.4rem; }
+@media (width >= 800px) {
+  .activation:has(.resume-banner) > .preference-nav { grid-row: 4 / span 6; }
+}

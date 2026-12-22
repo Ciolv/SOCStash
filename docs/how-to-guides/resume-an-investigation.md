@@ -8,7 +8,11 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Save a creation URL on a stash, then switch to another stash. Return to that record by activating
 its tab or loading it again on a managed site with access. If the record identifies one inactive
-stash, a banner offers to activate it. Opening the link from the stash itself skips the offer.
+stash, the SOCStash sidebar in that window offers to activate it. Opening the link from the stash
+itself skips the offer.
+
+The sidebar stays closed until you open it. Open it within 15 seconds of returning to the record
+to see a pending offer. Switching tabs or navigating away clears the offer.
 
 The match uses the hostname, path and fragment. Scheme, port and query do not distinguish records.
 A home page without a fragment cannot trigger an offer. If two saved URLs differ only by a query
@@ -23,4 +27,4 @@ Open the application menu, then **Preferences** and **Resume investigations**. C
 or change the switch and delay and choose **Save resume settings**. The delay must be a whole
 number from 1 to 720 minutes. Existing temporary pauses keep their original deadline.
 
-The banner uses free space in a corner. If no corner is available, select the stash in the sidebar.
+If you miss the offer, use the stash switcher in the sidebar to return to the investigation.

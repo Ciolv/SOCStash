@@ -708,119 +708,7 @@
     document.addEventListener("change", moveHighlights, options);
   }
 
-  let hideResume: (() => void) | undefined;
-  type ResumeReply = Extract<
-    import("../stashes/resume.js").ResumeMessage,
-    { type: "resume-answer" }
-  >;
-
-  function showResume(
-    message: Extract<
-      import("../stashes/resume.js").ResumeMessage,
-      { type: "resume-banner" }
-    >,
-    port: import("./firefox.js").Port,
-  ) {
-    hideResume?.();
-    const host = document.createElement("div");
-    host.style.cssText =
-      "all:initial;position:fixed;z-index:2147483647;width:min(23rem,96vw);pointer-events:none";
-    const shadow = host.attachShadow({ mode: "closed" });
-    const panel = document.createElement("section");
-    panel.style.cssText =
-      "background:Canvas;color:CanvasText;border:1px solid GrayText;border-radius:12px;" +
-      "padding:12px;font:1rem/1.4 system-ui;overflow-wrap:anywhere;box-shadow:0 3px 14px #0003";
-    const text = document.createElement("div");
-    text.setAttribute("role", "status");
-    const values = [
-      message.label,
-      String(message.count),
-      new Date(message.activity).toLocaleString(),
-    ];
-    text.textContent = label("resumeSummary").replace(
-      /\{([012])\}/g,
-      (_, n: string) => values[Number(n)],
-    );
-    panel.append(text);
-    shadow.append(panel);
-    const events = new AbortController();
-    const timer = setTimeout(() => reply("dismiss"), 15000);
-    function close() {
-      clearTimeout(timer);
-      events.abort();
-      host.remove();
-      hideResume = undefined;
-    }
-    function reply(action: ResumeReply["action"]) {
-      close();
-      try {
-        port.postMessage({
-          type: "resume-answer",
-          token: message.token,
-          action,
-        });
-      } catch {
-        /* The document port has already closed. */
-      }
-    }
-    hideResume = close;
-    function action(key: string, answer: ResumeReply["action"]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = label(key);
-      button.style.cssText =
-        "font:inherit;pointer-events:auto;margin:6px 6px 0 0;min-height:36px;max-width:100%";
-      button.onclick = (event) => {
-        if (event.isTrusted) reply(answer);
-      };
-      panel.append(button);
-    }
-    action("stashActivate", "activate");
-    action("resumeLater", "later");
-    action("resumeMute", "mute");
-    panel.onkeydown = (event) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        reply("dismiss");
-      }
-    };
-    document.documentElement.prepend(host);
-    function place() {
-      const controls = document.querySelectorAll(
-        "button,input,textarea,select,a[href],[role=button],[contenteditable],[tabindex]",
-      );
-      const rect = host.getBoundingClientRect();
-      if (rect.height + 16 <= innerHeight && rect.width + 16 <= innerWidth) {
-        const boxes = Array.from(controls, (c) => c.getBoundingClientRect());
-        for (const y of [innerHeight - rect.height - 8, 8]) {
-          for (const x of [innerWidth - rect.width - 8, 8]) {
-            if (
-              boxes.some(
-                (b) =>
-                  b.right > x &&
-                  b.left < x + rect.width &&
-                  b.bottom > y &&
-                  b.top < y + rect.height,
-              )
-            )
-              continue;
-            host.style.top = y + "px";
-            host.style.left = x + "px";
-            return;
-          }
-        }
-      }
-      reply("dismiss");
-    }
-    const options = { signal: events.signal };
-    window.addEventListener("pagehide", close, options);
-    window.addEventListener("resize", place, options);
-    window.addEventListener("scroll", place, { ...options, capture: true });
-    place();
-  }
-
   function stop() {
-    hideResume?.();
     generation++;
     listeners?.abort();
     listeners = undefined;
@@ -837,11 +725,7 @@
     scope[marker] = port;
     let active = false;
     port.onMessage.addListener((message) => {
-      if (message.type === "resume-banner") {
-        if (active) showResume(message, port);
-      } else if (message.type === "resume-hide") {
-        hideResume?.();
-      } else if (message.type === "stash-shortcut-feedback") {
+      if (message.type === "stash-shortcut-feedback") {
         if (active)
           showStatus(
             document.activeElement?.getBoundingClientRect() ?? new DOMRect(),

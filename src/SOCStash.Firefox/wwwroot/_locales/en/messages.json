@@ -331,8 +331,11 @@
   "resumeRestore": {
     "message": "Ask again on {0}"
   },
-  "resumeSummary": {
-    "message": "Resume {0}? Pairs: {1}. Last activity: {2}."
+  "resumeTitle": {
+    "message": "Resume {0}?"
+  },
+  "resumeDetails": {
+    "message": "Pairs: {0} · Last activity: {1}"
   },
   "resumeLater": {
     "message": "Not now"

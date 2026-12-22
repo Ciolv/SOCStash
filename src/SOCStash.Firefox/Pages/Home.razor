@@ -29,6 +29,31 @@
             </button>
         </div>
     </header>
+    @if (_resumeToken is { } token)
+    {
+        <section class="resume-banner" aria-labelledby="resume-title" @key="token"
+                 @onkeydown='e => e.Key == "Escape" ? AnswerResumeAsync(token, "dismiss") : Task.CompletedTask'>
+            <div role="status">
+                <strong id="resume-title"><Icon Name="rotate-ccw-clock" /> @_resumeTitle</strong>
+                <small>@_resumeDetails</small>
+            </div>
+            <div class="resume-actions">
+                <button type="button" class="primary" @onclick='() => AnswerResumeAsync(token, "activate")'>
+                    @Label("stashActivate")
+                </button>
+                <button type="button" @onclick='() => AnswerResumeAsync(token, "later")'>
+                    @Label("resumeLater")
+                </button>
+                <button type="button" @onclick='() => AnswerResumeAsync(token, "mute")'>
+                    @Label("resumeMute")
+                </button>
+            </div>
+            <button type="button" class="icon-button" aria-label="@Label("pairUndoDismiss")"
+                    @onclick='() => AnswerResumeAsync(token, "dismiss")'>
+                <Icon Name="x" />
+            </button>
+        </section>
+    }
     @if (_view != "workspace")
     {
         <div class="preference-back">
@@ -173,6 +198,33 @@
     private ElementReference _back;
     private bool _focusNavigation;
 
+    private string? _resumeToken;
+    private string? _resumeTitle;
+    private string? _resumeDetails;
+
+    [JSInvokable]
+    public Task ShowResume(string? token, string label, int count, string activity)
+    {
+        _resumeToken = token;
+        _resumeTitle = string.Format(Label("resumeTitle"), label);
+        _resumeDetails = string.Format(Label("resumeDetails"), count, activity);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task AnswerResumeAsync(string token, string action)
+    {
+        if (_resumeToken != token || _module is null) return;
+        _resumeToken = null;
+        try
+        {
+            await _module.InvokeVoidAsync("answerResume", token, action);
+        }
+        catch (JSException)
+        {
+            // The background may already have withdrawn this offer.
+        }
+    }
+
     private void OpenTemplates() => Navigate("templates");
 
     private void Navigate(string view)
@@ -217,6 +269,7 @@
 
     private static readonly string[] TextKeys =
     [
+        "resumeTitle", "resumeDetails", "resumeLater", "resumeMute", "stashActivate", "pairUndoDismiss",
         "applicationMenu", "manageTemplates", "preferences", "workspace", "allPreferences",
         "general", "appearance", "themeHint", "investigations", "stashRetention", "retentionHint",
         "resumeHeading", "resumeHint", "groups", "groupsHint", "queries", "tplTitle", "templatesHint",

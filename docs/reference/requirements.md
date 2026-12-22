@@ -1152,12 +1152,12 @@ the field is creatable-empty, never guessed, and never silently populated.
    answered for this tab and match key within the suppression window (§9); (g) prompts are suppressed
    for that host (§8).
    Expiry MUST NOT be tested here: an expired stash is already unobservable (`STASH-07 §5`).
-5. **Delivery.** The offer MUST be a non-modal banner rendered by the extension's own overlay inside
-   the page. The extension MUST NOT open the sidebar in order to offer it (`USE-01 §4`). If the
-   sidebar happens to be open, the offer MAY additionally appear there.
-6. **Non-blocking.** The banner MUST NOT take keyboard focus, MUST NOT block the page, MUST NOT cover
-   the page's primary controls, and MUST NOT persist into another document. It MUST auto-dismiss
-   after ~15 s or on navigation.
+5. **Delivery.** The offer MUST appear only in the SOCStash sidebar for the active tab in its
+   Firefox window. The extension MUST NOT open the sidebar to deliver an offer (`USE-01 §4`)
+   or send the offer to the website. If the sidebar opens within 15 seconds of an eligible event,
+   the extension MUST recheck the active document before showing the pending offer.
+6. **Non-blocking.** The banner MUST leave keyboard focus and the website's tab order unchanged.
+   It MUST disappear after 15 seconds, on navigation or when the tab ceases to be active.
 7. **Cardinality.** At most one offer MUST be outstanding per tab and per match key, and it MUST name
    a single stash: its label (`STASH-06 §8`), its pair count, and its last activity. `STASH-10 §7`
    guarantees at most one candidate. The banner MUST NOT display any pair key, value, or the full
@@ -1175,7 +1175,7 @@ the field is creatable-empty, never guessed, and never silently populated.
 10. **Expiry interaction.** Offers MUST NOT extend any stash's life. Only accepting one does
     (`STASH-07 §3`).
 11. **Keyboard.** The banner's actions MUST be operable by keyboard and `Esc` MUST dismiss it when it
-    holds focus. Its placement in the page's tab order is decided in `BIND-03 §5`.
+    holds focus. The sidebar MUST include the actions in its normal tab order (`BIND-03 §5`).
 12. **Read-only.** The banner MUST NOT mutate page-owned DOM, inject stylesheets, scroll, focus page
     elements, or dispatch synthetic events.
 13. **Windows.** The offer is per tab and per window; accepting it changes the single global active
@@ -1204,10 +1204,7 @@ around without permanently silencing a site they are still working in.
 
 **Open points**
 
-1. **Banner in the tab order.** _Suggested: focusable, placed first in the page's tab order so a
-   keyboard user reaches it with one `Tab` - accepted cost: it shifts the page's tab sequence while
-   visible._
-2. **Query-encoded record ids.** Sites that put the record id in the query (`?alert=123`) collapse to
+1. **Query-encoded record ids.** Sites that put the record id in the query (`?alert=123`) collapse to
    one match key per path, so offers fire on every record. _Suggested: accept in MVP; suppression is
    the escape hatch, and a `PLAT-*` profile can refine the key later._
 
@@ -2359,9 +2356,9 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    fragment and history changes too and MUST NOT be used alone (`GRP-01 §4 (e)`). Listeners MUST be
    registered at the top level of the background context so the event page is woken by them, and MUST
    be removed when the `GRP-01 §1` master switch is off so that no work is observable.
-5. **Banner host and focus.** The banner MUST be rendered in the extension's own shadow host. It MUST
-   NOT use `alert`/`confirm`/`prompt`. It MUST be focusable and placed so that one `Tab` from the
-   document start reaches it, and it MUST NOT be given focus programmatically.
+5. **Banner host and focus.** Only the extension's sidebar document MAY render the offer.
+   Actions MUST be keyboard accessible. Showing the offer MUST NOT move focus, open a dialog
+   or alter the page. A response MUST apply only to the same active tab and authorized document.
 6. **Self-initiated tabs.** Tabs opened by `STASH-10 §9` MUST be recorded by the `tabId` returned from
    `tabs.create`, and MUST be exempt from `GRP-01` until that tab reports a different URL.
 7. **Group rendering.** All three `GRP-04` modes are DOM and CSS in the panel document; no additional
@@ -2379,10 +2376,9 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    document of `GRP-03 §11` under the `CAP-01 §9–12` schema mechanism. None of them requires an
    additional permission. Group patterns MUST NOT be mirrored into the allowlist store
    (`GRP-02 §16`).
-9. **Known limits.** `activeTab` is not granted by sidebar interaction, so no URL can be read from the
-   sidebar without host access; a tab the extension cannot read yields no URL and MUST be treated as
-   no match; the panel document is torn down when the sidebar closes (`BIND-02 §5`), which is why the
-   offer is a page banner and not a sidebar message.
+9. **Known limits.** Sidebar interaction does not grant `activeTab`. A URL unavailable to the
+   extension MUST yield no match. Closing the sidebar tears down its document (`BIND-02 §5`)
+   and MUST NOT trigger a fallback notification on the page.
 
 ### Future backlog
 

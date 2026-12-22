@@ -17,6 +17,7 @@ import {
 const page = {
   documentId: "doc",
   tabId: 8,
+  windowId: 1,
   frameId: 0,
   url: "https://host.test/record?q=1#A",
 };
@@ -43,13 +44,17 @@ function setup() {
     },
   };
   const frame = { ...page };
+  const tab: { active: boolean; windowId: number; url?: string } = {
+    active: true,
+    windowId: 1,
+  };
   const active = signal<typeof page>();
   const committed = signal<typeof page>();
   const history = signal<typeof page>();
   const api = {
     storage: { local: storage, session: storage },
     tabs: {
-      get: async () => ({ url: frame.url }),
+      get: async () => ({ url: frame.url, ...tab }),
       onActivated: active,
       onRemoved: signal<number>(),
       create: async () => ({ id: page.tabId }),
@@ -72,21 +77,17 @@ function setup() {
   const postMessage = vi.fn();
   const receive = signal<ResumeMessage>();
   const port = {
-    sender: { tab: { id: page.tabId }, documentId: page.documentId },
+    name: "stash-resume:1",
+    sender: { url: "moz-extension://test/index.html" },
     postMessage,
     onMessage: receive,
     onDisconnect: signal<void>(),
   } as unknown as Port;
-  const instruments = new Map<string, Set<Port>>();
-  const resume = observeResume(
-    api as unknown as FirefoxApi,
-    allowed,
-    { run } as unknown as Parameters<typeof observeResume>[2],
-    instruments,
-  );
+  const resume = observeResume(api as unknown as FirefoxApi, allowed, {
+    run,
+  } as unknown as Parameters<typeof observeResume>[2]);
   const connect = () => {
-    instruments.set(page.documentId, new Set([port]));
-    resume.connect(port);
+    resume.connect(port, 1);
     return resume.refresh();
   };
   const answer = async (action: "activate" | "later" | "mute") => {
@@ -99,6 +100,8 @@ function setup() {
   };
   return {
     frame,
+    tab,
+    port,
     active,
     committed,
     history,
@@ -117,7 +120,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("waits for the authorized port and sends only the display fields once", async () => {
+it("waits for the sidebar and sends only the display fields once", async () => {
   const { committed, connect, postMessage, active, run, answer } = setup();
   await committed.fire(page);
   expect(run).not.toHaveBeenCalled();
@@ -204,4 +207,74 @@ it("lets the analyst undo a host suppression and validates minute bounds", async
   await saveResumeSettings(true, 720, "host.test");
   await active.fire(page);
   expect(run).toHaveBeenCalledTimes(2);
+});
+
+it("keeps background commits and other windows out of the sidebar", async () => {
+  const { committed, connect, tab, postMessage, active, answer, run } = setup();
+  await connect();
+  tab.active = false;
+  await committed.fire(page);
+  tab.active = true;
+  tab.windowId = 2;
+  await committed.fire(page);
+  expect(postMessage).not.toHaveBeenCalled();
+  tab.windowId = 1;
+  await active.fire(page);
+  expect(postMessage).toHaveBeenCalledOnce();
+  tab.active = false;
+  await answer("activate");
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it("withdraws the banner when another tab becomes active and ignores its token", async () => {
+  const { active, connect, postMessage, answer, run, tab } = setup();
+  await connect();
+  await active.fire(page);
+  tab.active = false;
+  await active.fire({ ...page, tabId: 9 });
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "resume-hide" });
+  await answer("activate");
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it("expires pending events and visible offers without a reply", async () => {
+  vi.useFakeTimers();
+  const { active, connect, postMessage, answer, run } = setup();
+  await active.fire(page);
+  vi.advanceTimersByTime(15001);
+  await connect();
+  expect(postMessage).not.toHaveBeenCalled();
+  await active.fire(page);
+  vi.advanceTimersByTime(15001);
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "resume-hide" });
+  await answer("activate");
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it("rejects a reply from a disconnected sidebar", async () => {
+  const { active, connect, answer, run, port } = setup();
+  await connect();
+  await active.fire(page);
+  await (port.onDisconnect as ReturnType<typeof signal<void>>).fire();
+  await answer("activate");
+  expect(run).toHaveBeenCalledOnce();
+});
+
+it("uses the committed frame while the tab URL still reflects the previous page", async () => {
+  const { committed, tab, connect, postMessage, answer, run } = setup();
+  await connect();
+  tab.url = "https://previous.test/";
+  await committed.fire(page);
+  expect(postMessage).toHaveBeenCalledOnce();
+  await answer("activate");
+  expect(run).toHaveBeenCalledTimes(2);
+});
+
+it("withdraws a visible banner if access is revoked", async () => {
+  const { active, connect, postMessage, allowed, resume } = setup();
+  await connect();
+  await active.fire(page);
+  allowed.mockResolvedValue(false);
+  await resume.refresh();
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "resume-hide" });
 });
