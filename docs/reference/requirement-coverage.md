@@ -250,7 +250,8 @@ and [sidebar workflow](../../tests/playwright/workflows/languages.spec.ts).
 | LANG-04     | §1–5    | Partial     | Inheritance, explicit overrides and invalidation on read   |
 
 The registry ships with the extension. A new build rechecks stored IDs on load.
-Failed override cleanup is retried in the open view. A restart during a failed write was not verified.
+The [recovery tests](../../tests/vitest/language-transfer.test.ts) exercise LANG-04 §5 across sidebar reload.
+Failed clears retain only stash and language IDs locally. If both writes fail, retry lasts for the open view.
 Template preselection and filtering belong to the separate template workflow.
 
 ## Optional stash naming
