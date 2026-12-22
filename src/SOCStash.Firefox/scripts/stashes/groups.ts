@@ -115,26 +115,56 @@ export function saveGroup(
   else groups.push(saved);
 }
 
-export function suggestions(groups: Group[], stashes: Source[]) {
+export function suggestions(
+  groups: Group[],
+  stashes: Source[],
+  chosen: string[] = [],
+) {
   const hosts = new Set(
     stashes.flatMap((s) => URL.parse(s.creationUrl ?? "")?.hostname ?? []),
   );
-  return Array.from(hosts).flatMap((pattern) => {
+  const proposals = Array.from(hosts).flatMap((pattern) => {
     const trial = [...groups];
     try {
       saveGroup(trial, "", pattern, "");
+      return trial.slice(groups.length);
     } catch {
       return [];
     }
-    const match = matcher(trial);
-    return [
-      {
-        pattern,
-        count: stashes.filter((s) => match(s.creationUrl) === trial.at(-1))
-          .length,
-      },
-    ];
   });
+  const selected = new Set(chosen);
+  const planned = [
+    ...groups,
+    ...proposals.filter((g) => selected.has(g.pattern)),
+  ];
+  const owner = matcher(planned);
+  const counts = new Map<Group, number>();
+  const unchecked = new Map(
+    proposals
+      .filter((g) => !selected.has(g.pattern))
+      .map((g) => [g.pattern, g]),
+  );
+  for (const stash of stashes) {
+    const current = owner(stash.creationUrl);
+    if (current) counts.set(current, (counts.get(current) ?? 0) + 1);
+    // Only the host and its ancestors can claim this stash. Adding a proposal
+    // can change the winner only if it outranks the current best match.
+    const host = URL.parse(stash.creationUrl ?? "")?.hostname;
+    if (!host) continue;
+    const labels = host.split(".");
+    while (labels.length) {
+      const proposed = unchecked.get(labels.join("."));
+      labels.shift();
+      if (!proposed) continue;
+      const trial = current ? [current, proposed] : [proposed];
+      if (groupFor(trial, stash.creationUrl) === proposed)
+        counts.set(proposed, (counts.get(proposed) ?? 0) + 1);
+    }
+  }
+  return proposals.map((group) => ({
+    pattern: group.pattern,
+    count: counts.get(group) ?? 0,
+  }));
 }
 
 export function project(settings: Settings, state: State) {

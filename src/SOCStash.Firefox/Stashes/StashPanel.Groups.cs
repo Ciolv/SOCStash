@@ -132,12 +132,15 @@ public partial class StashPanel
         await RefreshStashes();
     });
 
-    private Task PreviewAsync() => RunGroupAsync(async () =>
+    private Task PreviewAsync(string? pattern = null) => RunGroupAsync(async () =>
     {
-        _chosen.Clear();
+        HashSet<string> selection = pattern is null ? [] : [.. _chosen];
+        if (pattern is not null && !selection.Add(pattern)) selection.Remove(pattern);
         _preview = await GroupCallAsync<Preview[]>("suggestions",
             _groups.Where(g => g.Pattern.Length > 0).ToArray(),
-            _state!.Stashes.Select(s => new { s.CreationUrl }).ToArray());
+            _state!.Stashes.Select(s => new { s.CreationUrl }).ToArray(), selection.ToArray());
+        _chosen.Clear();
+        _chosen.UnionWith(_preview.Select(item => item.Pattern).Where(selection.Contains));
     });
 
     private Task ReviewAsync() => RunGroupAsync(async () =>
