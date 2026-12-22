@@ -332,6 +332,11 @@ verified with an unsigned Linux Firefox ESR package in one native window. See [s
 for the later URL ownership and reuse evidence. Competing native editors and other operating systems
 were not verified in the original shortcut slice.
 
+## Stash record creation time
+
+New stashes retain their UTC creation time across reuse. Legacy records without it remain readable.
+See [creation tests](../../tests/SOCStash.Core.Tests/Stashes/StashCreationTimeTests.cs).
+
 ## Whole-stash deletion
 
 Evidence: [stash deletion spec][stash-delete-spec], [pair editing spec][edit-spec],
