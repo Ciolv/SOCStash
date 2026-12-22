@@ -46,7 +46,12 @@ test("settings review distinguishes unsupported versions and invalid fields", as
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(file)),
     });
+  await page.emulateMedia({ colorScheme: "dark" });
   await review({ version: 2 });
+  const alert = page.getByRole("alert").filter({ hasText: "Error" });
+  await expect(alert.locator("strong")).toHaveText("Error");
+  await expect(alert).toHaveCSS("color", "rgb(255, 170, 165)");
+  await expect(alert).toHaveCSS("border-inline-start-style", "solid");
   await expect(page.getByText(messages.groupFileNewer.message)).toBeVisible();
   await review({
     version: 1,
@@ -57,5 +62,8 @@ test("settings review distinguishes unsupported versions and invalid fields", as
   await expect(
     page.getByText(/Invalid settings at \/groups\/0\/alias/),
   ).toBeVisible();
+  expect(await alert.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   expect(await page.evaluate(() => localStorage.getItem("written"))).toBeNull();
 });

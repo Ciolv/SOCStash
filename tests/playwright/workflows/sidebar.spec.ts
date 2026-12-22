@@ -195,6 +195,7 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
             if (type === "sites-export")
               return JSON.stringify({ schemaVersion: 1, entries: [pattern] });
             if (type === "sites-import") {
+              if (raw === "{}") return { error: "sitesInvalid" };
               if (JSON.parse(raw).entries[0] !== pattern)
                 throw new Error("unexpected pattern");
               const imported = saved ? 0 : 1;
@@ -222,6 +223,18 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   await page.getByRole("button", { name: "Export sites" }).press("Enter");
   const path = await (await download).path();
   const input = page.getByLabel("Import sites");
+  await page.emulateMedia({ colorScheme: "light" });
+  await input.setInputFiles({
+    name: "invalid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  const result = page.locator("#site-result");
+  await expect(result).toHaveRole("alert");
+  await expect(result).toContainText("Invalid sites file.");
+  await expect(result.locator("strong")).toHaveText("Error");
+  await expect(result.locator("svg")).toBeVisible();
+  await expect(result).toHaveCSS("color", "rgb(163, 44, 53)");
   await input.setInputFiles(path);
   await expect(
     page

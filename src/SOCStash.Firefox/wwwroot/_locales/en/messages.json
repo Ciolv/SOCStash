@@ -221,6 +221,9 @@
   "sitesPrivacy": {
     "message": "Files may include sensitive URLs and queries. Sites with access can activate on import."
   },
+  "settingsError": {
+    "message": "Error"
+  },
   "sitesInvalid": {
     "message": "Invalid sites file."
   },
