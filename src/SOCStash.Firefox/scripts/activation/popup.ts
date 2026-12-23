@@ -3,8 +3,10 @@
 
 import type { FeedbackOutcome } from "./firefox.js";
 import { activate, translate } from "./controls.js";
-import { theme } from "./theme.js";
+import { followFirefoxAppearance, theme } from "./theme.js";
 import { patternForUrl } from "./plan.js";
+
+followFirefoxAppearance();
 
 const enable = document.querySelector<HTMLButtonElement>("#enable")!;
 const settings = document.querySelector<HTMLButtonElement>("#settings")!;

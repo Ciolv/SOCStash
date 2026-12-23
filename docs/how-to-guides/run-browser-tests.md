@@ -130,7 +130,14 @@ A selection drag still opens the manual capture prompt.
 
 With Firefox in light mode, choose **Dark** in SOCStash Preferences and reopen the chooser.
 Check that the panel is dark. Change the preference to **Light** while Firefox is dark and verify the panel turns light.
-Choose **System** to follow Firefox again. Check the same colors on the manual capture prompt and save confirmation.
+Choose **System** to follow Firefox again. Set the OS to light and Firefox's Website appearance to Dark.
+Compare the sidebar, toolbar popup, chooser, manual prompt and save confirmation. All should be dark.
+Reverse the settings, then set Firefox to Automatic with its system theme and switch the OS appearance.
+Check that the open sidebar updates and **System** remains selected in SOCStash.
+
+Firefox exposes its website appearance override through the `browserSettings` permission. Firefox may
+ask for approval when installing or updating the extension. SOCStash reads and observes only
+`overrideContentColorScheme`. It never changes Firefox settings or exports the resolved browser theme.
 
 Try the demo's **Incident** link. Ctrl-click should capture its text without navigating.
 Explicit labels and `aria-labelledby` take priority over an adjacent unbound label.

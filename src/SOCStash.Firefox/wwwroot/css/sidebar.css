@@ -16,6 +16,8 @@
   color: var(--ink);
 }
 
+:root[data-firefox-theme="light"] { color-scheme: light; }
+:root[data-firefox-theme="dark"] { color-scheme: dark; }
 :root:has(.activation[data-theme="light"]) { color-scheme: light; }
 :root:has(.activation[data-theme="dark"]) { color-scheme: dark; }
 

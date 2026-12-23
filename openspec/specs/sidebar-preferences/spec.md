@@ -49,9 +49,16 @@ site access outside the workspace while keeping existing controls, validation an
 The sidebar SHALL provide shared readable green-accented surfaces, symbolic controls with accessible names and
 visible keyboard focus. Appearance SHALL default to System and support locally persisted Light and Dark overrides.
 
+#### Scenario: Firefox and the device disagree
+
+- **WHEN** SOCStash uses System and Firefox specifies a light or dark website appearance
+- **THEN** the sidebar and toolbar popup SHALL follow Firefox like the page chooser
+- **AND** a fixed SOCStash choice SHALL take precedence over Firefox
+- **AND** changing Firefox appearance SHALL leave the saved SOCStash preference unchanged
+
 #### Scenario: Shift changes
 
-- **WHEN** system appearance changes in System mode
+- **WHEN** system appearance changes while both SOCStash and Firefox follow the system
 - **THEN** the open sidebar follows the new appearance without a reload or lost work
 
 #### Scenario: Reopen after choosing a theme

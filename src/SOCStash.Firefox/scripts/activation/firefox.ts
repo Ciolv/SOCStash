@@ -118,6 +118,14 @@ export type NavigationEvent = {
 };
 
 export interface FirefoxApi {
+  browserSettings?: {
+    overrideContentColorScheme?: {
+      get(details: Record<string, never>): Promise<{ value: string }>;
+      onChange: {
+        addListener(listener: (setting: { value: string }) => void): void;
+      };
+    };
+  };
   permissions: {
     getAll(): Promise<{ origins?: string[] }>;
     contains(query: { origins: string[] }): Promise<boolean>;

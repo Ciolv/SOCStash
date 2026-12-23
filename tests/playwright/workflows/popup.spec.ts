@@ -3,13 +3,24 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
-async function openPopup(page: Page, url: string, theme = "system") {
+async function openPopup(
+  page: Page,
+  url: string,
+  theme = "system",
+  firefoxTheme = "auto",
+) {
   await page.setViewportSize({ width: 280, height: 480 });
   await page.addInitScript(
-    ({ url, theme }) => {
+    ({ url, theme, firefoxTheme }) => {
       localStorage.setItem("socstash.appearance", theme);
       Object.assign(window, {
         browser: {
+          browserSettings: {
+            overrideContentColorScheme: {
+              get: async () => ({ value: firefoxTheme }),
+              onChange: { addListener() {} },
+            },
+          },
           tabs: { query: async () => [{ url }] },
           i18n: {
             getMessage: (key: string) => (key === "@@ui_locale" ? "en" : ""),
@@ -40,7 +51,7 @@ async function openPopup(page: Page, url: string, theme = "system") {
         },
       });
     },
-    { url, theme },
+    { url, theme, firefoxTheme },
   );
   await page.goto("/popup.html");
 }
@@ -50,7 +61,7 @@ test("toolbar wraps the activation scope and supports both actions from the keyb
 }) => {
   const origin = "https://" + "a".repeat(60) + ".example.org";
   await page.emulateMedia({ colorScheme: "light" });
-  await openPopup(page, origin + "/secret?private=1", "dark");
+  await openPopup(page, origin + "/secret?private=1", "dark", "light");
   const logo = page.locator("h1 img");
   await expect(logo).toHaveAttribute("src", "icons/socstash.svg");
   await logo.evaluate((image: HTMLImageElement) => image.decode());
@@ -124,4 +135,16 @@ test("popup failures follow their action and stay distinct from success", async 
     "Site activation failed.",
   );
   await expect(failure).toHaveCount(0);
+});
+
+test("the System popup uses Firefox website appearance before device colors", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openPopup(page, "about:blank", "system", "dark");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(16, 26, 23)",
+  );
 });

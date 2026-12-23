@@ -1,6 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { followFirefoxAppearance } from "./theme.js";
+
+followFirefoxAppearance();
+
 // Blazor cannot translate the recovery controls if the runtime fails to start.
 if (typeof browser !== "undefined" && browser.i18n) {
   const panel = document.querySelector("#blazor-error-ui")!;
