@@ -30,6 +30,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ### Reference
 
+- [Code map](reference/code-map.md) connects common tasks to existing owners, shared controls and regression tests.
 - [Requirements](reference/requirements.md) — specified behavior and the future wishlist.
 - [Requirement coverage](reference/requirement-coverage.md) tracks delivered clauses and verification evidence.
 - [Tech stack](reference/tech-stack-reference.md) — technologies, versions, and tool roles.

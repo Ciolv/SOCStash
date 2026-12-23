@@ -11,7 +11,7 @@ organization**. Firefox is the first host for a shared C# application. A Chromiu
 desktop app can reuse the same application behavior without inheriting Firefox's APIs, storage,
 or UI. The MVP runs locally as one extension, not as a set of services.
 
-The [requirements](../reference/requirements.md) define behavior; the
+The [requirements](../reference/requirements.md) define behavior. The
 [tech stack](../reference/tech-stack-reference.md) lists technologies and versions.
 The [architecture decision records](../../adr/README.md) explain the choices and alternatives.
 
@@ -39,37 +39,47 @@ Use Common for controls such as import reviews, confirmations and feedback that 
 callbacks from the host. A browser host supplies styles, the icon sprite at `icons/lucide.svg`,
 localized messages and callbacks for browser operations. Keep direct JavaScript calls in the host.
 
-Within Core, Templates can consume Languages and Stashes. Languages can consume Stashes.
-Stashes stays independent of both. The [architecture tests][slice-tests] enforce these directions.
+Within Core, the [architecture tests][slice-tests] allow dependencies from left to right, including
+skipping a slice. For example, Workspace can compose stash and language operations, while neither
+of those slices may call Workspace.
+
+```text
+Workspace --> Templates --> Languages --> Stashes
+```
+
+See the [code map](../reference/code-map.md) for entry points and tests by task.
 
 ### Ports, adapters, and host responsibilities
+
+This diagram traces a stash command at runtime. The host owns the transaction and supplies the
+current state to Core. Core decides the outcome without calling the host or accessing storage.
+See [ADR 0001](../../adr/0001-hexagonal-architecture-and-vertical-slices.md).
 
 ```mermaid
 flowchart LR
     subgraph Firefox["Firefox host"]
-        Page["Page adapter: DOM and overlays"]
+        Page["Page adapter"]
         Sidebar["Blazor sidebar"]
-        Background["Background command coordinator"]
-        Adapters["Persistence and browser integration"]
+        Background["Background coordinator"]
+        Store["store.ts"]
+        Dispatch["StashDispatch.Apply"]
+        Database[("IndexedDB")]
     end
-    Core["Shared C# application by feature"]
-    Ports["Outbound ports defined by the core"]
+    Core["Core.Workspace.StashTransaction"]
     Page -->|"Capture input"| Background
-    Sidebar -->|"Commands and queries"| Background
-    Background -->|"Invoke use cases"| Core
-    Core -->|"Call through ports"| Ports
-    Ports -->|"Implemented by"| Adapters
-    Background -->|"Committed-state notifications"| Sidebar
+    Sidebar -->|"Stash command"| Background
+    Background -->|"Dispatch"| Store
+    Store <-->|"Read and commit"| Database
+    Store -->|"JSON"| Dispatch
+    Dispatch -->|"State and request"| Core
+    Core -->|"Reply"| Dispatch
+    Dispatch -->|"JSON"| Store
+    Store -->|"After commit"| Background
+    Background -->|"State changed"| Sidebar
 ```
 
-The diagram shows how requests travel, not which way code dependencies point. **Host code depends
-on the shared core, not the other way around.** The core defines use cases and the contracts it
-needs for storage, time, or formatting. It does not import Firefox, Blazor, DOM, or IndexedDB APIs.
-Rules such as URL matching and expiry eligibility can be tested without a browser or database.
-See [ADR 0001](../../adr/0001-hexagonal-architecture-and-vertical-slices.md).
-
 - The **page adapter** reads DOM selections and candidate fields and renders extension-owned
-  overlays. It passes capture input inward; it does not choose a stash or write to storage.
+  overlays. It passes capture input inward. It does not choose a stash or write to storage.
 - The **background coordinator** is the entry point for durable commands. It routes commands
   to the C# application even when no sidebar is open. The coordinator is restartable and does
   not keep the authoritative state in memory.
@@ -77,8 +87,8 @@ See [ADR 0001](../../adr/0001-hexagonal-architecture-and-vertical-slices.md).
   memory, but the view rehydrates on open. Clipboard writes happen in the sidebar, as required by
   [`BIND-02`](../reference/requirements.md#bind-02-firefox-sidebar-and-clipboard-binding).
 - The **Firefox binding** handles permissions, injection, tab and navigation events, and native
-  sidebar behavior. The mechanism for hosting shared C# on the background command path remains
-  to be validated; see [ADR 0002](../../adr/0002-background-coordinates-commands.md).
+  sidebar behavior. The background loads the .NET runtime on demand for stash commands.
+  See [ADR 0002](../../adr/0002-background-coordinates-commands.md).
 
 **Enable on this site** lives in the extension-owned sidebar, even on an unconfigured site. The
 user action can request access without injecting anything into the page. A host grant is not
@@ -99,7 +109,7 @@ same change so its dependency boundaries are checked alongside the implementatio
 - **Site Activation (`CAP-01`):** owns the allowlist and the decision to instrument a document.
   Access can change without collecting anything, so site activation is separate from capture.
 - **Capture (`CAP-02`–`CAP-05`):** selection and highlighted-field capture are two ways to produce
-  a candidate pair. Both use the same stash operation; Capture does not own the active stash,
+  a candidate pair. Both use the same stash operation. Capture does not own the active stash,
   ordering, or duplicate rules.
 - **Stashes (`STASH-*`, `CAP-06`, `CAP-07`, `GRP-01`):** owns stash identity and lifecycle, active
   selection, pair edits and deletion, pinning, expiry, and resume. Accepting a resume offer uses
@@ -111,7 +121,7 @@ same change so its dependency boundaries are checked alongside the implementatio
   and saved template management and interchange. These workflows produce output without mutating
   the source stash.
 - **Language Pools (`LANG-*`):** owns pool membership and defaults, group-to-pool assignment,
-  and effective stash language. This slice supplies language eligibility rules; Templates
+  and effective stash language. This slice supplies language eligibility rules. Templates
   applies them to its list and copy actions without changing the saved template language.
 
 [Resume](../reference/requirements.md#grp-01-offer-to-resume-a-stash-on-return-to-its-site)
@@ -126,10 +136,17 @@ profile, and a query formatter are separate extension points, not one universal 
 
 ### Durable state and capture flow
 
-The background coordinates writes, but persistence is authoritative. A capture stays in flight
-until the shared application validates it, resolves the active stash, applies the stash rules, and
-commits the outcome. Only then does the host report success and notify open views. A view that was
-closed can read the committed state when reopened.
+The Firefox [store adapter](../../src/SOCStash.Browser.Firefox/scripts/stashes/store.ts) loads the
+.NET export before opening the IndexedDB transaction. Inside the read callback it calls
+[StashDispatch.Apply](../../src/SOCStash.Browser.Firefox/Stashes/StashDispatch.cs) synchronously.
+This C# method converts JSON to a typed request for
+[StashTransaction](../../src/SOCStash.Core/Workspace/StashTransaction.cs) and serializes the reply.
+Awaiting unrelated work inside the callback can close the transaction before the write.
+
+The store writes state only when the reply marks it changed. A regular stash read can initialize
+or prune state, so use a preview operation for reviews. The store resolves the request on transaction
+completion. The host can then report success and notify open views. A closed view reads committed
+state when reopened.
 
 IndexedDB stores stashes and the authoritative active-stash pointer together so operations can
 update them in a single transaction. `storage.local` holds user settings only. Group membership
