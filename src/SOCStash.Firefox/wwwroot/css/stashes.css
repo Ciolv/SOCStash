@@ -102,7 +102,10 @@
 .expanded .stash-summary .stash-row-actions { margin-inline-start: auto; }
 .expanded .group-rows { display: flex; flex-direction: column; }
 .expanded .stash-list, .expanded .stash-row.current { display: contents; }
-.expanded .current .stash-summary { padding-block: 0.5rem; }
+.expanded .current .stash-summary {
+  border-block-start: inherit;
+  padding-block: 0.5rem;
+}
 .expanded .current .stash-details { order: 1; }
 .expanded .current .stash-details::before {
   content: attr(data-title);
