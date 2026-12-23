@@ -40,12 +40,20 @@
   let observer: MutationObserver | undefined;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
   let geometryFrame: number | undefined;
-  let chooser: HTMLElement | undefined;
+  let chooser: AbortController | undefined;
   let generation = 0;
   let pointerStart: { x: number; y: number; selection: string } | undefined;
   let pendingCandidate: Candidate | undefined;
 
   const surfaces = new WeakSet<Element>();
+  const panels = new Set<HTMLElement>();
+  let scheme = "light dark";
+
+  function setTheme(theme: import("./theme.js").Appearance) {
+    scheme = theme === "light" || theme === "dark" ? theme : "light dark";
+    for (const host of panels) host.style.colorScheme = scheme;
+    if (overlay) overlay.style.colorScheme = scheme;
+  }
 
   function focusedElement() {
     let current = document.activeElement;
@@ -70,20 +78,6 @@
     return host;
   }
 
-  function surface(rect: DOMRect) {
-    const host = overlayHost();
-    host.style.left = `${Math.max(4, Math.min(rect.left, innerWidth - 288))}px`;
-    host.style.top = `${Math.max(4, Math.min(rect.bottom + 4, innerHeight - 160))}px`;
-    const shadow = host.attachShadow({ mode: "open" });
-    const panel = document.createElement("div");
-    panel.style.cssText =
-      "background:#fff;color:#161616;padding:12px;border:1px solid #444;border-radius:6px;" +
-      "font:16px system-ui;max-width:min(256px,calc(100vw - 34px));overflow-wrap:anywhere";
-    shadow.append(panel);
-    document.documentElement.append(host);
-    return { host, panel };
-  }
-
   function showStatus(rect: DOMRect, message: string, duration = 3500) {
     if (!allowed()) return;
     status?.abort();
@@ -102,8 +96,6 @@
     if (!overlay) return;
     const root = overlay.shadowRoot!;
     root.replaceChildren();
-    // Prefer the site's scheme, falling back to the browser on unthemed pages.
-    const scheme = getComputedStyle(document.documentElement).colorScheme;
     for (const candidate of candidates) {
       const a = candidate.label.getBoundingClientRect();
       const b = candidate.value.getBoundingClientRect();
@@ -134,7 +126,6 @@
           "box-shadow:0 0 0 1px light-dark(#fff,#101a17);" +
           `left:${rect.left}px;top:${rect.top}px;` +
           `width:${rect.right - rect.left}px;height:${rect.bottom - rect.top}px`;
-        outline.style.colorScheme = scheme === "normal" ? "light dark" : scheme;
         root.append(outline);
       }
     }
@@ -171,6 +162,7 @@
     overlay = document.createElement("div");
     overlay.style.cssText =
       "all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646";
+    overlay.style.colorScheme = scheme;
     overlay.ariaHidden = "true";
     surfaces.add(overlay);
     overlay.attachShadow({ mode: "open" });
@@ -307,7 +299,7 @@
   }
 
   function closeChooser() {
-    chooser?.remove();
+    chooser?.abort();
     chooser = undefined;
   }
 
@@ -317,17 +309,19 @@
     scan();
     if (candidates.length === 0) return;
     const previous = focusedElement();
-    const { host, panel } = surface(new DOMRect(8, 8, 0, 0));
-    chooser = host;
-    panel.setAttribute("role", "group");
-    panel.setAttribute("aria-label", label("detectedChoose"));
-    panel.style.cssText += ";max-height:60vh;overflow:auto";
+    const panel = document.createElement("div");
+    panel.role = "group";
+    const heading = document.createElement("h2");
+    heading.id = "chooser-title";
+    heading.textContent = label("detectedChoose");
+    panel.setAttribute("aria-labelledby", heading.id);
+    panel.append(heading);
     for (const candidate of candidates) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = `${candidate.key.replace(/:$/u, "").trimEnd()}: ${candidate.text}`;
-      button.style.cssText =
-        "display:block;max-width:100%;overflow-wrap:anywhere";
+      const key = document.createElement("strong");
+      key.textContent = candidate.key.replace(/:$/u, "").trimEnd() + ":";
+      button.append(key, " ", candidate.text);
       button.addEventListener("click", (event) => {
         if (!allowed()) return;
         if (!event.isTrusted) return;
@@ -338,16 +332,41 @@
       });
       panel.append(button);
     }
-    panel.addEventListener("keydown", (event) => {
-      if (!allowed()) return;
-      event.stopPropagation();
-      if (event.isTrusted && event.key === "Escape") {
+    chooser = new AbortController();
+    const options = { capture: true, signal: chooser.signal };
+    const host = mountCapture(panel, new DOMRect(8, 0, 0, 0), chooser.signal);
+    document.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (event.isTrusted && !event.composedPath().includes(host))
+          closeChooser();
+      },
+      options,
+    );
+    // Clicking the heading can move keyboard focus out of the shadow root.
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (!event.isTrusted || event.key !== "Escape" || !allowed()) return;
+        event.stopPropagation();
         closeChooser();
         if (previous instanceof HTMLElement)
           previous.focus({ preventScroll: true });
-      }
-    });
+      },
+      options,
+    );
+    panel.addEventListener("keydown", (event) => event.stopPropagation());
     panel.querySelector("button")?.focus({ preventScroll: true });
+  }
+
+  function enclosingBlock(node: Node) {
+    let element = node instanceof Element ? node : node.parentElement;
+    while (element) {
+      const display = getComputedStyle(element).display;
+      if (!display.startsWith("inline") && display !== "contents") break;
+      element = element.parentElement;
+    }
+    return element;
   }
 
   // Firefox omits input values and can include a textarea's original text
@@ -376,6 +395,26 @@
       },
     );
     const parts: string[] = [];
+    let previousBlock: Element | null;
+    function append(node: Node, text: string) {
+      if (!text) return;
+      const block = enclosingBlock(node);
+      const last = parts.at(-1);
+      const boundary = last && block !== previousBlock;
+      // Collapsed source indentation between blocks adds no rendered line.
+      if (
+        boundary &&
+        node instanceof Text &&
+        /^[ \t\n\r\f]+$/u.test(text) &&
+        node.parentElement &&
+        getComputedStyle(node.parentElement).whiteSpaceCollapse === "collapse"
+      )
+        return;
+      if (boundary && !/\n[ \t]*$/u.test(last) && !/^[ \t]*\n/u.test(text))
+        parts.push("\n");
+      parts.push(text);
+      previousBlock = block;
+    }
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node instanceof HTMLElement) {
         if (
@@ -384,7 +423,8 @@
             visibilityProperty: true,
           })
         )
-          parts.push(
+          append(
+            node,
             node instanceof HTMLBRElement ? "\n" : detector.shownValue(node),
           );
       } else if (
@@ -399,7 +439,7 @@
       ) {
         const start = node === range.startContainer ? range.startOffset : 0;
         const end = node === range.endContainer ? range.endOffset : node.length;
-        parts.push(node.data.slice(start, end));
+        append(node, node.data.slice(start, end));
       }
     }
     return parts.join("");
@@ -489,14 +529,14 @@
   ) {
     const host = overlayHost();
     const shadow = host.attachShadow({ mode: "open" });
-    const scheme = getComputedStyle(document.documentElement).colorScheme;
-    host.style.colorScheme = scheme === "normal" ? "light dark" : scheme;
+    host.style.colorScheme = scheme;
+    panels.add(host);
 
     // Keep the extension's controls isolated from page styles and inline style policies.
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(`
       * { box-sizing: border-box; min-width: 0; }
-      form, [role="status"] {
+      form, [role="status"], [role="group"] {
         --brand: light-dark(#08744c, #76e1ad);
         --paper: light-dark(#fff, #1b2925);
         --line: light-dark(#dbe6e0, #34463f);
@@ -515,6 +555,19 @@
         border-radius: 14px;
         box-shadow: 0 6px 24px #071f1733, 0 1px 4px #071f171a;
       }
+      [role="group"] {
+        max-height: min(60vh, 100vh - 16px);
+        gap: 8px;
+        scroll-padding-block: 8px;
+      }
+      [role="group"] h2 { margin-bottom: 4px; }
+      [role="group"] button {
+        text-align: start;
+        font-weight: 400;
+        overflow-wrap: anywhere;
+      }
+      [role="group"] strong { font-weight: 650; }
+      [role="group"] button:focus-visible { background: light-dark(#dcf4e7, #203f33); }
       [role="status"] { padding: 12px; }
       [role="status"]:empty { display: none; }
       h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--brand); }
@@ -585,6 +638,7 @@
     resize.observe(panel);
     window.addEventListener("resize", place, { signal });
     signal.addEventListener("abort", () => {
+      panels.delete(host);
       resize.disconnect();
       host.remove();
     });
@@ -888,7 +942,7 @@
           event.isTrusted &&
           event.ctrlKey &&
           event.shiftKey &&
-          event.code === "KeyY" &&
+          event.code === "Space" &&
           !event.repeat
         ) {
           openChooser();
@@ -981,6 +1035,7 @@
   }
 
   scope.socstashCapture = {
+    setTheme,
     start(check: () => boolean) {
       allowed = check;
       if (!allowed()) return;

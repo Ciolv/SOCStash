@@ -50,7 +50,14 @@ async function prepare(
   await loadScript(page, "activation/url-gate.js");
 }
 
-test("Ctrl outlines adapt to the browser and the page without obscuring text", async ({
+async function setAppearance(page: Page, theme: "light" | "dark" | "system") {
+  await page.evaluate((theme) => {
+    const notify = Reflect.get(globalThis, "captureControl");
+    notify({ type: "capture-theme", theme });
+  }, theme);
+}
+
+test("Ctrl outlines respect appearance changes without obscuring text", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -62,9 +69,7 @@ test("Ctrl outlines adapt to the browser and the page without obscuring text", a
   await expect(ring).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(ring).not.toHaveCSS("border-radius", "0px");
   await expect(ring).not.toHaveCSS("box-shadow", "none");
-  await page.evaluate(() => {
-    document.documentElement.style.colorScheme = "light";
-  });
+  await setAppearance(page, "light");
   await expect(ring).toHaveCSS("border-top-color", "rgb(8, 116, 76)");
   await page.keyboard.up("Control");
   await expect(ring).toHaveCount(0);
@@ -159,7 +164,7 @@ test("chooser cancellation restores focus and scripted events do not capture", a
 }) => {
   await prepare(page);
   await page.locator("input").focus();
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   const candidate = page.getByRole("button", { name: "Source IP: 10.0.0.1" });
   await expect(candidate).toBeFocused();
   await candidate.press("Escape");
@@ -176,6 +181,42 @@ test("chooser cancellation restores focus and scripted events do not capture", a
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captured").length),
   ).toBe(0);
+});
+
+test("clicking outside dismisses the chooser and keeps the page click", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    const target = document.createElement("input");
+    target.id = "outside";
+    target.style.marginTop = "400px";
+    target.onpointerdown = (event) => event.stopPropagation();
+    document.body.append(target);
+  });
+  const outside = page.locator("#outside");
+  const chooser = page.getByRole("group");
+  await page.locator("#ip").focus();
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(chooser.getByRole("button")).toBeFocused();
+  await outside.click();
+  await expect(chooser).toHaveCount(0);
+  await expect(outside).toBeFocused();
+  await page.keyboard.press("Control+Shift+Space");
+  await chooser.getByRole("heading").click();
+  await expect(chooser).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(chooser).toHaveCount(0);
+  await expect(outside).toBeFocused();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toEqual([]);
+  await page.keyboard.press("Control+Shift+Space");
+  await chooser.getByRole("button").click();
+  await expect(chooser).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(globalThis, "captured").length))
+    .toBe(1);
 });
 
 test("detected capture announces a newly active stash only on creation", async ({
@@ -236,6 +277,105 @@ test("duplicate and oversized outcomes are reported without success", async ({
   await expect(page.getByRole("status")).toContainText("exceeds 8 KiB");
 });
 
+test("the chooser shares the capture theme and isolates its field rows", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await prepare(
+    page,
+    "<style>button { color: red !important }</style>" +
+      '<label for="ip">Source IP:</label><input id="ip" value="192.0.2.42">' +
+      '<label for="host">Host:</label><input id="host" value="workstation-07">',
+  );
+  const title = "Choose a field to capture";
+  const panel = page.getByRole("group", { name: title });
+  const first = panel.getByRole("button").first();
+  const last = panel.getByRole("button").last();
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(panel.getByRole("heading", { name: title })).toBeVisible();
+  await expect(panel).toHaveCSS("background-color", "rgb(27, 41, 37)");
+  await expect(first).toHaveCSS("outline-color", "rgb(118, 225, 173)");
+  await expect(first).toHaveCSS("color", "rgb(234, 246, 240)");
+  await expect(first.locator("strong")).toHaveText("Source IP:");
+  expect((await first.boundingBox())?.width).toBe(
+    (await last.boundingBox())?.width,
+  );
+  await page.keyboard.press("Tab");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Escape");
+  await setAppearance(page, "light");
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(panel).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(first).toHaveCSS("outline-color", "rgb(8, 116, 76)");
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(first).toHaveCSS("outline-width", "2px");
+  await expect(first).toHaveCSS("outline-style", "solid");
+});
+
+test("capture follows SOCStash appearance over page and browser colors", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await prepare(page);
+  await page.evaluate(() => {
+    document.documentElement.style.colorScheme = "light";
+    const notify = Reflect.get(globalThis, "captureControl");
+    notify({ type: "capture-idle" });
+    notify({ type: "capture-ready", url: location.href, theme: "dark" });
+  });
+  const panel = page.getByRole("group");
+  const field = panel.getByRole("button");
+  const dark = "rgb(27, 41, 37)";
+  const light = "rgb(255, 255, 255)";
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(panel).toHaveCSS("background-color", dark);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.evaluate(() => {
+    document.documentElement.style.colorScheme = "dark";
+  });
+  await setAppearance(page, "light");
+  await expect(panel).toHaveCSS("background-color", light);
+  await expect(field).toBeFocused();
+  await setAppearance(page, "system");
+  await expect(panel).toHaveCSS("background-color", dark);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(panel).toHaveCSS("background-color", light);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveCSS("background-color", light);
+});
+
+test("long chooser rows wrap and scroll into view on narrow pages", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 220, height: 360 });
+  await prepare(
+    page,
+    '<label for="id">Event ID</label><input id="id" value="' +
+      "a".repeat(160) +
+      '"><label for="host">Host</label><input id="host" value="desktop">',
+  );
+  await page.keyboard.press("Control+Shift+Space");
+  const panel = page.getByRole("group");
+  const rows = panel.getByRole("button");
+  await expect(rows).toHaveCount(2);
+  expect(await panel.evaluate((p) => p.scrollWidth <= p.clientWidth)).toBe(
+    true,
+  );
+  await page.keyboard.press("Tab");
+  await expect(rows.last()).toBeFocused();
+  await expect(rows.last()).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("Host: desktop");
+});
+
+test("the Firefox Downloads shortcut leaves the chooser closed", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.keyboard.press("Control+Shift+Y");
+  await expect(page.getByRole("group")).toHaveCount(0);
+});
+
 test("keyboard chooser captures a pair and plain clicks do not capture", async ({
   page,
 }) => {
@@ -244,7 +384,7 @@ test("keyboard chooser captures a pair and plain clicks do not capture", async (
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captured").length),
   ).toBe(0);
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   const candidate = page.getByRole("button", { name: "Source IP: 10.0.0.1" });
   await expect(candidate).toBeFocused();
   await candidate.press("Enter");
@@ -293,7 +433,7 @@ test("a field removed while the chooser is open cannot be captured", async ({
   page,
 }) => {
   await prepare(page);
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   const candidate = page.getByRole("button", { name: "Source IP: 10.0.0.1" });
   await expect(candidate).toBeFocused();
   await page.locator("input").evaluate((element) => element.remove());
@@ -432,7 +572,7 @@ test("nearby labels, wrapped links and definitions use live, single values", asy
       '<label>decoy</label><input aria-labelledby="real" value="text"><span id="real">correct</span>' +
       '<label for="other">unrelated</label><input value="ignore">';
   });
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await expect(page.getByRole("button")).toHaveText([
     "event.id: 4, 5, 6",
     "user: A",
@@ -494,7 +634,7 @@ test("table fields use named, row and column headers and capture just the chosen
       '<table><thead><tr><th scope="col">ticket</th><th scope="col">severity</th></tr></thead>' +
       '<tbody><tr><td><a href="#incident">ABC-1</a></td><td>high</td></tr></tbody></table>';
   });
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await expect(page.getByRole("button")).toHaveText([
     "event.id: 007",
     "host: desktop",
@@ -539,6 +679,34 @@ test("table fields reject ambiguous, cross-table, guessed and compound values", 
   expect(candidates).toEqual([["preferred", "single"]]);
 });
 
+test("ancestor clipping excludes hidden labels and fields until exposed", async ({
+  page,
+}) => {
+  await prepare(
+    page,
+    '<label for="field">Host</label>' +
+      '<div id="clip" style="overflow:hidden;width:60px;border:4px solid">' +
+      '<span><input id="field" style="margin-left:60px" value="desktop"></span></div>' +
+      '<div style="overflow:hidden;height:10px"><div style="padding-top:12px">' +
+      '<label for="other">Hidden</label></div></div><input id="other" value="unavailable">',
+  );
+  await page.keyboard.down("Control");
+  const outlines = page.locator("div[aria-hidden=true] >> css=div");
+  await expect(outlines).toHaveCount(0);
+  await page.keyboard.up("Control");
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(page.getByRole("button")).toHaveCount(0);
+
+  await page.locator("#clip").evaluate((box) => box.scrollTo(30, 0));
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(page.getByRole("button")).toHaveText(["Host: desktop"]);
+  await page.locator("#clip").evaluate((box) => box.scrollTo(0, 0));
+  await page.getByRole("button").click();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toEqual([]);
+});
+
 test("visible captions exclude nested values, options and hidden text", async ({
   page,
 }) => {
@@ -568,7 +736,7 @@ test("visible captions exclude nested values, options and hidden text", async ({
     ],
     unchanged: true,
   });
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await page.getByRole("button", { name: "Severity: High" }).click();
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captured")),
@@ -608,7 +776,7 @@ test("open shadow discovery observes changes, respects host visibility and scope
   await expect(outlines).toHaveCount(1);
   await page.keyboard.up("Control");
   await expect(outlines).toHaveCount(0);
-  await page.keyboard.press("Control+Shift+Y");
+  await page.keyboard.press("Control+Shift+Space");
   await expect(page.getByRole("button")).toHaveText(["Local: current"]);
   await page.getByRole("button").click();
   expect(

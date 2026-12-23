@@ -106,7 +106,7 @@ a distinct Save action and a keyboard-accessible Cancel action.
 #### Scenario: Light and dark surfaces
 
 - **WHEN** an analyst captures text with Ctrl selection or Ctrl+Shift+X
-- **THEN** the prompt follows the page or browser color scheme and keeps focus visible
+- **THEN** the prompt follows the SOCStash appearance preference and keeps focus visible
 - **AND** forced colors preserve control boundaries
 
 #### Scenario: Limited space
@@ -151,3 +151,13 @@ Under CAP-02 the extension SHALL support manual selections exposed inside open s
 
 - **WHEN** a range is under a closed root or the selected field is a password
 - **THEN** no manual capture prompt opens
+
+### Requirement: Preserve block boundaries in mixed selections
+
+Under CAP-02 §2–4 a mixed range SHALL retain line breaks between selected blocks alongside live field values.
+
+#### Scenario: Text and controls on separate lines
+
+- **WHEN** a single selection spans adjacent rendered blocks containing text and live controls
+- **THEN** the saved value separates those blocks with newlines and keeps inline content together
+- **AND** internal spaces, explicit breaks and live multiline values survive

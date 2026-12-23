@@ -71,9 +71,11 @@ export type Sender = {
   frameId?: number;
   id?: string;
 };
+type Appearance = import("./theme.js").Appearance;
 type PortMessage =
   | import("../stashes/resume.js").ResumeMessage
-  | { type: "capture-ready"; url: string }
+  | { type: "capture-ready"; url: string; theme: Appearance }
+  | { type: "capture-theme"; theme: Appearance }
   | { type: "capture-stop" | "capture-idle" | "capture-check" }
   | RenameMessage
   | RenameReply

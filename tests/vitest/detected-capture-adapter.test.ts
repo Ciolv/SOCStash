@@ -8,6 +8,7 @@ import { renamePort } from "../../src/SOCStash.Firefox/scripts/stashes/rename-se
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
   capture: vi.fn(),
+  connect: vi.fn(),
   request: vi.fn(),
 }));
 vi.mock("../../src/SOCStash.Firefox/scripts/stashes/store.js", () => ({
@@ -18,7 +19,7 @@ vi.mock("../../src/SOCStash.Firefox/scripts/activation/coordinator.js", () => ({
   createCoordinator: () => ({
     capture: mocks.capture,
     request: mocks.request,
-    connect: vi.fn(),
+    connect: mocks.connect,
   }),
 }));
 
@@ -28,7 +29,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function handler() {
+async function handler(appearance = "system") {
   let listener: (
     message: unknown,
     sender: unknown,
@@ -55,7 +56,7 @@ async function handler() {
     permissions: { onAdded: event(), onRemoved: event() },
     storage: {
       onChanged: event(),
-      local: { get: async () => ({}) },
+      local: { get: async () => ({ "socstash.appearance": appearance }) },
       session: {
         get: async (key: string) => ({ [key]: recoveries.get(key) }),
         set: async (entries: Record<string, unknown>) => {
@@ -71,6 +72,46 @@ async function handler() {
   await import("../../src/SOCStash.Firefox/scripts/activation/background.js");
   return listener;
 }
+
+it("shares the saved appearance and live changes only with active documents", async () => {
+  await handler("dark");
+  const connect = vi.mocked(browser.runtime.onConnect.addListener).mock
+    .calls[0][0];
+  const change = vi.mocked(browser.storage.onChanged.addListener).mock
+    .calls[0][0];
+  const url = "https://example.test/";
+  const postMessage = vi.fn();
+  connect({
+    name: "instrumentation",
+    sender: { url, documentId: "doc", frameId: 0, tab: { id: 1 } },
+    postMessage,
+    disconnect: vi.fn(),
+    onMessage: { addListener: vi.fn() },
+    onDisconnect: { addListener: vi.fn() },
+  });
+  const authorize = mocks.connect.mock.calls[0][3];
+  authorize(url);
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "capture-ready",
+    url,
+    theme: "dark",
+  });
+  change({ "socstash.appearance": { newValue: "light" } }, "local");
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "capture-theme",
+    theme: "light",
+  });
+  authorize(undefined);
+  postMessage.mockClear();
+  change({ "socstash.appearance": {} }, "local");
+  expect(postMessage).not.toHaveBeenCalled();
+  authorize(url);
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "capture-ready",
+    url,
+    theme: "system",
+  });
+});
 
 it("routes activation commands and reconciles startup, grants, revocation, and settings changes", async () => {
   mocks.request.mockResolvedValue([]);

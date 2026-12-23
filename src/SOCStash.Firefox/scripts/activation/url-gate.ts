@@ -5,6 +5,7 @@
 (() => {
   type Tools = {
     start(check: () => boolean): void;
+    setTheme(theme: import("./theme.js").Appearance): void;
     stop(): void;
     interrupt(): void;
     feedback(text: string): void;
@@ -57,12 +58,15 @@
           pause();
           return;
         }
+        scope.socstashCapture?.setTheme(message.theme);
         if (authorized === expected) return;
         if (authorized) pause();
         authorized = expected;
         // Clear idle overlays even if history notifications are delayed.
         timer = setInterval(allowed, 100);
         scope.socstashCapture?.start(allowed);
+      } else if (message.type === "capture-theme" && allowed()) {
+        scope.socstashCapture?.setTheme(message.theme);
       } else if (message.type === "stash-shortcut-feedback" && allowed()) {
         scope.socstashCapture?.feedback(message.text);
       }

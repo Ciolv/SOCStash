@@ -13,6 +13,7 @@ import { createUrlSessions, urlEditorPort } from "../stashes/url-session.js";
 import { createUrlTabReader } from "../stashes/url-tab.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
 import { observeResume, resumePort } from "../stashes/resume.js";
+import { appearance, themeKey, type Appearance } from "./theme.js";
 
 const coordinator = createCoordinator(browser, () => {
   void browser.runtime
@@ -42,6 +43,33 @@ const urlSessions = createUrlSessions(
 );
 
 const instruments = new Map<string, Set<import("./firefox.js").Port>>();
+let captureTheme: Appearance | undefined;
+
+function updateCaptureTheme(value: unknown) {
+  const theme = appearance(value);
+  if (theme === captureTheme) return;
+  captureTheme = theme;
+  for (const ports of instruments.values()) {
+    for (const port of ports) {
+      try {
+        port.postMessage({ type: "capture-theme", theme });
+      } catch {
+        // A tab can close before its disconnect event arrives.
+      }
+    }
+  }
+}
+
+// A live preference change takes precedence over a delayed startup read.
+void browser.storage.local.get(themeKey).then(
+  (data) => {
+    if (captureTheme === undefined) updateCaptureTheme(data[themeKey]);
+  },
+  () => {
+    /* Keep the system default until the next preference change. */
+  },
+);
+
 const resume = observeResume(browser, coordinator.hasCaptureGrant, retention);
 const shortcut = createStashShortcut(
   browser,
@@ -301,7 +329,11 @@ browser.runtime.onConnect.addListener((port) => {
             else current.delete(port);
             port.postMessage(
               allowedUrl
-                ? { type: "capture-ready", url: allowedUrl }
+                ? {
+                    type: "capture-ready",
+                    url: allowedUrl,
+                    theme: captureTheme ?? "system",
+                  }
                 : { type: "capture-idle" },
             );
           } catch {
@@ -340,6 +372,10 @@ browser.runtime.onInstalled.addListener(restoreActivation);
 browser.permissions.onAdded.addListener(restoreActivation);
 browser.permissions.onRemoved.addListener(reconcile);
 browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && themeKey in changes) {
+    const change = changes[themeKey] as { newValue?: unknown };
+    updateCaptureTheme(change.newValue);
+  }
   if (area === "local" && "resumeSettings" in changes) void resume.refresh();
   if (area === "local" && "templateLibrary" in changes) {
     restoreActivation();

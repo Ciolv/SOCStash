@@ -60,6 +60,33 @@ The extension SHALL provide extension-owned highlights under `CAP-03 §1–2, §
 The application SHALL capture the selected pair under `CAP-04 §1–10` for this slice and provide a keyboard
 alternative that does not require pointer use or change the host page.
 
+#### Scenario: Open the keyboard chooser
+
+- **WHEN** an analyst presses Ctrl+Shift+Space on an enabled page with eligible fields
+- **THEN** the application SHALL focus the first candidate and allow Tab to navigate and Enter to capture
+- **AND** Escape closes the chooser and restores the previous focus
+- **AND** the application SHALL leave Ctrl+Shift+Y available to Firefox
+
+#### Scenario: Dismiss the chooser without capturing
+
+- **WHEN** an analyst clicks the page outside the chooser
+- **THEN** the chooser SHALL close without saving a pair or interrupting the page click
+- **AND** clicking the chooser heading instead SHALL leave it open and Escape SHALL still dismiss it
+
+#### Scenario: Readable keyboard chooser
+
+- **WHEN** the keyboard chooser opens
+- **THEN** it SHALL use the capture prompt's color scheme, a visible heading and full-width candidate buttons
+- **AND** field names stand out from values and long entries wrap within the scrollable panel
+- **AND** keyboard focus remains visible in light, dark and forced colors
+
+#### Scenario: Consistent capture appearance
+
+- **WHEN** an analyst chooses Light or Dark in SOCStash Preferences
+- **THEN** the chooser, capture prompt, field outlines and feedback SHALL use that choice over page and browser colors
+- **AND** changing the preference updates open capture controls without losing the current selection or draft
+- **AND** System follows the browser's preferred color scheme even on a page with its own fixed theme
+
 #### Scenario: Pointer or keyboard capture
 
 - **WHEN** an analyst chooses an eligible candidate with the modifier held, or uses the keyboard alternative
@@ -145,3 +172,17 @@ Discovery SHALL include open shadow trees within the same CAP-03 scan limits and
 
 - **WHEN** the contents of a discovered open root change while Ctrl is held
 - **THEN** highlights refresh and stop with the existing document listeners
+
+### Requirement: Respect clipping during detection and capture
+
+Under CAP-03 §7 and CAP-04 §1 the extension SHALL reject a pair if an ancestor fully clips either end.
+
+#### Scenario: Hidden label or field
+
+- **WHEN** the label or value lies entirely outside the visible area of an overflow container
+- **THEN** the pair has no highlight and cannot be captured through the pointer or keyboard
+
+#### Scenario: Partly visible pair
+
+- **WHEN** scrolling exposes part of both elements of an otherwise eligible pair
+- **THEN** the pair becomes eligible for detection and capture
