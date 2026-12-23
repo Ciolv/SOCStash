@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { createOperationQueue } from "../operation-queue.js";
 import type {
   FeedbackOutcome,
   FirefoxApi,
@@ -58,8 +59,8 @@ export function createStashShortcut(
   const activeInvocations = new Map<number, Invocation>();
   const pending = new Set<Invocation>();
   const editors = createEditorSessions();
-  let queue: Promise<unknown> = Promise.resolve();
-  let registrationQueue: Promise<unknown> = Promise.resolve();
+  const enqueue = createOperationQueue();
+  const enqueueRegistration = createOperationQueue();
 
   function notifyOffer() {
     void api.runtime
@@ -234,14 +235,16 @@ export function createStashShortcut(
     activeInvocations.set(windowId, invocation);
     pending.add(invocation);
     notifyOffer();
-    const result = queue
-      .then(async () => {
+    const result = enqueue(async () => {
+      try {
         await opening;
         await handle(invocation, finishEditors);
-      })
-      .finally(() => pending.delete(invocation));
+      } finally {
+        pending.delete(invocation);
+      }
+    });
     void opening.catch(() => undefined);
-    queue = result.catch(console.error);
+    void result.catch(console.error);
     return result;
   }
 
@@ -256,7 +259,7 @@ export function createStashShortcut(
 
   function checkRegistration(presentNotice: boolean) {
     const key = "stashShortcutUnavailableReported";
-    const result = registrationQueue.then(async () => {
+    return enqueueRegistration(async () => {
       const commands = await api.commands.getAll();
       const available = commands.some(
         (item) => item.name === shortcutName && item.shortcut,
@@ -267,8 +270,6 @@ export function createStashShortcut(
       await api.storage.local.set({ [key]: true });
       return true;
     });
-    registrationQueue = result.catch(() => undefined);
-    return result;
   }
 
   return {

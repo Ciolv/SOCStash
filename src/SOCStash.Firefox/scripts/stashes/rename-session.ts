@@ -1,6 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import {
+  createEditorRecovery,
+  type RecoveryStorage,
+} from "./editor-recovery.js";
 import type { Port } from "../activation/firefox.js";
 import type { StashRequest } from "./store.js";
 
@@ -28,18 +32,12 @@ export type RenameRecovery = {
 
 export function createRenameSessions(
   commit: (command: Rename) => Promise<{ status?: string }>,
-  storage: Pick<typeof browser.storage.session, "get" | "set" | "remove">,
+  storage: RecoveryStorage,
 ) {
-  const closing = new Map<number, Promise<void>>();
-  const key = (windowId: number) => `stashRenameRecovery:${windowId}`;
-
-  async function takeRecovery(windowId: number) {
-    await closing.get(windowId);
-    const entry = key(windowId);
-    const recovery = (await storage.get(entry))[entry];
-    if (recovery) await storage.remove(entry);
-    return recovery;
-  }
+  const { close, takeRecovery } = createEditorRecovery(
+    "stashRenameRecovery",
+    storage,
+  );
 
   function connect(port: Port) {
     let draft: Extract<RenameMessage, { type: "begin-rename" }> | undefined;
@@ -89,25 +87,16 @@ export function createRenameSessions(
       disconnected = true;
       if (!draft || finished) return;
       const current = draft;
-      const previous = closing.get(current.windowId);
       const inFlight = pending;
-      const outcome = (async () => {
-        await previous;
+      close(current.windowId, async () => {
         const status = await (inFlight ?? save(current));
-        if (status !== "Saved" && status !== "Missing") {
-          const recovery: RenameRecovery = {
-            stashId: current.id,
-            expectedName: current.expectedName,
-            name: status === "InvalidName" ? "" : current.name,
-            status,
-          };
-          await storage.set({ [key(current.windowId)]: recovery });
-        }
-      })().catch(console.error);
-      closing.set(current.windowId, outcome);
-      void outcome.then(() => {
-        if (closing.get(current.windowId) === outcome)
-          closing.delete(current.windowId);
+        if (status === "Saved" || status === "Missing") return;
+        return {
+          stashId: current.id,
+          expectedName: current.expectedName,
+          name: status === "InvalidName" ? "" : current.name,
+          status,
+        } satisfies RenameRecovery;
       });
     });
   }

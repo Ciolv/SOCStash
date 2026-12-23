@@ -83,3 +83,17 @@ it("assigns stashes across hosts only on the configured wildcard port", () => {
   expect(groupFor([group], "https://alpha.test/")).toBeUndefined();
   expect(() => saveGroup(saved.groups, "", "https://*:65536/*", "")).toThrow();
 });
+
+it("enforces the documented idle and resume minute limits on import", () => {
+  const valid = new Ajv().compile(schema);
+  for (const minutes of [0, 1, 1.5, 720, 721, 1440, 1441, "1"]) {
+    for (const candidate of [
+      { ...settings, idleMinutes: minutes },
+      { ...settings, resume: { enabled: true, minutes, hosts: [] } },
+    ]) {
+      if (valid(candidate))
+        expect(validateSettings(candidate)).toEqual(candidate);
+      else expect(() => validateSettings(candidate)).toThrow();
+    }
+  }
+});

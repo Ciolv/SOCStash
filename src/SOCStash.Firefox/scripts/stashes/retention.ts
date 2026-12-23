@@ -2,33 +2,23 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { idleKey, validIdleMinutes } from "./time-settings.js";
+import { createOperationQueue } from "../operation-queue.js";
 import { writer } from "../transfer-lock.js";
 import type { FirefoxApi } from "../activation/firefox.js";
 import type { dispatch } from "./store.js";
 
 export type RetentionRequest = { type: "stash-retention"; minutes: number };
-const settingKey = "stashIdleMinutes";
-
-function validMinutes(value: unknown): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= 1440
-  );
-}
 
 export function createStashRetention(
   storage: FirefoxApi["storage"]["local"],
   apply: typeof dispatch,
   notify: () => void,
 ) {
-  let queue: Promise<unknown> = Promise.resolve();
+  const serialize = createOperationQueue();
 
   function enqueue<T>(operation: () => Promise<T>) {
-    const result = queue.then(() => writer(operation));
-    queue = result.catch(() => undefined);
-    return result;
+    return serialize(() => writer(operation));
   }
 
   return {
@@ -37,11 +27,11 @@ export function createStashRetention(
       authorize?: () => Promise<boolean>,
     ) {
       return enqueue(async () => {
-        const value = (await storage.get(settingKey))[settingKey];
+        const value = (await storage.get(idleKey))[idleKey];
         const result = await apply(
           command,
           authorize,
-          validMinutes(value) ? value : undefined,
+          validIdleMinutes(value) ? value : undefined,
         );
         if (result.changed) notify();
         return result;
@@ -49,10 +39,10 @@ export function createStashRetention(
     },
     save(minutes: number) {
       return enqueue(async () => {
-        if (!validMinutes(minutes))
+        if (!validIdleMinutes(minutes))
           throw new Error("Cannot save stash retention setting.");
 
-        await storage.set({ [settingKey]: minutes });
+        await storage.set({ [idleKey]: minutes });
         try {
           return await apply({ type: "stash-sweep" }, undefined, minutes);
         } finally {

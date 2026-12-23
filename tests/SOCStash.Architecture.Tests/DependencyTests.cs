@@ -56,8 +56,12 @@ public class DependencyTests
     [InlineData("Stashes", "Languages")]
     [InlineData("Stashes", "Templates")]
     [InlineData("Languages", "Templates")]
+    [InlineData("Stashes", "Workspace")]
+    [InlineData("Languages", "Workspace")]
+    [InlineData("Templates", "Workspace")]
     public void CoreSlicesDependInward(string source, string target) =>
-        Forbid(Slice(source), Slice(target), "templates consume languages and both can use stash data");
+        Forbid(Slice(source), Slice(target),
+            "workspace transactions compose lower slices, templates consume languages and stash data");
 
     private static GivenTypesConjunctionWithDescription Slice(string name) =>
         Types().That().ResideInNamespaceOrBelow($"SOCStash.Core.{name}").As(name);

@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import {
+  createEditorRecovery,
+  type RecoveryStorage,
+} from "./editor-recovery.js";
 import type { Port } from "../activation/firefox.js";
 import type { StashRequest } from "./store.js";
 
@@ -19,17 +23,13 @@ export type PairEditorMessage =
 
 export function createPairSessions(
   commit: (command: Command) => Promise<{ status?: string }>,
-  storage: Pick<typeof browser.storage.session, "get" | "set" | "remove">,
+  storage: RecoveryStorage,
 ) {
-  const closing = new Map<number, Promise<void>>();
-  const key = (id: number) => `pairEditNotice:${id}`;
-  async function takeRecovery(windowId: number) {
-    await closing.get(windowId);
-    const name = key(windowId);
-    const status = (await storage.get(name))[name];
-    if (status) await storage.remove(name);
-    return status;
-  }
+  const { close, takeRecovery } = createEditorRecovery(
+    "pairEditNotice",
+    storage,
+  );
+
   function connect(port: Port) {
     let draft: Draft | undefined;
     let pending: Promise<{ status?: string }> | undefined;
@@ -59,17 +59,10 @@ export function createPairSessions(
       closed = true;
       if (!draft) return;
       const { id, edit, windowId } = draft;
-      const previous = closing.get(windowId);
       const final = pending ?? save({ type: "stash-edit", id, edit });
-      const done = (async () => {
-        await previous;
+      close(windowId, async () => {
         const { status } = await final;
-        if (status !== "Saved")
-          await storage.set({ [key(windowId)]: status ?? "Failed" });
-      })().catch(console.error);
-      closing.set(windowId, done);
-      void done.then(() => {
-        if (closing.get(windowId) === done) closing.delete(windowId);
+        return status === "Saved" ? undefined : (status ?? "Failed");
       });
     });
   }
