@@ -20,12 +20,21 @@ public class AssemblyReferenceTests
     }
 
     [Fact]
-    public void CoreCannotReferencePresentationOrInteropFrameworks()
+    public void CoreCannotReferencePresentationFrameworks()
     {
         var references = Assembly.Load("SOCStash.Core").GetReferencedAssemblies();
         Assert.DoesNotContain(references, reference =>
-            reference.Name!.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal) ||
-            reference.Name.StartsWith("Microsoft.JSInterop", StringComparison.Ordinal) ||
+            reference.Name!.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("SOCStash.Core")]
+    [InlineData("SOCStash.Browser.Common")]
+    public void SharedAssembliesCannotReferenceJavaScriptInterop(string assemblyName)
+    {
+        var references = Assembly.Load(assemblyName).GetReferencedAssemblies();
+        Assert.DoesNotContain(references, reference =>
+            reference.Name!.StartsWith("Microsoft.JSInterop", StringComparison.Ordinal) ||
             reference.Name == "System.Runtime.InteropServices.JavaScript");
     }
 }
