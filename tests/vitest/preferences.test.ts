@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it } from "vitest";
-import { parsePreferences } from "../../src/SOCStash.Firefox/scripts/preferences";
+import {
+  parsePreferences,
+  review,
+} from "../../src/SOCStash.Firefox/scripts/preferences";
 import { parseFile } from "../../src/SOCStash.Firefox/scripts/activation/allowlist";
 import { validateSettings } from "../../src/SOCStash.Firefox/scripts/stashes/groups";
 
@@ -50,5 +53,26 @@ it.each([
     expect(() =>
       parsePreferences(JSON.stringify({ ...file, ...patch })),
     ).toThrow(field);
+  },
+);
+
+it.each([
+  ["lab", "Other", "lab (1, 3)"],
+  ["other", " LAB ", "LAB (1, 3)"],
+])(
+  "reports duplicate pools for ID %s and name %s",
+  async (id, name, poolConflict) => {
+    const pool = { id: "lab", name: "Lab", members: ["kql"], defaultId: "kql" };
+    const pools = [
+      pool,
+      { ...pool, id: "ops", name: "Ops" },
+      { ...pool, id, name },
+    ];
+    const raw = JSON.stringify({ ...file, settings: { ...settings, pools } });
+    const input = {
+      files: [new File([raw], "preferences.json")],
+    } as unknown as HTMLInputElement;
+    const result = await review(input, { invokeMethodAsync: async () => [] });
+    expect(result).toEqual({ field: "/settings/pools", poolConflict });
   },
 );

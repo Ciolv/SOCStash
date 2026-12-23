@@ -168,14 +168,14 @@ it("retries a failed clear after reopening even if eligibility returns", async (
         number: 2,
         fallbackNumber: 5,
       },
-      { id: "active", languageOverrideId: "esql" },
+      { id: "active", name: "Alert", languageOverrideId: "old" },
     ],
   };
   sendMessage.mockRejectedValue(new Error("write failed"));
   const first = await languageView(saved, structuredClone(state));
-  expect(first.notices.map((notice) => notice.key)).toEqual([
-    "poolFailed",
-    "poolFailed",
+  expect(first.notices).toEqual([
+    { key: "poolOverrideFailed", args: ["5", "esql"] },
+    { key: "poolOverrideFailed", args: ["Alert", "old"] },
   ]);
   vi.resetModules();
   const reopened =
@@ -204,12 +204,14 @@ it("retains a failed clear in the open sidebar when both writes fail", async () 
   const { sendMessage, set } = stub(saved);
   const state = {
     activeId: "active",
-    stashes: [{ id: "active", languageOverrideId: "esql" }],
+    stashes: [{ id: "active", number: 7, languageOverrideId: "esql" }],
   };
   sendMessage.mockResolvedValueOnce({ status: "Failed" });
   set.mockRejectedValueOnce(new Error("quota"));
   const first = await languageView(saved, structuredClone(state));
-  expect(first.notices[0].key).toBe("poolFailed");
+  expect(first.notices).toEqual([
+    { key: "poolOverrideFailed", args: ["7", "esql"] },
+  ]);
   saved.pools![0].members.push("esql");
   await languageView(saved, state);
   expect(state.stashes[0].languageOverrideId).toBeNull();

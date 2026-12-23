@@ -39,6 +39,9 @@ and [Firefox ESR verification][activation-evidence]. No requirement below is ful
 | [BIND-02][bind-02] | §1–3, §5–6         | Partial         | Native sidebar and persisted state for included actions  |
 | [USE-01][use-01]   | §1–14              | Partial         | Minimal stash view, with the limitations described below |
 
+The [activation tests](../../tests/vitest/activation-plan.test.ts) and [group tests](../../tests/vitest/groups.test.ts)
+verify that CAP-01 §3–5 and GRP-02 §1 enforce explicit ports on whole-host wildcards.
+
 [File transfer verification][transfer-evidence], [format tests][transfer-format],
 [coordinator tests][transfer-merge] and [sidebar workflows][transfer-sidebar] cover the import and export
 actions in `CAP-01 §8` and the file contract in `§9–12`.
@@ -115,6 +118,9 @@ The [large stash workflow](../../tests/playwright/workflows/large-stash.spec.ts)
 [USE-01][use-01] §9–11 with 1,000 pairs at 196 px. Firefox skips distant row content and
 reveals focused controls under the [rendering contract](../../openspec/specs/sidebar-rendering/spec.md).
 This verifies rendering and focus, without setting a timing threshold for scrolling.
+
+The [retention workflow](../../tests/playwright/workflows/stash-retention.spec.ts) verifies the divider
+between stash summaries after pinning and unpinning under STASH-01 and STASH-08.
 
 ## Captured pair editing
 
@@ -275,6 +281,8 @@ and [sidebar workflow](../../tests/playwright/workflows/languages.spec.ts).
 | LANG-03     | §1–10   | Implemented | Group references, reviewed settings merge and ID mapping   |
 | LANG-04     | §1–5    | Partial     | Inheritance, explicit overrides and invalidation on read   |
 
+The saved pool overview displays registered labels for both members and defaults at 196 CSS pixels.
+A failed automatic clear identifies the stash and the original language ID, including withdrawn IDs.
 The registry ships with the extension. A new build rechecks stored IDs on load.
 The [recovery tests](../../tests/vitest/language-transfer.test.ts) exercise LANG-04 §5 across sidebar reload.
 Failed clears retain only stash and language IDs locally. A sidebar storage snapshot survives a failed retry write.
@@ -334,6 +342,8 @@ Evidence: [analyst stashes spec][stashes-spec], [archived verification][retentio
 An empty active stash keeps its number until capture or a switch changes its eligibility.
 [Deadline tests](../../tests/SOCStash.Sidebar.Tests/EmptyStashExpiryTests.cs) and the Firefox
 retention workflow cover an idle reload, inactive deadlines and the next capture under STASH-07 §8.
+The [detected capture workflow][detected-workflows] checks that creation and activation are announced with the
+first saved pair under STASH-03 §2 and STASH-04 §7. Later captures confirm only the saved pair and destination.
 
 Existing stashes without pin metadata enter retention as unpinned and keep their saved activity timestamps.
 Manual whole-stash deletion and URL-based grouping remain outside this slice. Cross-view refresh was
@@ -567,7 +577,8 @@ See the [resume guide](../how-to-guides/resume-an-investigation.md).
 | PREF-01     | §1–8    | Implemented | Local export, combined review, impact checks and atomic import |
 
 The [sidebar specification](../../openspec/specs/sidebar-preferences/spec.md) defines the transfer.
-[Validation tests](../../tests/vitest/preferences.test.ts) exercise section boundaries.
+[Validation tests](../../tests/vitest/preferences.test.ts) exercise section boundaries and duplicate pool diagnostics.
+[Group review tests](../../tests/vitest/group-references.test.ts) verify kept rows use the saved alias and pattern.
 The [Firefox workflow](../../tests/playwright/workflows/preferences-transfer.spec.ts) covers a fresh profile,
 a failed write, cancellation, stale reviews, conflicts, expiry acknowledgement and a second sidebar.
 See [Transfer all settings](../how-to-guides/transfer-preferences.md) for the manual procedure.

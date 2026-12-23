@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   covers,
   expand,
+  hostScope,
   matchesDocument,
   needsQueryHint,
   parsePattern,
@@ -134,3 +135,32 @@ it("limits explicit ports to the same effective port", () => {
     matchesDocument("https://example.test:443/*", "https://example.test/"),
   ).toBe(true);
 });
+
+it("projects wildcard permissions without losing the explicit port constraint", () => {
+  const pattern = "https://*:8443/*";
+  expect(expand("HTTPS://*:8443/*")).toEqual([pattern]);
+  expect(hostScope(pattern)).toBe("https://*/*");
+  expect(matchesDocument(pattern, "https://one.test:8443/path")).toBe(true);
+  expect(matchesDocument(pattern, "https://two.test:8443/")).toBe(true);
+  expect(matchesDocument(pattern, "https://one.test/")).toBe(false);
+  expect(matchesDocument(pattern, "http://one.test:8443/")).toBe(false);
+});
+
+it.each([
+  ["https://*:443/*", "https://host.test/"],
+  ["http://*:80/*", "http://host.test/"],
+  ["https://*:65535/*", "https://host.test:65535/"],
+])("matches the effective port for %s", (pattern, url) => {
+  expect(parsePattern(pattern)).toEqual({ pattern, exact: false });
+  expect(matchesDocument(pattern, url)).toBe(true);
+  const other = new URL(url);
+  other.port = "81";
+  expect(matchesDocument(pattern, other.href)).toBe(false);
+});
+
+it.each(["*:", "*:abc", "*:-1", "*:65536", "*.*:8443", "*host:8443"])(
+  "rejects invalid wildcard authority %s",
+  (authority) => {
+    expect(expand(`https://${authority}/*`)).toEqual([]);
+  },
+);

@@ -40,6 +40,12 @@ and make each stash created from the sidebar active, subject to URL reuse (`STAS
 - **AND** the next valid manual or detected capture can save into the replacement without sidebar interaction
 - **AND** normal active-stash creation feedback identifies the replacement without announcing expiry
 
+#### Scenario: A detected field initializes the stash
+
+- **WHEN** a pointer or keyboard capture of a detected field creates the destination stash and saves the pair
+- **THEN** one non-modal notice names the newly created active stash and identifies the saved key and value
+- **AND** later captures into that same stash do not announce creation again
+
 ### Requirement: Stash selection and captured data are durable
 
 The application SHALL preserve stash identity, order of captured pairs, and slice metadata while switching.

@@ -79,7 +79,7 @@
         GroupImportReview.PoolRow[] Rows,
         StashPanel.PoolNotice[] Notices, bool Complete, string[] Lost,
         int Expired, bool Destructive, SiteImportReview.SiteCounts Counts, SiteImportReview.Site[] Sites,
-        string Templates, QueryTemplate[] Items);
+        string Templates, QueryTemplate[] Items, string? PoolConflict);
 
     private Dictionary<string, string> _labels = [];
     private IJSObjectReference _js = null!;
@@ -178,7 +178,9 @@
         if (preview is null) return;
         if (preview.Field is not null)
         {
-            _error = T(preview.Newer ? "prefNewer" : "prefInvalid", preview.Field);
+            _error = preview.PoolConflict is { } conflict
+                ? preview.Field + " · " + T("poolDuplicate", conflict)
+                : T(preview.Newer ? "prefNewer" : "prefInvalid", preview.Field);
             return;
         }
         var doc = TemplateDocument.Read(preview.Templates, LanguageRegistry.Labels.Keys);
@@ -233,7 +235,7 @@
         tplIncoming tplConflict tplChoose tplIgnore tplRename tplReplace tplName tplNameError tplSkip tplAdd
         tplCancel tplImported tplFile tplNewer tplLanguageError tplBodyError tplSyntax
         prefTitle prefPrivacy prefSelected prefKeep prefLost prefHosts prefAddedHosts
-        prefMinutes prefExpire prefAck prefSites
+        prefMinutes prefExpire prefAck prefSites poolDuplicate
         prefActive prefInactive prefApply prefOn prefOff prefFailed prefInvalid prefNewer prefStale prefDone
         """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 }

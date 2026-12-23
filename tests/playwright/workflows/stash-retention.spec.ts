@@ -316,3 +316,32 @@ test("stash menus overlay the list and pinning keeps names aligned", async ({
   await expect(trigger).toBeFocused();
   await expect(menu).toHaveCount(0);
 });
+
+test("the active summary keeps its divider after pinning and unpinning another stash", async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 580, height: 640 });
+  await installBrowserFixture(context, page, 30, true);
+  await openStashSidebar(page);
+  await page.locator("#stash-switcher").click();
+  const names = page.locator(".stash-display-name");
+  await expect(names).toHaveText(["Temporary", "Keep"]);
+  const inactive = page.locator(".stash-row:not(.current)");
+  await inactive.locator(".stash-menu-toggle").click();
+  const pin = page.getByRole("button", { name: "Pin Keep" });
+  const active = page.locator(".current .stash-summary");
+  for (const pinned of [true, false]) {
+    await page.emulateMedia({ colorScheme: pinned ? "light" : "dark" });
+    await pin.press("Space");
+    await expect(pin).toHaveAttribute("aria-pressed", String(pinned));
+    await expect(names).toHaveText(["Keep", "Temporary"]);
+    await expect(active).toBeVisible();
+    await expect(active).toHaveCSS("border-top-width", "1px");
+    await expect(active).toHaveCSS("border-top-style", "solid");
+    await expect(active).toHaveCSS(
+      "border-top-color",
+      await inactive.evaluate((row) => getComputedStyle(row).borderTopColor),
+    );
+  }
+});

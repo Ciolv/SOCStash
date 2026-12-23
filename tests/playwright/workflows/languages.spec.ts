@@ -42,6 +42,8 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
         }) {
           if (command.type === "activation-list") return [];
           if (command.type === "stash-language") {
+            if (localStorage.getItem("rejectWrites"))
+              return { status: "Failed" };
             localStorage.setItem("choice", JSON.stringify(command.language.id));
             return { status: "Saved" };
           }
@@ -82,7 +84,7 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await expect(page.locator(".stash-panel [role=alert]")).toContainText([
     "Choose a default language.",
   ]);
-  await page.locator("#pool-default").selectOption("esql");
+  await page.locator("#pool-default").selectOption("kql");
   await page.getByRole("button", { name: "Save pool" }).click();
   await expect(selector).toBeEnabled();
   await preferences(page, "groups");
@@ -133,9 +135,9 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
     "Stash groups",
   ]);
   const members = pool.locator("dd").first();
-  for (const name of ["KQL", "ES|QL", "Lucene"])
+  for (const name of ["Kibana Query Language", "ES|QL", "Lucene"])
     await expect(members.getByText(name, { exact: true })).toBeVisible();
-  await expect(pool.locator("dd").nth(1)).toHaveText("ES|QL");
+  await expect(pool.locator("dd").nth(1)).toHaveText("Kibana Query Language");
   await expect(pool.locator("dd").last()).toHaveText(
     "Operations (alpha.example)",
   );
@@ -152,4 +154,16 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await expectDeletion(deletion);
   await deletion.getByRole("button", { name: "Delete pool" }).click();
   await expect(selector).toBeDisabled();
+
+  await page.evaluate(() => {
+    localStorage.setItem("choice", JSON.stringify("kql"));
+    localStorage.setItem("rejectWrites", "true");
+  });
+  await openStashSidebar(page, "reload");
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Could not clear the override for stash 1 (kql)." }),
+  ).toBeVisible();
+  await expect(selector).toHaveValue("");
 });

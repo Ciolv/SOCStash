@@ -71,3 +71,15 @@ it("validates settings before replacing anything", () => {
     expect(() => validateSettings({ ...settings, ...invalid })).toThrow();
   }
 });
+
+it("assigns stashes across hosts only on the configured wildcard port", () => {
+  const saved = structuredClone(settings);
+  saved.groups = [];
+  saveGroup(saved.groups, "", "HTTPS://*:8443/*", "");
+  const [group] = validateSettings(saved).groups;
+  expect(group.pattern).toBe("https://*:8443/*");
+  expect(groupFor([group], "https://alpha.test:8443/")).toEqual(group);
+  expect(groupFor([group], "https://beta.test:8443/")).toEqual(group);
+  expect(groupFor([group], "https://alpha.test/")).toBeUndefined();
+  expect(() => saveGroup(saved.groups, "", "https://*:65536/*", "")).toThrow();
+});

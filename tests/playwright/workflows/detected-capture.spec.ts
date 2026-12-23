@@ -39,6 +39,7 @@ async function prepare(
             status: Reflect.get(globalThis, "captureStatus") ?? "Saved",
             stashNumber: 1,
             stashName: Reflect.get(globalThis, "captureStashName"),
+            initialized: Reflect.get(globalThis, "captureInitialized"),
           });
         },
       },
@@ -216,6 +217,32 @@ test("clicking outside dismisses the chooser and keeps the page click", async ({
   await expect
     .poll(() => page.evaluate(() => Reflect.get(globalThis, "captured").length))
     .toBe(1);
+});
+
+test("detected capture announces a newly active stash only on creation", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() =>
+    Reflect.set(globalThis, "captureInitialized", true),
+  );
+  await page.keyboard.down("Control");
+  await page.locator("label").click();
+  await page.keyboard.up("Control");
+  await expect(page.getByRole("status")).toHaveText(
+    "Created Stash 1, made it active, and saved Source IP: 10.0.0.1.",
+  );
+
+  await page.evaluate(() =>
+    Reflect.set(globalThis, "captureInitialized", false),
+  );
+  await page.locator("input").fill("10.0.0.2");
+  await page.keyboard.down("Control");
+  await page.locator("label").click();
+  await page.keyboard.up("Control");
+  await expect(page.getByRole("status")).toHaveText(
+    "Saved Source IP: 10.0.0.2 to Stash 1.",
+  );
 });
 
 test("a failed capture does not claim success", async ({ page }) => {
