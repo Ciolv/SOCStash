@@ -6,7 +6,7 @@ import { activate, translate } from "./controls.js";
 import { followFirefoxAppearance, theme } from "./theme.js";
 import { patternForUrl } from "./plan.js";
 
-followFirefoxAppearance();
+followFirefoxAppearance("popup");
 
 const enable = document.querySelector<HTMLButtonElement>("#enable")!;
 const settings = document.querySelector<HTMLButtonElement>("#settings")!;

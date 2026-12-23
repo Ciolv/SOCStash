@@ -3,7 +3,7 @@
 
 import { followFirefoxAppearance } from "./theme.js";
 
-followFirefoxAppearance();
+followFirefoxAppearance("sidebar");
 
 // Blazor cannot translate the recovery controls if the runtime fails to start.
 if (typeof browser !== "undefined" && browser.i18n) {

@@ -93,6 +93,10 @@ test("System follows Firefox before the OS and keeps the saved selection", async
   await page.emulateMedia({ colorScheme: "light" });
   await page.addInitScript(() => {
     const signal = { addListener() {}, removeListener() {} };
+    let value = "dark";
+    Reflect.set(window, "websiteAppearance", (next: string) => {
+      value = next;
+    });
     Reflect.set(window, "browser", {
       i18n: { getMessage: () => "" },
       storage: { onChanged: signal },
@@ -100,10 +104,17 @@ test("System follows Firefox before the OS and keeps the saved selection", async
       permissions: { onAdded: signal, onRemoved: signal },
       browserSettings: {
         overrideContentColorScheme: {
-          get: async () => ({ value: "dark" }),
+          get: async () => ({ value }),
           onChange: {
             addListener(listener: (setting: { value: string }) => void) {
-              Reflect.set(window, "firefoxAppearance", listener);
+              Reflect.set(
+                window,
+                "firefoxAppearance",
+                (update: { value: string }) => {
+                  value = update.value;
+                  listener(update);
+                },
+              );
             },
           },
         },
@@ -113,6 +124,12 @@ test("System follows Firefox before the OS and keeps the saved selection", async
   const firefox = (value: string) =>
     page.evaluate(
       (value) => Reflect.get(window, "firefoxAppearance")({ value }),
+      value,
+    );
+  // Firefox Settings changes the value without firing the extension API event.
+  const settings = (value: string) =>
+    page.evaluate(
+      (value) => Reflect.get(window, "websiteAppearance")(value),
       value,
     );
   await openSidebar(page);
@@ -131,10 +148,13 @@ test("System follows Firefox before the OS and keeps the saved selection", async
   await system.click();
   await expect(root).toHaveCSS("color-scheme", "dark");
   await page.emulateMedia({ colorScheme: "dark" });
-  await firefox("light");
+  await settings("light");
   await expect(root).toHaveCSS("color-scheme", "light");
-  await firefox("auto");
+  await settings("dark");
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await settings("auto");
   await expect(root).toHaveCSS("color-scheme", "light dark");
+  await expect(system).toHaveAttribute("aria-pressed", "true");
   await expect(root).toHaveCSS("background-color", "rgb(16, 26, 23)");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveCSS("background-color", "rgb(243, 247, 245)");

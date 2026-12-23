@@ -56,6 +56,12 @@ visible keyboard focus. Appearance SHALL default to System and support locally p
 - **AND** a fixed SOCStash choice SHALL take precedence over Firefox
 - **AND** changing Firefox appearance SHALL leave the saved SOCStash preference unchanged
 
+#### Scenario: Change website appearance in Firefox Settings
+
+- **WHEN** the visible sidebar uses System and the analyst changes Website appearance in Firefox Settings
+- **THEN** the sidebar SHALL reflect Light, Dark or Automatic without requiring focus, a reload or reopening
+- **AND** this SHALL work even if Firefox does not dispatch a settings change event
+
 #### Scenario: Shift changes
 
 - **WHEN** system appearance changes while both SOCStash and Firefox follow the system
