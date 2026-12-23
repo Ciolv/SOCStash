@@ -15,18 +15,13 @@
             <Icon Name="menu" />
         </button>
         <div id="application-actions" popover="auto">
-            <button type="button" id="manage-templates" popovertarget="application-actions"
-                    popovertargetaction="hide" @onclick="OpenTemplates">
-                <Icon Name="file-code" /> @Label("manageTemplates")
-            </button>
-            <button type="button" id="manage-sites" popovertarget="application-actions"
-                    popovertargetaction="hide" @onclick='() => Navigate("sites")'>
-                <Icon Name="globe" /> @Label("managedSites")
-            </button>
-            <button type="button" id="preferences-open" popovertarget="application-actions"
-                    popovertargetaction="hide" @onclick='() => Navigate("preferences")'>
-                <Icon Name="settings" /> @Label("preferences")
-            </button>
+            @foreach (var shortcut in PreferenceNavigation.Shortcuts)
+            {
+                <button type="button" id="@shortcut.Id" popovertarget="application-actions"
+                        popovertargetaction="hide" @onclick="() => Navigate(shortcut.View)">
+                    <Icon Name="@shortcut.Icon" /> @Label(shortcut.Title)
+                </button>
+            }
         </div>
     </header>
     @if (_resumeToken is { } token)
@@ -69,7 +64,7 @@
         </div>
         <nav class="preference-nav" aria-label="@Label("preferences")">
             <h1>@Label("preferences")</h1>
-            @foreach (var group in Destinations.GroupBy(item => item.Group))
+            @foreach (var group in PreferenceNavigation.Pages.GroupBy(item => item.Group))
             {
                 <h2>@Label(group.Key)</h2>
                 <div>
@@ -90,7 +85,7 @@
             <section class="appearance-settings">
                 <h2>@Label("appearance")</h2>
                 <div class="theme-options" role="group" aria-label="@Label("appearance")">
-                    @foreach (var item in Themes)
+                    @foreach (var item in ThemeOption.All)
                     {
                         <button type="button" data-appearance="@item.Value"
                                 aria-pressed="@(_appearance == item.Value ? "true" : "false")"
@@ -100,7 +95,7 @@
                     }
                 </div>
                 <p>@Label("appearanceHint")</p>
-                <p class="feedback" role="alert">@_appearanceError</p>
+                <Notification Alert Message="@_appearanceError" />
             </section>
         }
         @if (_view == "preferences")
@@ -109,7 +104,7 @@
         }
     }
     <SOCStash.Firefox.Stashes.StashPanel OpenTemplates="OpenTemplates" />
-    <p class="feedback @(_shortcutFailed ? "feedback-error" : null)" role="status">@ShortcutNotice</p>
+    <Notification Failed="_shortcutFailed" Message="@ShortcutNotice" />
     @if (Offer is { } offer)
     {
         <section class="shortcut-offer" aria-label="@Label("stashShortcutDescription")">
@@ -127,7 +122,7 @@
             }
             else
             {
-                <p role="status" class="feedback feedback-error">@Label("siteUnavailable")</p>
+                <Notification Failed Message="@Label("siteUnavailable")" />
             }
         </section>
     }
@@ -143,7 +138,7 @@
             </button>
         </form>
         <span id="site-query-hint" aria-live="polite">@QueryHint</span>
-        <p class="feedback" role="alert">@Error</p>
+        <Notification Alert Message="@Error" />
         @if (Ready && Entries.Length == 0)
         {
             <p>@Label("emptySites")</p>
@@ -179,17 +174,10 @@
         }
         <footer class="site-files">
             <p id="file-guidance">@Label("sitesPrivacy")</p>
-            <div class="file-actions">
-                <label class="file-pick" for="import-sites">
-                    <Icon Name="upload" /> @Label("sitesImport")
-                    <input id="import-sites" type="file" accept=".json,application/json" @ref="_file"
-                           aria-describedby="file-guidance" disabled="@(!Ready || Busy)" @onchange="ImportAsync" />
-                </label>
-                <button id="export-sites" type="button" aria-describedby="file-guidance"
-                        disabled="@(!Ready || Busy)" @onclick="ExportAsync">
-                    <Icon Name="download" /> @Label("sitesExport")
-                </button>
-            </div>
+            <JsonTransferActions InputId="import-sites" ExportId="export-sites" DescribedBy="file-guidance"
+                                 ImportLabel="@Label("sitesImport")" ExportLabel="@Label("sitesExport")"
+                                 Accept=".json,application/json" Disabled="@(!Ready || Busy)"
+                                 Import="ImportAsync" Export="ExportAsync" />
         </footer>
         @if (_siteReview is { } preview)
         {
@@ -211,26 +199,8 @@
 </main>
 
 @code {
-    private static readonly (string Group, string View, string Icon, string Title, string Hint)[] Destinations =
-    [
-        ("general", "appearance", "sun-moon", "appearance", "themeHint"),
-        ("investigations", "retention", "timer", "stashRetention", "retentionHint"),
-        ("investigations", "resume", "rotate-ccw-clock", "resumeHeading", "resumeHint"),
-        ("investigations", "groups", "folders", "groups", "groupsHint"),
-        ("queries", "templates", "file-code", "tplTitle", "templatesHint"),
-        ("queries", "pools", "languages", "languagePools", "poolsHint"),
-        ("captureSettings", "sites", "globe", "managedSites", "sitesHint")
-    ];
-
-    private static readonly (string Value, string Icon, string Title)[] Themes =
-    [
-        ("system", "monitor", "themeSystem"),
-        ("light", "sun", "themeLight"),
-        ("dark", "moon", "themeDark")
-    ];
-
     private string _view = "workspace";
-    private string _appearance = "system";
+    private string _appearance = ThemeOption.Default.Value;
     private string? _appearanceError;
     private ElementReference _menu;
     private ElementReference _back;
@@ -263,7 +233,7 @@
         }
     }
 
-    private void OpenTemplates() => Navigate("templates");
+    private void OpenTemplates() => Navigate(PreferenceNavigation.Templates.View);
 
     private string? _removingSite;
 
@@ -287,7 +257,7 @@
         try
         {
             var saved = await _module!.InvokeAsync<string?>("theme");
-            if (saved is "system" or "light" or "dark") _appearance = saved;
+            _appearance = ThemeOption.Resolve(saved).Value;
             await InvokeAsync(StateHasChanged);
         }
         catch (JSException)
@@ -313,12 +283,9 @@
     private static readonly string[] TextKeys =
     [
         "resumeTitle", "resumeDetails", "resumeLater", "resumeMute", "stashActivate", "pairUndoDismiss",
-        "applicationMenu", "manageTemplates", "preferences", "workspace", "allPreferences",
-        "general", "appearance", "themeHint", "investigations", "stashRetention", "retentionHint",
-        "resumeHeading", "resumeHint", "groups", "groupsHint", "queries", "tplTitle", "templatesHint",
-        "languagePools", "poolsHint", "captureSettings", "sitesHint", "themeSystem", "themeLight",
-        "themeDark", "appearanceHint", "themeSaveFailed",
-        "extensionName", "managedSites", "activationHint", "sitePattern", "siteQueryHint", "addSite", "emptySites",
+        "applicationMenu", "workspace", "allPreferences", .. PreferenceNavigation.TextKeys, .. ThemeOption.TitleKeys,
+        "appearanceHint", "themeSaveFailed",
+        "extensionName", "activationHint", "sitePattern", "siteQueryHint", "addSite", "emptySites",
         "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite", "removeSitePrompt",
         "siteActionForPattern", "invalidPattern", "siteUnavailable", "stashShortcutDescription",
         "stashShortcutEnable", "stashShortcutRestore", "stashShortcutUnavailable", "stashCancel",
@@ -465,7 +432,6 @@
         string.Format(System.Globalization.CultureInfo.CurrentCulture, Label("siteActionForPattern"),
             Label(action), pattern);
 
-    private ElementReference _file;
     private string? FileError { get; set; }
     private string? FileNotice { get; set; }
     private TransferNotice.Result? _siteSuccess;
@@ -474,10 +440,10 @@
     public sealed record FileResult(int Imported, int Skipped, int Duplicates, bool ActivationFailed,
         string? Error, string? Location, SitePreview? Preview = null);
 
-    private Task ImportAsync() => FileActionAsync(true);
-    private Task ExportAsync() => FileActionAsync(false);
+    private Task ImportAsync(ElementReference file) => FileActionAsync(file);
+    private Task ExportAsync() => FileActionAsync();
 
-    private Task ConfirmSitesAsync() => FileActionAsync(true, true);
+    private Task ConfirmSitesAsync() => FileActionAsync(confirm: true);
 
     private async Task CancelSitesAsync()
     {
@@ -489,16 +455,17 @@
         catch (JSException) { FileError = Label("sitesReadFailed"); }
     }
 
-    private async Task FileActionAsync(bool import, bool confirm = false)
+    private async Task FileActionAsync(ElementReference? file = null, bool confirm = false)
     {
         if (_module is not { } module || Busy) return;
+        var exporting = file is null && !confirm;
         Busy = true;
         _siteSuccess = null;
         FileNotice = null;
         FileError = null;
         try
         {
-            if (!import)
+            if (exporting)
             {
                 await module.InvokeVoidAsync("exportSites");
                 _siteSuccess = new(Label("sitesDownload"));
@@ -508,7 +475,7 @@
             if (!confirm) _siteReview = null;
             var result = confirm
                 ? await module.InvokeAsync<FileResult?>("confirmSites")
-                : await module.InvokeAsync<FileResult?>("importSites", _file);
+                : await module.InvokeAsync<FileResult?>("importSites", file);
             _siteReview = result?.Preview;
             if (_siteReview is not null)
             {
@@ -529,7 +496,7 @@
         }
         catch (JSException)
         {
-            FileError = Label(import ? "sitesReadFailed" : "sitesExportFailed");
+            FileError = Label(exporting ? "sitesExportFailed" : "sitesReadFailed");
         }
         finally
         {

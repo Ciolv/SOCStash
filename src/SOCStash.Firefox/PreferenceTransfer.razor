@@ -12,16 +12,8 @@
     <h2 id="transfer-title">@T("prefTitle")</h2>
     <div class="transfer-panel">
         <p>@T("prefPrivacy")</p>
-        <div class="file-actions">
-            <label class="file-pick">
-                <Icon Name="upload" /> @T("groupImport")
-                <input id="preferences-file" type="file" accept=".json" @ref="_file"
-                       disabled="@_busy" @onchange="Read" />
-            </label>
-            <button disabled="@_busy" @onclick="Export">
-                <Icon Name="download" /> @T("groupExport")
-            </button>
-        </div>
+        <JsonTransferActions InputId="preferences-file" ImportLabel="@T("groupImport")"
+                             ExportLabel="@T("groupExport")" Disabled="_busy" Import="Read" Export="Export" />
     </div>
     @if (_error is not null)
     {
@@ -84,7 +76,6 @@
     private Dictionary<string, string> _labels = [];
     private IJSObjectReference _js = null!;
     private DotNetObjectReference<PreferenceTransfer> _self = null!;
-    private ElementReference _file;
     private bool _busy = true, _ack;
     private Preview? _preview;
     private TemplateReview? _templates;
@@ -110,8 +101,7 @@
     </div>;
 
     private string Group(string name) => name.Length == 0 ? T("groupNone") : name;
-    private string Theme(string key) => T(key switch
-        { "dark" => "themeDark", "light" => "themeLight", _ => "themeSystem" });
+    private string Theme(string key) => T(ThemeOption.Resolve(key).Title);
     private string Layout(string key) => T(GroupImportReview.ModeKey(key));
     private string ResumeText(Resume r) => T(r.Enabled ? "prefOn" : "prefOff", r.Minutes);
     protected override async Task OnInitializedAsync()
@@ -165,10 +155,10 @@
         await Call<object?>("cancel");
     });
 
-    private Task Read() => Run(async () =>
+    private Task Read(ElementReference file) => Run(async () =>
     {
         _preview = null;
-        Show(await Call<Preview?>("review", _file, _self));
+        Show(await Call<Preview?>("review", file, _self));
     });
 
     private void Show(Preview? preview)
@@ -227,7 +217,7 @@
     }
 
     private static readonly string[] Keys = """
-        groupExport groupImport sitesDownload settingsError appearance themeDark themeLight themeSystem groups groupMode
+        groupExport groupImport sitesDownload settingsError appearance groups groupMode
         groupHorizontal groupVertical groupAll prefReview poolSkipped poolRemoved poolReplaced poolCleared
         poolActionreuse poolActionupdate poolActionadd poolActionchoose poolActioncollision poolDecide
         poolReplace poolSkip resumeHeading stashRetention managedSites sitesCounts tplLibrary prefCounts groupNone
@@ -237,5 +227,5 @@
         prefTitle prefPrivacy prefSelected prefKeep prefLost prefHosts prefAddedHosts
         prefMinutes prefExpire prefAck prefSites poolDuplicate
         prefActive prefInactive prefApply prefOn prefOff prefFailed prefInvalid prefNewer prefStale prefDone
-        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Concat(ThemeOption.TitleKeys).ToArray();
 }

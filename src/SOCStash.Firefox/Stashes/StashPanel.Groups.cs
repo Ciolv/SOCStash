@@ -39,7 +39,6 @@ public partial class StashPanel
     private string? _groupFocus;
     private Preview[]? _preview;
     private readonly HashSet<string> _chosen = [];
-    private ElementReference _file;
     private Review? _review;
     private bool _savingGroup;
     private TransferNotice.Result? _groupSuccess;
@@ -163,9 +162,9 @@ public partial class StashPanel
         _groupSuccess = new(Label("sitesDownload"));
     });
 
-    private Task ReviewAsync() => RunGroupAsync(async () =>
+    private Task ReviewAsync(ElementReference file) => RunGroupAsync(async () =>
     {
-        _review = await GroupCallAsync<Review?>("reviewSettings", _file);
+        _review = await GroupCallAsync<Review?>("reviewSettings", file);
         if (_review?.Error is { } error)
         {
             _groupError = error switch

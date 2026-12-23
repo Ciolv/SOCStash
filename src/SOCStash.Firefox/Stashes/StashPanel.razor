@@ -47,10 +47,10 @@
         }
         <div class="workspace-only stash-source">@StashUrl(activeStash)</div>
     }
-    <p class="workspace-only feedback" role="status">@_notice</p>
-    <p class="workspace-only feedback" role="alert">@_error</p>
+    <Notification Class="workspace-only" Message="@_notice" />
+    <Notification Alert Class="workspace-only" Message="@_error" />
     <p class="workspace-only pair-copy-status" role="status">@_copyNotice</p>
-    <p class="workspace-only pair-copy-error feedback" role="alert">@_copyError</p>
+    <Notification Alert Class="workspace-only pair-copy-error" Message="@_copyError" />
     <div aria-live="polite" aria-relevant="additions">
         @if (_undo.Count > 0)
         {
@@ -125,7 +125,7 @@
                 </div>
                 @if (_retentionError is not null)
                 {
-                    <p id="stash-retention-error" class="feedback" role="alert">@_retentionError</p>
+                    <Notification Alert Id="stash-retention-error" Message="@_retentionError" />
                 }
             </form>
             <TransferNotice Success="_retentionSuccess" />
@@ -226,23 +226,21 @@
             </fieldset>
             @if (_poolError is not null)
             {
-                <p class="feedback" role="alert">@_poolError</p>
+                <Notification Alert Message="@_poolError" />
             }
         </section>
         @if (_overrideError is not null)
         {
-            <p class="feedback workspace-only" role="alert">@_overrideError</p>
+            <Notification Alert Class="workspace-only" Message="@_overrideError" />
         }
         @if (_languageFailed)
         {
-            <p class="feedback language-feedback" role="alert">@Label("poolFailed")</p>
+            <Notification Alert Class="language-feedback" Message="@Label("poolFailed")" />
         }
         @if (_poolNotices.Length > 0)
         {
             var failed = _poolNotices.Any(n => n.Key is "poolFailed" or "poolOverrideFailed");
-            <p class="feedback language-feedback @(failed ? "feedback-error" : null)" role="status">
-                @FormatNotices(_poolNotices)
-            </p>
+            <Notification Class="language-feedback" Failed="failed" Message="@FormatNotices(_poolNotices)" />
         }
         <section class="group-settings">
             <h2>@Label("groups")</h2>
@@ -331,15 +329,9 @@
                         <Icon Name="plus" /> @Label("groupConfirm")
                     </button>
                 }
-                <div class="file-actions">
-                    <label class="file-pick" for="group-file">
-                        <Icon Name="upload" /> @Label("groupImport")
-                        <input id="group-file" type="file" accept=".json" @ref="_file" @onchange="ReviewAsync" />
-                    </label>
-                    <button type="button" @onclick="ExportGroupsAsync">
-                        <Icon Name="download" /> @Label("groupExport")
-                    </button>
-                </div>
+                <JsonTransferActions InputId="group-file" ImportLabel="@Label("groupImport")"
+                                     ExportLabel="@Label("groupExport")"
+                                     Import="ReviewAsync" Export="ExportGroupsAsync" />
                 <TransferNotice Success="_groupSuccess" />
                 @if (_review is { } review)
                 {
@@ -369,9 +361,8 @@
         </section>
         @if (_alias.Trim().Length > 0 && _groups.Any(g => g.Id != _groupId && g.Alias == _alias.Trim()))
         {
-            <p class="feedback @(_inline is null ? "group-feedback" : "workspace-only")" role="status">
-                @Label("groupCollision")
-            </p>
+            <Notification Class="@(_inline is null ? "group-feedback" : "workspace-only")"
+                          Message="@Label("groupCollision")" />
         }
         @if (_groupError is not null)
         {
@@ -718,7 +709,7 @@
             <p class="stash-url-credentials feedback" role="status" hidden>
                 @Label("stashUrlCredentials")
             </p>
-            <p id="@($"stash-url-error-{stash.Id}")" class="feedback" role="alert">@urlDraft.Error</p>
+            <Notification Alert Id="@($"stash-url-error-{stash.Id}")" Message="@urlDraft.Error" />
         }
         else
         {
