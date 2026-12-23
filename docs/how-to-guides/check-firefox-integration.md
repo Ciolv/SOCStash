@@ -1,0 +1,64 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Check Firefox integration
+
+Use a [development build](run-browser-tests.md#build-a-firefox-package) in a dedicated Firefox ESR test profile.
+Serve the [capture demo](../../tests/manual/capture-demo.html) from the repository root with Python 3.
+
+```shell
+python3 -m http.server 8080 --bind 127.0.0.1 --directory tests/manual
+```
+
+Open <http://127.0.0.1:8080/capture-demo.html> in Firefox. Stop the server with Ctrl+C when finished.
+
+## Check toolbar activation in Firefox ESR
+
+- Close the sidebar. Open SOCStash from the toolbar. Check that the popup identifies the site before requesting access.
+- Choose **Enable on this site**. Denying permission should leave an inactive entry. Grant access for capture.
+- After testing, choose **Open sidebar** and **Managed sites** from the application menu. Removing the entry
+  should release its permission unless another entry needs it.
+
+## Check a constrained site
+
+Remove broader entries, add `http://127.0.0.1:8080/capture-demo.html?case=Blue` and grant access.
+Hold Ctrl on that URL in an existing tab and a new one. Check that fields highlight.
+Change the query to `?case=blue` with `history.pushState`. Outlines, prompts and capture should disappear.
+Restore the query with `history.replaceState`. Capture should resume. A fragment change alone should have no effect.
+Repeat on another port to check isolation. Revoke access and verify that capture stops on port 8080 too.
+
+## Check selection capture in Firefox ESR
+
+Enable the demo again. Start a selection while holding Ctrl or select text and press Ctrl+Shift+X.
+Name the field, press Enter, then open the sidebar to check the saved value. Repeat with the sidebar closed.
+Try part of **Source IP** for a blank key and a partial preview. Select from **Before** to **After** to check
+that the live value occurs once and retains leading zeroes.
+
+## Capture a highlighted field
+
+Hold Ctrl and click a highlighted label or value. Ctrl-click **ticket-42** to verify capture without navigation.
+For keyboard capture, press Ctrl+Shift+Space, Tab to a field and press Enter. This example uses a smaller fixture.
+
+![The keyboard chooser offers host.name and source.ip in separate rows](../images/user/chooser.png)
+
+- Narrow the window. Check wrapping and visible focus. Clicking outside should dismiss without capture.
+  Reopen, click the heading and press Escape to restore focus. Ctrl+Shift+Y should remain available to Firefox.
+- Check that explicit labels and `aria-labelledby` take priority over adjacent text. Password, hidden, checkbox,
+  radio and file inputs should stay out of the scan.
+- Compare **Light** and **Dark** in Preferences. On **System**, change Firefox Website appearance while the
+  sidebar stays open. Check the sidebar, popup, chooser, prompt and confirmation. With Firefox set to Automatic
+  and its system theme, switch the OS appearance. The saved option should remain **System**.
+
+## Check declared result fields
+
+In **Result table**, Ctrl-click **alert-007**. Check for one **Record** pair without navigation.
+Choose **Severity** from the keyboard chooser to save **High**. Use selection for ambiguous or unlabelled cells.
+
+## Edit a captured pair
+
+Press F2 on a field. Test Enter to save, Escape to cancel and Tab or Shift+Tab to save and move.
+Try a duplicate and check **Discard change** and **Delete this pair**. Deletion is permanent.
+Save before closing the sidebar because an unfinished edit can be lost.

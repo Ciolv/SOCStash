@@ -25,6 +25,6 @@ SPDX-FileCopyrightText = ["2026 Lucide Icons and Contributors", "2013-present Co
 SPDX-License-Identifier = "ISC AND MIT"
 
 [[annotations]]
-path = "docs/reference/ui-audit/*.png"
+path = ["docs/reference/ui-audit/*.png", "docs/images/*/*.png"]
 SPDX-FileCopyrightText = "2026 Ciolv <Ciolv@proton.me>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
