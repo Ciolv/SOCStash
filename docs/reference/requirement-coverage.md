@@ -340,6 +340,8 @@ Evidence: [analyst stashes spec][stashes-spec], [archived verification][retentio
 An empty active stash keeps its number until capture or a switch changes its eligibility.
 [Deadline tests](../../tests/SOCStash.Sidebar.Tests/EmptyStashExpiryTests.cs) and the Firefox
 retention workflow cover an idle reload, inactive deadlines and the next capture under STASH-07 §8.
+The [detected capture workflow][detected-workflows] checks that creation and activation are announced with the
+first saved pair under STASH-03 §2 and STASH-04 §7. Later captures confirm only the saved pair and destination.
 
 Existing stashes without pin metadata enter retention as unpinned and keep their saved activity timestamps.
 Manual whole-stash deletion and URL-based grouping remain outside this slice. Cross-view refresh was
