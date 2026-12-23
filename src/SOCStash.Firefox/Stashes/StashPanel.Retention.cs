@@ -5,6 +5,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using SOCStash.Browser.Common;
 using SOCStash.Core.Stashes;
 
 namespace SOCStash.Firefox.Stashes;

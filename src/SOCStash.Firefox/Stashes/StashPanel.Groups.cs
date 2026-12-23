@@ -5,6 +5,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using SOCStash.Browser.Common;
 using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 

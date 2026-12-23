@@ -21,6 +21,7 @@ SPDX-License-Identifier: CC0-1.0
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\SOCStash.Browser.Common\SOCStash.Browser.Common.csproj" />
     <ProjectReference Include="..\SOCStash.Core\SOCStash.Core.csproj" />
   </ItemGroup>
 

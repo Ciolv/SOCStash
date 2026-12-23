@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:78ec1db6-9399-4f41-87d3-4691617cbc9d",
+  "serialNumber": "urn:uuid:6d947ad0-a0e1-4fd2-bc8a-e4e7dcd5ce46",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-01T09:56:26Z",
+    "timestamp": "2026-12-23T09:18:26Z",
     "tools": {
       "components": [
         {
@@ -35,20 +35,20 @@
   "components": [
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Internal.Assets@11.0.0",
+      "bom-ref": "pkg:nuget/Microsoft.AspNetCore.App.Internal.Assets@11.0.1",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.AspNetCore.App.Internal.Assets",
-      "version": "11.0.0",
-      "description": "ASP.NET Core static framework assets\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f",
+      "version": "11.0.1",
+      "description": "ASP.NET Core static framework assets\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/d203efbcc95e6e682202de9bfe890a1bfd20a3f9",
       "scope": "excluded",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "3922076CB58E64B53D8D2484283B060F7EA91F2A880326DE85A97061D7733B931800C47DC8A1B028658E1733D8BD2FF5E734B762C4EACA025390762CD63360D0"
+          "content": "3E70610E740D2F20B825D9B0C8820CD25936AFA9B096EF85C049ABB4BC2670735020A964AE5B3BF85673430C58FA1405FB1742863E0E67874FF8491CB0BA2EDA"
         }
       ],
       "licenses": [
@@ -58,8 +58,8 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Internal.Assets@11.0.0",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.AspNetCore.App.Internal.Assets@11.0.1",
       "externalReferences": [
         {
           "url": "https://asp.net/",
@@ -96,7 +96,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.AspNetCore.Authorization@11.0.0",
       "externalReferences": [
         {
@@ -134,7 +134,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.AspNetCore.Components@11.0.0",
       "externalReferences": [
         {
@@ -172,7 +172,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.AspNetCore.Components.Analyzers@11.0.0",
       "externalReferences": [
         {
@@ -210,7 +210,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.AspNetCore.Components.Forms@11.0.0",
       "externalReferences": [
         {
@@ -248,7 +248,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.AspNetCore.Components.Gateway@11.0.0",
       "externalReferences": [
         {
@@ -286,7 +286,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.AspNetCore.Components.Web@11.0.0",
       "externalReferences": [
         {
@@ -324,7 +324,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.AspNetCore.Components.WebAssembly@11.0.0",
       "externalReferences": [
         {
@@ -362,7 +362,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.AspNetCore.Metadata@11.0.0",
       "externalReferences": [
         {
@@ -400,7 +400,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Configuration@11.0.0",
       "externalReferences": [
         {
@@ -438,7 +438,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Configuration.Binder@11.0.0",
       "externalReferences": [
         {
@@ -476,7 +476,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Configuration.EnvironmentVariables@11.0.0",
       "externalReferences": [
         {
@@ -514,7 +514,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Configuration.FileExtensions@11.0.0",
       "externalReferences": [
         {
@@ -537,7 +537,7 @@
       ],
       "name": "Microsoft.Extensions.Configuration.Json",
       "version": "11.0.0",
-      "description": "JSON configuration provider implementation for Microsoft.Extensions.Configuration. This package enables you to read your application\u0027s settings from a JSON file. You can use JsonConfigurationExtensions.AddJsonFile extension method on IConfigurationBuilder to add the JSON configuration provider to the configuration builder.",
+      "description": "JSON configuration provider implementation for Microsoft.Extensions.Configuration. This package enables you to read your application's settings from a JSON file. You can use JsonConfigurationExtensions.AddJsonFile extension method on IConfigurationBuilder to add the JSON configuration provider to the configuration builder.",
       "scope": "required",
       "hashes": [
         {
@@ -552,7 +552,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Configuration.Json@11.0.0",
       "externalReferences": [
         {
@@ -590,7 +590,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.DependencyInjection@11.0.0",
       "externalReferences": [
         {
@@ -628,7 +628,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Diagnostics@11.0.0",
       "externalReferences": [
         {
@@ -666,7 +666,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.FileProviders.Physical@11.0.0",
       "externalReferences": [
         {
@@ -704,7 +704,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.FileSystemGlobbing@11.0.0",
       "externalReferences": [
         {
@@ -727,7 +727,7 @@
       ],
       "name": "Microsoft.Extensions.Localization.Abstractions",
       "version": "11.0.0",
-      "description": "Abstractions of application localization services.\nCommonly used types:\nMicrosoft.Extensions.Localization.IStringLocalizer\nMicrosoft.Extensions.Localization.IStringLocalizer\u003CT\u003E\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f",
+      "description": "Abstractions of application localization services.\nCommonly used types:\nMicrosoft.Extensions.Localization.IStringLocalizer\nMicrosoft.Extensions.Localization.IStringLocalizer<T>\n\nThis package was built from the source code at https://github.com/dotnet/dotnet/tree/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f",
       "scope": "required",
       "hashes": [
         {
@@ -742,7 +742,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Localization.Abstractions@11.0.0",
       "externalReferences": [
         {
@@ -780,7 +780,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Logging@11.0.0",
       "externalReferences": [
         {
@@ -818,7 +818,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Options.ConfigurationExtensions@11.0.0",
       "externalReferences": [
         {
@@ -856,7 +856,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.Extensions.Validation@11.0.0",
       "externalReferences": [
         {
@@ -894,7 +894,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.JSInterop@11.0.0",
       "externalReferences": [
         {
@@ -932,7 +932,7 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
       "purl": "pkg:nuget/Microsoft.JSInterop.WebAssembly@11.0.0",
       "externalReferences": [
         {
@@ -947,20 +947,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.NET.ILLink.Tasks@11.0.0",
+      "bom-ref": "pkg:nuget/Microsoft.NET.ILLink.Tasks@11.0.1",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.NET.ILLink.Tasks",
-      "version": "11.0.0",
+      "version": "11.0.1",
       "description": "MSBuild tasks for running the IL Linker",
       "scope": "excluded",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "C201298C83D66ED98449D6513C2ADCD7275A82F1BBB474AFA239ADCBB85C92161C435FB38823B2058B9F3CA716CE73A106AC1FB812C0F4634DB35F69B67B1D4C"
+          "content": "F5349301779DD0B15CD0C6470469FBB3CC8B7676E99FE3CAA36B96DC07F38DFB197507DC11552CBD01C1B1E794F7DB8E44DB741D02D426DC88C86E65D84F489A"
         }
       ],
       "licenses": [
@@ -970,8 +970,8 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.NET.ILLink.Tasks@11.0.0",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.NET.ILLink.Tasks@11.0.1",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -985,20 +985,20 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:nuget/Microsoft.NET.Sdk.WebAssembly.Pack@11.0.0",
+      "bom-ref": "pkg:nuget/Microsoft.NET.Sdk.WebAssembly.Pack@11.0.1",
       "authors": [
         {
           "name": "Microsoft"
         }
       ],
       "name": "Microsoft.NET.Sdk.WebAssembly.Pack",
-      "version": "11.0.0",
+      "version": "11.0.1",
       "description": "SDK for building and publishing WebAssembly applications.",
       "scope": "excluded",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "661C8CC89849CEE3E19BDFB8608CE94AC4C867E590FAD5FC3CA2E88397BC21383DF34F4A92EAEABB6E66C0B538718EC0A314FF27106B7DB14409323E846033EA"
+          "content": "E169F5FABA2AE7539F3C8549D138A2013E50C0018C0A743300E7774D40F0B11F86C27FBC9A9D9A2ACBE785ADE62E1BF9E4817D101C99E75F1E6A9310DE1FC7B4"
         }
       ],
       "licenses": [
@@ -1008,8 +1008,8 @@
           }
         }
       ],
-      "copyright": "\u00A9 Microsoft Corporation. All rights reserved.",
-      "purl": "pkg:nuget/Microsoft.NET.Sdk.WebAssembly.Pack@11.0.0",
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "purl": "pkg:nuget/Microsoft.NET.Sdk.WebAssembly.Pack@11.0.1",
       "externalReferences": [
         {
           "url": "https://dot.net/",
@@ -1024,7 +1024,7 @@
   ],
   "dependencies": [
     {
-      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Internal.Assets@11.0.0",
+      "ref": "pkg:nuget/Microsoft.AspNetCore.App.Internal.Assets@11.0.1",
       "dependsOn": []
     },
     {
@@ -1165,21 +1165,22 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:nuget/Microsoft.NET.ILLink.Tasks@11.0.0",
+      "ref": "pkg:nuget/Microsoft.NET.ILLink.Tasks@11.0.1",
       "dependsOn": []
     },
     {
-      "ref": "pkg:nuget/Microsoft.NET.Sdk.WebAssembly.Pack@11.0.0",
+      "ref": "pkg:nuget/Microsoft.NET.Sdk.WebAssembly.Pack@11.0.1",
       "dependsOn": []
     },
     {
       "ref": "SOCStash.Firefox@0.0.0",
       "dependsOn": [
-        "pkg:nuget/Microsoft.AspNetCore.App.Internal.Assets@11.0.0",
+        "pkg:nuget/Microsoft.AspNetCore.App.Internal.Assets@11.0.1",
         "pkg:nuget/Microsoft.AspNetCore.Components.Gateway@11.0.0",
+        "pkg:nuget/Microsoft.AspNetCore.Components.Web@11.0.0",
         "pkg:nuget/Microsoft.AspNetCore.Components.WebAssembly@11.0.0",
-        "pkg:nuget/Microsoft.NET.ILLink.Tasks@11.0.0",
-        "pkg:nuget/Microsoft.NET.Sdk.WebAssembly.Pack@11.0.0"
+        "pkg:nuget/Microsoft.NET.ILLink.Tasks@11.0.1",
+        "pkg:nuget/Microsoft.NET.Sdk.WebAssembly.Pack@11.0.1"
       ]
     }
   ]
