@@ -332,17 +332,30 @@
       });
       panel.append(button);
     }
-    panel.addEventListener("keydown", (event) => {
-      if (!allowed()) return;
-      event.stopPropagation();
-      if (event.isTrusted && event.key === "Escape") {
+    chooser = new AbortController();
+    const options = { capture: true, signal: chooser.signal };
+    const host = mountCapture(panel, new DOMRect(8, 0, 0, 0), chooser.signal);
+    document.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (event.isTrusted && !event.composedPath().includes(host))
+          closeChooser();
+      },
+      options,
+    );
+    // Clicking the heading can move keyboard focus out of the shadow root.
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (!event.isTrusted || event.key !== "Escape" || !allowed()) return;
+        event.stopPropagation();
         closeChooser();
         if (previous instanceof HTMLElement)
           previous.focus({ preventScroll: true });
-      }
-    });
-    chooser = new AbortController();
-    mountCapture(panel, new DOMRect(8, 0, 0, 0), chooser.signal);
+      },
+      options,
+    );
+    panel.addEventListener("keydown", (event) => event.stopPropagation());
     panel.querySelector("button")?.focus({ preventScroll: true });
   }
 

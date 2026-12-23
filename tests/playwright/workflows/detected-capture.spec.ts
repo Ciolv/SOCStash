@@ -182,6 +182,42 @@ test("chooser cancellation restores focus and scripted events do not capture", a
   ).toBe(0);
 });
 
+test("clicking outside dismisses the chooser and keeps the page click", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    const target = document.createElement("input");
+    target.id = "outside";
+    target.style.marginTop = "400px";
+    target.onpointerdown = (event) => event.stopPropagation();
+    document.body.append(target);
+  });
+  const outside = page.locator("#outside");
+  const chooser = page.getByRole("group");
+  await page.locator("#ip").focus();
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(chooser.getByRole("button")).toBeFocused();
+  await outside.click();
+  await expect(chooser).toHaveCount(0);
+  await expect(outside).toBeFocused();
+  await page.keyboard.press("Control+Shift+Space");
+  await chooser.getByRole("heading").click();
+  await expect(chooser).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(chooser).toHaveCount(0);
+  await expect(outside).toBeFocused();
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toEqual([]);
+  await page.keyboard.press("Control+Shift+Space");
+  await chooser.getByRole("button").click();
+  await expect(chooser).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(globalThis, "captured").length))
+    .toBe(1);
+});
+
 test("a failed capture does not claim success", async ({ page }) => {
   await prepare(page);
   await page.evaluate(() => Reflect.set(globalThis, "captureFailure", true));

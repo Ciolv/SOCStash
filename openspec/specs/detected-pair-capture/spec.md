@@ -67,6 +67,12 @@ alternative that does not require pointer use or change the host page.
 - **AND** Escape closes the chooser and restores the previous focus
 - **AND** the application SHALL leave Ctrl+Shift+Y available to Firefox
 
+#### Scenario: Dismiss the chooser without capturing
+
+- **WHEN** an analyst clicks the page outside the chooser
+- **THEN** the chooser SHALL close without saving a pair or interrupting the page click
+- **AND** clicking the chooser heading instead SHALL leave it open and Escape SHALL still dismiss it
+
 #### Scenario: Readable keyboard chooser
 
 - **WHEN** the keyboard chooser opens
