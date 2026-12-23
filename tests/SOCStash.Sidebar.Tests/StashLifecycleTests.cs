@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Bunit;
+using SOCStash.Browser.Firefox.Stashes;
 using SOCStash.Core.Stashes;
-using SOCStash.Firefox.Stashes;
 
 namespace SOCStash.Sidebar.Tests;
 

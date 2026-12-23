@@ -9,7 +9,7 @@ using System.Text.Json.Serialization;
 using SOCStash.Core.Stashes;
 using SOCStash.Core.Workspace;
 
-namespace SOCStash.Firefox.Stashes;
+namespace SOCStash.Browser.Firefox.Stashes;
 
 [SupportedOSPlatform("browser")]
 public static partial class StashDispatch

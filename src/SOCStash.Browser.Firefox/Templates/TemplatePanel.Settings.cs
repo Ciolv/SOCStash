@@ -8,7 +8,7 @@ using Microsoft.JSInterop;
 using SOCStash.Browser.Common;
 using SOCStash.Core.Templates;
 
-namespace SOCStash.Firefox.Templates;
+namespace SOCStash.Browser.Firefox.Templates;
 
 public sealed partial class TemplatePanel
 {

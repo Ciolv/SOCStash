@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import {
   importSettings,
   reviewSettings,
-} from "../../src/SOCStash.Firefox/scripts/stashes/language-transfer";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/language-transfer";
 
 const settings = { version: 1, mode: "all", selected: "", groups: [] };
 const group = { id: "first", pattern: "one.test" };

@@ -13,7 +13,7 @@ import {
   requestAccess,
   save,
   translate,
-} from "../../src/SOCStash.Firefox/scripts/activation/sidebar.js";
+} from "../../src/SOCStash.Browser.Firefox/scripts/activation/sidebar.js";
 
 afterEach(() => vi.unstubAllGlobals());
 

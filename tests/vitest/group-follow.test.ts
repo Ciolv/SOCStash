@@ -6,7 +6,7 @@ import {
   projectGroups,
   settingsKey,
   type Settings,
-} from "../../src/SOCStash.Firefox/scripts/stashes/groups";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
 
 const state = {
   activeId: "one",

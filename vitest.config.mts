@@ -28,7 +28,7 @@ export default defineConfig({
     coverage: {
       provider: "istanbul",
       reporter: ["text", "json", "lcovonly"],
-      include: ["src/SOCStash.Firefox/scripts/**/*.ts"],
+      include: ["src/SOCStash.Browser.Firefox/scripts/**/*.ts"],
     },
   },
 });

@@ -4,7 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import { openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("narrow sidebars rename by identity and refresh committed labels across views", async ({
   context,

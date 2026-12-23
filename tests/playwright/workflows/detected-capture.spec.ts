@@ -3,7 +3,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, loadScript, test } from "./coverage-fixture";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 const tableRow =
   '<table><tbody><tr><th scope="row">source.ip</th><td>192.0.2.42</td></tr></tbody></table>';

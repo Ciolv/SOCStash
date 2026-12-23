@@ -29,11 +29,11 @@ The [architecture decision records](../../adr/README.md) explain the choices and
 
 ### Project boundaries
 
-| Project                   | Owns                                                 | May use                      |
-| ------------------------- | ---------------------------------------------------- | ---------------------------- |
-| `SOCStash.Core`           | Application rules, data and ports by feature         | .NET without host or UI APIs |
-| `SOCStash.Browser.Common` | Reusable Razor controls and their presentation data  | Core and Blazor              |
-| `SOCStash.Firefox`        | Sidebar, extension assets and browser adapters       | Common and Core              |
+| Project                    | Owns                                                 | May use                      |
+| -------------------------- | ---------------------------------------------------- | ---------------------------- |
+| `SOCStash.Core`            | Application rules, data and ports by feature         | .NET without host or UI APIs |
+| `SOCStash.Browser.Common`  | Reusable Razor controls and their presentation data  | Core and Blazor              |
+| `SOCStash.Browser.Firefox` | Sidebar, extension assets and browser adapters       | Common and Core              |
 
 Use Common for controls such as import reviews, confirmations and feedback that receive data and
 callbacks from the host. A browser host supplies styles, the icon sprite at `icons/lucide.svg`,

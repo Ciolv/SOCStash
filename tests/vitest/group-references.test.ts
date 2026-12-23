@@ -6,8 +6,8 @@ import {
   groupLabel,
   saveGroup,
   type Settings,
-} from "../../src/SOCStash.Firefox/scripts/stashes/groups";
-import { planSettings } from "../../src/SOCStash.Firefox/scripts/stashes/language-transfer";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
+import { planSettings } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/language-transfer";
 
 it("keeps compact switcher labels and identifies the site in conflict feedback", () => {
   const group = { id: "a", alias: "Lab", pattern: "lab.example" };

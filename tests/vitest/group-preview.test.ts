@@ -6,7 +6,7 @@ import {
   project,
   saveGroup,
   suggestions,
-} from "../../src/SOCStash.Firefox/scripts/stashes/groups";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
 
 const groups = [{ id: "fixed", pattern: "https://x.example.org/case/*" }];
 const stashes = [

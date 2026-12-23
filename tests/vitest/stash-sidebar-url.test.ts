@@ -9,7 +9,7 @@ import {
   observe,
   prepareUrlEditor,
   unobserve,
-} from "../../src/SOCStash.Firefox/scripts/stashes/sidebar.js";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/sidebar.js";
 
 afterEach(() => {
   unobserve();

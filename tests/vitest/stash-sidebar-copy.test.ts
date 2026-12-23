@@ -8,7 +8,7 @@ import {
   observe,
   unobserve,
   writePairText,
-} from "../../src/SOCStash.Firefox/scripts/stashes/sidebar.js";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/sidebar.js";
 
 const stashId = "fixture-stash";
 const text = "007\t{field}\nsecond line";

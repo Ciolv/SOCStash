@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it } from "vitest";
-import { appearance } from "../../src/SOCStash.Firefox/scripts/activation/theme";
+import { appearance } from "../../src/SOCStash.Browser.Firefox/scripts/activation/theme";
 import {
   parsePreferences,
   review,
-} from "../../src/SOCStash.Firefox/scripts/preferences";
-import { parseFile } from "../../src/SOCStash.Firefox/scripts/activation/allowlist";
-import { validateSettings } from "../../src/SOCStash.Firefox/scripts/stashes/groups";
+} from "../../src/SOCStash.Browser.Firefox/scripts/preferences";
+import { parseFile } from "../../src/SOCStash.Browser.Firefox/scripts/activation/allowlist";
+import { validateSettings } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
 
 const settings = {
   version: 1,

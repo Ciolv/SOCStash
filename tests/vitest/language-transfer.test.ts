@@ -8,17 +8,17 @@ import {
   settingsKey,
   validateSettings,
   type Settings,
-} from "../../src/SOCStash.Firefox/scripts/stashes/groups";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
 import {
   languageView,
   setRegistry,
-} from "../../src/SOCStash.Firefox/scripts/stashes/language-settings";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/language-settings";
 import {
   decidePool,
   importSettings,
   planSettings,
   reviewSettings,
-} from "../../src/SOCStash.Firefox/scripts/stashes/language-transfer";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/language-transfer";
 
 const local: Settings = {
   version: 1,
@@ -179,7 +179,7 @@ it("retries a failed clear after reopening even if eligibility returns", async (
   ]);
   vi.resetModules();
   const reopened =
-    await import("../../src/SOCStash.Firefox/scripts/stashes/language-settings");
+    await import("../../src/SOCStash.Browser.Firefox/scripts/stashes/language-settings");
   reopened.setRegistry(ids);
   saved.pools![0].members.push("esql");
   state.stashes[1].languageOverrideId = "kql";
@@ -244,7 +244,7 @@ it.each([true, false])(
     );
     vi.resetModules();
     const reopened =
-      await import("../../src/SOCStash.Firefox/scripts/stashes/language-settings");
+      await import("../../src/SOCStash.Browser.Firefox/scripts/stashes/language-settings");
     reopened.setRegistry(ids);
     saved.pools![0].members.push("esql");
     await reopened.languageView(saved, state);

@@ -15,7 +15,7 @@ public class DependencyTests
 {
     private const string CoreAssembly = "SOCStash.Core";
     private const string CommonAssembly = "SOCStash.Browser.Common";
-    private const string FirefoxAssembly = "SOCStash.Firefox";
+    private const string FirefoxAssembly = "SOCStash.Browser.Firefox";
     private const string BlazorComponentsAssembly = "Microsoft.AspNetCore.Components";
     private const string BlazorWebComponentsAssembly = "Microsoft.AspNetCore.Components.Web";
     private const string BlazorHostingAssembly = "Microsoft.AspNetCore.Components.WebAssembly";

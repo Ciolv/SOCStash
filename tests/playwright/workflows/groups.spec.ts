@@ -4,7 +4,7 @@
 import { preferences } from "./preferences";
 import { expect, test } from "./coverage-fixture";
 import { openSidebar, openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("preview, select, rename and restore groups without changing the active stash", async ({
   page,

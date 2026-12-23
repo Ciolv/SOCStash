@@ -5,11 +5,11 @@
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
-    "build:firefox:scripts": "node scripts/build-allowlist.mjs && tsc --project src/SOCStash.Firefox/tsconfig.json",
+    "build:firefox:scripts": "node scripts/build-allowlist.mjs && tsc --project src/SOCStash.Browser.Firefox/tsconfig.json",
     "format": "npm run prettier -- --write",
     "format:check": "npm run prettier -- --check",
-    "prettier": "prettier --no-error-on-unmatched-pattern eslint.config.mjs package.json src/SOCStash.Firefox/tsconfig.json \"src/SOCStash.Firefox/scripts/**/*.ts\" \"playwright*.config.ts\" vitest.config.mts \"tests/{playwright,vitest}/**/*.ts\"",
-    "lint": "eslint \"src/SOCStash.Firefox/scripts/**/*.ts\" \"playwright*.config.ts\" vitest.config.mts \"tests/{playwright,vitest}/**/*.ts\" --no-error-on-unmatched-pattern --max-warnings 0",
+    "prettier": "prettier --no-error-on-unmatched-pattern eslint.config.mjs package.json src/SOCStash.Browser.Firefox/tsconfig.json \"src/SOCStash.Browser.Firefox/scripts/**/*.ts\" \"playwright*.config.ts\" vitest.config.mts \"tests/{playwright,vitest}/**/*.ts\"",
+    "lint": "eslint \"src/SOCStash.Browser.Firefox/scripts/**/*.ts\" \"playwright*.config.ts\" vitest.config.mts \"tests/{playwright,vitest}/**/*.ts\" --no-error-on-unmatched-pattern --max-warnings 0",
     "test:browser": "npm run build:firefox:scripts && playwright test",
     "test:firefox:extension": "playwright test --config playwright.firefox.config.ts",
     "test:firefox:profile": "playwright open --browser firefox --user-data-dir .playwright/firefox-profile",

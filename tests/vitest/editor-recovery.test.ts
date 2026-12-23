@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it } from "vitest";
-import { createEditorRecovery } from "../../src/SOCStash.Firefox/scripts/stashes/editor-recovery.js";
+import { createEditorRecovery } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/editor-recovery.js";
 
 it("orders recoveries within a window while other windows can reopen", async () => {
   const values = new Map<string, unknown>();

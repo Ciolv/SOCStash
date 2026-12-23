@@ -5,7 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import Ajv from "ajv";
 import standalone from "ajv/dist/standalone/index.js";
 
-const root = "src/SOCStash.Firefox";
+const root = "src/SOCStash.Browser.Firefox";
 const schema = JSON.parse(await readFile(`${root}/wwwroot/allowlist-v1.schema.json`, "utf8"));
 const ajv = new Ajv({ code: { source: true, esm: true, lines: true } });
 const source = standalone(ajv, ajv.compile(schema));

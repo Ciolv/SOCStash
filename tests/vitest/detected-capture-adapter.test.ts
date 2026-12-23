@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { afterEach, expect, it, vi } from "vitest";
-import type { Port } from "../../src/SOCStash.Firefox/scripts/activation/firefox.js";
-import { renamePort } from "../../src/SOCStash.Firefox/scripts/stashes/rename-session.js";
+import type { Port } from "../../src/SOCStash.Browser.Firefox/scripts/activation/firefox.js";
+import { renamePort } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/rename-session.js";
 
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
@@ -11,17 +11,20 @@ const mocks = vi.hoisted(() => ({
   connect: vi.fn(),
   request: vi.fn(),
 }));
-vi.mock("../../src/SOCStash.Firefox/scripts/stashes/store.js", () => ({
+vi.mock("../../src/SOCStash.Browser.Firefox/scripts/stashes/store.js", () => ({
   dispatch: mocks.dispatch,
 }));
-vi.mock("../../src/SOCStash.Firefox/scripts/activation/coordinator.js", () => ({
-  instrumentationPort: "instrumentation",
-  createCoordinator: () => ({
-    capture: mocks.capture,
-    request: mocks.request,
-    connect: mocks.connect,
+vi.mock(
+  "../../src/SOCStash.Browser.Firefox/scripts/activation/coordinator.js",
+  () => ({
+    instrumentationPort: "instrumentation",
+    createCoordinator: () => ({
+      capture: mocks.capture,
+      request: mocks.request,
+      connect: mocks.connect,
+    }),
   }),
-}));
+);
 
 afterEach(() => {
   vi.resetModules();
@@ -69,7 +72,7 @@ async function handler(appearance = "system") {
       },
     },
   });
-  await import("../../src/SOCStash.Firefox/scripts/activation/background.js");
+  await import("../../src/SOCStash.Browser.Firefox/scripts/activation/background.js");
   return listener;
 }
 
