@@ -4,8 +4,12 @@
 export const themeKey = "socstash.appearance";
 export type Appearance = "light" | "dark" | "system";
 
+export function isAppearance(value: unknown): value is Appearance {
+  return value === "light" || value === "dark" || value === "system";
+}
+
 export function appearance(value: unknown): Appearance {
-  return value === "light" || value === "dark" ? value : "system";
+  return isAppearance(value) ? value : "system";
 }
 
 export async function theme() {
@@ -35,7 +39,7 @@ export function followFirefoxAppearance(surface: "sidebar" | "popup") {
   let reading = false;
   function apply({ value }: { value: string }) {
     const root = document.documentElement;
-    if (value === "light" || value === "dark") {
+    if (appearance(value) !== "system") {
       if (root.dataset.firefoxTheme !== value)
         root.dataset.firefoxTheme = value;
     } else delete root.dataset.firefoxTheme;

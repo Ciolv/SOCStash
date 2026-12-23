@@ -15,7 +15,7 @@ const site = document.querySelector<HTMLElement>("#site")!;
 
 try {
   const appearance = await theme();
-  if (appearance === "light" || appearance === "dark") {
+  if (appearance !== "system") {
     document.querySelector("main")!.dataset.theme = appearance;
   }
 } catch {

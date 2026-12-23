@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it } from "vitest";
+import { appearance } from "../../src/SOCStash.Firefox/scripts/activation/theme";
 import {
   parsePreferences,
   review,
@@ -30,6 +31,21 @@ const file = {
     templates: [],
   },
 };
+
+it.each(["system", "light", "dark"])(
+  "accepts the same %s theme from storage and an imported preference",
+  (theme) => {
+    const raw = JSON.stringify({ ...file, appearance: { theme } });
+    expect(appearance(theme)).toBe(theme);
+    expect(parsePreferences(raw).theme).toBe(theme);
+  },
+);
+
+it("defaults broken storage to system while rejecting invalid imports", () => {
+  const raw = JSON.stringify({ ...file, appearance: { theme: ["dark"] } });
+  expect(appearance(["dark"])).toBe("system");
+  expect(() => parsePreferences(raw)).toThrow("/appearance/theme");
+});
 
 it("keeps complete files separate from the standalone documents", () => {
   const raw = JSON.stringify(file);

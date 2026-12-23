@@ -7,7 +7,7 @@ import {
   mergePatterns,
 } from "./activation/allowlist.js";
 import { hostScope, planActivation, type Entry } from "./activation/plan.js";
-import { theme, themeKey } from "./activation/theme.js";
+import { isAppearance, theme, themeKey } from "./activation/theme.js";
 import {
   project,
   groupReference,
@@ -89,7 +89,7 @@ export function parsePreferences(raw: string) {
     if (!data[key]) throw new Invalid("/" + key);
   if (Object.keys(data).length !== 6) throw new Invalid("/");
   if (
-    !["light", "dark", "system"].includes(data.appearance.theme) ||
+    !isAppearance(data.appearance.theme) ||
     Object.keys(data.appearance).length !== 1
   )
     throw new Invalid("/appearance/theme");
