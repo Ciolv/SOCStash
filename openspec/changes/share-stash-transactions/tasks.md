@@ -9,6 +9,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 - [x] 1.1 Test read-only access and expiry with controlled time.
 - [x] 1.2 Extract the processor and verify existing dispatch contracts.
+- [x] 1.3 Guard lower slices against workspace dependencies with ArchUnitNET.
 
 ## 2. Browser adapters
 
