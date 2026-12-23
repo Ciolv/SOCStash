@@ -12,5 +12,5 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 2. Enforce boundaries
 
-- [ ] 2.1 Enforce assembly and slice dependencies and document them.
-- [ ] 2.2 Verify the solution and validate the change.
+- [x] 2.1 Enforce assembly and slice dependencies and document them.
+- [x] 2.2 Verify the solution and validate the change.

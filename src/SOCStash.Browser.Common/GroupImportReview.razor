@@ -1,7 +1,6 @@
 @* SPDX-FileCopyrightText: 2026 Ciolv
    SPDX-License-Identifier: EUPL-1.2 *@
 @using SOCStash.Core.Languages
-@using SOCStash.Firefox.Stashes
 
 <section class="transfer-panel">
     <ReviewHeading Symbol="folders" Title="@T("groups")" />
@@ -93,7 +92,7 @@
     public sealed record PatternRow(string Pattern, bool Unchanged, string? Pool, bool Missing);
     [Parameter, EditorRequired] public PatternRow[] Patterns { get; set; } = [];
     [Parameter, EditorRequired] public PoolRow[] Rows { get; set; } = [];
-    [Parameter, EditorRequired] public StashPanel.PoolNotice[] Notices { get; set; } = [];
+    [Parameter, EditorRequired] public PoolNotice[] Notices { get; set; } = [];
     [Parameter, EditorRequired] public EventCallback<(string Id, string Value)> Decide { get; set; }
     [Parameter] public string[] Lost { get; set; } = [];
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -101,7 +100,7 @@
     private Task Choose(PoolRow row, ChangeEventArgs e) =>
         Decide.InvokeAsync((row.Incoming.Id, e.Value!.ToString()!));
     private static string Language(string id) => LanguageRegistry.Labels.TryGetValue(id, out var label) ? label : id;
-    internal static string[] NoticeArgs(StashPanel.PoolNotice notice) => notice switch
+    public static string[] NoticeArgs(PoolNotice notice) => notice switch
     {
         { Key: "poolReplaced", Args: [var pool, var removed, var id] } => [pool, removed, Language(id)],
         _ => notice.Args
