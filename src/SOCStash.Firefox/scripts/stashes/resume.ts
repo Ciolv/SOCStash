@@ -2,6 +2,13 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import {
+  resumeKey,
+  validResumeMinutes,
+  defaultResumeSettings,
+  type ResumeSettings,
+} from "./time-settings.js";
+import { createOperationQueue } from "../operation-queue.js";
 import type {
   FirefoxApi,
   Port,
@@ -27,7 +34,6 @@ export type ResumeMessage =
       action: "activate" | "later" | "mute" | "dismiss";
     };
 
-type Settings = { enabled: boolean; minutes: number; hosts: string[] };
 type Session = { opened?: string; later: Record<string, number> };
 type Trigger = {
   tabId: number;
@@ -48,24 +54,22 @@ type Offer = {
   url: string;
 };
 const offerLifetime = 15000;
-const setting = "resumeSettings";
 const sessionKey = (tabId: number) => "resumeTab:" + tabId;
 
 export async function readResumeSettings(
   storage?: FirefoxApi["storage"]["local"],
-): Promise<Settings> {
+): Promise<ResumeSettings> {
   if (!storage && (typeof browser === "undefined" || !browser.storage?.local))
-    return { enabled: true, minutes: 10, hosts: [] };
+    return defaultResumeSettings();
   storage ??= browser.storage.local;
-  const saved = (await storage.get(setting))[setting] as
-    Partial<Settings> | undefined;
+  const saved = (await storage.get(resumeKey))[resumeKey] as
+    Partial<ResumeSettings> | undefined;
   const minutes = saved?.minutes;
   return {
     enabled: saved?.enabled !== false,
-    minutes:
-      minutes && Number.isInteger(minutes) && minutes >= 1 && minutes <= 720
-        ? minutes
-        : 10,
+    minutes: validResumeMinutes(minutes)
+      ? minutes
+      : defaultResumeSettings().minutes,
     hosts: Array.isArray(saved?.hosts)
       ? saved.hosts.filter((host) => typeof host === "string")
       : [],
@@ -77,12 +81,11 @@ export async function saveResumeSettings(
   minutes: number,
   restore?: string,
 ) {
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 720)
-    throw new RangeError();
-  await navigator.locks.request(setting, async () => {
+  if (!validResumeMinutes(minutes)) throw new RangeError();
+  await navigator.locks.request(resumeKey, async () => {
     const { hosts } = await readResumeSettings();
     await browser.storage.local.set({
-      [setting]: {
+      [resumeKey]: {
         enabled,
         minutes,
         hosts: hosts.filter((item) => item !== restore),
@@ -97,7 +100,7 @@ export function observeResumeSettings(listener: {
   if (typeof browser === "undefined" || !browser.storage?.onChanged)
     return null;
   const changed = (changes: Record<string, unknown>, area: string) => {
-    if (area === "local" && setting in changes)
+    if (area === "local" && resumeKey in changes)
       void listener.invokeMethodAsync("RefreshResume").catch(() => undefined);
   };
   browser.storage.onChanged.addListener(changed);
@@ -114,12 +117,11 @@ export function observeResume(
   const offers = new Map<number, Offer>();
   const session = api.storage.session;
   let enabled = true;
-  let queue = Promise.resolve();
+  const serialize = createOperationQueue();
 
   function enqueue(action: () => Promise<void>) {
     // Event-page wake-up, delivery and replies must see tab exclusions in order.
-    queue = queue.then(action).catch(() => undefined);
-    return queue;
+    return serialize(action).catch(() => undefined);
   }
 
   async function load(tabId: number): Promise<Session> {
@@ -298,10 +300,10 @@ export function observeResume(
         Date.now() + settings.minutes * 60000;
       await session.set({ [sessionKey(tabId)]: data });
     } else if (reply.action === "mute") {
-      await navigator.locks.request(setting, async () => {
+      await navigator.locks.request(resumeKey, async () => {
         const latest = await readResumeSettings(api.storage.local);
         if (!latest.hosts.includes(hostname)) latest.hosts.push(hostname);
-        await api.storage.local.set({ [setting]: latest });
+        await api.storage.local.set({ [resumeKey]: latest });
       });
     }
   }

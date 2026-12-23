@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { createOperationQueue } from "../operation-queue.js";
 import { writer } from "../transfer-lock.js";
 import type {
   ActivationRequest,
@@ -63,7 +64,7 @@ function matchesRegistration(script: RegisteredScript, pattern: string) {
 }
 
 export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
-  let queue: Promise<unknown> = Promise.resolve();
+  const enqueue = createOperationQueue();
   let active: string[] = [];
   const connections = new Set<Connection>();
   const instrumented = new Map<string, string>();
@@ -373,12 +374,6 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
     } catch {
       return { ...counts, activationFailed: true };
     }
-  }
-
-  function enqueue<T>(operation: () => Promise<T>) {
-    const result = queue.then(operation);
-    queue = result.catch(() => undefined);
-    return result;
   }
 
   function transfer(message: FileRequest, fromSidebar: boolean) {

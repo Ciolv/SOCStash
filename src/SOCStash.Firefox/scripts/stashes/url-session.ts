@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import {
+  createEditorRecovery,
+  type RecoveryStorage,
+} from "./editor-recovery.js";
 import type { Port } from "../activation/firefox.js";
 import type { StashRequest, UrlEdit } from "./store.js";
 import { sanitizeStashUrl, type SanitizedUrl } from "./url.js";
@@ -25,18 +29,12 @@ export function createUrlSessions(
   commit: (
     command: Extract<StashRequest, { type: "stash-url-edit" }>,
   ) => Promise<UrlEditOutcome>,
-  storage: Pick<typeof browser.storage.session, "get" | "set" | "remove">,
+  storage: RecoveryStorage,
 ) {
-  const closing = new Map<number, Promise<void>>();
-  const key = (windowId: number) => `stashUrlRecovery:${windowId}`;
-
-  async function takeRecovery(windowId: number) {
-    await closing.get(windowId);
-    const entry = key(windowId);
-    const result = (await storage.get(entry))[entry];
-    if (result) await storage.remove(entry);
-    return result;
-  }
+  const { close, takeRecovery } = createEditorRecovery(
+    "stashUrlRecovery",
+    storage,
+  );
 
   function connect(port: Port) {
     let target:
@@ -96,17 +94,11 @@ export function createUrlSessions(
       disconnected = true;
       if (!target || finished || draft === undefined) return;
       const { windowId } = target;
-      const previous = closing.get(windowId);
       const inFlight = pending;
-      const outcome = (async () => {
-        await previous;
+      close(windowId, async () => {
         const result = await (inFlight ?? save());
         if (result.status !== "Saved" || result.removedCredentials)
-          await storage.set({ [key(windowId)]: result });
-      })().catch(console.error);
-      closing.set(windowId, outcome);
-      void outcome.then(() => {
-        if (closing.get(windowId) === outcome) closing.delete(windowId);
+          return result;
       });
     });
   }

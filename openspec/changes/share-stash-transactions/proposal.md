@@ -13,7 +13,7 @@ Repeated browser queues and editor recovery logic make the order of writes harde
 ## What Changes
 
 - Move the existing transaction rules into Core and exercise them with a controlled clock.
-- Share browser queue, retention validation and editor recovery code.
+- Share browser queue, retention and resume validation and editor recovery code.
 
 ## Capabilities
 

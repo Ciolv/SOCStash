@@ -12,6 +12,6 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## 2. Browser adapters
 
-- [ ] 2.1 Share serialized browser operations and retention checks.
-- [ ] 2.2 Share per-window recovery for pair, URL and rename editors.
-- [ ] 2.3 Run adapter tests and validate the change.
+- [x] 2.1 Share serialized browser operations and validate idle and resume limits against the schema.
+- [x] 2.2 Share per-window recovery for pair, URL and rename editors using Vitest.
+- [x] 2.3 Run adapter tests and validate the change.
