@@ -2,7 +2,12 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import type { FirefoxApi, Port, Tab } from "../activation/firefox.js";
+import type {
+  FeedbackOutcome,
+  FirefoxApi,
+  Port,
+  Tab,
+} from "../activation/firefox.js";
 import {
   hostScope,
   matchesDocument,
@@ -27,7 +32,7 @@ export type ShortcutPortMessage =
   | { type: "shortcut-editor-state"; editing: boolean }
   | { type: "shortcut-editor-finish"; requestId: string }
   | { type: "shortcut-editor-result"; requestId: string; resolved: boolean }
-  | { type: "stash-shortcut-feedback"; text: string };
+  | { type: "stash-shortcut-feedback"; text: string; outcome: FeedbackOutcome };
 
 export type Offer = { id: string; pattern?: string; restore?: boolean };
 type Invocation = {
@@ -44,7 +49,11 @@ export function createStashShortcut(
   api: FirefoxApi,
   coordinator: ReturnType<typeof createCoordinator>,
   retention: ReturnType<typeof createStashRetention>,
-  feedback: (documentId: string, text: string) => void,
+  feedback: (
+    documentId: string,
+    text: string,
+    outcome: FeedbackOutcome,
+  ) => void,
 ) {
   const activeInvocations = new Map<number, Invocation>();
   const pending = new Set<Invocation>();
@@ -159,8 +168,10 @@ export function createStashShortcut(
     }
 
     let text: string;
+    let outcome: FeedbackOutcome;
     try {
       if (!(await finishEditors())) {
+        outcome = "notice";
         text = api.i18n.getMessage("editFinishFirst");
       } else {
         const observed = await invocation.observed;
@@ -186,16 +197,19 @@ export function createStashShortcut(
           api.i18n.getMessage("stashLabel").replace("{0}", String(stashNumber));
         const key = status === "Reused" ? "stashUrlReused" : "stashCreated";
         text = api.i18n.getMessage(key).replace("{0}", () => label);
+        outcome =
+          !normalized || normalized.removedCredentials ? "notice" : "success";
         if (!normalized)
           text += " " + api.i18n.getMessage("stashUrlNotRecorded");
         else if (normalized.removedCredentials)
           text += " " + api.i18n.getMessage("stashUrlCredentials");
       }
     } catch {
+      outcome = "error";
       text = api.i18n.getMessage("stashFailed");
     }
 
-    if (await stillAuthorized()) feedback(page.documentId, text);
+    if (await stillAuthorized()) feedback(page.documentId, text, outcome);
   }
 
   function invoke(name: string, tab: Tab) {

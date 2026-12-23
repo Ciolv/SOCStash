@@ -862,7 +862,12 @@ test("the narrow sidebar refreshes saved stash URLs across views and copies them
   await copy.focus();
   await second.keyboard.press("Enter");
   await expect.poll(() => copies).toEqual([url]);
+  const actions = second.locator(".stash-header .stash-menu-toggle");
+  await expect(actions).toBeFocused();
+  await expect(copy).toBeHidden();
+  await expect(second.getByText("URL copied.", { exact: true })).toBeVisible();
 
+  await actions.press("Enter");
   await second.getByRole("button", { name: "Remove URL" }).click();
   await expect(first.locator(".stash-url-link")).toHaveCount(0);
   await expect(second.locator(".stash-url-link")).toHaveCount(0);

@@ -58,6 +58,12 @@ test("preferences adapt to width, follow the OS and persist an explicit choice",
   await page.locator("#preferences-open").click();
   const categories = page.locator(".preference-nav");
   await expect(categories).toBeVisible();
+  const file = page.locator("#preferences-file");
+  await expect(file).toBeEnabled();
+  await file.focus();
+  await expect(file).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".transfer .file-actions button")).toBeFocused();
   await page.locator("[data-destination=appearance]").click();
   await expect(categories).toBeHidden();
   const color = () =>
@@ -79,4 +85,77 @@ test("preferences adapt to width, follow the OS and persist an explicit choice",
   await openSidebar(page, "reload");
   await expect(page.locator("main")).toHaveAttribute("data-theme", "light");
   await expect.poll(color).toBe(light);
+});
+
+test("System follows Firefox before the OS and keeps the saved selection", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.addInitScript(() => {
+    const signal = { addListener() {}, removeListener() {} };
+    let value = "dark";
+    Reflect.set(window, "websiteAppearance", (next: string) => {
+      value = next;
+    });
+    Reflect.set(window, "browser", {
+      i18n: { getMessage: () => "" },
+      storage: { onChanged: signal },
+      runtime: { sendMessage: async () => [] },
+      permissions: { onAdded: signal, onRemoved: signal },
+      browserSettings: {
+        overrideContentColorScheme: {
+          get: async () => ({ value }),
+          onChange: {
+            addListener(listener: (setting: { value: string }) => void) {
+              Reflect.set(
+                window,
+                "firefoxAppearance",
+                (update: { value: string }) => {
+                  value = update.value;
+                  listener(update);
+                },
+              );
+            },
+          },
+        },
+      },
+    });
+  });
+  const firefox = (value: string) =>
+    page.evaluate(
+      (value) => Reflect.get(window, "firefoxAppearance")({ value }),
+      value,
+    );
+  // Firefox Settings changes the value without firing the extension API event.
+  const settings = (value: string) =>
+    page.evaluate(
+      (value) => Reflect.get(window, "websiteAppearance")(value),
+      value,
+    );
+  await openSidebar(page);
+  const root = page.locator("html");
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.locator("#application-menu").click();
+  await page.locator("#preferences-open").click();
+  await page.locator("[data-destination=appearance]").click();
+  const system = page.locator("[data-appearance=system]");
+  await expect(system).toHaveAttribute("aria-pressed", "true");
+  await page.locator("[data-appearance=light]").click();
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await firefox("auto");
+  await firefox("dark");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await system.click();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await settings("light");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await settings("dark");
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await settings("auto");
+  await expect(root).toHaveCSS("color-scheme", "light dark");
+  await expect(system).toHaveAttribute("aria-pressed", "true");
+  await expect(root).toHaveCSS("background-color", "rgb(16, 26, 23)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveCSS("background-color", "rgb(243, 247, 245)");
 });

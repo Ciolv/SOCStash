@@ -139,8 +139,13 @@ test("the sidebar restores a muted host and persists a disabled switch", async (
   await openSidebar(page);
   await preferences(page, "resume");
   const restore = page.getByRole("button", { name: "Ask again on host.test" });
+  await expect(restore).toHaveCSS("border-top-style", "solid");
+  await expect(restore.locator("svg")).toBeVisible();
   await restore.click();
   await expect(restore).toHaveCount(0);
+  await expect(page.locator(".resume-settings .transfer-notice")).toHaveText(
+    messages.resumeSaved.message,
+  );
   await page.getByLabel("Offer to activate").uncheck();
   await page.locator("#resume-minutes").fill("25");
   await page.getByRole("button", { name: "Save resume settings" }).click();

@@ -113,9 +113,51 @@
     margin: auto;
     padding: 1rem;
 }
+.template-results .template-copy:has(small) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.125rem 0.625rem;
+    opacity: 1;
+    color: var(--quiet);
+}
+.template-copy:has(small) .template-symbol { grid-row: span 2; background: var(--base); color: inherit; }
+.template-copy > small { grid-column: 2; margin-inline-start: 0; color: inherit; }
+.template-picker h3 { margin-block-start: 0; color: var(--brand); }
+.template-picker .site-actions {
+    margin-block-start: 0.875rem;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+.activation :is(.template-picker button, .template-action) {
+    padding: 0.375rem 0.625rem;
+    min-block-size: 2.125rem;
+    border: 1px solid var(--quiet);
+    font-weight: 600;
+}
+.activation :is(.template-picker button, .template-action).primary {
+    border-color: color-mix(in srgb, var(--brand) 75%, var(--soft));
+}
 .template-picker::backdrop { background: rgb(0 0 0 / 40%); }
 .template-source label {
     display: inline-grid;
     max-width: 100%;
     vertical-align: top;
+}
+.template-source {
+    padding: 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--base);
+}
+.template-source mark {
+    justify-self: start;
+    color: var(--brand);
+    background: var(--soft);
+    font-weight: 650;
+    border-radius: 0.25rem;
+    padding-inline: 0.25rem;
+}
+.template-source select { font: 0.875rem/1.4 system-ui, sans-serif; }
+.template-settings .delete-confirmation { margin-block-start: 0.75rem; }
+@media (forced-colors: active) {
+    .template-source mark { color: HighlightText; background: Highlight; forced-color-adjust: none; }
 }

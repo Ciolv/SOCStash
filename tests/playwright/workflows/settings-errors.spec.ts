@@ -69,6 +69,9 @@ test("settings review distinguishes unsupported versions and invalid fields", as
   expect(await alert.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
+  await preferences(page, "retention");
+  await expect(alert).toBeHidden();
+  await preferences(page, "groups");
   const incoming = {
     version: 1,
     mode: "all",

@@ -50,6 +50,8 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
         }) => {
           if (request.type === "activation-list") return Promise.resolve([]);
           if (request.type === "stash-edit" && request.edit) {
+            if (request.edit.key === "duplicate")
+              return Promise.resolve({ state, status: "Duplicate" });
             Object.assign(state.stashes[0].pairs[0], request.edit);
             return Promise.resolve({ state, status: "Saved" });
           }
@@ -65,6 +67,16 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
       .locator(".stash-value")
       .evaluate((element) => getComputedStyle(element).userSelect),
   ).not.toBe("none");
+  await page.setViewportSize({ width: 610, height: 640 });
+  const more = page.getByRole("button", { name: "Field actions" });
+  await expect(more).toHaveCSS("opacity", "1");
+  await page.locator(".stash-key").press("Shift+F10");
+  const menu = page.locator("#pair-actions");
+  await expect(menu.locator("button svg")).toHaveCount(6);
+  await page.setViewportSize({ width: 196, height: 640 });
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await expect(menu.getByText("Copy field name")).toBeFocused();
+  await page.keyboard.press("Escape");
   await page.locator(".stash-key").press("F2");
   const key = page.getByRole("textbox", { name: "Edit key" });
   await expect(key).toBeFocused();
@@ -82,6 +94,22 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
   await value.press("Enter");
   await expect(page.locator(".stash-key")).toHaveText("changed");
   await expect(page.locator(".stash-value")).toHaveText("new value");
+  await page.locator(".stash-key").press("F2");
+  await key.fill("duplicate");
+  await key.press("Enter");
+  const warning = page.locator(".pair-editor .delete-confirmation");
+  await expect(warning).toBeVisible();
+  const focusEdge = await key.evaluate((input) => {
+    const style = getComputedStyle(input);
+    return (
+      input.getBoundingClientRect().bottom +
+      parseFloat(style.outlineOffset) +
+      parseFloat(style.outlineWidth)
+    );
+  });
+  expect(
+    await warning.evaluate((item) => item.getBoundingClientRect().top),
+  ).toBeGreaterThan(focusEdge);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);

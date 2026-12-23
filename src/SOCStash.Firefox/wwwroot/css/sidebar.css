@@ -16,6 +16,8 @@
   color: var(--ink);
 }
 
+:root[data-firefox-theme="light"] { color-scheme: light; }
+:root[data-firefox-theme="dark"] { color-scheme: dark; }
 :root:has(.activation[data-theme="light"]) { color-scheme: light; }
 :root:has(.activation[data-theme="dark"]) { color-scheme: dark; }
 
@@ -78,6 +80,22 @@ main.activation {
   .activation :focus-visible { outline-color: Highlight !important; }
 }
 
+/* Inline outcomes keep their place beside the action. Empty live regions do not take space. */
+.activation .feedback:not(:empty) {
+  margin-block: 0.625rem;
+  padding: 0.5rem 0.625rem;
+  border-inline-start: 3px solid currentColor;
+  border-radius: 0.5rem;
+  color: var(--brand);
+  background: var(--soft);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.activation .feedback:is([role="alert"], .feedback-error):not(:empty) {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+}
+
 /* Keep the copy confirmation visible even when the analyst is deep in a stash. */
 .pair-copy-status:not(:empty) {
   position: fixed;
@@ -108,7 +126,9 @@ main.activation {
   padding: 0.625rem;
 }
 
-.activation .undo-toast button { color: var(--brand); }
+.undo-stack > .site-actions { justify-content: flex-end; }
+.undo-toast .site-actions { gap: 0.5rem; }
+.undo-toast .primary:hover { border-color: var(--brand); }
 
 .resume-banner {
   position: sticky;

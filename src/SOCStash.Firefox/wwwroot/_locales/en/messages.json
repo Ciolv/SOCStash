@@ -270,10 +270,19 @@
     "message": "Dark"
   },
   "appearanceHint": {
-    "message": "System follows your device as it switches between light and dark."
+    "message": "System follows Firefox’s website appearance. If Firefox follows your device, SOCStash does too."
   },
   "themeSaveFailed": {
     "message": "This appearance applies only until you close the sidebar."
+  },
+  "startupError": {
+    "message": "An unhandled error has occurred."
+  },
+  "startupReload": {
+    "message": "Reload"
+  },
+  "startupDismiss": {
+    "message": "Dismiss"
   },
   "extensionName": {
     "message": "SOCStash"
@@ -382,6 +391,9 @@
   },
   "captureSave": {
     "message": "Save"
+  },
+  "captureSaving": {
+    "message": "Saving…"
   },
   "captureCancel": {
     "message": "Cancel"

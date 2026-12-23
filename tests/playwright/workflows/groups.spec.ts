@@ -17,7 +17,19 @@ test("preview, select, rename and restore groups without changing the active sta
       number: i + 1,
       name: host,
       lastActivityAt: new Date(2026, 1, i + 1).toISOString(),
-      pairs: [],
+      captureCount: 1,
+      pairs: [
+        {
+          key: "source.ip",
+          value: "192.0.2.13",
+          seq: 1,
+          position: 1,
+          captureTimestamp: "2026-01-01T00:00:00Z",
+          sourceUrl: "",
+          pageTitle: "",
+          captureMethod: "selection",
+        },
+      ],
       creationUrl: "https://" + host + "/",
     }));
     const signal = { addListener() {}, removeListener() {} };
@@ -90,6 +102,13 @@ test("preview, select, rename and restore groups without changing the active sta
   )
     await page.locator("#stash-switcher").click();
   await expect(page.locator(".vertical-tabs")).toBeVisible();
+  const group = page.locator(".vertical-tabs");
+  await group.locator('[id^="inspect-"]').click();
+  const key = group.locator(".stash-key");
+  await expect(key).toBeVisible();
+  expect(await key.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);

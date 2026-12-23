@@ -23,7 +23,9 @@
             {
                 <p>@L(Language.PoolMembers?.Length == 0 ? "tplEmptyPool" :
                     _library.Items.Length == 0 ? "tplEmpty" : "tplNoMatch")</p>
-                <button type="button" class="primary" @onclick="OpenSettings">@L("tplSettings")</button>
+                <button type="button" class="primary template-action" @onclick="OpenSettings">
+                    @L("tplSettings")
+                </button>
             }
             else
             {
@@ -59,7 +61,7 @@
             <h2>@L("tplTitle")</h2>
             @if (_settingsNotice is not null)
             {
-                <p role="status">@_settingsNotice</p>
+                <p class="feedback" role="status">@_settingsNotice</p>
             }
             @if (!string.IsNullOrEmpty(_settingsError))
             {
@@ -182,14 +184,16 @@
     }
     else if (_error is not null)
     {
-        <button @onclick="InitializeAsync">@L("tplRetry")</button>
+        <button class="template-action" @onclick="InitializeAsync">@L("tplRetry")</button>
     }
-    <p role="alert" class="@(_loaded ? "workspace-only" : "")">@_error</p>
-    <p role="status" class="workspace-only">@_notice</p>
+    <p role="alert" class="feedback @(_loaded ? "workspace-only" : "")">
+        @(_error ?? (_manual is null ? null : L("tplRejected")))
+    </p>
+    <p role="status" class="workspace-only feedback">@_notice</p>
     @if (_manual is not null)
     {
         <label class="workspace-only">@L("tplManual")<textarea readonly rows="4" value="@_manual"></textarea></label>
-        <button class="workspace-only" @onclick="() => _manual = null">@L("tplClose")</button>
+        <button class="workspace-only template-action" @onclick="() => _manual = null">@L("tplClose")</button>
     }
     @if (_picker is { } picker)
     {
@@ -220,7 +224,7 @@
                 }
             </div>
             <div class="site-actions">
-                <button disabled="@(_busy || picker.Parts.Any(p => p.Ambiguous && p.Choice is null))"
+                <button class="primary" disabled="@(_busy || picker.Parts.Any(p => p.Ambiguous && p.Choice is null))"
                         @onclick="() => CopyAsync(picker.Source, picker)">@L("tplCopy")</button>
                 <button @onclick="CancelPicker">@L("tplCancel")</button>
             </div>

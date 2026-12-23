@@ -78,14 +78,27 @@
     return host;
   }
 
-  function showStatus(rect: DOMRect, message: string, duration = 3500) {
+  type FeedbackOutcome = import("./firefox.js").FeedbackOutcome;
+
+  function captureOutcome(result: CaptureReply): FeedbackOutcome {
+    if (result.status === "Saved") return "success";
+    return result.status === "Duplicate" ? "notice" : "error";
+  }
+
+  function showStatus(
+    rect: DOMRect,
+    message: string,
+    outcome: FeedbackOutcome,
+    duration = 3500,
+  ) {
     if (!allowed()) return;
     status?.abort();
     const events = new AbortController();
     status = events;
     const panel = document.createElement("div");
     panel.role = "status";
-    mountCapture(panel, rect, events.signal);
+    panel.dataset.outcome = outcome;
+    mountCapture(panel, rect, events.signal).style.pointerEvents = "none";
     requestAnimationFrame(() => {
       if (allowed() && !events.signal.aborted) panel.textContent = message;
     });
@@ -119,13 +132,15 @@
               },
             ];
       for (const rect of rects) {
+        // Keep both the two-pixel border and its contrasting edge clear of the text.
+        const inset = 3;
         const outline = document.createElement("div");
         outline.style.cssText =
           `position:fixed;pointer-events:none;box-sizing:border-box;` +
           "border:2px solid light-dark(#08744c,#76e1ad);border-radius:6px;" +
           "box-shadow:0 0 0 1px light-dark(#fff,#101a17);" +
-          `left:${rect.left}px;top:${rect.top}px;` +
-          `width:${rect.right - rect.left}px;height:${rect.bottom - rect.top}px`;
+          `left:${rect.left - inset}px;top:${rect.top - inset}px;` +
+          `width:${rect.right - rect.left + 2 * inset}px;height:${rect.bottom - rect.top + 2 * inset}px`;
         root.append(outline);
       }
     }
@@ -260,6 +275,14 @@
     }
   }
 
+  // Bound only the transient preview. The submitted draft retains both complete fields.
+  function shortPreview(text: string) {
+    const limit = 48;
+    if (text.length <= limit) return text;
+    const points = Array.from(text.slice(0, 2 * limit + 1));
+    return points.length > limit ? points.slice(0, limit).join("") + "…" : text;
+  }
+
   function captureCandidate(candidate: Candidate) {
     if (!allowed()) return;
     const activeGeneration = generation;
@@ -272,7 +295,7 @@
       );
     const rect = candidate.value.getBoundingClientRect();
     if (!current) {
-      showStatus(rect, label("detectedUnavailable"), 2000);
+      showStatus(rect, label("detectedUnavailable"), "error", 2000);
       return;
     }
     const key = current.key.trim().replace(/:$/u, "").trimEnd();
@@ -289,12 +312,16 @@
       .then((response) => {
         if (activeGeneration !== generation) return;
         const result = response as CaptureReply;
-        const text = detectedCaptureFeedback(result, key, current.text);
-        showStatus(rect, text, 2000);
+        const text = detectedCaptureFeedback(
+          result,
+          shortPreview(key),
+          shortPreview(current.text),
+        );
+        showStatus(rect, text, captureOutcome(result), 2000);
       })
       .catch(() => {
         if (activeGeneration === generation)
-          showStatus(rect, label("detectedFailed"), 2000);
+          showStatus(rect, label("detectedFailed"), "error", 2000);
       });
   }
 
@@ -315,13 +342,17 @@
     heading.id = "chooser-title";
     heading.textContent = label("detectedChoose");
     panel.setAttribute("aria-labelledby", heading.id);
-    panel.append(heading);
+    const choices = document.createElement("div");
+    choices.className = "choices";
+    panel.append(heading, choices);
     for (const candidate of candidates) {
       const button = document.createElement("button");
       button.type = "button";
       const key = document.createElement("strong");
       key.textContent = candidate.key.replace(/:$/u, "").trimEnd() + ":";
-      button.append(key, " ", candidate.text);
+      const preview = document.createElement("span");
+      preview.append(key, " ", candidate.text);
+      button.append(preview);
       button.addEventListener("click", (event) => {
         if (!allowed()) return;
         if (!event.isTrusted) return;
@@ -330,7 +361,7 @@
           previous.focus({ preventScroll: true });
         captureCandidate(candidate);
       });
-      panel.append(button);
+      choices.append(button);
     }
     chooser = new AbortController();
     const options = { capture: true, signal: chooser.signal };
@@ -538,6 +569,9 @@
       * { box-sizing: border-box; min-width: 0; }
       form, [role="status"], [role="group"] {
         --brand: light-dark(#08744c, #76e1ad);
+        --soft: light-dark(#dcf4e7, #203f33);
+        --quiet: light-dark(#52665f, #aabfb6);
+        --danger: light-dark(#a32c35, #ffaaa5);
         --paper: light-dark(#fff, #1b2925);
         --line: light-dark(#dbe6e0, #34463f);
         display: grid;
@@ -557,18 +591,53 @@
       }
       [role="group"] {
         max-height: min(60vh, 100vh - 16px);
-        gap: 8px;
-        scroll-padding-block: 8px;
+        grid-template-rows: auto minmax(0, 1fr);
       }
-      [role="group"] h2 { margin-bottom: 4px; }
+      .choices {
+        display: grid;
+        gap: 8px;
+        overflow: auto;
+        padding: 5px;
+        margin: -5px;
+        scroll-padding-block: 5px;
+      }
+      .choices span {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
       [role="group"] button {
         text-align: start;
         font-weight: 400;
         overflow-wrap: anywhere;
       }
       [role="group"] strong { font-weight: 650; }
-      [role="group"] button:focus-visible { background: light-dark(#dcf4e7, #203f33); }
-      [role="status"] { padding: 12px; }
+      [role="group"] button:focus-visible { background: var(--soft); }
+      [role="status"] {
+        --accent: var(--brand);
+        grid-template-columns: auto 1fr;
+        align-items: start;
+        gap: 8px;
+        padding: 12px;
+        border-inline-start: 3px solid var(--accent);
+      }
+      [role="status"]::before {
+        content: "✓" / "";
+        color: var(--accent);
+        background: var(--soft);
+        border-radius: 50%;
+        width: 20px;
+        text-align: center;
+        font-weight: 700;
+      }
+      [data-outcome="notice"] { --accent: var(--quiet); }
+      [data-outcome="notice"]::before { content: "i" / ""; background: var(--line); }
+      [data-outcome="error"] { --accent: var(--danger); }
+      [data-outcome="error"]::before {
+        content: "!" / "";
+        background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+      }
       [role="status"]:empty { display: none; }
       h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--brand); }
       .capture-preview {
@@ -587,12 +656,11 @@
         color: inherit;
         padding: 7px 12px;
         max-width: 100%;
-        border: 1px solid var(--line);
+        border: 1px solid var(--quiet);
       }
       input {
         width: 100%;
         font-weight: 400;
-        border-color: light-dark(#52665f, #aabfb6);
         background: var(--paper);
       }
       input:focus {
@@ -601,11 +669,11 @@
         box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 16%, transparent);
       }
       button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-      [role="alert"] { color: light-dark(#a32c35, #ffaaa5); }
+      [role="alert"] { color: var(--danger); }
       [role="alert"]:empty { display: none; }
       footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
       button { cursor: pointer; background: transparent; font-weight: 600; }
-      button:enabled:hover { background: light-dark(#dcf4e7, #203f33); }
+      button:enabled:hover { background: var(--soft); }
       button.save { color: var(--paper); background: var(--brand); border-color: transparent; }
       button.save:enabled:hover { background: color-mix(in srgb, var(--brand) 85%, light-dark(black, white)); }
       button:disabled { opacity: 0.65; cursor: default; }
@@ -774,6 +842,8 @@
     function sendCapture(trimmedKey: string) {
       if (!allowed()) return;
       pending = true;
+      prompt.ariaBusy = "true";
+      save.textContent = label("captureSaving");
       save.disabled = true;
       key.readOnly = true;
       cancel.disabled = true;
@@ -792,7 +862,7 @@
         .catch(() => {
           if (allowed() && !events.signal.aborted) {
             close();
-            showStatus(rect, label("captureFailed"));
+            showStatus(rect, label("captureFailed"), "error");
           }
         });
     }
@@ -802,6 +872,8 @@
       const result = response as CaptureReply;
       if (result.status !== "Saved" && result.status !== "Duplicate") {
         pending = false;
+        prompt.ariaBusy = "false";
+        save.textContent = label("captureSave");
         save.disabled = false;
         key.readOnly = false;
         cancel.disabled = false;
@@ -812,7 +884,7 @@
         );
       } else {
         close();
-        showStatus(rect, manualCaptureFeedback(result));
+        showStatus(rect, manualCaptureFeedback(result), captureOutcome(result));
       }
     }
 
@@ -1044,11 +1116,12 @@
     },
     stop,
     interrupt,
-    feedback(text: string) {
+    feedback(text: string, outcome: FeedbackOutcome = "notice") {
       if (allowed())
         showStatus(
           document.activeElement?.getBoundingClientRect() ?? new DOMRect(),
           text,
+          outcome,
         );
     },
   };

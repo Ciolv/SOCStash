@@ -538,6 +538,8 @@ test("a reconnect never restores or replays an in-flight save", async ({
   await input.fill("Source");
   await input.press("Enter");
   await expect(input).not.toBeEditable();
+  await expect(page.getByRole("form")).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
   await page.evaluate(() => {
     const fixture = Reflect.get(globalThis, "captureFixture");
     fixture.disconnect();

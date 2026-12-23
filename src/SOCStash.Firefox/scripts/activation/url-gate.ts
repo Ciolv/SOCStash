@@ -8,7 +8,10 @@
     setTheme(theme: import("./theme.js").Appearance): void;
     stop(): void;
     interrupt(): void;
-    feedback(text: string): void;
+    feedback(
+      text: string,
+      outcome: import("./firefox.js").FeedbackOutcome,
+    ): void;
   };
   const scope = globalThis as typeof globalThis & {
     socstashActivation?: ReturnType<typeof browser.runtime.connect>;
@@ -68,7 +71,7 @@
       } else if (message.type === "capture-theme" && allowed()) {
         scope.socstashCapture?.setTheme(message.theme);
       } else if (message.type === "stash-shortcut-feedback" && allowed()) {
-        scope.socstashCapture?.feedback(message.text);
+        scope.socstashCapture?.feedback(message.text, message.outcome);
       }
     });
     port.onDisconnect.addListener(() => {

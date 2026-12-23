@@ -42,6 +42,11 @@ main.popup {
   overflow-wrap: anywhere;
 }
 
+.popup #settings {
+  border-color: var(--quiet);
+  font-weight: 600;
+}
+
 .popup .primary {
   background: var(--brand);
   color: var(--base);
@@ -51,9 +56,37 @@ main.popup {
   background: color-mix(in srgb, var(--brand) 85%, var(--ink));
 }
 
-.popup [role="status"] {
+.popup [role="status"]:not(:empty) {
+  --mark: "✓";
+  --accent: var(--brand);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
   margin: 0;
-  color: var(--quiet);
+  padding: 0.5rem 0.625rem;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--soft);
+}
+
+.popup [role="status"]:not(:empty)::before {
+  content: var(--mark) / "";
+  text-align: center;
+  inline-size: 1rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.popup [data-outcome="notice"]:not(:empty) {
+  --mark: "i";
+  --accent: var(--quiet);
+  background: var(--paper);
+}
+
+.popup [data-outcome="error"]:not(:empty) {
+  --mark: "!";
+  --accent: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
 }
 
 .popup [role="status"]:empty { position: absolute; }

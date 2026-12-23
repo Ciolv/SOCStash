@@ -23,3 +23,8 @@ path = [
 ]
 SPDX-FileCopyrightText = ["2026 Lucide Icons and Contributors", "2013-present Cole Bemis"]
 SPDX-License-Identifier = "ISC AND MIT"
+
+[[annotations]]
+path = "docs/reference/ui-audit/*.png"
+SPDX-FileCopyrightText = "2026 Ciolv <Ciolv@proton.me>"
+SPDX-License-Identifier = "CC-BY-SA-4.0"

@@ -18,7 +18,8 @@ public partial class StashPanel
     private PoolDraft? _poolDraft;
     private LanguagePool? _deletingPool;
     private string? _poolError;
-    private string? _poolNotice;
+    private string? _overrideError;
+    private PoolNotice[] _poolNotices = [];
     private string _poolId = "";
     private bool _languageFailed;
 
@@ -27,17 +28,18 @@ public partial class StashPanel
         get
         {
             var active = _state?.Stashes.FirstOrDefault(stash => stash.Id == _state.ActiveId);
-            var poolId = _groups.FirstOrDefault(group => group.Id == _activeGroup)?.PoolId;
-            return _languageFailed ? new(null, []) : LanguageContext.Resolve(_pools, poolId, active?.LanguageOverrideId);
+            return _languageFailed ? new(null, []) :
+                LanguageContext.Resolve(_pools, ActivePool?.Id, active?.LanguageOverrideId);
         }
     }
 
-    private string DefaultLanguageLabel(LanguageContext language)
+    private LanguagePool? ActivePool
     {
-        var poolId = _groups.FirstOrDefault(group => group.Id == _activeGroup)?.PoolId;
-        var pool = _pools.FirstOrDefault(item => item.Id == poolId);
-        var label = ShortLanguage(language.EffectiveId);
-        return pool is null ? label : $"{pool.Name} · {label}";
+        get
+        {
+            var poolId = _groups.FirstOrDefault(group => group.Id == _activeGroup)?.PoolId;
+            return _pools.FirstOrDefault(item => item.Id == poolId);
+        }
     }
 
     private async Task<LanguageContext> ReadLanguageAsync()
@@ -50,11 +52,11 @@ public partial class StashPanel
     {
         _pools = view?.Pools ?? [];
         _languageFailed = view?.Failed == true;
-        if (view?.Notices is { Length: > 0 } notices) _poolNotice = FormatNotices(notices);
+        if (view?.Notices is { Length: > 0 } notices) _poolNotices = notices;
     }
 
     private string FormatNotices(PoolNotice[] notices) =>
-        string.Join(" ", notices.Select(n => Format(n.Key, n.Args)));
+        string.Join(" ", notices.Select(n => Format(n.Key, GroupImportReview.NoticeArgs(n))));
 
     private string ShortLanguage(string? id) => id == "kql" ? "KQL" : Registered(id);
 
@@ -97,7 +99,7 @@ public partial class StashPanel
         try
         {
             var expected = original is null ? [] : Assigned(original).Select(g => g.Id).ToArray();
-            await GroupCallAsync<object?>("changePool", original, next, expected);
+            await _module!.InvokeVoidAsync("changePool", original, next, expected);
             CancelPool();
             await RefreshStashes();
         }
@@ -109,16 +111,16 @@ public partial class StashPanel
 
     private Task ChooseLanguageAsync(Stash target, string? value) => RunGroupAsync(async () =>
     {
-        _poolError = null;
+        _overrideError = null;
         try
         {
-            var saved = await GroupCallAsync<bool>("changeLanguage", target.Id, target.CreationUrl,
+            var saved = await _module!.InvokeAsync<bool>("changeLanguage", target.Id, target.CreationUrl,
                 target.LanguageOverrideId, string.IsNullOrEmpty(value) ? null : value);
-            if (!saved) _poolError = Label("poolFailed");
+            if (!saved) _overrideError = Label("poolFailed");
         }
         catch (JSException)
         {
-            _poolError = Label("poolFailed");
+            _overrideError = Label("poolFailed");
         }
         await RefreshStashes();
     });

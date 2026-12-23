@@ -56,6 +56,17 @@ export function observeFieldActions(
     positionActions(trigger, popover, point);
     popover.querySelector("button")?.focus({ preventScroll: true });
   }
+  window.addEventListener(
+    "resize",
+    () => {
+      if (!menu.matches(":popover-open")) return;
+      const trigger = owner?.querySelector<HTMLButtonElement>(".pair-more");
+      if (trigger?.isConnected && trigger.checkVisibility())
+        positionActions(trigger, menu);
+      else menu.hidePopover();
+    },
+    options,
+  );
   // Firefox can fire contextmenu on press and light-dismiss an auto popover on release.
   let pending: { row: HTMLElement; point: Point } | undefined;
   function cancelContextMenu() {

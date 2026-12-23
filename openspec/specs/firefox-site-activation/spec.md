@@ -189,7 +189,7 @@ it SHALL dispatch to eligible open documents using BIND-01 §9 without requiring
 
 ### Requirement: Accessible toolbar activation popup
 
-The Firefox toolbar popup SHALL follow the sidebar appearance preference, default to the system theme,
+The Firefox toolbar popup SHALL follow the sidebar appearance preference, use Firefox before the OS in System mode,
 and provide visible localized names, keyboard focus and textual feedback for site activation and sidebar access.
 
 #### Scenario: Enable a supported site
