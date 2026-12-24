@@ -941,3 +941,136 @@ test("site feedback stacks and grants five fresh seconds after review", async ({
   await expect(rows).toHaveCount(0);
   await expect(page.locator("#ip")).toBeFocused();
 });
+
+async function kibana(page: Page, route: string, html: string) {
+  await page.route("https://kibana.example/**", (r) =>
+    r.fulfill({ contentType: "text/html", body: "<html></html>" }),
+  );
+  await page.goto("https://kibana.example/app/" + route);
+  await prepare(page, "<section>".repeat(14) + html + "</section>".repeat(14));
+}
+
+for (const route of ["discover#/", "security/alerts", "security/timelines"]) {
+  test(
+    "Kibana " +
+      route +
+      " offers each value without turning the header into a capture target",
+    async ({ page }) => {
+      const row = (text: string) =>
+        '<div role="row"><div role="gridcell" data-gridcell-column-id="host.name">' +
+        '<div data-datagrid-cellcontent="true"><a href="#normal">' +
+        text +
+        "</a></div>" +
+        '<span aria-hidden="true">↵</span></div></div>';
+      await kibana(
+        page,
+        route,
+        '<div role="grid" data-test-subj="euiDataGridBody">' +
+          '<div role="columnheader" data-gridcell-column-id="host.name">' +
+          '<div class="euiDataGridHeaderCell__content">' +
+          '<span data-test-subj="unifiedDataTableColumnTitle">Host</span></div>' +
+          '<button aria-label="Column actions"></button></div>' +
+          row("workstation") +
+          row("laptop") +
+          "</div>",
+      );
+      const initial = await page.locator("body").innerHTML();
+      await page.keyboard.down("Control");
+      await expect(
+        page.locator("div[aria-hidden=true] >> css=div"),
+      ).toHaveCount(3);
+      await page.getByText("Host", { exact: true }).click();
+      await page.getByText("laptop", { exact: true }).click();
+      await page.keyboard.up("Control");
+      expect(
+        await page.evaluate(() => Reflect.get(globalThis, "captured")),
+      ).toMatchObject([{ detectedDraft: { key: "Host", value: "laptop" } }]);
+      expect(page.url()).not.toContain("#normal");
+      await page.keyboard.press("Control+Shift+Space");
+      await page
+        .getByRole("button", { name: "Host: workstation" })
+        .press("Enter");
+      expect(
+        await page.evaluate(() => Reflect.get(globalThis, "captured")),
+      ).toMatchObject([
+        { detectedDraft: { key: "Host", value: "laptop" } },
+        { detectedDraft: { key: "Host", value: "workstation" } },
+      ]);
+      expect(await page.locator("body").innerHTML()).toEqual(initial);
+      await page.getByText("laptop", { exact: true }).click();
+      expect(page.url()).toContain("#normal");
+    },
+  );
+}
+
+test("Kibana refuses a recycled Discover detail value in the open chooser", async ({
+  page,
+}) => {
+  await kibana(
+    page,
+    "discover",
+    '<div role="grid" data-test-subj="euiDataGridBody"><div role="row">' +
+      '<div role="gridcell" data-gridcell-column-id="name"><div class="kbnDocViewer__fieldName">event.id</div></div>' +
+      '<div role="gridcell" data-gridcell-column-id="value"><div class="kbnDocViewer__value">007</div></div>' +
+      "</div></div>",
+  );
+  await page.keyboard.press("Control+Shift+Space");
+  const choice = page.getByRole("button", { name: "event.id: 007" });
+  await expect(choice).toBeFocused();
+  await page
+    .locator(".kbnDocViewer__value")
+    .evaluate((e) => (e.textContent = "008"));
+  await choice.press("Enter");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toEqual([]);
+  await page.keyboard.press("Control+Shift+Space");
+  await page.getByRole("button", { name: "event.id: 008" }).press("Enter");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toMatchObject([{ detectedDraft: { key: "event.id", value: "008" } }]);
+});
+
+test("Kibana alert details capture the field instead of copy markers or controls", async ({
+  page,
+}) => {
+  await kibana(
+    page,
+    "security/alerts?timeline=(isOpen:!t)",
+    "<table><tbody><tr>" +
+      "<td><button>Pin</button></td>" +
+      '<td><div data-test-subj="securitySolutionFlyoutTableFieldNameCellText">event.id</div></td>' +
+      '<td><div data-test-subj="event-field-event.id"><span>007</span></div><span aria-hidden="true">↵</span></td>' +
+      "</tr></tbody></table>",
+  );
+  await page.keyboard.down("Control");
+  await page.getByText("007", { exact: true }).click();
+  await page.keyboard.up("Control");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toMatchObject([{ detectedDraft: { key: "event.id", value: "007" } }]);
+});
+
+test("Kibana Summary lists expose their individual fields without a compound value", async ({
+  page,
+}) => {
+  await kibana(
+    page,
+    "security/alerts?timeline=(activeTab:esql,isOpen:!t)",
+    '<div data-test-subj="timeline-tab-content-esql"><div role="grid" data-test-subj="euiDataGridBody">' +
+      '<div role="columnheader" data-gridcell-column-id="_source">' +
+      '<div class="euiDataGridHeaderCell__content">Summary</div></div>' +
+      '<div role="row"><div role="gridcell" data-gridcell-column-id="_source">' +
+      '<div data-datagrid-cellcontent="true"><span><dl data-test-subj="discoverCellDescriptionList">' +
+      "<dt>hits</dt><dd>6</dd><dt>user</dt><dd>sample</dd></dl></span></div></div></div></div></div>",
+  );
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(page.getByRole("button")).toHaveText([
+    "hits: 6",
+    "user: sample",
+  ]);
+  await page.getByRole("button", { name: "hits: 6" }).press("Enter");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toMatchObject([{ detectedDraft: { key: "hits", value: "6" } }]);
+});

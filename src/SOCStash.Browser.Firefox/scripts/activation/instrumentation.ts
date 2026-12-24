@@ -21,6 +21,8 @@
   let snapshot: (() => Draft | undefined) | undefined;
   let listeners: AbortController | undefined;
   type Candidate = {
+    profile?: boolean;
+    column?: boolean;
     label: HTMLElement;
     value: HTMLElement;
     key: string;
@@ -279,6 +281,7 @@
     if (!overlay) return;
     const root = overlay.shadowRoot!;
     root.replaceChildren();
+    const drawnHeaders = new Set<HTMLElement>();
     for (const candidate of candidates) {
       const a = candidate.label.getBoundingClientRect();
       const b = candidate.value.getBoundingClientRect();
@@ -290,8 +293,11 @@
         0,
         Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom),
       );
-      const rects =
-        Math.hypot(gapX, gapY) > 32
+      const rects = candidate.column
+        ? drawnHeaders.has(candidate.label)
+          ? [b]
+          : [a, b]
+        : Math.hypot(gapX, gapY) > 32
           ? [a, b]
           : [
               {
@@ -301,6 +307,7 @@
                 bottom: Math.max(a.bottom, b.bottom),
               },
             ];
+      if (candidate.column) drawnHeaders.add(candidate.label);
       for (const rect of rects) {
         // Keep both the two-pixel border and its contrasting edge clear of the text.
         const inset = 3;
@@ -465,7 +472,13 @@
         (item) =>
           item.label === candidate.label && item.value === candidate.value,
       );
-    if (!current) {
+    if (
+      !current ||
+      (candidate.profile &&
+        (!current.profile ||
+          candidate.key !== current.key ||
+          candidate.text !== current.text))
+    ) {
       showStatus(label("detectedUnavailable"), "error");
       return;
     }
@@ -1110,7 +1123,9 @@
     const cell = target.closest("th, td");
     if (
       !cell ||
-      !candidates.some(({ label, value }) => label === cell || value === cell)
+      !candidates.some(
+        ({ label, value }) => cell.contains(label) || cell.contains(value),
+      )
     )
       return false;
 
@@ -1181,7 +1196,8 @@
             pendingCandidate = candidates
               .filter(
                 (candidate) =>
-                  within(candidate.label.getBoundingClientRect()) ||
+                  (!candidate.column &&
+                    within(candidate.label.getBoundingClientRect())) ||
                   within(candidate.value.getBoundingClientRect()),
               )
               .sort((a, b) => {
