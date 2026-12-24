@@ -26,12 +26,13 @@ Follow the relevant change's tasks. Archived proposals can contain obsolete path
 Paths below start in [Core](../../src/SOCStash.Core/), [Common](../../src/SOCStash.Browser.Common/)
 or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) by the example filenames.
 
-- **Feedback and errors.** Common `Notification.razor` uses `Alert` for urgent announcements and `Failed`
-  for styling. A failure can still use polite status. Use `SettingsError` for headed alerts and
-  `TransferNotice` for timed transfer success. See `SharedControlsTests.cs` and `settings-errors.spec.ts`.
+- **Feedback and errors.** Common `ToastCenter.cs` and `ToastStack.razor` share sidebar feedback and Undo.
+  Firefox `scripts/activation/instrumentation.ts` renders website notifications even with the sidebar closed.
+  Use `SettingsError` for headed alerts.
+  See `pair-removal.spec.ts`, `detected-capture.spec.ts` and `settings-errors.spec.ts`.
 - **Preferences and themes.** Common `PreferenceNavigation.cs` defines pages and shortcuts. `ThemeOption.cs`
-  supplies options to Firefox `Pages/Home.razor`. Reuse `scripts/activation/theme.ts` for persistence and
-  Firefox appearance updates. Keep the saved choice separate from the effective theme.
+  and `ToastCorner.cs` supply options to Firefox `Pages/Home.razor`. Reuse `scripts/activation/theme.ts` for
+  persistence and Firefox appearance updates. Keep the saved choice separate from the effective theme.
   Localize labels in `wwwroot/_locales/en/messages.json`. See `preferences.spec.ts` and `popup.spec.ts`.
 - **Import and export.** Common `JsonTransferActions` and the import review components handle shared UI.
   Firefox `PreferenceTransfer.razor` coordinates full preferences. See `preferences-transfer.spec.ts`.

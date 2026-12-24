@@ -6,10 +6,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Resume an investigation
 
-Save a creation URL on a stash, then switch to another stash. Return to that record by activating
-its tab or loading it again on a managed site with access. If the record identifies one inactive
-stash, the SOCStash sidebar in that window offers to activate it. Opening the link from the stash
+[Save a URL](keep-an-investigation-stash.md#save-and-reopen-the-investigation-url), then switch stashes.
+Return to the record by activating its tab or loading it again on an enabled site. If the record matches
+one inactive stash, the sidebar in that window offers to activate it. Opening the link from the stash
 itself skips the offer.
+
+![A resume offer identifies the stash and offers Activate, Not now and a site mute](../images/user/resume.png)
 
 The sidebar stays closed until you open it. Open it within 15 seconds of returning to the record
 to see a pending offer. Switching tabs or navigating away clears the offer.

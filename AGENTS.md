@@ -12,6 +12,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
   and run project tests. Archive only with explicit approval.
 - Consult the [vision](docs/explanation/vision-and-mission.md) and [stack](docs/reference/tech-stack-reference.md).
   Follow Diátaxis in `docs/`. Record architecture decisions in `adr/`.
+- Update affected guides in the same change as user-visible behaviour or developer commands.
+  Refresh screenshots when the steps they illustrate change. Use safe fixture data and descriptive alt text.
 
 ## Keep behaviour in one place
 
