@@ -55,8 +55,9 @@ and [audience](docs/explanation/audience.md) for the full picture.
 
 The project is currently in an MVP state.
 
-- MVP is focssed on Firefox as Browser and Elastic/Kibana as SIEM (Discover, alert tables, event flyouts).
-- MVP main focus for query templates is Elastic KQL.
+- Firefox supports [field capture in Kibana](docs/how-to-guides/use-stash-workspace.md#capture-a-kibana-field)
+  in Discover, Alerts and Timeline.
+- [Query templates](docs/how-to-guides/use-query-templates.md) support KQL, Lucene and ES|QL string literals.
 - MVP keeps future portability for Chromium based browsers, as well as other query languages, SIEM
   and EDR tools in mind for every architectural and design decision.
 - MVP strictly isolates core functionality from browser code, for potential reuse in a desktop,

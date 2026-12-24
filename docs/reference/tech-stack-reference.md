@@ -63,9 +63,12 @@ See [Run browser tests](../how-to-guides/run-browser-tests.md) for setup and com
 
 ### Target systems
 
-| System           | Version | Query language |
-| ---------------- | ------- | -------------- |
-| Elastic / Kibana | (tbd.)  | KQL            |
+| System           | Capture views              | Template output     |
+| ---------------- | -------------------------- | ------------------- |
+| Elastic / Kibana | Discover, Alerts, Timeline | KQL, Lucene, ES\|QL |
+
+See [verification scope](requirement-coverage.md#query-output-adapters) for the layouts and test evidence.
+Template formatting works locally and does not require an Elastic connection.
 
 ### Dependencies policy
 

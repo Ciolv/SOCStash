@@ -45,7 +45,12 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Reuse `scripts/operation-queue.ts` for sequencing. Each editor owns its save policy. See `editor-recovery.test.ts`.
 - **Site access and capture.** Firefox `scripts/activation/coordinator.ts` checks access,
   `scripts/capture/detection.ts` finds candidates and Core `Stashes` applies capture rules.
-  See `activation-coordinator.test.ts`, `capture.spec.ts` and `detected-capture.spec.ts`.
+  Kibana profiles in `scripts/capture/detection.ts` associate visible fields before generic detection.
+  See `activation-coordinator.test.ts`, `detection.test.ts`, `kibana.test.ts`, `capture.spec.ts`
+  and `detected-capture.spec.ts`.
+- **Query output.** Core `Languages/LanguageRegistry.cs` validates built-in formats for pools and templates.
+  `Languages/Elastic/ElasticOutput.cs` owns the `kql`, `lucene` and `esql` literal rules.
+  See `QueryAdapterTests.cs` for conformance and `DependencyTests.cs` for provider boundaries.
 - **Languages and templates.** Start in Core `Languages/LanguageContext.cs` for eligibility and
   `Templates/QueryTemplate.cs` for templates. Firefox `Templates/TemplatePanel.razor` displays results.
   See `languages.spec.ts` and `TemplatePanelTests.cs`.

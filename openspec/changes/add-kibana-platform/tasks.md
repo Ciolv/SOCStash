@@ -1,0 +1,33 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Tasks
+
+## 1. Built-in query formats
+
+- [x] 1.1 Specify PLAT-01 and PLAT-02 in requirements and reconcile CAP-03 with the profile scenarios.
+- [x] 1.2 Test duplicate and incomplete registrations and check all three Elastic formats in QueryAdapterTests.
+- [x] 1.3 Compose validated formats in Core and verify the provider boundary with ArchUnitNET.
+- [x] 1.4 Update the code map and tech stack and check the documented owners and IDs against the registry.
+
+## 2. Kibana field capture
+
+- [x] 2.1 Inspect Kibana and reproduce representative view structures in safe local fixtures.
+- [x] 2.2 Implement scoped profiles and test precedence, fallback, ambiguity, visibility and limits in Vitest.
+- [x] 2.3 Verify keyboard and pointer capture, stale rows and unchanged page behavior in browser workflows.
+- [x] 2.4 Update README, guides, screenshots where needed and coverage with observed and fixture-tested scope.
+
+## 3. Integration
+
+- [x] 3.1 Run strict OpenSpec validation and the local .NET, unit and browser suites and record any limitations.
+- [x] 3.2 Complete independent review and pre-commit checks and resolve any findings.
+
+## Verification scope
+
+Local checks covered the .NET solution, Vitest, the Firefox detected capture suite and selected
+sidebar workflows. The wider Firefox run stopped after timeouts under load. Affected workflows
+passed in serial runs. The 50 ms discovery check exceeded its budget under contention and passed
+in isolation at 39 ms. Live Kibana inspection and manual searches were separate from fixture tests.

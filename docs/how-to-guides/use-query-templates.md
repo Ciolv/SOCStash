@@ -21,6 +21,19 @@ Use the [two sample fields](../tutorials/first-investigation.md) or adapt the na
 Keys match exactly, including whitespace and case. To reference a key containing braces, use a
 JSON string inside the placeholder, such as `{{"a}b"}}`. Type `\{{` to emit literal opening braces.
 
+## Choose the template language
+
+Match the language to the destination editor. For a stash containing `host.name` with the value
+`web-01`, use one of these examples.
+
+- For Kibana Query Language or Lucene, `host.name: {{host.name}}` copies `host.name: "web-01"`.
+- For ES|QL, `FROM logs-* | WHERE host.name == {{host.name}}` copies
+  `FROM logs-* | WHERE host.name == "web-01"`. Replace `logs-*` with your index pattern.
+
+Each placeholder supplies one quoted string, even when the value looks like a number.
+KQL and ES|QL escape tabs and line breaks. Lucene rejects those values. If copying fails,
+review the field and the selected language before pasting. Your clipboard may still hold older text.
+
 ## Copy a query
 
 Return to **Workspace** and choose **Host and IP** under **Query templates**. Paste into a private editor.

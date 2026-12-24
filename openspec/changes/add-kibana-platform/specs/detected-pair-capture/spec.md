@@ -1,0 +1,64 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+## MODIFIED Requirements
+
+### Requirement: Resolve structural and nearby field associations
+
+The extension SHALL extend bounded discovery to declarative structural rules and nearby labels under
+CAP-03 and CAP-04. The shipped profiles SHALL follow PLAT-02.
+
+#### Scenario: Nearby labels and terms
+
+- **WHEN** a visible control or link follows an unbound label directly or through one wrapper level
+  or a single definition follows a term
+- **THEN** the pair is eligible with its current visible value unless a stronger association applies
+- **AND** unrelated controls and multiple fields in a container are never combined into a pair
+
+#### Scenario: Matching declarative selectors
+
+- **WHEN** a matching URL rule supplies an unambiguous visible label and value
+- **THEN** that association takes precedence over built-in detection for the field
+- **AND** missing or invalid matches silently fall back to ordinary detection
+
+## ADDED Requirements
+
+### Requirement: Capture visible Kibana fields
+
+On authorized Kibana routes the extension SHALL resolve each unambiguous visible field and value under
+PLAT-02, using the existing CAP-03 limits and CAP-04 capture path.
+
+#### Scenario: An analyst chooses a visible field
+
+- **WHEN** a supported Discover, Alerts or Timeline view shows a value with one identifiable visible field label
+- **THEN** the pointer and keyboard paths offer the same field and current value
+- **AND** choosing a value saves only that pair and uses CAP-07 feedback without changing the page
+
+#### Scenario: Several rows share one visible header
+
+- **WHEN** a Kibana grid links multiple values to the same visible column header
+- **THEN** each value independently selects its pair using the visible header text
+- **AND** clicking the shared header cannot capture an arbitrary row
+
+#### Scenario: Summary lists contain multiple fields
+
+- **WHEN** a Summary cell contains separate visible terms and values
+- **THEN** each unambiguous pair is selectable independently and the whole list is never offered as a value
+
+#### Scenario: The page uses virtualized rows
+
+- **WHEN** a previously offered field or value has changed or left the viewport before capture
+- **THEN** the extension does not save the stale pair
+
+#### Scenario: Deeply nested content
+
+- **WHEN** a matching container lies beneath application layout wrappers
+- **THEN** discovery applies the depth limit from that container and shares the scan budget with generic detection
+
+#### Scenario: Outside the supported structure
+
+- **WHEN** the route appears only in a query parameter or the field relationship is ambiguous
+- **THEN** the profile contributes no candidate and ordinary detection remains available

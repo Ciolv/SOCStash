@@ -36,8 +36,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 ## Requirements specification (working draft)
 
 Status: `CAP-01` – `CAP-07`, `STASH-01` – `STASH-10`, `GRP-01` – `GRP-04`, `USE-01` – `USE-03`,
-`TPL-01` – `TPL-03`, `LANG-01` – `LANG-04`, and `BIND-01` – `BIND-03` specified, replacing wish-list
-items 1-29. `PREF-01` defines a combined file using the existing transfer formats.
+`TPL-01` – `TPL-03`, `LANG-01` – `LANG-04`, `BIND-01` – `BIND-03` and `PLAT-01` – `PLAT-02` specified,
+replacing wish-list items 1-29. `PREF-01` defines a combined file using the existing transfer formats.
 
 ### Conventions
 
@@ -285,6 +285,8 @@ item 3
 6. **Highlight geometry.** Each candidate MUST render an outline over the label and the value
    element. When the two regions are contiguous, one outline MUST encompass both; when they are
    separated by more than 32 px, two outlines MUST be rendered belonging to the same click target.
+   For a profile that associates cells with a column header, the header MUST have a separate
+   outline and only each value MUST act as its pair's click target. A header alone MUST NOT select a row.
 7. **Candidate scope.** Scanning MUST be limited to the currently rendered viewport. Labels and
    values inside result tables, record/detail views, and key-value lists MUST all be eligible. Link
    values MUST remain eligible.
@@ -304,7 +306,9 @@ item 3
     The budget does not guarantee end-to-end latency on a page requiring layout. Exceeding the cap
     MUST truncate the candidate set, not degrade scan time.
 14. **Profiles are data.** Profiles MUST be declarative (URL pattern → structural selectors) and MUST
-    NOT contain executable logic. MVP MUST ship zero profiles.
+    NOT contain executable logic. The platform requirements define which profiles ship.
+    For a matched profile, the depth limit in §13 starts at its structural container. The time
+    and candidate limits apply across all profiles and ordinary detection together.
 15. **Re-anchoring.** Highlights MUST re-anchor on scroll and resize, throttled to one animation
     frame; highlights whose target leaves the viewport MUST be removed.
 
@@ -325,7 +329,6 @@ identical to what the user reads.
 | Traversal depth         | ≤12                                                            | Deep wrapper chains add cost without pairs                                       |
 | Overlap resolution      | smallest candidate wins                                        | Most specific pairing is intended                                                |
 | Layering                | top of the extension's own stacking context, fixed positioning | Above page content without touching it                                           |
-| Profiles in MVP         | none                                                           | Heuristics must stand alone; SIEM profiles arrive with `PLAT-*`                  |
 | Profile precedence      | longest literal URL prefix → specificity → document order      | Deterministic, no user arbitration                                               |
 
 **MVP capture scope**
@@ -2492,6 +2495,41 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 9. **Known limits.** Sidebar interaction does not grant `activeTab`. A URL unavailable to the
    extension MUST yield no match. Closing the sidebar tears down its document (`BIND-02 §5`)
    and MUST NOT trigger a fallback notification on the page.
+
+### PLAT-01: Adapter contract and output-format registry
+
+**Release:** MVP · **MoSCoW:** Must · **Trace:** derived from `LANG-01` and `TPL-01`
+
+1. **Registration.** Each built-in output adapter MUST supply a nonblank case-sensitive ID,
+   a nonblank display label and a whole-value formatter for each language. The registry MUST
+   reject duplicate IDs within or across adapters and incomplete entries before exposing any choices.
+2. **Lookup.** Language settings and query templates MUST use the same immutable registry.
+   Only the exact registered ID MUST select its formatter. Unknown IDs and unrepresentable
+   values MUST fail without returning raw data or copying partial output.
+3. **Conformance.** Tests MUST cover registration conflicts, incomplete formats, exact lookup and
+   the literal and rejection rules of each shipped language. No query execution is required.
+4. **Capture.** A platform MAY supply declarative capture profiles under `CAP-03 §8, §13–14`.
+   They MUST NOT grant access, change language choices or alter the host page.
+
+### PLAT-02: Elastic and Kibana reference adapter
+
+**Release:** MVP · **MoSCoW:** Must · **Depends on:** `PLAT-01`, `CAP-03`, `CAP-04` · **Trace:** item 3 and `TPL-01`
+
+1. **Formats.** Kibana Query Language (`kql`), Lucene (`lucene`) and ES|QL (`esql`) MUST render one
+   double-quoted string per value. Escape double quotes and backslashes and preserve whitespace,
+   leading zeros, wildcard characters and valid Unicode text.
+2. **Rejection.** KQL and ES|QL MUST escape tab, carriage return and line feed as `\t`, `\r` and `\n`.
+   Lucene MUST reject those characters. All three MUST reject other control characters and
+   unpaired surrogates.
+3. **Scope.** On authorized Discover, Alerts and Timeline views, a profile MUST match both a
+   supported route and a recognized field structure. A route mentioned only in a query parameter
+   MUST NOT activate the profile. A miss MUST leave generic detection available.
+4. **Fields.** A visible value MUST resolve to one visible field label in the same grid or detail
+   structure. Structural identifiers MAY link elements but MUST NOT supply the captured text.
+   Where multiple rows share a header, each cell MUST be independently selectable by value.
+   A Summary list MUST expose each unambiguous term and value separately, never the entire list.
+5. **Capture.** Pointer and keyboard capture MUST use the current pair and existing `CAP-07`
+   feedback. A recycled row MUST NOT cause a stale pair to be saved.
 
 ### Future backlog
 
