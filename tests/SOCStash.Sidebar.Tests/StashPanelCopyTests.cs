@@ -12,13 +12,16 @@ namespace SOCStash.Sidebar.Tests;
 
 public sealed partial class StashPanelTests
 {
+    private const string CopySuccess = ".toast-stack .toast[data-stash-owner]:not(.undo-toast) p:not([role=alert])";
+
     [Theory]
     [InlineData("key", "field")]
     [InlineData("value", "007\t{field}\nsecond line")]
     [InlineData("pair", "field: 007\t{field}\nsecond line")]
     public async Task FieldActionCopiesExactlyTheRequestedText(string action, string expected)
     {
-        var module = SetUpModule();
+        var clock = new UndoClock();
+        var module = SetUpModule(clock);
         var pair = First.Pairs[0] with { Value = "007\t{field}\nsecond line" };
         var state = new StashState(First.Id, [First with { Pairs = [pair] }]);
         module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
@@ -29,6 +32,16 @@ public sealed partial class StashPanelTests
         await panel.InvokeAsync(() => panel.Instance.RunFieldAction(First.Id, pair.Seq, action));
 
         Assert.Single(write.Invocations);
+        var notice = action switch
+        {
+            "key" => $"Copied name: {expected}",
+            "value" => $"Copied value: {expected}",
+            _ => $"Copied {expected}."
+        };
+        Assert.Equal(notice, panel.Find(CopySuccess).TextContent);
+        Assert.Equal(notice, panel.Find(".toast-announcement").TextContent);
+        await panel.InvokeAsync(() => clock.Advance(5));
+        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(".toast")));
     }
 
     [Fact]
@@ -104,7 +117,7 @@ public sealed partial class StashPanelTests
 
         await panel.InvokeAsync(() => panel.Instance.CopyPair(First.Id, pair.Seq));
 
-        Assert.Equal($"Copied {pair.Key}: {pair.Value}.", panel.Find(".pair-copy-status").TextContent);
+        Assert.Equal($"Copied {pair.Key}: {pair.Value}.", panel.Find(CopySuccess).TextContent);
         Assert.Single(panel.FindAll(".undo-toast"));
         Assert.Equal(focusCalls, module.Invocations.Count(item => item.Identifier == "focusStashControl"));
         await panel.Find(".undo-stack").FocusInAsync();
@@ -112,9 +125,9 @@ public sealed partial class StashPanelTests
         Assert.Single(panel.FindAll(".undo-toast"));
         await panel.Find(".undo-stack").FocusOutAsync();
         await panel.InvokeAsync(() => clock.Advance(4));
-        Assert.NotEmpty(panel.Find(".pair-copy-status").TextContent);
-        await panel.Find(".pair-copy-status").ParentElement!.QuerySelector("button")!.ClickAsync(new());
-        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(".pair-copy-status")));
+        Assert.NotEmpty(panel.Find(CopySuccess).TextContent);
+        await panel.Find(CopySuccess).ParentElement!.QuerySelector("button")!.ClickAsync(new());
+        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(CopySuccess)));
         Assert.Single(panel.FindAll(".undo-toast"));
         await panel.InvokeAsync(() => clock.Advance(1));
         await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(".undo-toast")));
@@ -138,7 +151,7 @@ public sealed partial class StashPanelTests
         await olderCopy;
 
         Assert.Single(rejected.Invocations);
-        Assert.Empty(panel.FindAll(".pair-copy-status"));
+        Assert.Empty(panel.FindAll(CopySuccess));
         Assert.Equal("Could not copy the pair.", panel.Find(".pair-copy-error").TextContent);
         Assert.Equal(2, panel.FindAll(".stash-value").Count);
     }

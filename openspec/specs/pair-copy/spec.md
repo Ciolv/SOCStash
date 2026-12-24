@@ -78,8 +78,8 @@ The sidebar SHALL use the clipboard binding in `BIND-02 §7–8` and report the 
 #### Scenario: The write resolves successfully
 
 - **WHEN** the initiating sidebar's clipboard write succeeds
-- **THEN** a brief localized and accessible status identifies the copied field or pair with long values abbreviated
-- **AND** the status does not move focus or open another surface
+- **THEN** the sidebar stack identifies the copied field or pair in a localized toast, abbreviating long values
+- **AND** the status is announced without moving focus and expires under `CAP-07 §6–10`
 
 #### Scenario: The write is rejected
 

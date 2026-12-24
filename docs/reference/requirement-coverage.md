@@ -220,7 +220,8 @@ Evidence: [pair copy spec][copy-spec], [archived Firefox ESR findings][copy-find
 
 Pointer copy uses the specified 500 ms window for a field. The pair button and contextual menu copy immediately.
 A native double-click recognized after that window can open the editor after the first click has copied.
-The [rendered workflows][copy-workflows] cover the separate actions, keyboard menu, F2, deletion and undo.
+The [rendered workflows][copy-workflows] cover each copy action, the shared sidebar toast and announcement,
+keyboard menu, F2, deletion and undo.
 The archived Firefox ESR findings predate the change to field clicks. Cmd+C routing is covered by
 adapter tests but was not verified in a packaged macOS build. See [active stash bulk copy](#active-stash-bulk-copy)
 for whole-stash copy and [query templates](#query-templates) for formatted queries.

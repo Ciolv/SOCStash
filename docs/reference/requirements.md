@@ -1594,9 +1594,8 @@ item 17
    recognized after the delay can open the editor after the first click has already copied.
 7. **Control clicks excluded.** Activating a row control MUST NOT also trigger delayed field copy.
 8. **Drags excluded.** A press-and-release that produced a text selection MUST NOT copy (`USE-01 §12`).
-9. **Feedback.** A successful copy MUST show a brief non-modal confirmation in the view naming what was
-   copied (the chosen field or pair, with long values abbreviated) for ~1.5 s. It MUST NOT move focus
-   and MUST NOT open anything.
+9. **Feedback.** A successful copy MUST show a toast in the shared sidebar stack (`CAP-07 §6–10`).
+   It MUST identify the chosen field or pair, abbreviate long values and leave focus unchanged.
 10. **Failure.** A rejected clipboard write MUST NOT be reported as success. The user MUST be shown an
     error, and the pair's key and value MUST remain selectable so the copy can be completed manually.
 11. **Keyboard equivalent.** With a pair focused in the view, `Ctrl`+`C` (`Cmd`+`C` on macOS) MUST copy
@@ -1621,7 +1620,7 @@ Deferring dispatch gives a second press time to cancel the copy while keeping th
 | Space after colon    | exactly one                                               | Consistent with the `key: value` output rationale |
 | Value transformation | none                                                      | `CAP-05 §5` forbids interpretation                |
 | Dispatch             | 500 ms after the first click, cancelled by a second press | Bounded delay without relying on system settings  |
-| Feedback             | ~1.5 s in-view confirmation                               | Confirms the right pair without interrupting      |
+| Feedback             | ~5 s sidebar toast                                        | Confirms the right pair without interrupting      |
 | Keyboard path        | `Ctrl`/`Cmd`+`C`, no deferral                             | No gesture ambiguity to resolve                   |
 | Failure              | error + manually selectable text                          | A failed copy must not look like a success        |
 | Expiry activity      | none                                                      | Copy is a read                                    |
