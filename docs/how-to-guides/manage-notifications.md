@@ -17,7 +17,16 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 ![Appearance with Website notification position set to Bottom right](../images/user/website-position.png)
 
 The setting applies to all enabled sites in this profile. [Transfer all settings](transfer-preferences.md)
-includes the corner. Sidebar actions always show their notifications at the bottom of the sidebar.
+includes the corner.
+
+While you hold Ctrl, clicks pass through website notifications to the fields underneath.
+Release Ctrl to use the notification controls.
+
+![Bottom-right notification confirming that workstation-07 was saved to Stash 1](../images/user/site-toast.png)
+
+Sidebar notifications have a reserved area at the bottom, so you can keep using the controls above.
+
+![Template saved notification below the query template list in the sidebar](../images/user/sidebar-toast.png)
 
 ## Read or dismiss a stack
 
