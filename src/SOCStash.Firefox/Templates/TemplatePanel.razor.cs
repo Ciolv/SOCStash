@@ -75,11 +75,24 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private string? _manual;
     private Picker? _picker;
     private ElementReference _dialog;
+    private ElementReference _newTemplate;
     private int _version;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) await InitializeAsync();
+        if (_focusAfterSave is { } name && _module is not null)
+        {
+            _focusAfterSave = null;
+            try
+            {
+                await _module.InvokeVoidAsync("restoreTemplateFocus", _newTemplate, name);
+            }
+            catch (JSException)
+            {
+                // A failed focus handoff does not invalidate the committed save.
+            }
+        }
         try
         {
             if (_picker is not null && _module is not null) await _module.InvokeVoidAsync("modal", _dialog);

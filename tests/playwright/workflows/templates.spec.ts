@@ -61,6 +61,41 @@ test.beforeEach(async ({ context }) => {
   }, messages);
 });
 
+test("save and edit announce success briefly in the same live region", async ({
+  page,
+}) => {
+  await openStashSidebar(page);
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-templates").click();
+  const panel = page.locator(".template-settings");
+  const status = panel.locator("#template-result");
+  await expect(status).toHaveRole("status");
+  await expect(status).toHaveAttribute("aria-atomic", "true");
+  await expect(status).toBeEmpty();
+  const region = await status.elementHandle();
+  await panel.getByText("New template").click();
+  await panel.getByLabel("Template name").fill("Address");
+  await panel.locator("#tpl-language").selectOption("kql");
+  const source = panel.getByLabel("Query source");
+  const save = panel.getByText("Save template");
+  await source.fill("{{ip}}");
+  await save.click();
+  await expect(status).toHaveText("Template saved.");
+  await expect(panel.getByText("New template")).toBeFocused();
+  const edit = panel.getByRole("button", { name: "Edit template Address" });
+  await edit.click();
+  await expect(status).toBeEmpty();
+  await source.fill("host:{{ip}}");
+  await save.click();
+  await expect(status).toHaveText("Template saved.");
+  await expect(edit).toBeFocused();
+  const search = panel.getByRole("searchbox");
+  await search.focus();
+  await expect(status).toBeEmpty({ timeout: 8000 });
+  await expect(search).toBeFocused();
+  expect(await region.evaluate((node) => node.isConnected)).toBe(true);
+});
+
 test("copies independent occurrences and keeps source after reload", async ({
   page,
 }) => {
@@ -78,6 +113,7 @@ test("copies independent occurrences and keeps source after reload", async ({
   await panel.getByLabel("Query source").fill("{{");
   await panel.getByText("Save template").click();
   await expect(panel.getByRole("alert")).toContainText("braces");
+  await expect(panel.locator("#template-result")).toBeEmpty();
   await panel.getByLabel("Query source").fill("a:{{ip}} b:{{ip}} {{unknown}}");
   await panel.getByText("Save template").click();
   await expect(panel.locator(".template-entry")).toHaveCount(1);
@@ -164,7 +200,7 @@ test("reviews conflicts and offers exact text on clipboard rejection", async ({
   await expect(confirm).toBeDisabled();
   await panel.getByLabel("Resolve conflict").selectOption("Replace");
   await confirm.click();
-  await expect(panel.getByRole("status")).toContainText("replaced 1");
+  await expectTransferNotice(panel, "replaced 1");
   await page.evaluate(() => sessionStorage.setItem("reject", "1"));
   await page.locator("#workspace-back").click();
   await panel.getByRole("button", { name: "Sample", exact: true }).click();
