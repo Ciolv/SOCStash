@@ -2,7 +2,25 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, loadScript, test } from "./coverage-fixture";
+import { openStashSidebar } from "./stash-sidebar";
+import { installTemplateBrowser } from "./template-browser";
 import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+
+const detail = (name: string, type: string, value: string) =>
+  '<table><tr><td><span data-test-subj="securitySolutionFlyoutTableFieldNameCellIcon">' +
+  '<svg width="16" height="16" role="img" aria-label="' +
+  type +
+  '"><title>' +
+  type +
+  "</title></svg></span>" +
+  '<div data-test-subj="securitySolutionFlyoutTableFieldNameCellText">' +
+  name +
+  "</div></td>" +
+  '<td><div data-test-subj="event-field-' +
+  name +
+  '">' +
+  value +
+  "</div></td></tr></table>";
 
 test("Kibana captures persist after same-document navigation in Firefox", async ({
   page,
@@ -11,9 +29,7 @@ test("Kibana captures persist after same-document navigation in Firefox", async 
   await page.route("**/app/discover", (route) =>
     route.fulfill({
       contentType: "text/html",
-      body:
-        '<table><tr><td><div data-test-subj="securitySolutionFlyoutTableFieldNameCellText">event.id</div></td>' +
-        '<td><div data-test-subj="event-field-event.id">007</div></td></tr></table>',
+      body: detail("event.id", "String", "007"),
     }),
   );
   await page.goto("/app/discover#start");
@@ -108,26 +124,64 @@ test("Kibana captures persist after same-document navigation in Firefox", async 
   await page.getByRole("button", { name: "user: sample" }).press("Enter");
   await expect(page.getByRole("status")).toContainText(/saved user: sample/i);
   const timelineUrl = page.url();
-  await page.evaluate(() => {
-    history.replaceState(null, "", "#selection");
-    const text = document.createElement("p");
-    text.textContent = "analyst";
-    document.body.append(text);
-    document.getSelection()!.selectAllChildren(text);
-  });
+  await page.evaluate(
+    (html) => {
+      history.replaceState(null, "", "#selection");
+      document.body.innerHTML = html;
+      document
+        .getSelection()!
+        .selectAllChildren(
+          document.querySelector('[data-test-subj="event-field-count"]')!,
+        );
+    },
+    detail("count", "Number", "42"),
+  );
   await page.keyboard.press("Control+Shift+x");
   const field = page.getByRole("textbox", { name: "Field name" });
-  await field.fill("role");
+  await field.fill("count");
   await field.press("Enter");
   await expect(field).toHaveCount(0);
 
-  const pairs = await page.evaluate(async () => {
+  const state = await page.evaluate(async () => {
     const { peekStoredState } = await import("/js/stashes/store.js");
-    return JSON.parse(await peekStoredState()).stashes[0].pairs;
+    const { exchange } = await import("/js/templates/library.js");
+    await exchange({
+      revision: 0,
+      items: [
+        {
+          name: "Typed",
+          languageId: "kql",
+          body: "id:{{event.id}} count:{{count}}",
+        },
+      ],
+    });
+    return JSON.parse(await peekStoredState());
   });
-  expect(pairs).toMatchObject([
-    { key: "event.id", value: "007", sourceUrl: firstUrl },
-    { key: "user", value: "sample", sourceUrl: timelineUrl },
-    { key: "role", value: "analyst", sourceUrl: page.url() },
+  expect(state.stashes[0].pairs).toMatchObject([
+    {
+      key: "event.id",
+      value: "007",
+      sourceUrl: firstUrl,
+      declaredType: { raw: "String", category: "text" },
+    },
+    {
+      key: "user",
+      value: "sample",
+      sourceUrl: timelineUrl,
+      declaredType: { raw: null, category: "unknown" },
+    },
+    {
+      key: "count",
+      value: "42",
+      sourceUrl: page.url(),
+      declaredType: { raw: "Number", category: "number" },
+    },
   ]);
+
+  await installTemplateBrowser(page.context(), state);
+  await openStashSidebar(page);
+  await page.locator(".template-copy").click();
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("copied")))
+    .toBe('id:"007" count:42');
 });

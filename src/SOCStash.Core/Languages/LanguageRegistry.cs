@@ -7,7 +7,7 @@ using SOCStash.Core.Languages.Elastic;
 
 namespace SOCStash.Core.Languages;
 
-internal sealed record QueryOutput(string Id, string Label, Func<string, string> Quote);
+internal sealed record QueryOutput(string Id, string Label, Func<string, string?, string> Render);
 
 internal sealed class OutputRegistry
 {
@@ -19,7 +19,7 @@ internal sealed class OutputRegistry
         foreach (var format in providers.SelectMany(provider => provider))
         {
             if (string.IsNullOrWhiteSpace(format.Id) || string.IsNullOrWhiteSpace(format.Label) ||
-                format.Quote is null)
+                format.Render is null)
                 throw new ArgumentException("Each query format needs an ID, label and formatter.", nameof(providers));
             formats.Add(format.Id, format);
         }
@@ -30,8 +30,8 @@ internal sealed class OutputRegistry
 
     public IReadOnlyDictionary<string, string> Labels { get; }
 
-    public string Format(string id, string value) =>
-        _outputs.TryGetValue(id, out var output) ? output.Quote(value) : throw new FormatException();
+    public string Format(string id, string value, string? category = null) =>
+        _outputs.TryGetValue(id, out var output) ? output.Render(value, category) : throw new FormatException();
 }
 
 public static class LanguageRegistry
@@ -40,5 +40,6 @@ public static class LanguageRegistry
 
     public static IReadOnlyDictionary<string, string> Labels => Outputs.Labels;
 
-    public static string Format(string id, string value) => Outputs.Format(id, value);
+    public static string Format(string id, string value, string? category = null) =>
+        Outputs.Format(id, value, category);
 }

@@ -30,7 +30,25 @@ Match the language to the destination editor. For a stash containing `host.name`
 - For ES|QL, `FROM logs-* | WHERE host.name == {{host.name}}` copies
   `FROM logs-* | WHERE host.name == "web-01"`. Replace `logs-*` with your index pattern.
 
-Each placeholder supplies one quoted string, even when the value looks like a number.
+### Check how values will appear
+
+SOCStash stores the displayed text. A template uses the declaration of the value you choose
+for each placeholder. Leave the placeholder unquoted in the template.
+
+| Declared type | Displayed value | KQL and ES\|QL | Lucene    |
+| ------------- | --------------- | -------------- | --------- |
+| Number        | `42`            | `42`           | `42`      |
+| Number        | `-1.25`         | `-1.25`        | `\-1.25`  |
+| Boolean       | `false`         | `false`        | `false`   |
+| String        | `42`            | `"42"`         | `"42"`    |
+| Unknown       | `true`          | `"true"`       | `"true"`  |
+| Number        | `007`           | `"007"`        | `"007"`   |
+
+Only decimal numbers with plain digits and lowercase Booleans can appear unquoted.
+A formatted number such as `16,750` remains quoted. IP addresses and dates stay quoted too.
+A localized date may lack the time zone or format your index needs. Check the copied query
+before running it. SOCStash does not translate display dates or supply a time zone.
+
 KQL and ES|QL escape tabs and line breaks. Lucene rejects those values. If copying fails,
 review the field and the selected language before pasting. Your clipboard may still hold older text.
 

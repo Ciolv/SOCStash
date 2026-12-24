@@ -3,16 +3,38 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace SOCStash.Core.Languages.Elastic;
 
-internal static class ElasticOutput
+internal static partial class ElasticOutput
 {
     public static IEnumerable<QueryOutput> Formats()
     {
-        yield return new("kql", "Kibana Query Language", value => Quote(value, true));
-        yield return new("lucene", "Lucene", value => Quote(value, false));
-        yield return new("esql", "ES|QL", value => Quote(value, true));
+        yield return new("kql", "Kibana Query Language", Render);
+        yield return new("lucene", "Lucene", RenderLucene);
+        yield return new("esql", "ES|QL", Render);
+    }
+
+    // Match the whole token without parsing or reformatting the captured digits.
+    [GeneratedRegex(@"\A-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z")]
+    private static partial Regex DecimalLiteral();
+
+    private static bool IsTypedLiteral(string value, string? category) => category switch
+    {
+        "number" => DecimalLiteral().IsMatch(value),
+        "boolean" => value is "true" or "false",
+        _ => false
+    };
+
+    private static string Render(string value, string? category) =>
+        IsTypedLiteral(value, category) ? value : Quote(value, true);
+
+    private static string RenderLucene(string value, string? category)
+    {
+        if (!IsTypedLiteral(value, category)) return Quote(value, false);
+        // A leading minus is a prohibited-clause operator in Lucene query syntax.
+        return value[0] == '-' ? "\\" + value : value;
     }
 
     private static string Quote(string value, bool escapeWhitespace)

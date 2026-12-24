@@ -278,6 +278,13 @@ the [query adapter contract](../../openspec/specs/query-adapters/spec.md).
 | PLAT-01     | §4      | Implemented | Declarative profiles on authorized pages                   |
 | PLAT-02     | §1–2    | Implemented | KQL, Lucene and ES\|QL quoted literals and rejection       |
 | PLAT-02     | §3–5    | Implemented | Recognized Kibana layouts in synthetic browser fixtures    |
+| PLAT-02     | §6–7    | Implemented | Declared field types and whole-value template literals     |
+
+PLAT-02 §6–7 covers type markers in supported detail rows and grid headers.
+[Capture tests](../../tests/SOCStash.Core.Tests/Stashes/DetectedCaptureTests.cs) verify that category
+normalization preserves the original type and value.
+[Template tests](../../tests/SOCStash.Core.Tests/QueryTemplateTests.cs) check that each placeholder
+uses the selected pair's category, including repeated keys.
 
 The [conformance tests](../../tests/SOCStash.Core.Tests/QueryAdapterTests.cs) exercise the registry and
 whole-value formatting locally. The extension does not execute queries. These checks do not establish
@@ -285,13 +292,21 @@ server-side query semantics for a particular index mapping.
 
 The [Kibana detection tests](../../tests/vitest/kibana.test.ts) and [capture workflows][detected-workflows]
 use synthetic data. Live inspection covered Discover and Alerts grids, their detail tables and Timeline
-over Alerts. Manual searches on sample logs returned results for quoted string values in KQL, Lucene
-and ES|QL independently of the extension. The browser workflows exercise the capture scripts on fixtures
+over Alerts. Discover and Timeline ES|QL showed markers on some column headers.
+The Alerts grid lacked type icons, while the alert details table included them.
+Expanded Timeline ES|QL results used the same field icons as Discover details. Summary lists had
+layout metadata only. Generic information icons and conflicting declarations cannot establish a type.
+
+Manual queries tested quoted strings and numbers in KQL and Lucene. Lucene required an escaped
+minus for a negative number. An ES|QL query with a numeric comparison, a Boolean and a quoted IP
+address returned a matching row. These searches ran independently of the extension.
+The browser workflows exercise the capture scripts on fixtures
 for `/app/discover`, `/app/security/alerts` and `/app/security/timelines`. They check individual fields
 in Summary lists, grid values under shared headers, detail rows and stale selection rejection.
 The [persistence workflow](../../tests/playwright/workflows/kibana-persistence.spec.ts) simulates
 a Firefox sender that retains the injection URL while the document changes location. It verifies
-that saved pairs carry the full URL from the current frame. The
+that saved pairs carry the full URL from the current frame and keep their original declarations.
+The sidebar uses the saved data to copy a KQL query to a simulated clipboard. The
 [coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale and unauthorized writes.
 These checks do not exercise an installed extension on a live tenant. Eligibility depends on visible labels
 and supported markup, which can vary by view and release.

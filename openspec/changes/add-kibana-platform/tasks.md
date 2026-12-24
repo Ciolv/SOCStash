@@ -31,6 +31,13 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - [x] 4.2 Cover hover actions over Rule headers and verify underlying values remain selectable.
 - [x] 4.3 Exclude navigation menus and verify highlights and keyboard choices against a fixture.
 
+## 5. Declared types and query output
+
+- [x] 5.1 Verify field declarations and missing or ambiguous markers in Kibana detection and persistence tests.
+- [x] 5.2 Verify Core preserves declared types without changing values in capture tests.
+- [x] 5.3 Exercise typed literals, unsafe input and per-occurrence choices for all three languages in .NET tests.
+- [x] 5.4 Update requirements, verification scope and template examples and validate OpenSpec.
+
 ## Verification scope
 
 Local checks covered the .NET solution, Vitest, the Firefox detected capture suite and selected
@@ -43,3 +50,7 @@ A temporary build with a localhost grant and a test background script saved a po
 and a later keyboard capture with their respective frame URLs. The automated persistence workflow
 covers both gestures and manual selection with the production background handler, simulated Firefox
 messages and real IndexedDB. No live tenant data was used in these regression fixtures.
+
+The declared type checks cover both capture paths and template choice in Core. Firefox fixtures
+exercise nested type icons, changed declarations and conflicting markup. The persistence test
+checks IndexedDB metadata before using the saved state in a sidebar with a simulated clipboard.

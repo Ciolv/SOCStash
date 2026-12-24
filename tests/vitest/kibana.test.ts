@@ -14,16 +14,16 @@ function pairs() {
 beforeEach(() => {
   history.replaceState(null, "", "/app/discover");
   // jsdom has no layout or innerText. Use fixed geometry and a deterministic scan clock.
-  const hit: { front?: HTMLElement } = {};
+  const hit: { front?: Element } = {};
   Object.defineProperty(document, "elementFromPoint", {
     configurable: true,
     value: () => hit.front,
   });
   vi.spyOn(performance, "now").mockReturnValue(0);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    function (this: HTMLElement) {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
       hit.front = this;
-      return new DOMRect(0, 0, this.hidden ? 0 : 20, 20);
+      return new DOMRect(0, 0, this.closest("[hidden]") ? 0 : 20, 20);
     },
   );
   vi.stubGlobal("getComputedStyle", () => ({
@@ -190,4 +190,114 @@ it("only tolerates action overlays from the header's own grid and column", () =>
   expect(pairs()).toEqual([]);
   overlay = document.querySelector('[role="dialog"]')!;
   expect(pairs()).toEqual([]);
+});
+
+const icon = (name: string, title = name) =>
+  '<span data-test-subj="securitySolutionFlyoutTableFieldNameCellIcon">' +
+  '<svg role="img" aria-label="' +
+  name +
+  '" data-icon-type="token' +
+  name +
+  '"><title>' +
+  title +
+  "</title></svg></span>";
+const alertRow = (marker: string) =>
+  "<tr><td>" +
+  marker +
+  '<div data-test-subj="securitySolutionFlyoutTableFieldNameCellText">event.id</div></td>' +
+  '<td><div data-test-subj="event-field-event.id">007</div></td></tr>';
+
+it.each(["Number", "String", "Boolean", "Date", "Keyword"])(
+  "retains the declared %s in its own detail row",
+  (name) => {
+    history.replaceState(null, "", "/app/security/alerts");
+    document.body.innerHTML =
+      "<table>" + alertRow(icon(name)) + alertRow("") + "</table>";
+    const [first, second] = Reflect.get(
+      globalThis,
+      "socstashDetection",
+    ).detectCandidates();
+    expect(first).toMatchObject({
+      key: "event.id",
+      text: "007",
+      rawType: name,
+    });
+    expect(second.rawType).toBeUndefined();
+  },
+);
+
+it.each([
+  icon("Unknown field"),
+  icon("Date", "String"),
+  icon("Number") + icon("Number"),
+  icon("Date").replace("span ", "span hidden "),
+])("ignores an unavailable or ambiguous icon", (marker) => {
+  history.replaceState(null, "", "/app/security/timelines");
+  document.body.innerHTML = "<table>" + alertRow(marker) + "</table>";
+  const [candidate] = Reflect.get(
+    globalThis,
+    "socstashDetection",
+  ).detectCandidates();
+  expect(candidate.rawType).toBeUndefined();
+});
+
+it("ignores a type marker outside the field name cell", () => {
+  history.replaceState(null, "", "/app/security/alerts");
+  document.body.innerHTML =
+    "<table>" +
+    alertRow("").replace("007", icon("Number") + "007") +
+    "</table>";
+  const [candidate] = Reflect.get(
+    globalThis,
+    "socstashDetection",
+  ).detectCandidates();
+  expect(candidate.rawType).toBeUndefined();
+});
+
+it.each([
+  "/app/discover",
+  "/app/security/alerts?timeline=(isOpen:!t)",
+  "/app/security/timelines",
+])(
+  "reads the document detail declaration on %s without an icon token",
+  (route) => {
+    history.replaceState(null, "", route);
+    const marker =
+      '<span class="kbnDocViewer__fieldName_icon"><span class="kbnFieldIcon">' +
+      '<svg role="img" aria-label="IP address"><title>IP address</title></svg></span></span>';
+    document.body.innerHTML = grid(
+      detail.replace(
+        '<div class="kbnDocViewer',
+        marker + '<div class="kbnDocViewer',
+      ),
+    );
+    const detector = Reflect.get(globalThis, "socstashDetection");
+    const [candidate] = detector.detectCandidates();
+    expect(candidate.rawType).toBe("IP address");
+    expect(detector.selectionType(candidate.value, "007")).toBe("IP address");
+    expect(detector.selectionType(candidate.value, "07")).toBeUndefined();
+    expect(detector.selectionType(candidate.label, "event.id")).toBeUndefined();
+  },
+);
+
+it("limits a grid declaration to values under its own column header", () => {
+  history.replaceState(null, "", "/app/security/timelines");
+  const marked = (name: string) =>
+    header.replace(
+      '<div class="euiDataGridHeader',
+      '<span class="kbnFieldIcon"><svg role="img" aria-label="' +
+        name +
+        '"><title>' +
+        name +
+        "</title></svg></span>" +
+        '<div class="euiDataGridHeader',
+    );
+  document.body.innerHTML =
+    grid(marked("Keyword") + cell + cell) + grid(marked("Info") + cell);
+  const items = Reflect.get(globalThis, "socstashDetection").detectCandidates();
+  expect(items.map((item: { rawType?: string }) => item.rawType)).toEqual([
+    "Keyword",
+    "Keyword",
+    undefined,
+  ]);
 });

@@ -173,7 +173,7 @@ public sealed class StashCommands(TimeProvider clock)
         var key = draft.Key.Trim();
         if (key.EndsWith(':')) key = key[..^1].TrimEnd();
         var normalized = new CaptureDraft(key, draft.Value.Trim(), draft.SourceUrl, draft.PageTitle,
-            draft.RawType, draft.TypeCategory);
+            draft.RawType);
         if (Validate(normalized) is { } error) return new(error, state);
         return AppendValidated(Read(state), normalized, state is null, "click");
     }
@@ -291,10 +291,7 @@ public sealed class StashCommands(TimeProvider clock)
             return new CaptureResult(CaptureStatus.Duplicate, state, stash.Number);
         }
 
-        var category = draft.TypeCategory is "text" or "number" or "boolean" or "date"
-            ? draft.TypeCategory : "unknown";
-        var declared = new DeclaredType(draft.RawType, draft.RawType is null ? "unknown" : category);
-        return SavePair(state, stash, draft, initialized, method, declared);
+        return SavePair(state, stash, draft, initialized, method, DeclaredType.From(draft.RawType));
     }
 
     private CaptureResult SavePair(StashState state, Stash stash, CaptureDraft draft, bool initialized,

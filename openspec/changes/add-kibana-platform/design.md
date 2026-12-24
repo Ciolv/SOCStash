@@ -13,7 +13,7 @@ pairs before generic ones. Its empty profile list reflects the original CAP-03 b
 
 ## Goals / Non-Goals
 
-Preserve saved IDs, copied literals and capture gestures. Exclude runtime plugins, extra host access,
+Preserve saved IDs, captured strings and capture gestures. Exclude runtime plugins, extra host access,
 query execution, automatic language switching and inspection of hidden application state.
 
 ## Decisions
@@ -34,6 +34,12 @@ query execution, automatic language switching and inspection of hidden applicati
   A same-document transition can change the URL while keeping the content script alive.
 - Distinguish temporary column actions from an obscured results grid. Exclude navigation controls
   before offering candidates through either interaction path.
+
+- Extract the raw declaration only from markup associated with the captured field. Normalize the
+  category in Core and keep the original string and metadata together. Pass the selected category to
+  the formatter without coupling language providers to stash objects. A type alone cannot authorize
+  unquoted text. Check the entire value against a narrow literal grammar on every render, including
+  after edits. Keep localized dates quoted because the displayed text can lack a time zone.
 
 ## Risks / Trade-offs
 

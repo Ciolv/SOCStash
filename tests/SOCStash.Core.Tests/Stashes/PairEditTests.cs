@@ -100,7 +100,7 @@ public sealed class PairEditTests
     public void EditsAllowSpacedKeysAndPreserveDetectedProvenance()
     {
         var commands = new StashCommands(_clock);
-        var original = commands.AppendDetected(null, new("Source IP", "one", "url", "page", "keyword", "text"));
+        var original = commands.AppendDetected(null, new("Source IP", "one", "url", "page", "keyword"));
         var state = original.State!;
         var result = commands.Edit(state, state.ActiveId, 1, "Source IP", "one", "Client IP", "two");
         Assert.Equal(EditStatus.Saved, result.Status);

@@ -31,6 +31,14 @@ Use **Tab** to find the value and **Enter** to save it. If the results refresh, 
 If a field has no outline, [select the text and name it yourself](../tutorials/first-investigation.md#save-a-field).
 The captured key follows the visible label, so check the spelling before using a query template.
 
+Where Kibana shows a type icon for a field in a detail row or grid column, SOCStash keeps the
+declaration with that field. Manual selection can use the icon when you select one complete value.
+The Alerts grid can lack type icons. Open an alert's **Table** tab to capture the field with its
+type. If a Discover or Timeline column lacks a type icon, try expanding a result to see its details.
+**Summary** lists may have no field types. When no clear declaration is available,
+[templates](use-query-templates.md#check-how-values-will-appear) quote the value.
+Copying a value directly from the sidebar always keeps its text unchanged.
+
 ## Copy, edit or remove a captured field
 
 Click a name or value to copy it. **Copy pair** copies both as `name: value`.

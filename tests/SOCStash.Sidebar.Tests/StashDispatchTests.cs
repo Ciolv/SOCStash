@@ -151,8 +151,7 @@ public sealed class StashDispatchTests
                 value = "1",
                 sourceUrl = "url",
                 pageTitle = "page",
-                rawType = "keyword",
-                typeCategory = "text"
+                rawType = "keyword"
             }
         });
         var saved = JsonDocument.Parse(StashDispatch.Apply(

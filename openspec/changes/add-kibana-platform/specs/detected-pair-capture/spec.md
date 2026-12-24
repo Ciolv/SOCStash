@@ -78,3 +78,30 @@ PLAT-02, using the existing CAP-03 limits and CAP-04 capture path.
 
 - **WHEN** the Detections navigation contains Views, Attacks and Alerts
 - **THEN** the navigation group is absent from both highlights and the keyboard chooser
+
+### Requirement: Preserve declared Kibana types
+
+Under CAP-05 §5 the extension SHALL store the explicit field declaration and normalized category with
+the captured value when unambiguously available in Alerts, Discover or Timeline.
+
+#### Scenario: A field has a type marker
+
+- **WHEN** the selected field has an associated type marker
+- **THEN** capture preserves its raw declaration and normalized category alongside the displayed string
+
+#### Scenario: Missing or ambiguous markers
+
+- **WHEN** a marker is missing with no other declaration, or declarations conflict
+- **THEN** capture records an unknown category without guessing from the field name or displayed value
+
+#### Scenario: Expanded results and Summary lists
+
+- **WHEN** an analyst expands a Discover or Timeline ES|QL result with typed document fields
+- **THEN** each field uses its own declaration
+- **AND** layout metadata on a Summary list cannot declare any field type
+
+#### Scenario: Manual selection
+
+- **WHEN** an analyst selects the complete displayed value of one typed Kibana field
+- **THEN** manual capture preserves that field's declaration
+- **AND** a partial selection does not inherit the Kibana field's type

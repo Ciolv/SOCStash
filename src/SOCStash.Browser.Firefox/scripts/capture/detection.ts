@@ -6,6 +6,7 @@
     label: T;
     value: T;
     priority: number;
+    rawType?: string;
     profile?: boolean;
     column?: boolean;
   };
@@ -51,7 +52,7 @@
   }
 
   function visible(
-    element: HTMLElement,
+    element: Element,
     checkOverlay = false,
     allowOverlay?: (front: Element) => boolean,
   ): boolean {
@@ -180,30 +181,35 @@
     columnId?: string;
     cellActions?: string;
     adjacent?: boolean;
+    typeIcon?: string;
   };
-  const discover = "/app/discover";
   const security = ["/app/security/alerts", "/app/security/timelines"];
+  const kibana = ["/app/discover", ...security];
   const profiles: readonly Profile[] = [
-    {
-      url: discover,
+    ...kibana.map((url) => ({
+      url,
+      typeIcon:
+        '[data-gridcell-column-id="name"] .kbnDocViewer__fieldName_icon .kbnFieldIcon svg[role="img"]',
       container: '[role="row"]',
       label: '[data-gridcell-column-id="name"] .kbnDocViewer__fieldName',
       value: '[data-gridcell-column-id="value"] .kbnDocViewer__value',
-    },
+    })),
     ...security.map((url) => ({
       url,
       container: "tr",
       label: '[data-test-subj="securitySolutionFlyoutTableFieldNameCellText"]',
       value: '[data-test-subj^="event-field-"]',
+      typeIcon:
+        '[data-test-subj="securitySolutionFlyoutTableFieldNameCellIcon"] svg[role="img"]',
     })),
-    ...[discover, ...security].map((url) => ({
+    ...kibana.map((url) => ({
       url,
       container: 'dl[data-test-subj="discoverCellDescriptionList"]',
       label: "dt",
       value: 'dl[data-test-subj="discoverCellDescriptionList"] > dd',
       adjacent: true,
     })),
-    ...[discover, ...security].map((url) => ({
+    ...kibana.map((url) => ({
       url,
       // Document grids have their own row labels, never use "Field" or "Value".
       container:
@@ -212,6 +218,7 @@
         '[role="columnheader"]:not(.euiDataGridHeaderCell--controlColumn) .euiDataGridHeaderCell__content',
       value: '[data-datagrid-cellcontent="true"]',
       columnId: "data-gridcell-column-id",
+      typeIcon: '.kbnFieldIcon svg[role="img"]',
       cellActions: ".euiDataGridRowCell__actionsWrapper",
     })),
   ];
@@ -249,6 +256,7 @@
             rule.label,
             rule.value,
             rule.cellActions,
+            rule.typeIcon,
           ])
             if (selector !== undefined) root.documentElement.matches(selector);
           return true;
@@ -291,7 +299,10 @@
     pairs: Association<HTMLElement>[],
   ) {
     // Identifiers join a cell to its header. Neither contributes attribute text.
-    const headers = new Map<string, HTMLElement | null>();
+    const headers = new Map<
+      string,
+      { label: HTMLElement; rawType?: string } | null
+    >();
     for (const header of grid.querySelectorAll('[role="columnheader"]')) {
       if (performance.now() - started >= 45) return;
       const id = header.getAttribute(columnId);
@@ -319,17 +330,95 @@
           !visible(label, true, ownActions) ||
           !label.innerText.trim()
           ? null
-          : label,
+          : { label, rawType: iconType(label, rule) },
       );
     }
     for (const cell of grid.querySelectorAll('[role="gridcell"]')) {
       if (performance.now() - started >= 45) return;
-      const label = headers.get(cell.getAttribute(columnId) ?? "");
-      if (!label || cell.closest('[role="grid"]') !== grid) continue;
+      const header = headers.get(cell.getAttribute(columnId) ?? "");
+      if (!header || cell.closest('[role="grid"]') !== grid) continue;
       const value = localField(cell, rule.value, '[role="gridcell"]', grid);
       if (value && singleCellValue(value))
-        pairs.push({ label, value, priority: -1, profile: true, column: true });
+        pairs.push({
+          ...header,
+          value,
+          priority: -1,
+          profile: true,
+          column: true,
+        });
     }
+  }
+
+  function iconType(label: Element, rule: Profile) {
+    if (!rule.typeIcon) return;
+    const boundary = 'td, th, [role="gridcell"], [role="columnheader"]';
+    const container = label.closest(boundary);
+    if (!container) return;
+    const icons = container.querySelectorAll(rule.typeIcon);
+    const icon = icons[0];
+    if (
+      icons.length !== 1 ||
+      icon.closest(boundary) !== container ||
+      !visible(icon)
+    )
+      return;
+    const name = icon.getAttribute("aria-label")?.trim();
+    const titles = icon.querySelectorAll("title");
+    if (
+      !name ||
+      name === "Unknown field" ||
+      name === "Info" ||
+      titles.length !== 1 ||
+      titles[0].textContent.trim() !== name
+    )
+      return;
+    return name;
+  }
+
+  function profilePair(
+    field: Element,
+    rule: Profile,
+  ): Association<HTMLElement> | undefined {
+    const container = field.closest(rule.container);
+    if (!container || !(field instanceof HTMLElement)) return;
+    const value = rule.adjacent
+      ? field
+      : localField(container, rule.value, rule.container);
+    const label = rule.adjacent
+      ? nearbyLabel(field)
+      : localField(container, rule.label, rule.container);
+    if (
+      !value ||
+      !(label instanceof HTMLElement) ||
+      !label.matches(rule.label) ||
+      label === value ||
+      !visible(label, true) ||
+      !label.innerText.trim()
+    )
+      return;
+    return {
+      label,
+      value,
+      priority: -1,
+      profile: true,
+      rawType: iconType(label, rule),
+    };
+  }
+
+  const typedValues = [
+    ...new Set(
+      profiles.filter((rule) => rule.typeIcon).map((rule) => rule.value),
+    ),
+  ].join(",");
+  // Manual capture can select part of a field or several fields. Only a whole, single value inherits its type.
+  function selectionType(element: Element, text: string) {
+    if (!element.closest(typedValues)) return;
+    return detectCandidates(element.ownerDocument).find(
+      (candidate) =>
+        candidate.rawType &&
+        candidate.value.contains(element) &&
+        candidate.text === text.trim(),
+    )?.rawType;
   }
 
   function collectProfiles(
@@ -350,25 +439,10 @@
       for (const field of tree.querySelectorAll(rule.value)) {
         if (performance.now() - started >= 45) return;
         if (matched.has(field)) continue;
-        const container = field.closest(rule.container);
-        if (!container) continue;
-        if (!(field instanceof HTMLElement)) continue;
-        const value = rule.adjacent
-          ? field
-          : localField(container, rule.value, rule.container);
-        const label = rule.adjacent
-          ? nearbyLabel(field)
-          : localField(container, rule.label, rule.container);
-        if (
-          value &&
-          label instanceof HTMLElement &&
-          label.matches(rule.label) &&
-          label !== value &&
-          visible(label, true) &&
-          label.innerText.trim()
-        ) {
-          pairs.push({ label, value, priority: -1, profile: true });
-          matched.add(value);
+        const pair = profilePair(field, rule);
+        if (pair) {
+          pairs.push(pair);
+          matched.add(pair.value);
         }
       }
     }
@@ -605,5 +679,6 @@
     resolveAssociations,
     detectCandidates,
     shownValue,
+    selectionType,
   };
 })();

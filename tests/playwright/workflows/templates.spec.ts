@@ -11,55 +11,26 @@ import {
   expectTransferNotice,
 } from "./preferences";
 import { openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import { installTemplateBrowser } from "./template-browser";
 
 test.beforeEach(async ({ context }) => {
-  await context.addInitScript((strings) => {
-    const id = "00000000-0000-0000-0000-000000000001";
-    const now = new Date().toISOString();
-    const pairs = ["old", "new"].map((value, index) => ({
-      key: "ip",
-      value,
-      seq: index + 1,
-      position: index + 1,
-      captureTimestamp: now,
-      sourceUrl: "fixture",
-      pageTitle: "",
-      captureMethod: "selection",
-    }));
-    const state = {
-      activeId: id,
-      stashes: [{ id, number: 1, lastActivityAt: now, pairs }],
-    };
-    Object.defineProperty(navigator, "clipboard", {
-      value: {
-        writeText: async (text: string) => {
-          if (sessionStorage.getItem("reject")) throw new Error("Rejected");
-          sessionStorage.setItem("copied", text);
-        },
-      },
-    });
-    const listeners = {
-      addListener: () => undefined,
-      removeListener: () => undefined,
-    };
-    Reflect.set(globalThis, "browser", {
-      i18n: {
-        getMessage: (key: keyof typeof strings) => strings[key]?.message ?? "",
-      },
-      storage: { onChanged: listeners, local: { get: async () => ({}) } },
-      permissions: { onAdded: listeners, onRemoved: listeners },
-      windows: { getCurrent: async () => ({ id: 1 }) },
-      runtime: {
-        onMessage: listeners,
-        sendMessage: async ({ type }: { type: string }) => {
-          if (type === "activation-list") return [];
-          if (type === "stash-read") return { state };
-          return null;
-        },
-      },
-    });
-  }, messages);
+  const id = "00000000-0000-0000-0000-000000000001";
+  const now = new Date().toISOString();
+  const pairs = ["old", "new"].map((value, index) => ({
+    key: "ip",
+    value,
+    seq: index + 1,
+    position: index + 1,
+    captureTimestamp: now,
+    sourceUrl: "fixture",
+    pageTitle: "",
+    captureMethod: "selection",
+  }));
+  const state = {
+    activeId: id,
+    stashes: [{ id, number: 1, lastActivityAt: now, pairs }],
+  };
+  await installTemplateBrowser(context, state);
 });
 
 test("save and edit announce success briefly in the same live region", async ({

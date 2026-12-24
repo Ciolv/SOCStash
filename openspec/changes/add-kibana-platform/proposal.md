@@ -19,15 +19,17 @@ capture profiles are empty. Analysts need to capture visible Kibana fields witho
 - Reconcile the original empty profile list with the first shipped platform under CAP-03 §14.
 - Preserve capture after in-page navigation, keep fields available beneath transient grid controls
   and exclude navigation menus.
+- Preserve explicit Kibana field declarations and render safe numeric and Boolean template literals.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `query-adapters` validates registration across providers and preserves existing Elastic output.
+- `query-adapters` validates registration across providers and uses declared types for Elastic output.
 - `detected-pair-capture` resolves visible Kibana fields on authorized routes and retains generic fallback.
 
 ## Impact
 
-Core Languages, Firefox detection, architecture and workflow tests, user guides and developer references.
+Core capture, templates and languages, Firefox detection, architecture and workflow tests,
+user guides and developer references.
 This adds no permission, external dependency, storage migration or query execution.

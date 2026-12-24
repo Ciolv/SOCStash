@@ -434,8 +434,9 @@ item 5
    the source exposes a data type for a captured value, that original type MUST be recorded in the
    pair's metadata as `declaredType`: the raw declared form plus exactly one normalised category
    (`text`, `number`, `boolean`, `date`, `unknown`). `declaredType` MUST NOT be used to alter,
-   validate, or coerce the value. When no type is exposed, `declaredType` MUST be `unknown` and MUST
-   NOT be displayed.
+   validate, or coerce the stored value. Only unambiguous declarations for that field qualify.
+   Never infer the type from a field name or its contents. When no type is exposed, `declaredType`
+   MUST be `unknown` and MUST NOT be displayed. Template output follows `TPL-01 §7`.
 6. **Deduplication is the only exception.** The sole permitted deviation from verbatim capture is the
    exact-duplicate no-op (`CAP-02 §12`, `CAP-04 §6`), which stores nothing and MUST notify the user.
    Duplicate detection MUST be scoped to one stash.
@@ -463,9 +464,6 @@ without inventing it.
 
 1. **Retention interaction.** Retention applies to stashes, never to individual pairs - `STASH-07`.
    _Suggested: confirmed; pair count is unbounded._
-2. **`declaredType` sources.** Which page-declared types count (markup attribute, schema metadata,
-   none) - _suggested: any type the page declares for that value; never inferred from the value's
-   appearance._
 
 ### CAP-06: Edit a key or value
 
@@ -1728,8 +1726,8 @@ exists to remove.
    change to an unrelated template MUST NOT invalidate the picker. Closing the view MUST discard
    any pending choices without writing to the clipboard.
 7. **Rendering.** Each present value MUST be passed as stored to the selected language's formatter
-   as one whole value literal. The formatter owns any required quoting and escaping; template
-   authors MUST place placeholders where a complete literal belongs, without adding surrounding
+   with the selected pair's declared category. The formatter renders a whole literal and owns quoting
+   and escaping. Authors MUST place placeholders where a complete literal belongs, without adding surrounding
    quotes. The extension MUST NOT split or coerce the value, infer a type, or fall back to raw
    insertion. If a required formatter is unavailable or cannot render a value, the extension MUST
    show an error and MUST NOT write to the clipboard. Language-specific literal rules belong to
@@ -2516,7 +2514,8 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 **Release:** MVP · **MoSCoW:** Must · **Depends on:** `PLAT-01`, `CAP-03`, `CAP-04` · **Trace:** item 3 and `TPL-01`
 
 1. **Formats.** Kibana Query Language (`kql`), Lucene (`lucene`) and ES|QL (`esql`) MUST render one
-   double-quoted string per value. Escape double quotes and backslashes and preserve whitespace,
+   literal per value. Except for the typed forms in §7, render a double-quoted string.
+   Escape double quotes and backslashes and preserve whitespace,
    leading zeros, wildcard characters and valid Unicode text.
 2. **Rejection.** KQL and ES|QL MUST escape tab, carriage return and line feed as `\t`, `\r` and `\n`.
    Lucene MUST reject those characters. All three MUST reject other control characters and
@@ -2530,6 +2529,15 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    A Summary list MUST expose each unambiguous term and value separately, never the entire list.
 5. **Capture.** Pointer and keyboard capture MUST use the current pair and existing `CAP-07`
    feedback. A recycled row MUST NOT cause a stale pair to be saved.
+6. **Declarations.** Capture MUST preserve a unique visible Kibana field type marker for the
+   corresponding detail row or grid column where available. This includes manual selection of
+   one complete value. Missing and ambiguous markers MUST NOT supply a type. Existing explicit
+   value declarations remain eligible under `CAP-05 §5`.
+7. **Typed literals.** Only a declared Boolean with exact text `true` or `false`, or a declared
+   number matching the complete decimal grammar, MUST render unquoted. A decimal has an optional
+   minus, ASCII digits without redundant leading zeros and an optional point followed by digits.
+   Lucene MUST escape a leading minus. Preserve the digits exactly. Dates, IP addresses, unknown
+   types and noncanonical values MUST use the string rules in §1–2. Do not invent a time zone.
 
 ### Future backlog
 

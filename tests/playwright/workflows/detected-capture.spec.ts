@@ -968,6 +968,8 @@ for (const route of ["discover#/", "security/alerts", "security/timelines"]) {
         '<div role="grid" data-test-subj="euiDataGridBody">' +
           '<div role="columnheader" data-gridcell-column-id="host.name">' +
           '<div class="euiDataGridHeaderCell__content">' +
+          '<span class="kbnFieldIcon">' +
+          '<svg width="16" height="16" role="img" aria-label="Keyword"><title>Keyword</title></svg></span>' +
           '<span data-test-subj="unifiedDataTableColumnTitle">Host</span></div>' +
           '<button aria-label="Column actions"></button></div>' +
           row("workstation") +
@@ -994,42 +996,57 @@ for (const route of ["discover#/", "security/alerts", "security/timelines"]) {
         await page.evaluate(() => Reflect.get(globalThis, "captured")),
       ).toMatchObject([
         { detectedDraft: { key: "Host", value: "laptop" } },
-        { detectedDraft: { key: "Host", value: "workstation" } },
+        {
+          detectedDraft: {
+            key: "Host",
+            value: "workstation",
+            rawType: "Keyword",
+          },
+        },
       ]);
       expect(await page.locator("body").innerHTML()).toEqual(initial);
       await page.getByText("laptop", { exact: true }).click();
       expect(page.url()).toContain("#normal");
     },
   );
-}
 
-test("Kibana refuses a recycled Discover detail value in the open chooser", async ({
-  page,
-}) => {
-  await kibana(
-    page,
-    "discover",
-    '<div role="grid" data-test-subj="euiDataGridBody"><div role="row">' +
-      '<div role="gridcell" data-gridcell-column-id="name"><div class="kbnDocViewer__fieldName">event.id</div></div>' +
-      '<div role="gridcell" data-gridcell-column-id="value"><div class="kbnDocViewer__value">007</div></div>' +
-      "</div></div>",
+  test(
+    "Kibana refuses a recycled document detail value in the chooser on " +
+      route,
+    async ({ page }) => {
+      await kibana(
+        page,
+        route,
+        '<div role="grid" data-test-subj="euiDataGridBody"><div role="row">' +
+          '<div role="gridcell" data-gridcell-column-id="name">' +
+          '<span class="kbnDocViewer__fieldName_icon"><span class="kbnFieldIcon">' +
+          '<svg width="16" height="16" role="img" aria-label="Keyword"><title>Keyword</title></svg></span></span>' +
+          '<div class="kbnDocViewer__fieldName">event.id</div></div>' +
+          '<div role="gridcell" data-gridcell-column-id="value"><div class="kbnDocViewer__value">007</div></div>' +
+          "</div></div>",
+      );
+      await page.keyboard.press("Control+Shift+Space");
+      const choice = page.getByRole("button", { name: "event.id: 007" });
+      await expect(choice).toBeFocused();
+      await page
+        .locator(".kbnDocViewer__value")
+        .evaluate((e) => (e.textContent = "008"));
+      await choice.press("Enter");
+      expect(
+        await page.evaluate(() => Reflect.get(globalThis, "captured")),
+      ).toEqual([]);
+      await page.keyboard.press("Control+Shift+Space");
+      await page.getByRole("button", { name: "event.id: 008" }).press("Enter");
+      expect(
+        await page.evaluate(() => Reflect.get(globalThis, "captured")),
+      ).toMatchObject([
+        {
+          detectedDraft: { key: "event.id", value: "008", rawType: "Keyword" },
+        },
+      ]);
+    },
   );
-  await page.keyboard.press("Control+Shift+Space");
-  const choice = page.getByRole("button", { name: "event.id: 007" });
-  await expect(choice).toBeFocused();
-  await page
-    .locator(".kbnDocViewer__value")
-    .evaluate((e) => (e.textContent = "008"));
-  await choice.press("Enter");
-  expect(
-    await page.evaluate(() => Reflect.get(globalThis, "captured")),
-  ).toEqual([]);
-  await page.keyboard.press("Control+Shift+Space");
-  await page.getByRole("button", { name: "event.id: 008" }).press("Enter");
-  expect(
-    await page.evaluate(() => Reflect.get(globalThis, "captured")),
-  ).toMatchObject([{ detectedDraft: { key: "event.id", value: "008" } }]);
-});
+}
 
 test("Kibana alert details capture the field instead of copy markers or controls", async ({
   page,
@@ -1061,7 +1078,8 @@ test("Kibana Summary lists expose their individual fields without a compound val
       '<div role="columnheader" data-gridcell-column-id="_source">' +
       '<div class="euiDataGridHeaderCell__content">Summary</div></div>' +
       '<div role="row"><div role="gridcell" data-gridcell-column-id="_source">' +
-      '<div data-datagrid-cellcontent="true"><span><dl data-test-subj="discoverCellDescriptionList">' +
+      '<div data-datagrid-cellcontent="true"><span>' +
+      '<dl data-test-subj="discoverCellDescriptionList" data-type="inline">' +
       "<dt>hits</dt><dd>6</dd><dt>user</dt><dd>sample</dd></dl></span></div></div></div></div></div>",
   );
   await page.keyboard.press("Control+Shift+Space");
@@ -1072,7 +1090,22 @@ test("Kibana Summary lists expose their individual fields without a compound val
   await page.getByRole("button", { name: "hits: 6" }).press("Enter");
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captured")),
-  ).toMatchObject([{ detectedDraft: { key: "hits", value: "6" } }]);
+  ).toMatchObject([
+    { detectedDraft: { key: "hits", value: "6", rawType: null } },
+  ]);
+
+  await page
+    .getByText("sample")
+    .evaluate((node) => document.getSelection()!.selectAllChildren(node));
+  await page.keyboard.press("Control+Shift+x");
+  const field = page.getByRole("textbox", { name: "Field name" });
+  await field.fill("user");
+  await field.press("Enter");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured").at(-1)),
+  ).toMatchObject({
+    draft: { key: "user", value: "sample", rawType: null },
+  });
 });
 
 test("Kibana first-row actions preserve Rule choices and Detections navigation is excluded", async ({
@@ -1122,4 +1155,46 @@ test("Kibana first-row actions preserve Rule choices and Detections navigation i
     "Rule: Demo",
     "Rule: Other",
   ]);
+});
+
+test("Kibana rechecks the field declaration before saving a chooser selection", async ({
+  page,
+}) => {
+  await kibana(
+    page,
+    "security/timelines",
+    '<table><tr><td><span data-test-subj="securitySolutionFlyoutTableFieldNameCellIcon">' +
+      '<svg width="16" height="16" role="img" aria-label="String"><title>String</title></svg></span>' +
+      '<div data-test-subj="securitySolutionFlyoutTableFieldNameCellText">count</div></td>' +
+      '<td><div data-test-subj="event-field-count">42</div></td></tr></table>',
+  );
+  await page.keyboard.press("Control+Shift+Space");
+  const choice = page.getByRole("button", { name: "count: 42" });
+  await expect(choice).toBeFocused();
+  await page.locator("svg").evaluate((icon) => {
+    icon.setAttribute("aria-label", "Number");
+    icon.querySelector("title")!.textContent = "Number";
+  });
+  await choice.press("Enter");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toEqual([]);
+  await page.keyboard.press("Control+Shift+Space");
+  await choice.press("Enter");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toMatchObject([
+    { detectedDraft: { key: "count", value: "42", rawType: "Number" } },
+  ]);
+
+  await page
+    .getByText("42", { exact: true })
+    .evaluate((node) => node.setAttribute("data-type", "String"));
+  await page.keyboard.press("Control+Shift+Space");
+  await choice.press("Enter");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured").at(-1)),
+  ).toMatchObject({
+    detectedDraft: { key: "count", value: "42", rawType: null },
+  });
 });
