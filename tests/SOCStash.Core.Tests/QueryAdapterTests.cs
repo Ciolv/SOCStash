@@ -9,6 +9,48 @@ namespace SOCStash.Core.Tests;
 public sealed class QueryAdapterTests
 {
     [Fact]
+    public void ElasticRegistersTheDocumentedIdsAndLabels()
+    {
+        Assert.Equal("Kibana Query Language", LanguageRegistry.Labels["kql"]);
+        Assert.Equal("Lucene", LanguageRegistry.Labels["lucene"]);
+        Assert.Equal("ES|QL", LanguageRegistry.Labels["esql"]);
+    }
+
+    [Fact]
+    public void RegistrationsUseOrdinalIdsAcrossProviders()
+    {
+        QueryOutput first = new("id", "First", value => $"[{value}]");
+        QueryOutput second = new("ID", "Second", value => $"({value})");
+        var outputs = new OutputRegistry([first], [second]);
+
+        Assert.Equal("First", outputs.Labels["id"]);
+        Assert.Equal("Second", outputs.Labels["ID"]);
+        Assert.Equal("[a]", outputs.Format("id", "a"));
+        Assert.Equal("(a)", outputs.Format("ID", "a"));
+        Assert.Throws<FormatException>(() => outputs.Format("Id", "a"));
+    }
+
+    [Fact]
+    public void ARepeatedIdCannotReplaceAnotherFormat()
+    {
+        QueryOutput first = new("id", "First", value => $"[{value}]");
+        QueryOutput second = new("id", "Second", value => $"({value})");
+
+        Assert.Throws<ArgumentException>(() => new OutputRegistry([first, second]));
+        Assert.Throws<ArgumentException>(() => new OutputRegistry([first], [second]));
+    }
+
+    [Fact]
+    public void IncompleteOutputCannotBeAdvertised()
+    {
+        QueryOutput valid = new("id", "First", value => $"[{value}]");
+
+        Assert.Throws<ArgumentException>(() => new OutputRegistry([valid with { Id = " " }]));
+        Assert.Throws<ArgumentException>(() => new OutputRegistry([valid with { Label = "" }]));
+        Assert.Throws<ArgumentException>(() => new OutputRegistry([valid with { Quote = null! }]));
+    }
+
+    [Fact]
     public void EveryRegisteredOutputQuotesWholeValuesAndRejectsUnsupportedControls()
     {
         Assert.NotEmpty(LanguageRegistry.Labels);
