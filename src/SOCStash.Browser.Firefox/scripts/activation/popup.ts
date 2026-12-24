@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import type { FeedbackOutcome } from "./firefox.js";
-import { activate, translate } from "./controls.js";
+import { translate } from "./controls.js";
 import { followFirefoxAppearance, theme } from "./theme.js";
-import { patternForUrl } from "./plan.js";
+import { hostScope, matchesDocument, patternForUrl } from "./plan.js";
 
 followFirefoxAppearance("popup");
 
@@ -63,28 +63,48 @@ async function prepare() {
   // Opening the toolbar popup grants activeTab. Only retain the scheme and authority.
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   const pattern = patternForUrl(tab?.url);
-  if (!pattern) {
+  const scope = pattern && hostScope(pattern);
+  const tabId = tab?.id;
+  const url = tab?.url;
+  if (!pattern || !scope || !url || tabId === undefined) {
     report(enable, labels.siteUnavailable, "notice");
     return;
   }
+  const entries = await browser.runtime.sendMessage({
+    type: "toolbar-inspect",
+    pattern,
+    tabId,
+  });
   site.textContent = pattern;
   document.querySelector<HTMLElement>(".site")!.hidden = false;
+  if (
+    entries.some(
+      (entry) =>
+        entry.status === "active" && matchesDocument(entry.pattern, url),
+    )
+  ) {
+    document.querySelector<HTMLElement>("#state")!.textContent = labels.active;
+    return;
+  }
+  const previous = entries.find((entry) => entry.pattern === pattern);
+  if (previous) report(enable, labels[previous.status], "error");
   enable.hidden = false;
   enable.disabled = false;
-  enable.addEventListener("click", async () => {
+  enable.addEventListener("click", () => {
     enable.disabled = true;
     output.textContent = "";
     try {
-      const entries = await activate(pattern);
-      const status = entries.find((entry) => entry.pattern === pattern)?.status;
-      report(
-        enable,
-        labels[status ?? "failed"],
-        status === "active" ? "success" : "error",
-      );
+      // Firefox needs both the original gesture and the popup browser to
+      // anchor its prompt. The background observes the grant after close.
+      void browser.permissions
+        .request({ origins: [scope] })
+        .catch(console.error);
+      void browser.runtime
+        .sendMessage({ type: "toolbar-enable", pattern, tabId })
+        .catch(console.error);
+      window.close();
     } catch {
       report(enable, labels.failed, "error");
-    } finally {
       enable.disabled = false;
     }
   });

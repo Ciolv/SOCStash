@@ -74,7 +74,7 @@
         scope.socstashCapture?.setTheme(message.theme);
       } else if (message.type === "capture-position" && allowed()) {
         scope.socstashCapture?.setPosition(message.position);
-      } else if (message.type === "stash-shortcut-feedback" && allowed()) {
+      } else if (message.type === "page-feedback" && allowed()) {
         scope.socstashCapture?.feedback(message.text, message.outcome);
       }
     });

@@ -18,7 +18,11 @@ Open <http://127.0.0.1:8080/capture-demo.html> in Firefox. Stop the server with 
 ## Check toolbar activation in Firefox ESR
 
 - Close the sidebar. Open SOCStash from the toolbar. Check that the popup identifies the site before requesting access.
-- Choose **Enable on this site**. Denying permission should leave an inactive entry. Grant access for capture.
+- Choose **Enable on this site**. The popup closes, leaving Firefox’s permission prompt visible.
+- Deny access. Reopen the popup and check that capture is inactive and you can retry. Firefox sends no denial
+  event to the background, so a failed first attempt must not add a new managed site.
+- Retry and allow access once. Check for an **Active** toast in your chosen page corner and capture without reloading.
+  Reopen the popup. It should show **Active** in place of the enable button.
 - After testing, choose **Open sidebar** and **Managed sites** from the application menu. Removing the entry
   should release its permission unless another entry needs it.
 

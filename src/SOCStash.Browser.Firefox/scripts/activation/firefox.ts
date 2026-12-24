@@ -21,6 +21,11 @@ export type SiteImport = {
   confirmed?: string;
 };
 export type FileRequest = SiteImport | { type: "sites-export" };
+type ToolbarRequest = {
+  type: "toolbar-enable" | "toolbar-inspect";
+  pattern: string;
+  tabId: number;
+};
 export type ActivationRequest =
   | { type: "activation-list" }
   | {
@@ -85,6 +90,7 @@ type PortMessage =
       theme: Appearance;
       position: ToastPosition;
     }
+  | { type: "page-feedback"; text: string; outcome: FeedbackOutcome }
   | CapturePreference
   | { type: "capture-stop" | "capture-idle" | "capture-check" }
   | RenameMessage
@@ -140,7 +146,10 @@ export interface FirefoxApi {
     contains(query: { origins: string[] }): Promise<boolean>;
     request(query: { origins: string[] }): Promise<boolean>;
     remove(query: { origins: string[] }): Promise<boolean>;
-    onAdded: Signal;
+    onAdded: {
+      removeListener?(listener: () => void): void;
+      addListener(listener: (added?: { origins?: string[] }) => void): void;
+    };
     onRemoved: Signal;
   };
   scripting: {
@@ -223,6 +232,7 @@ export interface FirefoxApi {
         listener: (
           message:
             | FileRequest
+            | ToolbarRequest
             | ActivationRequest
             | StashRequest
             | UrlTabRequest
@@ -241,11 +251,17 @@ export interface FirefoxApi {
       ): void;
       removeListener(listener: (message: { type: string }) => void): void;
     };
+    sendMessage(
+      message: ToolbarRequest & { type: "toolbar-enable" },
+    ): Promise<void>;
     sendMessage(message: { type: "sites-export" }): Promise<string>;
     sendMessage(
       message: SiteImport,
     ): Promise<import("./allowlist.js").ImportResult>;
-    sendMessage(message: ActivationRequest): Promise<EntryView[]>;
+    sendMessage(
+      message:
+        ActivationRequest | (ToolbarRequest & { type: "toolbar-inspect" }),
+    ): Promise<EntryView[]>;
     sendMessage(
       message:
         | StashRequest

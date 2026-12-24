@@ -96,7 +96,7 @@ test("only the current authorized route can start capture, scan or submit", asyn
   ).toBe(0);
   await page.evaluate(() => {
     const fixture = Reflect.get(globalThis, "gateFixture");
-    fixture.notify({ type: "stash-shortcut-feedback", text: "private" });
+    fixture.notify({ type: "page-feedback", text: "private" });
   });
   await expect(page.getByRole("status")).toHaveCount(0);
 });

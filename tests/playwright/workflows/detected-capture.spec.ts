@@ -590,7 +590,7 @@ test("shortcut feedback stays non-modal and stops with page authorization", asyn
       globalThis,
       "captureControl",
     )({
-      type: "stash-shortcut-feedback",
+      type: "page-feedback",
       text: "Created Stash 2 and made it active.",
     });
   });
@@ -603,7 +603,7 @@ test("shortcut feedback stays non-modal and stops with page authorization", asyn
   await page.evaluate(() => {
     const receive = Reflect.get(globalThis, "captureControl");
     receive({ type: "capture-stop" });
-    receive({ type: "stash-shortcut-feedback", text: "Should not appear." });
+    receive({ type: "page-feedback", text: "Should not appear." });
   });
   await expect(status).toHaveCount(0);
 });
@@ -893,7 +893,7 @@ test("site feedback stacks and grants five fresh seconds after review", async ({
   await page.evaluate(() => {
     const notify = Reflect.get(globalThis, "captureControl");
     for (let i = 1; i <= 7; i++)
-      notify({ type: "stash-shortcut-feedback", text: "Saved " + i });
+      notify({ type: "page-feedback", text: "Saved " + i });
   });
   const stack = page.getByRole("region", { name: "Notifications" });
   const rows = stack.locator(".toast:visible span");
@@ -934,7 +934,7 @@ test("site feedback stacks and grants five fresh seconds after review", async ({
   await page.evaluate(() => {
     const notify = Reflect.get(globalThis, "captureControl");
     for (let i = 0; i < 2; i++)
-      notify({ type: "stash-shortcut-feedback", text: "Saved again" });
+      notify({ type: "page-feedback", text: "Saved again" });
   });
   await expect(rows).toHaveCount(2);
   await clear.press("Enter");

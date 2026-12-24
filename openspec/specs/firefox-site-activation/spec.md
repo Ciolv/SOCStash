@@ -197,7 +197,17 @@ and provide visible localized names, keyboard focus and textual feedback for sit
 - **WHEN** an analyst opens the popup on an eligible site
 - **THEN** the site pattern wraps without exposing the current path or query
 - **AND** the analyst can enable the site or open the sidebar by keyboard
-- **AND** the popup announces the result of an activation attempt
+- **AND** enabling closes the popup so the Firefox permission prompt is visible
+- **AND** a single grant activates the confirmed site without reloading or repeating the action
+- **AND** the authorized document announces success once through the configured website toast
+- **AND** reopening on an active route shows the current state instead of the enable button
+
+#### Scenario: Permission prompt closes without activation
+
+- **WHEN** an analyst denies access or navigates away while an activation prompt is pending
+- **THEN** the extension does not instrument the page or announce success
+- **AND** the analyst can retry from the popup
+- **AND** an unrelated grant or a narrower sidebar request cannot complete the stale confirmation
 
 #### Scenario: Unsupported site or missing translation
 
