@@ -1078,6 +1078,12 @@
   "detectedDuplicate": {
     "message": "{0}: {1} is already in {2}."
   },
+  "detectedInvalidKey": {
+    "message": "Invalid field name. Select the value and give it a name of 1 to 128 characters on one line."
+  },
+  "detectedEmptyValue": {
+    "message": "This value is empty and was not saved."
+  },
   "detectedTooLarge": {
     "message": "This value exceeds 8 KiB and was not saved."
   },

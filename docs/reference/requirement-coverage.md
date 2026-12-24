@@ -165,6 +165,10 @@ extends capture in authorized top-level documents. The [manual selection workflo
 cover live text controls, mixed selections and password exclusion. The [detection workflows][detected-workflows]
 cover nearby labels, linked values in tables, definitions and declarative rule fallback.
 See [Kibana profiles](#query-output-adapters).
+The [Firefox detection workflows][detected-workflows] measure CAP-03 §13 after layout settles.
+They check visible results in a virtualized grid with clipped rows and columns, exclude invalid
+CAP-04 §3 keys from highlights and keyboard choices, and distinguish validation errors from
+unconfirmed saves in CAP-07 feedback.
 The [caption workflow][detected-workflows] checks CAP-03 §3–5 and CAP-04 §3 with nested listboxes,
 outputs and live textarea values. Hidden or transparent captions alone cannot supply a key.
 The [mixed selection workflow][rendered-tests] checks block breaks, inline spacing and live values for CAP-02 §2–4.

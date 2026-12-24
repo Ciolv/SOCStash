@@ -497,7 +497,7 @@ test("a field removed while the chooser is open cannot be captured", async ({
 
 test("bounded discovery truncates a large candidate set", async ({ page }) => {
   await prepare(page);
-  const measurement = await page.evaluate(() => {
+  const measurement = await page.evaluate(async () => {
     const root = document.createElement("div");
     for (let index = 0; index < 600; index++) {
       const label = document.createElement("label");
@@ -512,6 +512,8 @@ test("bounded discovery truncates a large candidate set", async ({ page }) => {
     const layoutStart = performance.now();
     root.getBoundingClientRect();
     const layout = performance.now() - layoutStart;
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
     const start = performance.now();
     const count = detector.detectCandidates().length;
     return { count, elapsed: performance.now() - start, layout };
@@ -736,7 +738,10 @@ test("ancestor clipping excludes hidden labels and fields until exposed", async 
       '<div id="clip" style="overflow:hidden;width:60px;border:4px solid">' +
       '<span><input id="field" style="margin-left:60px" value="desktop"></span></div>' +
       '<div style="overflow:hidden;height:10px"><div style="padding-top:12px">' +
-      '<label for="other">Hidden</label></div></div><input id="other" value="unavailable">',
+      '<label for="other">Hidden</label></div></div><input id="other" value="unavailable">' +
+      '<label for="wide">Disjoint clips</label><div style="width:60px;overflow:hidden">' +
+      '<div style="margin-left:90px;width:40px;overflow:hidden">' +
+      '<input id="wide" value="blocked" style="margin-left:-80px;width:130px"></div></div>',
   );
   await page.keyboard.down("Control");
   const outlines = page.locator("div[aria-hidden=true] >> css=div");
@@ -1198,3 +1203,147 @@ test("Kibana rechecks the field declaration before saving a chooser selection", 
     detectedDraft: { key: "count", value: "42", rawType: null },
   });
 });
+
+test("Kibana dense virtualized results retain visible fields within the discovery budget", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const columns = Array.from({ length: 32 }, (_, i) => i);
+  const headers = columns
+    .map(
+      (i) =>
+        '<div role="columnheader" data-gridcell-column-id="' +
+        i +
+        '">' +
+        '<span class="kbnFieldIcon"><svg width="16" height="16" role="img" aria-label="Number">' +
+        '<title>Number</title></svg></span><span class="euiDataGridHeaderCell__content">Field ' +
+        i +
+        "</span></div>",
+    )
+    .join("");
+  const rows = Array.from(
+    { length: 70 },
+    (_, row) =>
+      '<div role="row" style="top:' +
+      (row - 30) * 28 +
+      'px">' +
+      columns
+        .map(
+          (i) =>
+            '<div role="gridcell" data-gridcell-column-id="' +
+            i +
+            '">' +
+            '<div data-datagrid-cellcontent="true"><div><span>' +
+            row +
+            "." +
+            i +
+            "</span></div></div>" +
+            '<span aria-hidden="true">↦</span></div>',
+        )
+        .join("") +
+      "</div>",
+  ).join("");
+  await kibana(
+    page,
+    "security/alerts",
+    "<style>[role=grid]{width:1000px;overflow:hidden} [role=row]{display:flex;width:3200px;margin-left:-1600px}" +
+      "[role=row]>div{width:100px;display:flex;height:28px;align-items:center}" +
+      ".body{position:relative;height:560px;overflow:hidden}.body [role=row]{position:absolute}</style>" +
+      '<div role="grid" data-test-subj="euiDataGridBody"><div role="row">' +
+      headers +
+      '</div><div class="body">' +
+      rows +
+      "</div></div>",
+  );
+  const samples = await page.evaluate(async () => {
+    const detector = Reflect.get(globalThis, "socstashDetection");
+    const scans = [];
+    await new Promise(requestAnimationFrame);
+    for (let i = 0; i < 7; i++) {
+      await new Promise(requestAnimationFrame);
+      document.body.getBoundingClientRect();
+      const start = performance.now();
+      const pairs = detector.detectCandidates();
+      const elapsed = performance.now() - start;
+      scans.push({
+        elapsed,
+        values: pairs.map((item: { text: string }) => item.text) as string[],
+      });
+    }
+    return scans;
+  });
+  const expected = new Set(
+    Array.from(
+      { length: 200 },
+      (_, i) => 30 + Math.floor(i / 10) + "." + (16 + (i % 10)),
+    ),
+  );
+  // Sample separate frames to avoid treating a scheduler pause as discovery work.
+  console.table(
+    samples.map((s) => ({ elapsed: s.elapsed, visible: s.values.length })),
+  );
+  for (const sample of samples) {
+    expect(sample.values.length).toBeLessThanOrEqual(200);
+    expect(sample.values.every((v) => expected.has(v))).toBe(true);
+    expect(new Set(sample.values).size).toBe(sample.values.length);
+  }
+  expect(
+    samples.filter((s) => s.elapsed <= 50 && s.values.length >= 100).length,
+  ).toBeGreaterThanOrEqual(4);
+
+  // Check clipping independently of timing, including the last row and column.
+  const allVisible = await page.evaluate(() => {
+    const detector = Reflect.get(globalThis, "socstashDetection");
+    const now = performance.now;
+    try {
+      performance.now = () => 0;
+      return detector
+        .detectCandidates()
+        .map((item: { text: string }) => item.text);
+    } finally {
+      performance.now = now;
+    }
+  });
+  expect(allVisible).toEqual([...expected]);
+});
+
+test("invalid detected keys are absent from Ctrl highlights and the chooser", async ({
+  page,
+}) => {
+  await prepare(
+    page,
+    "<style>label{display:block;white-space:pre}</style>" +
+      '<label>:<input value="empty"></label><label>bad\tkey<input value="tab"></label>' +
+      "<label>" +
+      "a".repeat(129) +
+      '<input value="long"></label>' +
+      '<label>Valid name:<input value="valid"></label>',
+  );
+  await page.keyboard.down("Control");
+  await expect(page.locator("div[aria-hidden=true] >> css=div")).toHaveCount(1);
+  await page.keyboard.up("Control");
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(page.getByRole("button")).toHaveText(["Valid name: valid"]);
+});
+
+for (const [status, message] of [
+  ["InvalidKey", "field name"],
+  ["EmptyValue", "empty"],
+]) {
+  test(
+    "detected capture explains a known " + status + " rejection",
+    async ({ page }) => {
+      await prepare(page);
+      await page.evaluate(
+        (status) => Reflect.set(globalThis, "captureStatus", status),
+        status,
+      );
+      await page.keyboard.down("Control");
+      await page.locator("label").click();
+      await page.keyboard.up("Control");
+      const toast = page.locator(".toast-stack [aria-live=assertive]");
+      await expect(toast).toContainText(message);
+      await expect(toast).not.toContainText("Could not confirm");
+    },
+  );
+}

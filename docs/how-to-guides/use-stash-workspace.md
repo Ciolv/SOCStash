@@ -28,7 +28,10 @@ Open the name dropdown. Browse groups or choose the eye beside a stash to inspec
 With the keyboard, press **Ctrl+Shift+Space** to [list detected fields](../reference/shortcuts.md#on-an-enabled-page).
 Use **Tab** to find the value and **Enter** to save it. If the results refresh, reopen the list.
 
-If a field has no outline, [select the text and name it yourself](../tutorials/first-investigation.md#save-a-field).
+On a crowded grid, scroll the field into view and hold **Ctrl** again to refresh the highlights.
+SOCStash skips empty labels, names longer than 128 characters and names with tabs, line breaks
+or other whitespace besides ordinary spaces. If a field has no outline,
+[select the text and name it yourself](../tutorials/first-investigation.md#save-a-field).
 The captured key follows the visible label, so check the spelling before using a query template.
 
 Where Kibana shows a type icon for a field in a detail row or grid column, SOCStash keeps the
