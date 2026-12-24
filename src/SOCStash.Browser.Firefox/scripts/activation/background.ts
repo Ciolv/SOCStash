@@ -170,26 +170,29 @@ browser.runtime.onMessage.addListener((message, sender) => {
     message.type === "stash-append" ||
     message.type === "stash-append-detected"
   ) {
-    reply = coordinator.capture(sender, async (authorize) => {
-      if (!(await authorize()) || !sender.url)
-        throw new Error("Capture is not authorized.");
-      const command =
-        message.type === "stash-append"
-          ? {
-              type: message.type,
-              draft: { ...message.draft, sourceUrl: sender.url },
-            }
-          : {
-              type: message.type,
-              detectedDraft: {
-                ...message.detectedDraft,
-                sourceUrl: sender.url,
-              },
-            };
-      const { status, stashNumber, stashName, initialized } =
-        await retention.run(command, authorize);
-      return { status, stashNumber, stashName, initialized };
-    });
+    const expected =
+      message.type === "stash-append"
+        ? message.draft?.sourceUrl
+        : message.detectedDraft?.sourceUrl;
+    reply = coordinator.capturePage(
+      sender,
+      expected,
+      async (sourceUrl, authorize) => {
+        const command =
+          message.type === "stash-append"
+            ? {
+                type: message.type,
+                draft: { ...message.draft, sourceUrl },
+              }
+            : {
+                type: message.type,
+                detectedDraft: { ...message.detectedDraft, sourceUrl },
+              };
+        const { status, stashNumber, stashName, initialized } =
+          await retention.run(command, authorize);
+        return { status, stashNumber, stashName, initialized };
+      },
+    );
   } else if (message.type === "stash-shortcut-offer" && isSidebar(sender.url)) {
     reply = Promise.resolve(shortcut.readOffer(message.windowId));
   } else if (

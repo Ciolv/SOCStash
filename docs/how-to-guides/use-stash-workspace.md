@@ -14,6 +14,31 @@ that already has the current URL.
 Open the name dropdown. Browse groups or choose the eye beside a stash to inspect its fields.
 **Activate** switches the capture target across windows. Escape closes the list.
 
+## Capture a Kibana field
+
+1. [Enable capture](../tutorials/first-investigation.md#enable-capture) on your Kibana site.
+2. In Discover, Alerts or Timeline, bring the field name and value into view together.
+   For a result grid, keep the column header visible. In a details panel, use the table view.
+   In a **Summary** cell, choose one of the individual fields inside the cell.
+3. Hold **Ctrl** and click the outlined **value** in the row you want. A shared column heading
+   cannot tell SOCStash which row to save. If hovering reveals row actions, keep the pointer
+   on the value to capture it.
+4. Check the notification for the field, its value and the destination stash.
+
+With the keyboard, press **Ctrl+Shift+Space** to [list detected fields](../reference/shortcuts.md#on-an-enabled-page).
+Use **Tab** to find the value and **Enter** to save it. If the results refresh, reopen the list.
+
+If a field has no outline, [select the text and name it yourself](../tutorials/first-investigation.md#save-a-field).
+The captured key follows the visible label, so check the spelling before using a query template.
+
+Where Kibana shows a type icon for a field in a detail row or grid column, SOCStash keeps the
+declaration with that field. Manual selection can use the icon when you select one complete value.
+The Alerts grid can lack type icons. Open an alert's **Table** tab to capture the field with its
+type. If a Discover or Timeline column lacks a type icon, try expanding a result to see its details.
+**Summary** lists may have no field types. When no clear declaration is available,
+[templates](use-query-templates.md#check-how-values-will-appear) quote the value.
+Copying a value directly from the sidebar always keeps its text unchanged.
+
 ## Copy, edit or remove a captured field
 
 Click a name or value to copy it. **Copy pair** copies both as `name: value`.

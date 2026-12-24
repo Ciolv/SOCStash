@@ -42,7 +42,11 @@ public sealed record QueryTemplate(string Name, string LanguageId, string Body)
         {
             if (part.Key is null) output.Append(part.Source.Replace("\\{{", "{{", StringComparison.Ordinal));
             else if (part.Matches.Length == 0) missing.Add(part.Key);
-            else output.Append(LanguageRegistry.Format(LanguageId, part.Selected.Value));
+            else
+            {
+                var selected = part.Selected;
+                output.Append(LanguageRegistry.Format(LanguageId, selected.Value, selected.DeclaredType?.Category));
+            }
         }
         return (output.ToString(), [.. missing]);
     }

@@ -61,6 +61,29 @@ public sealed class QueryTemplateTests
     public void FormatWholeLiteral(string language, string input, string expected) =>
         Assert.Equal(expected, LanguageRegistry.Format(language, input));
 
+    [Theory]
+    [InlineData("kql")]
+    [InlineData("lucene")]
+    [InlineData("esql")]
+    public void EachPlaceholderUsesTheChosenPairsDeclaration(string language)
+    {
+        var query = new QueryTemplate("Typed", language, "{{x}} {{x}} {{flag}} {{date}} {{ip}}");
+        var parts = query.Bind([
+            Pair("x", "42", 1) with { DeclaredType = new("Number", "number") },
+            Pair("x", "12", 2) with { DeclaredType = new("String", "text") },
+            Pair("flag", "true", 3) with { DeclaredType = new("Boolean", "boolean") },
+            Pair("date", "Dec 1, 2026", 4) with { DeclaredType = new("Date", "date") },
+            Pair("ip", "192.0.2.1", 5) with { DeclaredType = new("IP", "text") }
+        ]);
+        var choices = parts.Where(part => part.Ambiguous).ToArray();
+        choices[0].Choice = 1;
+        choices[1].Choice = 2;
+        Assert.Equal("42 \"12\" true \"Dec 1, 2026\" \"192.0.2.1\"", query.Resolve(parts).Text);
+        choices[0].Choice = 2;
+        choices[1].Choice = 1;
+        Assert.Equal("\"12\" 42 true \"Dec 1, 2026\" \"192.0.2.1\"", query.Resolve(parts).Text);
+    }
+
     [Fact]
     public void UnsupportedValuesNeverFallBackToRawText()
     {

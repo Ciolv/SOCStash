@@ -2,7 +2,14 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 (() => {
-  type Association<T> = { label: T; value: T; priority: number };
+  type Association<T> = {
+    label: T;
+    value: T;
+    priority: number;
+    rawType?: string;
+    profile?: boolean;
+    column?: boolean;
+  };
 
   /** Resolve associations without guessing when either end is ambiguous. */
   function resolveAssociations<T>(
@@ -26,12 +33,12 @@
     const labelCounts = new Map<T, number>();
     for (const item of unique)
       labelCounts.set(item.label, (labelCounts.get(item.label) ?? 0) + 1);
-    return unique.filter((item) => labelCounts.get(item.label) === 1);
+    return unique.filter(
+      (item) => item.column || labelCounts.get(item.label) === 1,
+    );
   }
 
-  type Candidate = {
-    label: HTMLElement;
-    value: HTMLElement;
+  type Candidate = Association<HTMLElement> & {
     key: string;
     text: string;
   };
@@ -44,7 +51,11 @@
       : null;
   }
 
-  function visible(element: HTMLElement): boolean {
+  function visible(
+    element: Element,
+    checkOverlay = false,
+    allowOverlay?: (front: Element) => boolean,
+  ): boolean {
     const box = element.getBoundingClientRect();
     let left = Math.max(box.left, 0);
     let top = Math.max(box.top, 0);
@@ -88,6 +99,15 @@
         bottom = Math.min(bottom, y + current.clientHeight);
       }
       if (left >= right || top >= bottom) return false;
+    }
+    // A Timeline panel or document flyout can cover a still-rendered results grid.
+    if (checkOverlay) {
+      const tree = element.getRootNode() as Document | ShadowRoot;
+      const front = tree.elementFromPoint(
+        (left + right) / 2,
+        (top + bottom) / 2,
+      );
+      return element.contains(front) || !!(front && allowOverlay?.(front));
     }
     return true;
   }
@@ -158,9 +178,50 @@
     container: string;
     label: string;
     value: string;
+    columnId?: string;
+    cellActions?: string;
+    adjacent?: boolean;
+    typeIcon?: string;
   };
-
-  const profiles: readonly Profile[] = [];
+  const security = ["/app/security/alerts", "/app/security/timelines"];
+  const kibana = ["/app/discover", ...security];
+  const profiles: readonly Profile[] = [
+    ...kibana.map((url) => ({
+      url,
+      typeIcon:
+        '[data-gridcell-column-id="name"] .kbnDocViewer__fieldName_icon .kbnFieldIcon svg[role="img"]',
+      container: '[role="row"]',
+      label: '[data-gridcell-column-id="name"] .kbnDocViewer__fieldName',
+      value: '[data-gridcell-column-id="value"] .kbnDocViewer__value',
+    })),
+    ...security.map((url) => ({
+      url,
+      container: "tr",
+      label: '[data-test-subj="securitySolutionFlyoutTableFieldNameCellText"]',
+      value: '[data-test-subj^="event-field-"]',
+      typeIcon:
+        '[data-test-subj="securitySolutionFlyoutTableFieldNameCellIcon"] svg[role="img"]',
+    })),
+    ...kibana.map((url) => ({
+      url,
+      container: 'dl[data-test-subj="discoverCellDescriptionList"]',
+      label: "dt",
+      value: 'dl[data-test-subj="discoverCellDescriptionList"] > dd',
+      adjacent: true,
+    })),
+    ...kibana.map((url) => ({
+      url,
+      // Document grids have their own row labels, never use "Field" or "Value".
+      container:
+        '[role="grid"][data-test-subj="euiDataGridBody"]:not(:has(.kbnDocViewer__fieldName, .kbnDocViewer__value))',
+      label:
+        '[role="columnheader"]:not(.euiDataGridHeaderCell--controlColumn) .euiDataGridHeaderCell__content',
+      value: '[data-datagrid-cellcontent="true"]',
+      columnId: "data-gridcell-column-id",
+      typeIcon: '.kbnFieldIcon svg[role="img"]',
+      cellActions: ".euiDataGridRowCell__actionsWrapper",
+    })),
+  ];
 
   // A star consumes any URL substring. No regular expression or script is loaded.
   function matchesUrl(pattern: string, url: string) {
@@ -183,10 +244,21 @@
     const specificity = (rule: Profile) => rule.url.replaceAll("*", "").length;
     return rules
       .filter((rule) => {
-        if (!matchesUrl(rule.url, root.URL.split("#", 1)[0])) return false;
+        if (!root.URL) return false;
+        if (rule.url.startsWith("/")) {
+          const path = new URL(root.URL).pathname.replace(/\/$/u, "");
+          if (!path.endsWith(rule.url)) return false;
+        } else if (!matchesUrl(rule.url, root.URL.split("#", 1)[0]))
+          return false;
         try {
-          for (const selector of [rule.container, rule.label, rule.value])
-            root.documentElement.matches(selector);
+          for (const selector of [
+            rule.container,
+            rule.label,
+            rule.value,
+            rule.cellActions,
+            rule.typeIcon,
+          ])
+            if (selector !== undefined) root.documentElement.matches(selector);
           return true;
         } catch {
           return false;
@@ -195,24 +267,185 @@
       .sort((a, b) => prefix(b) - prefix(a) || specificity(b) - specificity(a));
   }
 
-  function profileLabel(element: HTMLElement, rules: readonly Profile[]) {
-    for (const rule of rules) {
-      if (!element.matches(rule.value)) continue;
-      const container = element.closest(rule.container);
-      if (!container || container.querySelectorAll(rule.value).length !== 1)
-        continue;
-      const labels = container.querySelectorAll(rule.label);
-      const label = labels[0];
-      if (
-        labels.length === 1 &&
-        label instanceof HTMLElement &&
-        label !== element &&
-        visible(label) &&
-        label.innerText.trim()
-      )
-        return label;
+  // The host application nests its grids below layout wrappers. Start the depth
+  // budget at the matched container and never associate across a nested grid or row.
+  function localField(
+    container: Element,
+    selector: string,
+    boundary: string,
+    origin = container,
+  ) {
+    const matches = container.querySelectorAll(selector);
+    const field = matches[0];
+    if (
+      matches.length !== 1 ||
+      !(field instanceof HTMLElement) ||
+      field.closest(boundary) !== container
+    )
+      return null;
+    let ancestor: Element | null = field;
+    for (let depth = 0; ancestor && depth <= 12; depth++) {
+      if (ancestor === origin) return field;
+      ancestor = ancestor.parentElement;
     }
     return null;
+  }
+
+  function collectGrid(
+    grid: Element,
+    rule: Profile,
+    columnId: string,
+    started: number,
+    pairs: Association<HTMLElement>[],
+  ) {
+    // Identifiers join a cell to its header. Neither contributes attribute text.
+    const headers = new Map<
+      string,
+      { label: HTMLElement; rawType?: string } | null
+    >();
+    for (const header of grid.querySelectorAll('[role="columnheader"]')) {
+      if (performance.now() - started >= 45) return;
+      const id = header.getAttribute(columnId);
+      if (!id || header.closest('[role="grid"]') !== grid) continue;
+      const label = localField(
+        header,
+        rule.label,
+        '[role="columnheader"]',
+        grid,
+      );
+      // EUI positions first-row tools over the header while the analyst hovers the value.
+      const ownActions = (front: Element) => {
+        if (!rule.cellActions) return false;
+        const cell = front.closest(rule.cellActions)?.parentElement;
+        return (
+          !!cell?.matches('[role="gridcell"]') &&
+          cell.getAttribute(columnId) === id &&
+          cell.closest('[role="grid"]') === grid
+        );
+      };
+      headers.set(
+        id,
+        headers.has(id) ||
+          !label ||
+          !visible(label, true, ownActions) ||
+          !label.innerText.trim()
+          ? null
+          : { label, rawType: iconType(label, rule) },
+      );
+    }
+    for (const cell of grid.querySelectorAll('[role="gridcell"]')) {
+      if (performance.now() - started >= 45) return;
+      const header = headers.get(cell.getAttribute(columnId) ?? "");
+      if (!header || cell.closest('[role="grid"]') !== grid) continue;
+      const value = localField(cell, rule.value, '[role="gridcell"]', grid);
+      if (value && singleCellValue(value))
+        pairs.push({
+          ...header,
+          value,
+          priority: -1,
+          profile: true,
+          column: true,
+        });
+    }
+  }
+
+  function iconType(label: Element, rule: Profile) {
+    if (!rule.typeIcon) return;
+    const boundary = 'td, th, [role="gridcell"], [role="columnheader"]';
+    const container = label.closest(boundary);
+    if (!container) return;
+    const icons = container.querySelectorAll(rule.typeIcon);
+    const icon = icons[0];
+    if (
+      icons.length !== 1 ||
+      icon.closest(boundary) !== container ||
+      !visible(icon)
+    )
+      return;
+    const name = icon.getAttribute("aria-label")?.trim();
+    const titles = icon.querySelectorAll("title");
+    if (
+      !name ||
+      name === "Unknown field" ||
+      name === "Info" ||
+      titles.length !== 1 ||
+      titles[0].textContent.trim() !== name
+    )
+      return;
+    return name;
+  }
+
+  function profilePair(
+    field: Element,
+    rule: Profile,
+  ): Association<HTMLElement> | undefined {
+    const container = field.closest(rule.container);
+    if (!container || !(field instanceof HTMLElement)) return;
+    const value = rule.adjacent
+      ? field
+      : localField(container, rule.value, rule.container);
+    const label = rule.adjacent
+      ? nearbyLabel(field)
+      : localField(container, rule.label, rule.container);
+    if (
+      !value ||
+      !(label instanceof HTMLElement) ||
+      !label.matches(rule.label) ||
+      label === value ||
+      !visible(label, true) ||
+      !label.innerText.trim()
+    )
+      return;
+    return {
+      label,
+      value,
+      priority: -1,
+      profile: true,
+      rawType: iconType(label, rule),
+    };
+  }
+
+  const typedValues = [
+    ...new Set(
+      profiles.filter((rule) => rule.typeIcon).map((rule) => rule.value),
+    ),
+  ].join(",");
+  // Manual capture can select part of a field or several fields. Only a whole, single value inherits its type.
+  function selectionType(element: Element, text: string) {
+    if (!element.closest(typedValues)) return;
+    return detectCandidates(element.ownerDocument).find(
+      (candidate) =>
+        candidate.rawType &&
+        candidate.value.contains(element) &&
+        candidate.text === text.trim(),
+    )?.rawType;
+  }
+
+  function collectProfiles(
+    tree: Document | ShadowRoot,
+    rules: readonly Profile[],
+    started: number,
+    pairs: Association<HTMLElement>[],
+  ) {
+    const matched = new Set<Element>();
+    for (const rule of rules) {
+      if (rule.columnId) {
+        for (const grid of tree.querySelectorAll(rule.container)) {
+          if (performance.now() - started >= 45) return;
+          collectGrid(grid, rule, rule.columnId, started, pairs);
+        }
+        continue;
+      }
+      for (const field of tree.querySelectorAll(rule.value)) {
+        if (performance.now() - started >= 45) return;
+        if (matched.has(field)) continue;
+        const pair = profilePair(field, rule);
+        if (pair) {
+          pairs.push(pair);
+          matched.add(pair.value);
+        }
+      }
+    }
   }
 
   function nearbyLabel(element: HTMLElement) {
@@ -255,7 +488,7 @@
     index.set(key, index.has(key) ? null : header);
   }
 
-  function singleCellValue(cell: Cell) {
+  function singleCellValue(cell: HTMLElement) {
     if (!cell.childElementCount) return true;
     if (
       cell.querySelector(
@@ -328,6 +561,7 @@
     const tables = new Map<HTMLTableElement, Cell[]>();
     let visited = 0;
     function walk(tree: Document | ShadowRoot): boolean {
+      collectProfiles(tree, rules, started, relations);
       const walker = root.createTreeWalker(
         tree === root ? root.documentElement : tree,
         NodeFilter.SHOW_ELEMENT,
@@ -365,10 +599,6 @@
             tables.set(table, cells);
           }
         }
-        if (rules.length) {
-          const label = profileLabel(element, rules);
-          if (label) relations.push({ label, value: element, priority: -1 });
-        }
         if (
           element instanceof HTMLLabelElement &&
           element.control instanceof HTMLElement
@@ -387,7 +617,15 @@
             relations.push({ label, value: element, priority: 3 });
         } else if (ids.length === 1) {
           const label = tree.getElementById(ids[0]);
-          if (label instanceof HTMLElement)
+          // An accessible name can describe an entire menu or panel, not one field.
+          if (
+            label instanceof HTMLElement &&
+            !element.contains(label) &&
+            !element.matches(
+              'nav,menu,[role="group"],[role="menu"],[role="menubar"],[role="navigation"]',
+            ) &&
+            singleCellValue(element)
+          )
             relations.push({ label, value: element, priority: 2 });
         }
       }
@@ -418,9 +656,18 @@
     const result: Candidate[] = [];
     for (const relation of resolveAssociations(relations)) {
       if (performance.now() - started >= 50 || result.length >= 500) break;
-      if (!visible(relation.label) || !visible(relation.value)) continue;
+      if (
+        (!relation.profile && !visible(relation.label)) ||
+        !visible(relation.value, relation.profile)
+      )
+        continue;
       const key = caption(relation.label, relation.value, started);
-      const text = shownValue(relation.value).trim();
+      const text =
+        relation.profile &&
+        relation.value.childElementCount &&
+        !(relation.value instanceof HTMLSelectElement)
+          ? caption(relation.value, relation.label, started)
+          : shownValue(relation.value).trim();
       if (key && text) result.push({ ...relation, key, text });
     }
     return result;
@@ -432,5 +679,6 @@
     resolveAssociations,
     detectCandidates,
     shownValue,
+    selectionType,
   };
 })();

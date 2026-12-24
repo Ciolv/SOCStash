@@ -17,7 +17,7 @@ public sealed class DetectedCaptureTests
         var first = commands.Read(null);
         var second = commands.Create(first);
         var result = commands.AppendDetected(second,
-            new(" Source IP: ", "  007\tvalue\nnext  ", "https://example.test/", "Page", "keyword", "text"));
+            new(" Source IP: ", "  007\tvalue\nnext  ", "https://example.test/", "Page", "keyword"));
         Assert.Equal(CaptureStatus.Saved, result.Status);
         Assert.Empty(result.State!.Stashes[0].Pairs);
         var pair = Assert.Single(result.State.Stashes[1].Pairs);
@@ -36,7 +36,7 @@ public sealed class DetectedCaptureTests
     public void DuplicatesAndValidationDoNotChangeState()
     {
         var commands = new StashCommands(new FixedClock());
-        var draft = new DetectedCaptureDraft("Source IP:", "1", "", "", null, null);
+        var draft = new DetectedCaptureDraft("Source IP:", "1", "", "", null);
         var initial = commands.AppendDetected(null, draft);
         Assert.Equal(new(null, "unknown"), initial.State!.Stashes[0].Pairs[0].DeclaredType);
         Assert.Equal(CaptureStatus.Duplicate, commands.AppendDetected(initial.State, draft).Status);
@@ -54,7 +54,7 @@ public sealed class DetectedCaptureTests
     public void MetadataSurvivesSerializationReloadAndEdit()
     {
         var commands = new StashCommands(new FixedClock());
-        var captured = commands.AppendDetected(null, new("Source IP:", "1", "url", "page", "keyword", "text"));
+        var captured = commands.AppendDetected(null, new("Source IP:", "1", "url", "page", "keyword"));
         var restored = JsonSerializer.Deserialize<StashState>(JsonSerializer.Serialize(captured.State))!;
         var saved = commands.Edit(restored, restored.ActiveId, 1, "Source IP", "1", "Source IP", "2");
         var reloaded = JsonSerializer.Deserialize<StashState>(JsonSerializer.Serialize(saved.State))!;
@@ -73,7 +73,7 @@ public sealed class DetectedCaptureTests
         var first = commands.Read(null);
         var both = commands.Create(first);
         var state = commands.Select(both, first.ActiveId);
-        var draft = new DetectedCaptureDraft("Source IP", "1", "", "", null, null);
+        var draft = new DetectedCaptureDraft("Source IP", "1", "", "", null);
         if (switchFirst) state = commands.Select(state, both.ActiveId);
         state = commands.AppendDetected(state, draft).State!;
         if (!switchFirst) state = commands.Select(state, both.ActiveId);
@@ -82,20 +82,26 @@ public sealed class DetectedCaptureTests
     }
 
     [Theory]
-    [InlineData("Number", "number", "number")]
-    [InlineData("custom", "unrecognized", "unknown")]
-    [InlineData(null, "boolean", "unknown")]
-    public void ManualSelectionPreservesTypeAndVerbatimValue(string? raw, string category, string expected)
+    [InlineData("Number", "number")]
+    [InlineData("double", "number")]
+    [InlineData("range", "number")]
+    [InlineData("String", "text")]
+    [InlineData("IP address", "text")]
+    [InlineData("Boolean", "boolean")]
+    [InlineData("Date", "date")]
+    [InlineData("Geo point", "unknown")]
+    [InlineData(null, "unknown")]
+    public void ManualSelectionPreservesTypeAndVerbatimValue(string? raw, string expected)
     {
         var commands = new StashCommands(new FixedClock());
-        var draft = new CaptureDraft("literal:", " 007\t8\n9 ", "url", "page", raw, category);
+        var draft = new CaptureDraft("literal:", " 007\t8\n9 ", "url", "page", raw);
         var saved = commands.Append(null, draft);
         var pair = Assert.Single(saved.State!.Stashes[0].Pairs);
         Assert.Equal("selection", pair.CaptureMethod);
         Assert.Equal("literal:", pair.Key);
         Assert.Equal("007\t8\n9", pair.Value);
         Assert.Equal(new(raw, expected), pair.DeclaredType);
-        var click = new DetectedCaptureDraft("literal::", draft.Value, "", "", null, null);
+        var click = new DetectedCaptureDraft("literal::", draft.Value, "", "", null);
         Assert.Equal(CaptureStatus.Duplicate, commands.AppendDetected(saved.State, click).Status);
     }
 

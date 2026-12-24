@@ -23,6 +23,13 @@ Each interaction and deferred callback checks the authorized route synchronously
 Leaving a route withdraws listeners and overlays. Returning requires fresh authorization.
 The background verifies the current frame and grant again before committing a capture.
 
+Firefox can keep the injection URL in `MessageSender.url` after a same-document navigation.
+Use it to check the origin. Treat the URL observed by the content script at capture time as
+an expectation. Require the current top-level frame of the sending tab to have the sender's
+document ID and that exact URL, including query and fragment. Apply the allowlist and current
+host permission to that route and repeat the check just before the transaction. Record the
+browser frame URL as the source for both selected text and detected fields.
+
 ### Consequences
 
 The checker can see URLs on other paths and ports of the configured host. Those routes receive

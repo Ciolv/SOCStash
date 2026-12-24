@@ -343,7 +343,6 @@ test("keyboard capture uses only selected live field text without inferring a ke
     key: "manual",
     value: "007\t8\n9",
     rawType: "Number",
-    typeCategory: "number",
   });
 });
 

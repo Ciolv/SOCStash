@@ -37,7 +37,6 @@ export type StashRequest =
         sourceUrl: string;
         pageTitle: string;
         rawType: string | null;
-        typeCategory: string | null;
       };
     }
   | {
@@ -59,7 +58,6 @@ export type StashRequest =
         sourceUrl: string;
         pageTitle: string;
         rawType?: string | null;
-        typeCategory?: string | null;
       };
     };
 

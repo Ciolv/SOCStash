@@ -21,6 +21,9 @@
   let snapshot: (() => Draft | undefined) | undefined;
   let listeners: AbortController | undefined;
   type Candidate = {
+    profile?: boolean;
+    rawType?: string;
+    column?: boolean;
     label: HTMLElement;
     value: HTMLElement;
     key: string;
@@ -32,6 +35,7 @@
       rules: undefined,
       includeRoot: (tree: ShadowRoot) => boolean,
     ): Candidate[];
+    selectionType(element: Element, text: string): string | undefined;
     shownValue(element: HTMLElement): string;
   };
   let candidates: Candidate[] = [];
@@ -279,6 +283,7 @@
     if (!overlay) return;
     const root = overlay.shadowRoot!;
     root.replaceChildren();
+    const drawnHeaders = new Set<HTMLElement>();
     for (const candidate of candidates) {
       const a = candidate.label.getBoundingClientRect();
       const b = candidate.value.getBoundingClientRect();
@@ -290,8 +295,11 @@
         0,
         Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom),
       );
-      const rects =
-        Math.hypot(gapX, gapY) > 32
+      const rects = candidate.column
+        ? drawnHeaders.has(candidate.label)
+          ? [b]
+          : [a, b]
+        : Math.hypot(gapX, gapY) > 32
           ? [a, b]
           : [
               {
@@ -301,6 +309,7 @@
                 bottom: Math.max(a.bottom, b.bottom),
               },
             ];
+      if (candidate.column) drawnHeaders.add(candidate.label);
       for (const rect of rects) {
         // Keep both the two-pixel border and its contrasting edge clear of the text.
         const inset = 3;
@@ -384,21 +393,17 @@
     });
   }
 
-  function typeFor(value: Element | null) {
+  function typeFor(value: Element | null, profileType?: string) {
     const raw =
       value?.getAttribute("data-type") ??
       (value instanceof HTMLInputElement ? value.getAttribute("type") : null);
-    if (!raw) return { rawType: null, typeCategory: null };
-    return { rawType: raw, typeCategory: categoryFor(raw.toLowerCase()) };
-  }
-
-  function categoryFor(type: string) {
-    if (type === "number" || type === "range") return "number";
-    if (type === "boolean") return "boolean";
-    if (["date", "datetime-local", "time", "month", "week"].includes(type))
-      return "date";
-    if (["text", "search", "email", "url", "tel"].includes(type)) return "text";
-    return "unknown";
+    if (
+      raw &&
+      profileType &&
+      raw.trim().toLowerCase() !== profileType.toLowerCase()
+    )
+      return { rawType: null };
+    return { rawType: raw || profileType || null };
   }
 
   type CaptureReply = {
@@ -465,7 +470,14 @@
         (item) =>
           item.label === candidate.label && item.value === candidate.value,
       );
-    if (!current) {
+    if (
+      !current ||
+      (candidate.profile &&
+        (!current.profile ||
+          candidate.rawType !== current.rawType ||
+          candidate.key !== current.key ||
+          candidate.text !== current.text))
+    ) {
       showStatus(label("detectedUnavailable"), "error");
       return;
     }
@@ -475,7 +487,7 @@
       value: current.text,
       sourceUrl: location.href,
       pageTitle: document.title,
-      ...typeFor(current.value),
+      ...typeFor(current.value, current.rawType),
     };
     void browser.runtime
       .sendMessage({ type: "stash-append-detected", detectedDraft: draft })
@@ -709,7 +721,15 @@
       text,
       rect: first.getBoundingClientRect(),
       declaration: typeFor(
-        ranges.length === 1 ? (element?.closest("[data-type]") ?? null) : null,
+        // Kibana Summary lists use data-type="inline" for layout, never for a field declaration.
+        ranges.length === 1
+          ? (element?.closest(
+              '[data-type]:not(dl[data-test-subj="discoverCellDescriptionList"][data-type="inline"])',
+            ) ?? null)
+          : null,
+        ranges.length === 1 && element
+          ? detector?.selectionType(element, text)
+          : undefined,
       ),
     };
   }
@@ -1110,7 +1130,9 @@
     const cell = target.closest("th, td");
     if (
       !cell ||
-      !candidates.some(({ label, value }) => label === cell || value === cell)
+      !candidates.some(
+        ({ label, value }) => cell.contains(label) || cell.contains(value),
+      )
     )
       return false;
 
@@ -1181,7 +1203,8 @@
             pendingCandidate = candidates
               .filter(
                 (candidate) =>
-                  within(candidate.label.getBoundingClientRect()) ||
+                  (!candidate.column &&
+                    within(candidate.label.getBoundingClientRect())) ||
                   within(candidate.value.getBoundingClientRect()),
               )
               .sort((a, b) => {

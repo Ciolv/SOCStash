@@ -515,25 +515,51 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
 
   const hasCaptureGrant = (url: string) => hasSiteGrant(url, true);
 
+  async function authorizedUrl(sender: Sender, expected: string | undefined) {
+    const tabId = sender.tab?.id;
+    const documentId = sender.documentId;
+    if (
+      tabId === undefined ||
+      sender.frameId !== 0 ||
+      !documentId ||
+      !sender.url ||
+      !expected ||
+      !URL.canParse(sender.url) ||
+      !URL.canParse(expected) ||
+      new URL(sender.url).origin !== new URL(expected).origin ||
+      !(await hasCaptureGrant(expected))
+    )
+      return undefined;
+    const frame = await api.webNavigation.getFrame({ tabId, frameId: 0 });
+    return frame?.documentId === documentId && frame.url === expected
+      ? frame.url
+      : undefined;
+  }
+
   function capture<T>(
     sender: Sender,
     operation: (authorize: () => Promise<boolean>) => Promise<T>,
   ) {
-    const authorize = async () => {
-      const tabId = sender.tab?.id;
-      const documentId = sender.documentId;
-      if (
-        tabId === undefined ||
-        sender.frameId !== 0 ||
-        !documentId ||
-        !sender.url ||
-        !(await hasCaptureGrant(sender.url))
-      )
-        return false;
-      const frame = await api.webNavigation.getFrame({ tabId, frameId: 0 });
-      return frame?.documentId === documentId && frame.url === sender.url;
-    };
-    return enqueue(() => operation(authorize));
+    return enqueue(() =>
+      operation(async () => !!(await authorizedUrl(sender, sender.url))),
+    );
+  }
+
+  // Firefox keeps MessageSender.url at injection time across history updates.
+  // The draft identifies the expected route. Only the live frame supplies provenance.
+  function capturePage<T>(
+    sender: Sender,
+    expected: string | undefined,
+    operation: (url: string, authorize: () => Promise<boolean>) => Promise<T>,
+  ) {
+    return enqueue(async () => {
+      const current = await authorizedUrl(sender, expected);
+      if (!current) throw new Error("Capture is not authorized.");
+      return operation(
+        current,
+        async () => !!(await authorizedUrl(sender, current)),
+      );
+    });
   }
 
   return {
@@ -542,6 +568,7 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
     connect,
     navigate,
     capture,
+    capturePage,
     hasCaptureGrant,
     hasSiteGrant,
   };
