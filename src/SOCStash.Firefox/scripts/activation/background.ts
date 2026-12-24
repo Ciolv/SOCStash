@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { resumeKey } from "../stashes/time-settings.js";
 import { createPairSessions, pairPort } from "../stashes/pair-session.js";
 import { createRenameSessions, renamePort } from "../stashes/rename-session.js";
 import {
@@ -405,7 +406,7 @@ browser.storage.onChanged.addListener((changes, area) => {
     captureTheme.changed(changes);
     capturePosition.changed(changes);
   }
-  if (area === "local" && "resumeSettings" in changes) void resume.refresh();
+  if (area === "local" && resumeKey in changes) void resume.refresh();
   if (area === "local" && "templateLibrary" in changes) {
     restoreActivation();
     void retention

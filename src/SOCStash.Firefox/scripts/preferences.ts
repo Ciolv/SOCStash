@@ -2,6 +2,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import {
+  idleKey,
+  resumeKey,
+  type ResumeSettings,
+} from "./stashes/time-settings.js";
+import {
   exportFile as exportSites,
   parseFile,
   mergePatterns,
@@ -39,7 +44,6 @@ import {
 export { translate } from "./activation/controls.js";
 
 const documentType = "socstash-preferences";
-type Resume = { enabled: boolean; minutes: number; hosts: string[] };
 type Inspector = {
   invokeMethodAsync(
     method: string,
@@ -186,8 +190,8 @@ function plan({ input, base, decisions }: Pending) {
     decisions,
     base.ids,
   );
-  const before = base.settings.resume as Resume;
-  const after = input.settings.resume as Resume;
+  const before = base.settings.resume as ResumeSettings;
+  const after = input.settings.resume as ResumeSettings;
   const hosts = [...new Set([...before.hosts, ...after.hosts])];
   const { idleMinutes, ...settings } = result;
   delete settings.resume;
@@ -242,8 +246,8 @@ function plan({ input, base, decisions }: Pending) {
       [settingsKey]: settings,
       [toastPositionKey]: preview.corner,
       [themeKey]: input.theme,
-      stashIdleMinutes: idleMinutes,
-      resumeSettings: { ...after, hosts },
+      [idleKey]: idleMinutes,
+      [resumeKey]: { ...after, hosts },
       siteActivation: { entries: base.merged.entries },
     },
   };
@@ -322,7 +326,7 @@ export function confirm(
   ack: boolean,
 ) {
   return navigator.locks.request(settingsKey, () =>
-    navigator.locks.request("resumeSettings", () =>
+    navigator.locks.request(resumeKey, () =>
       navigator.locks.request("preferences", () =>
         commit(inspector, items, ack),
       ),

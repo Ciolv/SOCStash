@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { idleKey, resumeKey } from "./time-settings.js";
 import { expand } from "../activation/plan.js";
 import {
   groupReference,
@@ -76,10 +77,8 @@ export function planSettings(
 
 async function snapshot() {
   const settings = await readSettings();
-  const idle = (await browser.storage.local.get("stashIdleMinutes"))
-    .stashIdleMinutes;
-  const resume = (await browser.storage.local.get("resumeSettings"))
-    .resumeSettings;
+  const idle = (await browser.storage.local.get(idleKey))[idleKey];
+  const resume = (await browser.storage.local.get(resumeKey))[resumeKey];
   const ids = languageIds();
   return {
     settings,
@@ -147,8 +146,8 @@ export async function importSettings() {
     const { idleMinutes, resume, ...settings } = plan.result;
     await browser.storage.local.set({
       [settingsKey]: settings,
-      ...(idleMinutes ? { stashIdleMinutes: idleMinutes } : {}),
-      ...(resume ? { resumeSettings: resume } : {}),
+      ...(idleMinutes ? { [idleKey]: idleMinutes } : {}),
+      ...(resume ? { [resumeKey]: resume } : {}),
     });
     pending = undefined;
     return null;

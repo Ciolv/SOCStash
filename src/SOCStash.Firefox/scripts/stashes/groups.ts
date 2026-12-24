@@ -1,6 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import {
+  idleKey,
+  resumeKey,
+  validIdleMinutes,
+  validResumeMinutes,
+  defaultResumeSettings,
+  type ResumeSettings,
+} from "./time-settings.js";
 import { parsePools, type Pool } from "./language-pools.js";
 import { languageView } from "./language-settings.js";
 import { expand, matchesDocument } from "../activation/plan.js";
@@ -419,11 +427,7 @@ function validateGroups(groups: Group[]) {
 
 function validateResume(value: unknown) {
   if (value === undefined) return;
-  const resume = value as {
-    enabled: boolean;
-    minutes: number;
-    hosts: string[];
-  };
+  const resume = value as ResumeSettings;
   if (
     !resume ||
     Object.keys(resume).some(
@@ -433,11 +437,7 @@ function validateResume(value: unknown) {
     throw new SettingsError("/resume");
   if (typeof resume.enabled !== "boolean")
     throw new SettingsError("/resume/enabled");
-  if (
-    !Number.isInteger(resume.minutes) ||
-    resume.minutes < 1 ||
-    resume.minutes > 720
-  )
+  if (!validResumeMinutes(resume.minutes))
     throw new SettingsError("/resume/minutes");
   if (!Array.isArray(resume.hosts)) throw new SettingsError("/resume/hosts");
   const index = resume.hosts.findIndex(
@@ -473,13 +473,7 @@ export function validateSettings(value: unknown) {
   if (typeof data.selected !== "string") throw new SettingsError("/selected");
   const groups = validateGroups(data.groups);
   const idle = data.idleMinutes;
-  if (
-    idle !== undefined &&
-    (typeof idle !== "number" ||
-      !Number.isInteger(idle) ||
-      idle < 1 ||
-      idle > 1440)
-  )
+  if (idle !== undefined && !validIdleMinutes(idle))
     throw new SettingsError("/idleMinutes");
   validateResume(data.resume);
   return {
@@ -492,11 +486,10 @@ export function validateSettings(value: unknown) {
 export async function settingsDocument() {
   const data = await readSettings();
   delete data.follow;
-  data.idleMinutes =
-    (await browser.storage.local.get("stashIdleMinutes")).stashIdleMinutes ??
-    180;
-  data.resume = (await browser.storage.local.get("resumeSettings"))
-    .resumeSettings ?? { enabled: true, minutes: 10, hosts: [] };
+  data.idleMinutes = (await browser.storage.local.get(idleKey))[idleKey] ?? 180;
+  data.resume =
+    (await browser.storage.local.get(resumeKey))[resumeKey] ??
+    defaultResumeSettings();
   return validateSettings({ ...data, pools: data.pools ?? [] });
 }
 
