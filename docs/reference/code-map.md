@@ -47,7 +47,8 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   `scripts/capture/detection.ts` finds candidates and Core `Stashes` applies capture rules.
   Kibana profiles in `scripts/capture/detection.ts` associate visible fields before generic detection.
   See `activation-coordinator.test.ts`, `detection.test.ts`, `kibana.test.ts`, `capture.spec.ts`
-  and `detected-capture.spec.ts`.
+  and `detected-capture.spec.ts`. The `kibana-persistence.spec.ts` workflow exercises the background message
+  handler, C# dispatch and IndexedDB across history changes with a simulated Firefox sender.
 - **Query output.** Core `Languages/LanguageRegistry.cs` validates built-in formats for pools and templates.
   `Languages/Elastic/ElasticOutput.cs` owns the `kql`, `lucene` and `esql` literal rules.
   See `QueryAdapterTests.cs` for conformance and `DependencyTests.cs` for provider boundaries.

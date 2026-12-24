@@ -630,3 +630,112 @@ it("previews without changes and refreshes after a grant or concurrent addition"
   });
   expect(api.storage.local.set).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  {
+    change: "fragment",
+    initial: "/app/security/alerts#first",
+    suffix: "#details",
+  },
+  {
+    change: "path and query",
+    initial: "/app/discover",
+    suffix: "?timeline=" + "a".repeat(9000) + "#flyout",
+  },
+])(
+  "accepts a current capture after a $change update within the same document",
+  async ({ initial, suffix }) => {
+    const { coordinator, grants, api } = fixture();
+    grants.add(narrow);
+    const route = "https://sub.example.test/app/security/alerts";
+    const sourceUrl = route + suffix;
+    const sender = {
+      url: "https://sub.example.test" + initial,
+      documentId: "current",
+      tab: { id: 2 },
+      frameId: 0,
+    };
+    await coordinator.request({
+      type: "activation-save",
+      pattern: route + "*",
+    });
+    const frame = { documentId: sender.documentId, url: sourceUrl };
+    api.webNavigation.getFrame.mockResolvedValue(frame);
+
+    const saved = await coordinator.capturePage(
+      sender,
+      sourceUrl,
+      async (url, authorize) => {
+        expect(await authorize()).toBe(true);
+        return url;
+      },
+    );
+    expect(saved).toBe(sourceUrl);
+  },
+);
+
+it("does not accept stale, missing or forged capture metadata", async () => {
+  const { coordinator, grants, api } = fixture();
+  grants.add(narrow);
+  const url = "https://sub.example.test/other?case=Blue#row";
+  const sender = { url, documentId: "current", tab: { id: 2 }, frameId: 0 };
+  await coordinator.request({
+    type: "activation-save",
+    pattern: url.split("#")[0],
+  });
+  const frame = { documentId: sender.documentId, url };
+  api.webNavigation.getFrame.mockResolvedValue(frame);
+  const save = vi.fn();
+  for (const claimed of [
+    undefined,
+    "",
+    url + "2",
+    url.replace("Blue", "blue"),
+    "https://elsewhere.test/",
+  ]) {
+    await expect(
+      coordinator.capturePage(sender, claimed, save),
+    ).rejects.toThrow();
+  }
+  for (const other of [
+    { url: undefined },
+    { url: "https://elsewhere.test/" },
+    { frameId: 1 },
+    { documentId: "old" },
+    { tab: {} },
+  ]) {
+    await expect(
+      coordinator.capturePage({ ...sender, ...other }, url, save),
+    ).rejects.toThrow();
+  }
+  for (const other of [
+    url.replace("Blue", "blue"),
+    url.replace("other", "private"),
+  ]) {
+    frame.url = other;
+    await expect(
+      coordinator.capturePage(sender, other, save),
+    ).rejects.toThrow();
+  }
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("rechecks the original capture before writing even on a host-wide grant", async () => {
+  const { coordinator, grants, api } = fixture();
+  grants.add(narrow);
+  const url = "https://sub.example.test/other?case=Blue#row";
+  const sender = { url, documentId: "current", tab: { id: 2 }, frameId: 0 };
+  await coordinator.request({ type: "activation-save", pattern: narrow });
+  const frame = { documentId: sender.documentId, url };
+  api.webNavigation.getFrame.mockResolvedValue(frame);
+  await coordinator.capturePage(sender, url, async (_, authorize) => {
+    frame.url = url + "2";
+    expect(await authorize()).toBe(false);
+    frame.url = url;
+    frame.documentId = "replaced";
+    expect(await authorize()).toBe(false);
+    frame.documentId = sender.documentId;
+    grants.clear();
+    expect(await authorize()).toBe(false);
+  });
+});

@@ -137,6 +137,12 @@ profile, and a query formatter are separate extension points, not one universal 
 
 ### Durable state and capture flow
 
+A single-page app can change its URL without replacing the document. For selection and detected
+capture, the [coordinator](../../src/SOCStash.Browser.Firefox/scripts/activation/coordinator.ts)
+checks the current top-level frame against the sender's document ID and the full URL at capture time.
+Firefox can report an older sender URL, so only its origin is used. See
+[ADR 0006](../../adr/0006-check-document-urls.md) for the authorization and provenance checks.
+
 The Firefox [store adapter](../../src/SOCStash.Browser.Firefox/scripts/stashes/store.ts) loads the
 .NET export before opening the IndexedDB transaction. Inside the read callback it calls
 [StashDispatch.Apply](../../src/SOCStash.Browser.Firefox/Stashes/StashDispatch.cs) synchronously.

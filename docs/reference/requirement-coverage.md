@@ -289,7 +289,11 @@ over Alerts. Manual searches on sample logs returned results for quoted string v
 and ES|QL independently of the extension. The browser workflows exercise the capture scripts on fixtures
 for `/app/discover`, `/app/security/alerts` and `/app/security/timelines`. They check individual fields
 in Summary lists, grid values under shared headers, detail rows and stale selection rejection.
-They do not exercise an installed extension on a live tenant. Eligibility depends on visible labels
+The [persistence workflow](../../tests/playwright/workflows/kibana-persistence.spec.ts) simulates
+a Firefox sender that retains the injection URL while the document changes location. It verifies
+that saved pairs carry the full URL from the current frame. The
+[coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale and unauthorized writes.
+These checks do not exercise an installed extension on a live tenant. Eligibility depends on visible labels
 and supported markup, which can vary by view and release.
 
 ## Language pools and stash overrides

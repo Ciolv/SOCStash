@@ -7,7 +7,7 @@ import { renamePort } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/r
 
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
-  capture: vi.fn(),
+  capturePage: vi.fn(),
   connect: vi.fn(),
   request: vi.fn(),
 }));
@@ -19,7 +19,7 @@ vi.mock(
   () => ({
     instrumentationPort: "instrumentation",
     createCoordinator: () => ({
-      capture: mocks.capture,
+      capturePage: mocks.capturePage,
       request: mocks.request,
       connect: mocks.connect,
     }),
@@ -178,34 +178,41 @@ const request = {
   },
 };
 
-it("uses the verified sender URL and the authorization callback at dispatch", async () => {
+it("uses the verified frame URL and the authorization callback at dispatch", async () => {
   const listener = await handler();
   const authorize = vi.fn().mockResolvedValue(true);
-  mocks.capture.mockImplementation((_sender, action) => action(authorize));
+  mocks.capturePage.mockImplementation((_sender, _expected, action) =>
+    action("https://example.test/verified", authorize),
+  );
   mocks.dispatch.mockResolvedValue({
     changed: true,
     status: "Saved",
     stashNumber: 1,
   });
   await listener(request, { url: "https://example.test/" });
+  expect(mocks.capturePage).toHaveBeenCalledWith(
+    { url: "https://example.test/" },
+    request.detectedDraft.sourceUrl,
+    expect.any(Function),
+  );
   expect(mocks.dispatch).toHaveBeenCalledOnce();
   expect(mocks.dispatch.mock.calls[0][0].detectedDraft.sourceUrl).toBe(
-    "https://example.test/",
+    "https://example.test/verified",
   );
   expect(mocks.dispatch.mock.calls[0][1]).toBe(authorize);
 });
 
 it("does not write when authorization is absent or retry an interrupted write", async () => {
   const listener = await handler();
-  mocks.capture.mockImplementation((_sender, action) =>
-    action(() => Promise.resolve(false)),
+  mocks.capturePage.mockRejectedValueOnce(
+    new Error("Capture is not authorized."),
   );
   await expect(
     listener(request, { url: "https://example.test/" }),
   ).rejects.toThrow("not authorized");
   expect(mocks.dispatch).not.toHaveBeenCalled();
-  mocks.capture.mockImplementation((_sender, action) =>
-    action(() => Promise.resolve(true)),
+  mocks.capturePage.mockImplementation((_sender, _expected, action) =>
+    action("https://example.test/verified", () => Promise.resolve(true)),
   );
   mocks.dispatch.mockRejectedValue(new Error("interrupted"));
   await expect(
@@ -258,8 +265,8 @@ it.each(["stash-append", "stash-append-detected"] as const)(
   "%s only returns the captured stash label and not other investigation state",
   async (type) => {
     const listener = await handler();
-    mocks.capture.mockImplementation((_sender, action) =>
-      action(() => Promise.resolve(true)),
+    mocks.capturePage.mockImplementation((_sender, _expected, action) =>
+      action("https://example.test/verified", () => Promise.resolve(true)),
     );
     mocks.dispatch.mockResolvedValue({
       state: { activeId: "do not forward" },
@@ -270,7 +277,12 @@ it.each(["stash-append", "stash-append-detected"] as const)(
       initialized: false,
     });
     await expect(
-      listener({ ...request, type }, { url: "https://example.test/" }),
+      listener(
+        type === "stash-append"
+          ? { type, draft: request.detectedDraft }
+          : request,
+        { url: "https://example.test/" },
+      ),
     ).resolves.toEqual({
       status: "Duplicate",
       stashNumber: 2,
