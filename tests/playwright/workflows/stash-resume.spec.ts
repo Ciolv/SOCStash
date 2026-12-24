@@ -155,3 +155,52 @@ test("the sidebar restores a muted host and persists a disabled switch", async (
     )
     .toEqual({ enabled: false, minutes: 25, hosts: [] });
 });
+
+test("Kibana resume identifies one filtered alert and rechecks acceptance in IndexedDB", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.route("**/resume-fixture", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Resume fixture</title>",
+    }),
+  );
+  await page.goto("/resume-fixture");
+  const result = await page.evaluate(async () => {
+    Reflect.set(globalThis, "browser", {
+      runtime: {
+        getURL: (path: string) => new URL(path, location.origin).href,
+      },
+    });
+    const { dispatch, peekStoredState } = await import("/js/stashes/store.js");
+    const alerts = "https://one.test/app/security/alerts?flyoutV2=";
+    const record = (letter: string) =>
+      alerts +
+      `!((documentId:${letter.repeat(64)},indexName:.ds-.alerts-security.alerts-test-001,kind:document))`;
+    const first = record("a");
+    const second = record("b");
+    const { state: initial } = await dispatch({
+      type: "stash-create",
+      creationUrl: first,
+    });
+    await dispatch({ type: "stash-create", creationUrl: second });
+    await dispatch({ type: "stash-create" });
+    const before = await peekStoredState();
+    const filtered = first + "&filter=open";
+    const { offer } = await dispatch({
+      type: "stash-offer",
+      creationUrl: filtered,
+    });
+    const id = initial.activeId;
+    await dispatch({ type: "stash-resume", creationUrl: second, id });
+    const unchanged = (await peekStoredState()) === before;
+    await dispatch({ type: "stash-resume", creationUrl: filtered, id });
+    return {
+      matched: offer?.id === id && !!offer.key,
+      unchanged,
+      accepted: JSON.parse(await peekStoredState()).activeId === id,
+    };
+  });
+  expect(result).toEqual({ matched: true, unchanged: true, accepted: true });
+});

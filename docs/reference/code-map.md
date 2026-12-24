@@ -41,6 +41,9 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashPanel.razor` schedules expiry in the open
   sidebar. See `StashTransactionTests.cs`, `StashDispatchTests.cs`, `stash-retention.test.ts` and
   `stash-transactions.spec.ts`. See [transaction flow](../explanation/architecture.md#durable-state-and-capture-flow).
+- **Resume offers.** Core `Stashes/StashResume.cs` resolves a unique match. `Stashes/KibanaAlert.cs`
+  distinguishes alert links. Firefox `scripts/stashes/resume.ts` uses that same key for temporary
+  suppression. See `StashResumeTests.cs`, `stash-resume.test.ts` and `stash-resume.spec.ts`.
 - **Editor recovery.** Firefox `scripts/stashes/editor-recovery.ts` stores per-window recovery notices.
   Reuse `scripts/operation-queue.ts` for sequencing. Each editor owns its save policy. See `editor-recovery.test.ts`.
 - **Site access and capture.** Firefox `scripts/activation/coordinator.ts` checks access,

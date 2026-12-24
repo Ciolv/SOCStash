@@ -9,16 +9,25 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 [Save a URL](keep-an-investigation-stash.md#save-and-reopen-the-investigation-url), then switch stashes.
 Return to the record by activating its tab or loading it again on an enabled site. If the record matches
 one inactive stash, the sidebar in that window offers to activate it. Opening the link from the stash
-itself skips the offer.
+itself skips the offer until the tab loads a new document at a different URL. Switching records
+inside a page dismisses an existing offer. Return to the tab to check for a new one.
 
 ![A resume offer identifies the stash and offers Activate, Not now and a site mute](../images/user/resume.png)
 
 The sidebar stays closed until you open it. Open it within 15 seconds of returning to the record
 to see a pending offer. Switching tabs or navigating away clears the offer.
 
-The match uses the hostname, path and fragment. Scheme, port and query do not distinguish records.
-A home page without a fragment cannot trigger an offer. If two saved URLs differ only by a query
-or another ignored part, choose the stash manually in the sidebar.
+The match normally uses the hostname, path and fragment. Scheme, port and query are ignored.
+A home page without a fragment cannot trigger an offer.
+
+In **Kibana Alerts**, open the alert details before saving the stash URL. SOCStash uses the index
+and document ID in a supported alert link to distinguish alerts in the same list. Changing filters
+does not change the match. **Not now** pauses offers for that alert in the current tab.
+The list itself matches only other list views.
+
+Saving two differently filtered URLs for one alert can create two stashes. When more than one
+stash matches a record, or the alert link uses an unsupported `flyoutV2` format, choose the stash
+manually in the sidebar.
 
 - Choose **Activate** to switch in every window and update the stash's last activity.
 - Choose **Not now** to pause this record in this tab for ten minutes by default.

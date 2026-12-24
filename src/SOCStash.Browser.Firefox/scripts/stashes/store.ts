@@ -91,6 +91,7 @@ export type CapturedPair = {
 
 type Reply = {
   offer?: {
+    key: string;
     id: string;
     number: number;
     name: string | null;
