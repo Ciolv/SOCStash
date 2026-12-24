@@ -50,7 +50,11 @@
       : null;
   }
 
-  function visible(element: HTMLElement, checkOverlay = false): boolean {
+  function visible(
+    element: HTMLElement,
+    checkOverlay = false,
+    allowOverlay?: (front: Element) => boolean,
+  ): boolean {
     const box = element.getBoundingClientRect();
     let left = Math.max(box.left, 0);
     let top = Math.max(box.top, 0);
@@ -102,7 +106,7 @@
         (left + right) / 2,
         (top + bottom) / 2,
       );
-      return element.contains(front);
+      return element.contains(front) || !!(front && allowOverlay?.(front));
     }
     return true;
   }
@@ -174,6 +178,7 @@
     label: string;
     value: string;
     columnId?: string;
+    cellActions?: string;
     adjacent?: boolean;
   };
   const discover = "/app/discover";
@@ -207,6 +212,7 @@
         '[role="columnheader"]:not(.euiDataGridHeaderCell--controlColumn) .euiDataGridHeaderCell__content',
       value: '[data-datagrid-cellcontent="true"]',
       columnId: "data-gridcell-column-id",
+      cellActions: ".euiDataGridRowCell__actionsWrapper",
     })),
   ];
 
@@ -238,8 +244,13 @@
         } else if (!matchesUrl(rule.url, root.URL.split("#", 1)[0]))
           return false;
         try {
-          for (const selector of [rule.container, rule.label, rule.value])
-            root.documentElement.matches(selector);
+          for (const selector of [
+            rule.container,
+            rule.label,
+            rule.value,
+            rule.cellActions,
+          ])
+            if (selector !== undefined) root.documentElement.matches(selector);
           return true;
         } catch {
           return false;
@@ -291,11 +302,21 @@
         '[role="columnheader"]',
         grid,
       );
+      // EUI positions first-row tools over the header while the analyst hovers the value.
+      const ownActions = (front: Element) => {
+        if (!rule.cellActions) return false;
+        const cell = front.closest(rule.cellActions)?.parentElement;
+        return (
+          !!cell?.matches('[role="gridcell"]') &&
+          cell.getAttribute(columnId) === id &&
+          cell.closest('[role="grid"]') === grid
+        );
+      };
       headers.set(
         id,
         headers.has(id) ||
           !label ||
-          !visible(label, true) ||
+          !visible(label, true, ownActions) ||
           !label.innerText.trim()
           ? null
           : label,
@@ -522,7 +543,15 @@
             relations.push({ label, value: element, priority: 3 });
         } else if (ids.length === 1) {
           const label = tree.getElementById(ids[0]);
-          if (label instanceof HTMLElement)
+          // An accessible name can describe an entire menu or panel, not one field.
+          if (
+            label instanceof HTMLElement &&
+            !element.contains(label) &&
+            !element.matches(
+              'nav,menu,[role="group"],[role="menu"],[role="menubar"],[role="navigation"]',
+            ) &&
+            singleCellValue(element)
+          )
             relations.push({ label, value: element, priority: 2 });
         }
       }

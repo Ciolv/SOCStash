@@ -30,6 +30,11 @@ query execution, automatic language switching and inspection of hidden applicati
   a pair twice. Measure depth from each matched profile container to avoid losing fields beneath layout
   wrappers. Share one clock and candidate limit across profile and generic discovery.
 
+- Verify the capture URL against the current top-level document before saving (ADR 0006).
+  A same-document transition can change the URL while keeping the content script alive.
+- Distinguish temporary column actions from an obscured results grid. Exclude navigation controls
+  before offering candidates through either interaction path.
+
 ## Risks / Trade-offs
 
 - Kibana markup changes can invalidate a profile. Require unambiguous associations, retain silent

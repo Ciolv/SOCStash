@@ -17,6 +17,8 @@ capture profiles are empty. Analysts need to capture visible Kibana fields witho
 - Validate built-in output registrations as a unit and extend the existing conformance tests.
 - Ship declarative profiles for Discover, Alerts and Timeline through the CAP-03 detection path.
 - Reconcile the original empty profile list with the first shipped platform under CAP-03 §14.
+- Preserve capture after in-page navigation, keep fields available beneath transient grid controls
+  and exclude navigation menus.
 
 ## Capabilities
 

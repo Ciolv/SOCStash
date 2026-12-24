@@ -1074,3 +1074,52 @@ test("Kibana Summary lists expose their individual fields without a compound val
     await page.evaluate(() => Reflect.get(globalThis, "captured")),
   ).toMatchObject([{ detectedDraft: { key: "hits", value: "6" } }]);
 });
+
+test("Kibana first-row actions preserve Rule choices and Detections navigation is excluded", async ({
+  page,
+}) => {
+  await kibana(
+    page,
+    "security/alerts",
+    '<div role="grid" data-test-subj="euiDataGridBody" style="width:160px">' +
+      '<div role="columnheader" data-gridcell-column-id="rule">' +
+      '<div class="euiDataGridHeaderCell__content">Rule</div></div>' +
+      '<div role="gridcell" data-gridcell-column-id="rule" style="position:relative">' +
+      '<div data-datagrid-cellcontent="true"><a href="#rule">Demo</a></div></div>' +
+      '<div role="gridcell" data-gridcell-column-id="rule">' +
+      '<div data-datagrid-cellcontent="true">Other</div></div></div>',
+  );
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div role="group" aria-labelledby="views"><span id="views">Views</span>' +
+        '<ul role="none"><li><a>Attacks</a></li><li><a>Alerts</a></li></ul></div>',
+    );
+    document.querySelector('[role="gridcell"]')!.addEventListener(
+      "mouseenter",
+      (event) => {
+        (event.currentTarget as Element).insertAdjacentHTML(
+          "beforeend",
+          '<div class="euiDataGridRowCell__actionsWrapper" style="position:absolute;bottom:100%;width:100%">' +
+            '<button style="width:100%">Filter</button></div>',
+        );
+      },
+      { once: true },
+    );
+  });
+  const first = page.getByText("Demo");
+  await first.hover();
+  await expect(page.getByText("Filter")).toBeVisible();
+  await page.keyboard.down("Control");
+  await expect(page.locator("div[aria-hidden=true] >> css=div")).toHaveCount(3);
+  await first.click();
+  await page.keyboard.up("Control");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toMatchObject([{ detectedDraft: { key: "Rule", value: "Demo" } }]);
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(page.getByRole("group").getByRole("button")).toHaveText([
+    "Rule: Demo",
+    "Rule: Other",
+  ]);
+});

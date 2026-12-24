@@ -21,7 +21,8 @@ Open the name dropdown. Browse groups or choose the eye beside a stash to inspec
    For a result grid, keep the column header visible. In a details panel, use the table view.
    In a **Summary** cell, choose one of the individual fields inside the cell.
 3. Hold **Ctrl** and click the outlined **value** in the row you want. A shared column heading
-   cannot tell SOCStash which row to save.
+   cannot tell SOCStash which row to save. If hovering reveals row actions, keep the pointer
+   on the value to capture it.
 4. Check the notification for the field, its value and the destination stash.
 
 With the keyboard, press **Ctrl+Shift+Space** to [list detected fields](../reference/shortcuts.md#on-an-enabled-page).

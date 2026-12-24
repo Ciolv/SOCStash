@@ -148,3 +148,46 @@ it(
     expect(pairs()).toEqual([]);
   },
 );
+
+it("excludes navigation groups while retaining labelled fields and single links", () => {
+  history.replaceState(null, "", "/app/security/alerts");
+  document.body.innerHTML =
+    '<div role="group" aria-labelledby="views"><span id="views">Views</span>' +
+    '<ul role="none"><li><a>Attacks</a></li><li><a>Alerts</a></li></ul></div>' +
+    '<span id="menu">Options</span><nav aria-labelledby="menu"><a>Link</a></nav>' +
+    '<span id="list">Choices</span><div aria-labelledby="list"><a>A</a><a>B</a></div>' +
+    '<span id="key">Field</span><input aria-labelledby="key" value="Value">' +
+    '<span id="risk">Risk</span><select aria-labelledby="risk"><option selected>High</option></select>' +
+    '<span id="ip">IP</span><div aria-labelledby="ip"><span>192.0.2.1</span></div>' +
+    '<span id="host">Host</span><a aria-labelledby="host"><span>demo</span></a>';
+  expect(pairs()).toEqual([
+    ["Field", "Value"],
+    ["Risk", "High"],
+    ["IP", "192.0.2.1"],
+    ["Host", "demo"],
+  ]);
+});
+
+it("only tolerates action overlays from the header's own grid and column", () => {
+  document.body.innerHTML =
+    grid(header + cell) + grid(cell) + '<div role="dialog">Detail</div>';
+  const [ours, other] = document.querySelectorAll('[role="gridcell"]');
+  const action = document.createElement("button");
+  action.className = "euiDataGridRowCell__actionsWrapper";
+  const label = document.querySelector(".euiDataGridHeaderCell__content")!;
+  const hit = document.elementFromPoint;
+  let overlay: Element = action;
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: () => (hit(0, 0) === label ? overlay : hit(0, 0)),
+  });
+  ours.append(action);
+  expect(pairs()).toEqual([["Rule", "Demo"]]);
+  other.append(action);
+  expect(pairs()).toEqual([]);
+  ours.after(other);
+  other.setAttribute("data-gridcell-column-id", "different");
+  expect(pairs()).toEqual([]);
+  overlay = document.querySelector('[role="dialog"]')!;
+  expect(pairs()).toEqual([]);
+});

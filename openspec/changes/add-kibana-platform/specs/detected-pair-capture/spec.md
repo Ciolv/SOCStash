@@ -62,3 +62,19 @@ PLAT-02, using the existing CAP-03 limits and CAP-04 capture path.
 
 - **WHEN** the route appears only in a query parameter or the field relationship is ambiguous
 - **THEN** the profile contributes no candidate and ordinary detection remains available
+
+#### Scenario: An analyst opens alert details or Timeline without reloading
+
+- **WHEN** an analyst chooses a highlighted field by Ctrl-click or keyboard after a same-document route change
+- **THEN** the current authorized document can save the pair with its full current URL
+- **AND** a stale route, replaced document or lost permission prevents the write
+
+#### Scenario: A row action toolbar overlaps the Rule header
+
+- **WHEN** hovering an upper row temporarily covers the Rule header with grid actions
+- **THEN** the visible Rule values retain their association and remain selectable
+
+#### Scenario: Navigation controls appear beside alert data
+
+- **WHEN** the Detections navigation contains Views, Attacks and Alerts
+- **THEN** the navigation group is absent from both highlights and the keyboard chooser

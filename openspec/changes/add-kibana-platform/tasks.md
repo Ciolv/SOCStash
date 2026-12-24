@@ -25,9 +25,21 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - [x] 3.1 Run strict OpenSpec validation and the local .NET, unit and browser suites and record any limitations.
 - [x] 3.2 Complete independent review and pre-commit checks and resolve any findings.
 
+## 4. In-page investigation workflows
+
+- [x] 4.1 Verify live document authorization and saved provenance after same-document navigation.
+- [x] 4.2 Cover hover actions over Rule headers and verify underlying values remain selectable.
+- [x] 4.3 Exclude navigation menus and verify highlights and keyboard choices against a fixture.
+
 ## Verification scope
 
 Local checks covered the .NET solution, Vitest, the Firefox detected capture suite and selected
 sidebar workflows. The wider Firefox run stopped after timeouts under load. Affected workflows
 passed in serial runs. The 50 ms discovery check exceeded its budget under contention and passed
 in isolation at 39 ms. Live Kibana inspection and manual searches were separate from fixture tests.
+
+Firefox 159 retained the original sender URL after history updates in a local test extension.
+A temporary build with a localhost grant and a test background script saved a pointer capture
+and a later keyboard capture with their respective frame URLs. The automated persistence workflow
+covers both gestures and manual selection with the production background handler, simulated Firefox
+messages and real IndexedDB. No live tenant data was used in these regression fixtures.
