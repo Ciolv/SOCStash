@@ -386,7 +386,7 @@ export class SettingsError extends Error {
   }
 }
 
-function validateGroups(groups: Group[]) {
+function validateGroups(groups: Group[] | undefined) {
   if (!Array.isArray(groups)) throw new SettingsError("/groups");
   const checked: Group[] = [];
   for (const [index, group] of groups.entries()) {
@@ -448,8 +448,8 @@ function validateResume(value: unknown) {
   if (index >= 0) throw new SettingsError("/resume/hosts/" + index);
 }
 
-export function validateSettings(value: unknown) {
-  const data = value as Settings;
+function checkVersion(value: unknown) {
+  const data = value as Partial<Settings>;
   if (!data || typeof data !== "object" || Array.isArray(data))
     throw new SettingsError("");
   const version: unknown = data.version;
@@ -458,6 +458,11 @@ export function validateSettings(value: unknown) {
       "/version",
       typeof version === "number" && Number.isInteger(version) && version > 1,
     );
+  return data;
+}
+
+export function validateSettings(value: unknown) {
+  const data = checkVersion(value) as Settings;
   const fields = [
     "version",
     "mode",
@@ -493,13 +498,38 @@ export async function settingsDocument() {
   return validateSettings({ ...data, pools: data.pools ?? [] });
 }
 
-export async function downloadSettings() {
-  const data = await settingsDocument();
+export function groupDocument(settings: Partial<Settings>) {
+  const groups = validateGroups(settings.groups);
+  const referenced = new Set(groups.map((group) => group.poolId));
+  const pools = parsePools(settings.pools).filter((pool) =>
+    referenced.has(pool.id),
+  );
+  return { version: 1 as const, groups, pools };
+}
+
+export function readGroupDocument(value: unknown) {
+  const data = checkVersion(value);
+  // Previously exported settings files include layout and profile preferences.
+  // Validate those files before restricting the merge to their group data.
+  if ("mode" in data || "selected" in data)
+    return groupDocument(validateSettings(data));
+  if (
+    Object.keys(data).some(
+      (key) => !["version", "groups", "pools"].includes(key),
+    )
+  )
+    throw new SettingsError("");
+  if (!Array.isArray(data.pools)) throw new SettingsError("/pools");
+  return groupDocument(data);
+}
+
+export async function downloadGroups() {
+  const data = groupDocument(await readSettings());
   const link = document.createElement("a");
   link.href = URL.createObjectURL(
     new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
   );
-  link.download = "socstash-settings-v1.json";
+  link.download = "socstash-groups-v1.json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

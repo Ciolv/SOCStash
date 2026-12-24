@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { readFile } from "node:fs/promises";
 import { expectTransferNotice, preferences } from "./preferences";
 import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
@@ -25,8 +26,9 @@ test("settings review distinguishes unsupported versions and invalid fields", as
       storage: {
         onChanged: signal,
         local: {
-          get: async () => ({}),
-          set: async () => localStorage.setItem("written", "yes"),
+          get: async () => JSON.parse(localStorage.getItem("written") ?? "{}"),
+          set: async (data: object) =>
+            localStorage.setItem("written", JSON.stringify(data)),
         },
       },
       permissions: { onAdded: signal, onRemoved: signal },
@@ -49,7 +51,7 @@ test("settings review distinguishes unsupported versions and invalid fields", as
     });
   await page.emulateMedia({ colorScheme: "dark" });
   const groups = page.locator(".group-settings");
-  await groups.getByText("Export settings").click();
+  await groups.getByText("Export groups").click();
   await expectTransferNotice(groups, "Download requested.");
   await review({ version: 2 });
   const alert = page.getByRole("alert").filter({ hasText: "Error" });
@@ -74,9 +76,6 @@ test("settings review distinguishes unsupported versions and invalid fields", as
   await preferences(page, "groups");
   const incoming = {
     version: 1,
-    mode: "all",
-    selected: "",
-    idleMinutes: 45,
     groups: [
       {
         id: "operations",
@@ -86,12 +85,20 @@ test("settings review distinguishes unsupported versions and invalid fields", as
       },
     ],
     pools: [
-      { id: "elastic", name: "Elastic", members: ["kql"], defaultId: "kql" },
+      {
+        id: "elastic",
+        name: "Elastic",
+        members: ["kql", "retired"],
+        defaultId: "retired",
+      },
     ],
   };
   await review(incoming);
   const preview = page.getByRole("group", { name: "Review changes" });
-  await expect(preview.locator("h3 .preference-symbol")).toHaveCount(3);
+  await expect(preview.locator("h3 .preference-symbol")).toHaveCount(2);
+  await expect(preview).toContainText(
+    "Groups using Elastic will be imported without these unavailable languages: retired.",
+  );
   await expect(preview).toContainText("Operations (one.test)");
   await expect(preview.getByText("Add pool")).toBeVisible();
   expect(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
@@ -102,6 +109,17 @@ test("settings review distinguishes unsupported versions and invalid fields", as
   expect(await page.evaluate(() => localStorage.getItem("written"))).toBeNull();
   await expect(page.locator(".toast .transfer-notice")).toHaveCount(0);
   await review(incoming);
-  await preview.getByText("Apply settings").click();
+  await preview.getByText("Apply groups").click();
   await expectTransferNotice(groups, "Group settings imported.");
+  const downloaded = page.waitForEvent("download");
+  await groups.getByText("Export groups").click();
+  const file = await downloaded;
+  expect(file.suggestedFilename()).toBe("socstash-groups-v1.json");
+  expect(JSON.parse(await readFile(await file.path(), "utf8"))).toEqual({
+    version: 1,
+    groups: incoming.groups,
+    pools: [
+      { id: "elastic", name: "Elastic", members: ["kql"], defaultId: "kql" },
+    ],
+  });
 });

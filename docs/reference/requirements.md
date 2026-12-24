@@ -1368,6 +1368,9 @@ decision in the user's hands means the extension never guesses which sites belon
     same versioned schema mechanism (`CAP-01 §9–12`), so that the allowlist's lossless round-trip
     promise (`CAP-01 §12`) is not widened to cover unrelated settings. The complete export under
     `PREF-01` embeds this document unchanged alongside the separate allowlist document.
+    **Export groups** MUST include only group IDs, patterns, aliases, optional pool references and
+    the referenced pool definitions in a versioned file (`groups-v1.schema.json`). **Import groups**
+    MUST limit the merge to these fields even when reading an older settings export.
 
 **Rationale:** A tenant hostname such as `acme-prod.siem.example.com` is unreadable at sidebar width,
 and an alias is the cheapest way to make the group list scannable without letting the user invent a
@@ -1591,9 +1594,8 @@ item 17
    recognized after the delay can open the editor after the first click has already copied.
 7. **Control clicks excluded.** Activating a row control MUST NOT also trigger delayed field copy.
 8. **Drags excluded.** A press-and-release that produced a text selection MUST NOT copy (`USE-01 §12`).
-9. **Feedback.** A successful copy MUST show a brief non-modal confirmation in the view naming what was
-   copied (the chosen field or pair, with long values abbreviated) for ~1.5 s. It MUST NOT move focus
-   and MUST NOT open anything.
+9. **Feedback.** A successful copy MUST show a toast in the shared sidebar stack (`CAP-07 §6–10`).
+   It MUST identify the chosen field or pair, abbreviate long values and leave focus unchanged.
 10. **Failure.** A rejected clipboard write MUST NOT be reported as success. The user MUST be shown an
     error, and the pair's key and value MUST remain selectable so the copy can be completed manually.
 11. **Keyboard equivalent.** With a pair focused in the view, `Ctrl`+`C` (`Cmd`+`C` on macOS) MUST copy
@@ -1618,7 +1620,7 @@ Deferring dispatch gives a second press time to cancel the copy while keeping th
 | Space after colon    | exactly one                                               | Consistent with the `key: value` output rationale |
 | Value transformation | none                                                      | `CAP-05 §5` forbids interpretation                |
 | Dispatch             | 500 ms after the first click, cancelled by a second press | Bounded delay without relying on system settings  |
-| Feedback             | ~1.5 s in-view confirmation                               | Confirms the right pair without interrupting      |
+| Feedback             | ~5 s sidebar toast                                        | Confirms the right pair without interrupting      |
 | Keyboard path        | `Ctrl`/`Cmd`+`C`, no deferral                             | No gesture ambiguity to resolve                   |
 | Failure              | error + manually selectable text                          | A failed copy must not look like a success        |
 | Expiry activity      | none                                                      | Copy is a read                                    |
@@ -1847,10 +1849,11 @@ unrelated query languages. With no pool configured, analysts can use their full 
    resolved queries, URL groups, or language pools to the file. Literal text already in a saved
    template body MUST be exported verbatim. `PREF-01` embeds this dedicated document unchanged
    as a section of the complete preferences file.
-2. **Export.** The Templates settings page MUST offer **Export all** and **Export selected**.
-   The first MUST export the full saved library; the second MUST export exactly the one or more
-   selected saved templates. Neither action MUST depend on the active stash or group. An export
-   action MUST be unavailable if its scope contains no templates. Export MUST use the shipped
+2. **Export.** The Templates settings page MUST offer one **Export templates** action. It MUST be disabled
+   when no templates are checked and export exactly the checked templates otherwise. **Select all templates**
+   MUST check or clear the whole library, including entries hidden by search or pagination. It MUST show
+   the selected and total counts and reflect partial selection. Search MUST preserve checked templates.
+   Export MUST be independent of the active stash or group and use the shipped
    schema and preserve the saved name, exact language identifier, and source body. If preparing
    or handing off the file for saving fails, the extension MUST show an error and MUST NOT
    report success. Canceling the save MUST NOT change the library or be reported as success.
@@ -1918,7 +1921,7 @@ data. Reviewing conflicts before committing protects existing templates from acc
 | Parameter             | Default or fixed rule                       | Reason                                       |
 | --------------------- | ------------------------------------------- | -------------------------------------------- |
 | Format                | dedicated UTF-8 JSON, shipped schema v1     | Makes validation independent of app versions |
-| Export scope          | all or explicit selection; not empty        | Supports backup and sharing                  |
+| Export scope          | one or more checked templates               | Supports backup and sharing                  |
 | Invalid import        | reject entire file                          | Prevents partially applying an invalid file  |
 | Repeated name in file | reject entire file, including exact repeats | Each name can have only one incoming entry   |
 | Saved duplicate       | skip automatically                          | A repeated import need not rewrite templates |
@@ -2108,7 +2111,8 @@ does not choose on the analyst's behalf when a previously saved default disappea
    entries. No settings MUST change. Multiple groups referencing the same pool are not duplicate
    definitions. The extension MUST reconcile unregistered imported pool members and their
    defaults per `LANG-01` and `LANG-02` before showing or using an imported pool, and report
-   the changes.
+   the changes. Before applying a group import, the review MUST name each affected pool and its
+   unavailable languages and explain that the groups will still be imported without those languages.
 7. **Pool merge plan: ID matches first.** The extension MUST plan ID matches before considering
    name-only matches, regardless of entry order in the file. If the same ID already has the same
    name, member set, and default, the import MUST reuse the saved pool unchanged. If the ID
@@ -2235,12 +2239,13 @@ choice survives pool-default changes without affecting which templates the analy
 1. **Entry points.** The bottom of general Preferences MUST offer **Export settings** and
    **Import settings**. Both actions MUST have visible text, keyboard access and visible focus
    at the minimum supported sidebar width. Groups, Managed sites and Templates MUST retain
-   their existing independent import and export controls, including **Export selected**.
+   independent import and export controls, including template selection under `TPL-03`.
 2. **Complete file.** Export MUST produce one local UTF-8 JSON file with a shipped, versioned
    schema. Version 1 MUST contain `documentType` = `"socstash-preferences"`, `schemaVersion` = `1`
    and the four required sections below. Export MUST work on a fresh profile. Use effective
    defaults and empty collections for sections without saved entries.
-3. **Reuse.** Each section with a standalone format MUST use that feature's export logic and
+3. **Reuse.** Settings MUST include all pools and profile settings under `GRP-03 §11`, including
+   those excluded from **Export groups**. Sites and templates MUST use their feature's export logic and
    contain its complete JSON object, including its own version fields. The object MUST NOT be
    encoded as a string, flattened or duplicated. Extracting it unchanged MUST yield the same
    document as a standalone export of the same data. The Templates section uses the complete
@@ -2286,16 +2291,17 @@ choice survives pool-default changes without affecting which templates the analy
 | Section      | Source and contents                                                                        |
 | ------------ |--------------------------------------------------------------------------------------------|
 | `appearance` | `theme` (`system`, `light` or `dark`) and `toastPosition` (website corner)                 |
-| `settings`   | Groups export under `GRP-03 §11`, including retention, resume rules and all language pools |
+| `settings`   | Full settings under `GRP-03 §11`, including retention, resume rules and all language pools |
 | `sites`      | Managed sites export under `CAP-01 §12`, including site patterns only                      |
-| `templates`  | Templates **Export all** under `TPL-03`, including names, language IDs and source bodies   |
+| `templates`  | Full `TPL-03` library with names, language IDs and source bodies, regardless of selection  |
 
 In **Preferences → Appearance**, analysts can choose `top-left`, `top-right`, `bottom-left` or
 `bottom-right` (default) as the website corner. Persist it locally and update active pages without a reload.
 
 **Acceptance examples**
 
-- Export a configured profile and compare each nested document with its standalone export.
+- Export a configured profile and compare sites and templates with their standalone exports.
+  Verify that settings also contains unused pools, layout, retention and resume rules.
   Import into a fresh profile. Verify an unused pool, a shared pool, aliases, the theme, muted
   hosts and a template with placeholders. Verify that sites without grants remain inactive.
 - Import a file with valid settings and a newer template schema. Verify a section-specific

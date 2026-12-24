@@ -79,7 +79,8 @@
     min-height: auto;
     vertical-align: middle;
 }
-.template-entry { padding-block: 0.5rem; }
+.template-entry, .template-selection { padding-block: 0.5rem; }
+.template-entry + .file-actions { margin-block-start: 0; }
 .template-settings .template-row {
     display: flex;
     flex-wrap: wrap;

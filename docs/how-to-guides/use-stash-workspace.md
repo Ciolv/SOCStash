@@ -17,7 +17,8 @@ Open the name dropdown. Browse groups or choose the eye beside a stash to inspec
 ## Copy, edit or remove a captured field
 
 Click a name or value to copy it. **Copy pair** copies both as `name: value`.
-**Copy all** copies every active pair. See [keyboard shortcuts](../reference/shortcuts.md).
+**Copy all** copies every active pair. A [sidebar notification](manage-notifications.md) confirms the copy.
+See [keyboard shortcuts](../reference/shortcuts.md).
 
 Double-click a name or value to edit it, or focus the field and press F2.
 Press Enter to save, Escape to cancel or Tab to save and move to the next field.

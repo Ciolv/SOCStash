@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { readFile } from "node:fs/promises";
 import { expect, test } from "./coverage-fixture";
 import {
   expectDeletion,
@@ -124,10 +125,10 @@ test("copies independent occurrences and keeps source after reload", async ({
   await expect(deletion).toContainText("Address");
   await deletion.getByRole("button", { name: "Cancel" }).click();
   await expectFileActions(panel, "Import templates");
-  const selected = panel.getByRole("button", { name: "Export selected" });
+  const selected = panel.getByRole("button", { name: "Export templates" });
   await expectSettingsAction(selected);
   await expect(selected).toBeDisabled();
-  await panel.getByRole("checkbox").check();
+  await panel.locator(".template-entry").getByRole("checkbox").check();
   await expect(selected).toBeEnabled();
   await selected.click();
   await expectTransferNotice(panel, "Download requested.");
@@ -187,7 +188,8 @@ test("reviews conflicts and offers exact text on clipboard rejection", async ({
   await load("first");
   await confirm.click();
   await expectTransferNotice(panel, "Added 1");
-  await panel.getByRole("button", { name: "Export all" }).click();
+  await panel.getByRole("checkbox", { name: /Select all templates/ }).check();
+  await panel.getByRole("button", { name: "Export templates" }).click();
   await expectTransferNotice(panel, "Download requested.");
   await page.setViewportSize({ width: 196, height: 700 });
   await load("second");
@@ -326,4 +328,65 @@ test("startup recovery uses a labeled keyboard control in dark mode", async ({
   expect(await banner.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
+});
+
+test("template downloads contain exactly the selection across filters and pages", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  await openStashSidebar(page);
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-templates").click();
+  const panel = page.locator(".template-settings");
+  const button = panel.getByRole("button", { name: "Export templates" });
+  await expect(button).toBeDisabled();
+  const templates = Array.from({ length: 11 }, (_, i) => ({
+    name: "Host " + String(i + 1).padStart(2, "0"),
+    languageId: "kql",
+    body: "host:{{host}}",
+  }));
+  await panel.getByLabel("Import templates").setInputFiles({
+    name: "templates.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        documentType: "socstash-query-templates",
+        schemaVersion: 1,
+        templates: [...templates].reverse(),
+      }),
+    ),
+  });
+  await panel.getByText("Confirm import").click();
+  const rows = panel.locator(".template-entry");
+  await expect(rows).toHaveCount(10);
+  const all = panel.getByRole("checkbox", { name: /Select all templates/ });
+  await expect(button).toBeDisabled();
+  await rows.nth(1).getByRole("checkbox").check();
+  await expect(all).toHaveJSProperty("indeterminate", true);
+  await expect(all).toHaveAccessibleName(/1\/11/);
+  const exported = async () => {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      button.click(),
+    ]);
+    const json = await readFile(await download.path(), "utf8");
+    return JSON.parse(json).templates;
+  };
+  expect(await exported()).toEqual([templates[1]]);
+  await panel.getByRole("searchbox").fill("Host 11");
+  await expect(rows).toHaveCount(1);
+  await expect(panel.locator(".file-actions")).toHaveCSS(
+    "margin-block-start",
+    "0px",
+  );
+  await rows.first().getByRole("checkbox").check();
+  expect(await exported()).toEqual([templates[10], templates[1]]);
+  await all.press("Space");
+  await expect(all).toBeChecked();
+  await expect(all).toHaveJSProperty("indeterminate", false);
+  expect(await exported()).toEqual([...templates].reverse());
+  await all.uncheck();
+  await expect(button).toBeDisabled();
+  await panel.getByRole("searchbox").clear();
+  await expect(rows.locator(":checked")).toHaveCount(0);
 });

@@ -90,11 +90,12 @@ flowchart LR
   sidebar behavior. The background loads the .NET runtime on demand for stash commands.
   See [ADR 0002](../../adr/0002-background-coordinates-commands.md).
 
-**Enable on this site** lives in the extension-owned sidebar, even on an unconfigured site. The
-user action can request access without injecting anything into the page. A host grant is not
-authorization to run against every document it covers: the allowlist match must also hold.
-[ADR 0004](../../adr/0004-activate-sites-from-the-sidebar.md) distinguishes this decision from
-the unresolved Firefox injection mechanism.
+**Enable on this site** runs in the Firefox toolbar popup. The click requests host access and
+closes the popup. The background keeps the confirmed site pattern and tab and document identifiers
+in session storage while Firefox prompts. It checks the grant and the original document before
+saving the site. Only a matching, authorized document receives the success toast. The sidebar
+manages entries. See [ADR 0004](../../adr/0004-activate-sites-from-the-sidebar.md) and
+[ADR 0006](../../adr/0006-check-document-urls.md).
 
 ### Feature slices
 

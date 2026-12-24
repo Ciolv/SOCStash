@@ -517,6 +517,8 @@ public sealed partial class StashPanelTests : BunitContext
             ["stashDeleteMissing"] = "This stash is no longer available.",
             ["stashDeleteChanged"] = "This stash changed. Review it and confirm deletion again.",
             ["pairDeleted"] = "Deleted {0}: {1} from {2}",
+            ["pairNameCopied"] = "Copied name: {0}",
+            ["pairValueCopied"] = "Copied value: {0}",
             ["pairCopied"] = "Copied {0}: {1}.",
             ["pairCopyFailed"] = "Could not copy the pair.",
             ["stashCopyAll"] = "Copy all pairs",

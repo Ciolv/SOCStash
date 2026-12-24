@@ -12,8 +12,8 @@
     <h2 id="transfer-title">@T("prefTitle")</h2>
     <div class="transfer-panel">
         <p>@T("prefPrivacy")</p>
-        <JsonTransferActions InputId="preferences-file" ImportLabel="@T("groupImport")"
-                             ExportLabel="@T("groupExport")" Disabled="_busy" Import="Read" Export="Export" />
+        <JsonTransferActions InputId="preferences-file" ImportLabel="@T("prefImport")"
+                             ExportLabel="@T("prefExport")" Disabled="_busy" Import="Read" Export="Export" />
     </div>
     @if (_error is not null)
     {
@@ -219,8 +219,8 @@
     }
 
     private static readonly string[] Keys = """
-        groupExport groupImport sitesDownload settingsError appearance groups groupMode
-        groupHorizontal groupVertical groupAll prefReview poolSkipped poolRemoved poolReplaced poolCleared
+        prefExport prefImport sitesDownload settingsError appearance groups groupMode
+        groupHorizontal groupVertical groupAll prefReview poolSkipped poolImportOmitted
         poolActionreuse poolActionupdate poolActionadd poolActionchoose poolActioncollision poolDecide
         poolReplace poolSkip resumeHeading stashRetention managedSites sitesCounts tplLibrary prefCounts groupNone
         tplSaved languagePools poolDefault poolNoDefault poolAssignment prefTheme toastPosition prefResume prefIdle

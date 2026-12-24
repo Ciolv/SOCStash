@@ -31,7 +31,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         "tplTitle", "tplEmpty", "tplEmptyPool", "tplNoMatch", "tplSettings", "tplLibrary", "tplEdit", "tplDelete",
         "tplNew", "tplName", "tplLanguage", "tplChoose", "tplBody", "tplHint", "tplSave", "tplCancel",
         "tplUnavailable", "tplReviewDelete", "tplConfirmDelete", "tplConfirm", "tplExportDelete", "tplDeleteOnly",
-        "tplExportAll", "tplExportSelected", "tplImport", "tplSaved", "tplIncoming",
+        "tplSelectAll", "tplExport", "tplImport", "tplSaved", "tplIncoming",
         "tplConflict", "tplRename", "tplReplace", "tplIgnore", "tplNameError", "tplSkip", "tplAdd", "tplConfirmImport",
         "tplRetry", "tplManual", "tplClose", "tplPick", "tplCopy", "tplLanguageError", "tplBodyError", "tplSyntax",
         "tplFile", "tplNewer", "tplInvalid", "tplImported", "tplStale", "tplRemoved", "tplWriteError", "tplReadError",
@@ -82,6 +82,20 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) await InitializeAsync();
+        if (!ShowingLibrary) _mixed = false;
+        var mixed = _selected.Count > 0 && !AllSelected;
+        if (ShowingLibrary && _module is not null && _mixed != mixed)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("setIndeterminate", _selectAll, mixed);
+                _mixed = mixed;
+            }
+            catch (JSException)
+            {
+                // The selected count still describes the scope if the native indicator is unavailable.
+            }
+        }
         if (_focusAfterSave is { } name && _module is not null)
         {
             _focusAfterSave = null;

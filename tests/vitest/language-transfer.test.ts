@@ -3,8 +3,12 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { afterEach, expect, it, vi } from "vitest";
+import Ajv from "ajv";
+import settingsSchema from "../../src/SOCStash.Browser.Firefox/wwwroot/settings-v1.schema.json";
+import groupSchema from "../../src/SOCStash.Browser.Firefox/wwwroot/groups-v1.schema.json";
 import {
   changeGroup,
+  groupDocument,
   settingsKey,
   validateSettings,
   type Settings,
@@ -253,3 +257,94 @@ it.each([true, false])(
     expect(disk.size).toBe(0);
   },
 );
+
+it("exports only group definitions and their referenced pools once", () => {
+  const groups = [
+    { id: "g1", pattern: "lab.test", alias: "Lab", poolId: "saved" },
+    { id: "g2", pattern: "live.test", poolId: "saved" },
+    { id: "g3", pattern: "other.test" },
+  ];
+  const file = groupDocument({
+    ...local,
+    groups,
+    follow: "private",
+    pools: [
+      ...local.pools!,
+      { id: "unused", name: "Unused", members: [], defaultId: null },
+    ],
+  });
+  expect(file).toEqual({ version: 1, groups, pools: local.pools });
+  const ajv = new Ajv().addSchema(settingsSchema, "settings-v1.schema.json");
+  expect(ajv.compile(groupSchema)(file)).toBe(true);
+});
+
+it.each([true, false])(
+  "imports only group data (legacy settings file: %s)",
+  async (legacy) => {
+    const saved = { ...local, follow: "keep me", selected: "g" };
+    const { set } = stub(saved);
+    const group = {
+      id: "news",
+      pattern: "news.example.org",
+      alias: "News",
+      poolId: "remote",
+    };
+    const pools = [
+      { id: "remote", name: "News", members: ["old"], defaultId: "old" },
+    ];
+    const input = {
+      version: 1,
+      groups: [group],
+      pools,
+      ...(legacy
+        ? {
+            mode: "vertical-tabs",
+            selected: "news",
+            idleMinutes: 5,
+            resume: { enabled: false, minutes: 5, hosts: ["private.test"] },
+            pools: [
+              ...pools,
+              {
+                id: "unrelated",
+                name: "Private",
+                members: [],
+                defaultId: null,
+              },
+            ],
+          }
+        : {}),
+    };
+    const result = await reviewSettings({
+      files: [{ text: async () => JSON.stringify(input) }],
+    } as unknown as HTMLInputElement);
+    expect(result).toMatchObject({
+      complete: true,
+      notices: [{ key: "poolCleared", args: ["News", "old", ""] }],
+    });
+    expect(set).not.toHaveBeenCalled();
+    await importSettings();
+    expect(set).toHaveBeenCalledWith({
+      [settingsKey]: {
+        ...saved,
+        groups: [...local.groups, group],
+        pools: [
+          ...local.pools!,
+          { id: "remote", name: "News", members: [], defaultId: null },
+        ],
+      },
+    });
+  },
+);
+
+it.each([
+  { version: 1, groups: [] },
+  { version: 1, pools: [] },
+  { version: 1, groups: [], pools: [], idleMinutes: 5 },
+])("rejects malformed or mixed group files: %j", async (input) => {
+  const { set } = stub(local);
+  const review = await reviewSettings({
+    files: [{ text: async () => JSON.stringify(input) }],
+  } as unknown as HTMLInputElement);
+  expect(review).toMatchObject({ error: "groupInvalid" });
+  expect(set).not.toHaveBeenCalled();
+});

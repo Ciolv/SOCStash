@@ -107,7 +107,7 @@ public partial class StashPanel
         }
 
         if (lifetime.IsCancellationRequested) return;
-        Toasts.Show(notice(), "pair-copy-status", stashId);
+        Toasts.Show(notice(), owner: stashId);
         CancelCopyFeedback();
     }
 

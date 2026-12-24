@@ -84,6 +84,12 @@ The extension SHALL export and validate versioned settings independently of mana
 Under GRP-03 §11, BIND-03 §8 and CAP-01 §10, validation SHALL distinguish a newer version and
 identify the failing location when available.
 
+#### Scenario: Transfer only group data
+
+- **WHEN** an analyst exports groups
+- **THEN** include group IDs, patterns, aliases, optional pool references and only referenced pools
+- **AND** import only this data even from older settings exports, preserving unrelated preferences
+
 #### Scenario: Invalid settings
 
 - **WHEN** an imported file contains duplicate entries or an invalid alias

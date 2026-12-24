@@ -183,7 +183,7 @@ test("bulk copy follows the active stash without changing committed state", asyn
   await sidebar.keyboard.press("Space");
   const expected = `field: ${value}\nfield: fixture-value`;
   await expect.poll(() => copies.slice()).toEqual([expected]);
-  const status = sidebar.locator(".pair-copy-status");
+  const status = sidebar.locator(".toast-stack .toast p:not([role=alert])");
   await expect(status).toHaveText("Copied 2 pairs.");
   await expect(bulk).toBeFocused();
   expect((await fixture.send({ type: "stash-read" })).state).toEqual(
@@ -265,7 +265,7 @@ test("keyboard copy preserves the full pair and yields to native copy", async ({
   await pair.press("ControlOrMeta+c");
   await expect.poll(() => copies.slice()).toEqual([`${key}: ${value}`]);
   await expect(pair).toBeFocused();
-  const status = primary.locator(".pair-copy-status");
+  const status = primary.locator(".toast-stack .toast p:not([role=alert])");
   await expect(status).toContainText("Copied field: 007");
   await expect(status).toContainText("…");
   expect((await fixture.send({ type: "stash-read" })).state).toEqual(
@@ -405,17 +405,29 @@ test("pointer gestures copy either field without consuming editing, selection, o
   const copies = await observeClipboard(context);
   await fixture.capture("field");
   const sidebar = await fixture.open();
+  await sidebar.setViewportSize({ width: 235, height: 380 });
+  const copied = async (text: string) => {
+    const latest = sidebar.locator(".toast-stack .toast").first();
+    await expect(latest).toContainText(text);
+    await expect(latest).toBeInViewport();
+    await expect(sidebar.locator(".toast-announcement")).toHaveText(text);
+  };
   const key = sidebar.locator(".stash-key");
   const value = sidebar.locator(".stash-value");
   await key.click();
   await expect.poll(() => copies.slice()).toEqual(["field"]);
+  await copied("Copied name: field");
   await value.click();
   await expect.poll(() => copies.slice()).toEqual(["field", "fixture-value"]);
+  await copied("Copied value: fixture-value");
   await sidebar.getByRole("button", { name: "Copy pair", exact: true }).click();
   await expect
     .poll(() => copies.slice())
     .toEqual(["field", "fixture-value", "field: fixture-value"]);
 
+  await copied("Copied field: fixture-value.");
+  await expect(sidebar.locator(".toast-stack .toast")).toHaveCount(3);
+  await sidebar.getByRole("button", { name: "Clear all" }).click();
   await key.dblclick();
   const editor = sidebar.getByRole("textbox", { name: "Edit key" });
   await expect(editor).toBeFocused();

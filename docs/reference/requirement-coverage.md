@@ -220,7 +220,8 @@ Evidence: [pair copy spec][copy-spec], [archived Firefox ESR findings][copy-find
 
 Pointer copy uses the specified 500 ms window for a field. The pair button and contextual menu copy immediately.
 A native double-click recognized after that window can open the editor after the first click has copied.
-The [rendered workflows][copy-workflows] cover the separate actions, keyboard menu, F2, deletion and undo.
+The [rendered workflows][copy-workflows] cover each copy action, the shared sidebar toast and announcement,
+keyboard menu, F2, deletion and undo.
 The archived Firefox ESR findings predate the change to field clicks. Cmd+C routing is covered by
 adapter tests but was not verified in a packaged macOS build. See [active stash bulk copy](#active-stash-bulk-copy)
 for whole-stash copy and [query templates](#query-templates) for formatted queries.
@@ -234,7 +235,8 @@ Evidence includes the [query template contract](../../openspec/specs/query-templ
 [download checks](../../tests/vitest/template-download.test.ts).
 The [template guide](../how-to-guides/use-query-templates.md) describes the local file and clipboard flows.
 Sidebar tests cover the three session shortcuts, ten-result name search, copy ranking and independent
-library filter. Browser workflows exercise Preferences navigation and return to the active investigation.
+library filter. Browser workflows check downloaded JSON for a single checked entry and the whole library,
+including templates hidden by filtering and pagination. They also cover returning to the active investigation.
 
 | Requirement | Clauses | Status      | Coverage                                                                |
 | ----------- | ------- | ----------- | ------------------------------------------------------------------------|
@@ -418,7 +420,8 @@ keyboard focus and explicit confirmation.
 | STASH-01    | §3, §5  | Implemented | Reachable groups, pinned and recent stashes first                         |
 | USE-01      | §3, §7  | Partial     | Grouped lists with settings refresh across open views                     |
 
-The settings file includes retention and resume preferences. Language assignments require the language pool feature.
+[Group transfer tests](../../tests/vitest/language-transfer.test.ts) cover referenced pools and omitted languages.
+Only full preferences transfer includes retention, resume rules and unused pools.
 The [vertical layout workflow](../../tests/playwright/workflows/vertical-groups.spec.ts) covers
 GRP-04 §6 and the vertical part of BIND-03 §7. Eight groups fill columns in keyboard order, then
 scroll together at 196 px. The [rendering contract](../../openspec/specs/sidebar-rendering/spec.md)

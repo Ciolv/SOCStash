@@ -158,7 +158,7 @@ public partial class StashPanel
 
     private Task ExportGroupsAsync() => RunGroupAsync(async () =>
     {
-        await GroupCallAsync<object?>("downloadSettings");
+        await GroupCallAsync<object?>("downloadGroups");
         _groupSuccess = new(Label("sitesDownload"));
     });
 

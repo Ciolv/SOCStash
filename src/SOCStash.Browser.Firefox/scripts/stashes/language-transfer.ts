@@ -2,14 +2,13 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { idleKey, resumeKey } from "./time-settings.js";
 import { expand } from "../activation/plan.js";
 import {
   groupReference,
   readSettings,
   settingsKey,
   SettingsError,
-  validateSettings,
+  readGroupDocument,
   type Settings,
 } from "./groups.js";
 import { languageIds } from "./language-settings.js";
@@ -69,33 +68,34 @@ export function planSettings(
       rows,
       notices: clean.notices,
       complete: plan.complete,
-      mode: incoming.mode,
-      idleMinutes: incoming.idleMinutes,
     },
   };
 }
 
 async function snapshot() {
   const settings = await readSettings();
-  const idle = (await browser.storage.local.get(idleKey))[idleKey];
-  const resume = (await browser.storage.local.get(resumeKey))[resumeKey];
   const ids = languageIds();
   return {
     settings,
     ids,
-    stamp: JSON.stringify([settings, idle, resume, ids]),
+    stamp: JSON.stringify([settings, ids]),
   };
 }
 
 type Pending = {
-  source: Settings;
+  source: ReturnType<typeof readGroupDocument>;
   base: Awaited<ReturnType<typeof snapshot>>;
   decisions: Map<string, Decision>;
 };
 let pending: Pending | undefined;
 
 function build({ source, base, decisions }: Pending) {
-  return planSettings(base.settings, source, decisions, base.ids);
+  return planSettings(
+    base.settings,
+    { ...base.settings, ...source },
+    decisions,
+    base.ids,
+  );
 }
 
 export async function reviewSettings(input: HTMLInputElement) {
@@ -104,7 +104,7 @@ export async function reviewSettings(input: HTMLInputElement) {
   if (!file) return null;
   input.value = "";
   try {
-    const source = validateSettings(JSON.parse(await file.text()));
+    const source = readGroupDocument(JSON.parse(await file.text()));
     pending = { source, base: await snapshot(), decisions: new Map() };
     return build(pending).review;
   } catch (error) {
@@ -143,11 +143,9 @@ export async function importSettings() {
     }
     const plan = build(data);
     if (!plan.review.complete) return plan.review;
-    const { idleMinutes, resume, ...settings } = plan.result;
+    const { groups, pools } = plan.result;
     await browser.storage.local.set({
-      [settingsKey]: settings,
-      ...(idleMinutes ? { [idleKey]: idleMinutes } : {}),
-      ...(resume ? { [resumeKey]: resume } : {}),
+      [settingsKey]: { ...now.settings, groups, pools },
     });
     pending = undefined;
     return null;

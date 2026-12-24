@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { createToolbar } from "./toolbar.js";
 import { resumeKey } from "../stashes/time-settings.js";
 import { createPairSessions, pairPort } from "../stashes/pair-session.js";
 import { createRenameSessions, renamePort } from "../stashes/rename-session.js";
@@ -50,6 +51,7 @@ const urlSessions = createUrlSessions(
 );
 
 const instruments = new Map<string, Set<Port>>();
+const toolbar = createToolbar(browser, coordinator, instruments);
 function capturePreference<T>(
   key: string,
   normalize: (value: unknown) => T,
@@ -107,7 +109,7 @@ const shortcut = createStashShortcut(
   (documentId, text, outcome) => {
     for (const port of instruments.get(documentId) ?? []) {
       try {
-        port.postMessage({ type: "stash-shortcut-feedback", text, outcome });
+        port.postMessage({ type: "page-feedback", text, outcome });
       } catch {
         // The authorized document can close before feedback arrives.
       }
@@ -129,9 +131,13 @@ browser.commands.onChanged.addListener(() => {
 browser.tabs.onActivated.addListener(({ windowId, tabId }) =>
   shortcut.switched(windowId, tabId),
 );
-browser.tabs.onRemoved.addListener(shortcut.navigation);
+function navigation(tabId: number) {
+  shortcut.navigation(tabId);
+  void toolbar.navigation(tabId).catch(console.error);
+}
+browser.tabs.onRemoved.addListener(navigation);
 browser.webNavigation.onBeforeNavigate.addListener(({ tabId, frameId }) => {
-  if (frameId === 0) shortcut.navigation(tabId);
+  if (frameId === 0) navigation(tabId);
 });
 
 function isSidebar(url: string | undefined) {
@@ -151,6 +157,12 @@ function reconcile() {
 }
 
 browser.runtime.onMessage.addListener((message, sender) => {
+  if (message.type === "toolbar-inspect" || message.type === "toolbar-enable") {
+    if (sender.url !== browser.runtime.getURL("popup.html")) return;
+    if (message.type === "toolbar-enable")
+      return toolbar.begin(message.pattern, message.tabId);
+    return toolbar.inspect(message.pattern, message.tabId);
+  }
   if (message.type === "sites-import" || message.type === "sites-export")
     return coordinator.transfer(message, isSidebar(sender.url));
   let reply: Promise<unknown> | undefined;
@@ -300,7 +312,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
       isSidebar(sender.url) ||
       sender.url === browser.runtime.getURL("popup.html")
     ) {
-      const activation = coordinator.request(message);
+      const activation = toolbar.request(message);
       reply = Promise.all([
         activation,
         retention.run({ type: "stash-sweep" }).catch(console.error),
@@ -366,6 +378,7 @@ browser.runtime.onConnect.addListener((port) => {
                   }
                 : { type: "capture-idle" },
             );
+            if (allowedUrl) toolbar.ready(documentId, port);
           } catch {
             forget();
           }
@@ -399,7 +412,11 @@ function restoreActivation() {
 }
 browser.runtime.onStartup.addListener(restoreActivation);
 browser.runtime.onInstalled.addListener(restoreActivation);
-browser.permissions.onAdded.addListener(restoreActivation);
+browser.permissions.onAdded.addListener((added) => {
+  for (const scope of added?.origins ?? [])
+    void toolbar.granted(scope).catch(console.error);
+  restoreActivation();
+});
 browser.permissions.onRemoved.addListener(reconcile);
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local") {

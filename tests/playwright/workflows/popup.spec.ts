@@ -8,12 +8,16 @@ async function openPopup(
   url: string,
   theme = "system",
   firefoxTheme = "auto",
+  entries: { pattern: string; status: string }[] = [],
 ) {
   await page.setViewportSize({ width: 280, height: 480 });
   await page.addInitScript(
-    ({ url, theme, firefoxTheme }) => {
+    ({ url, theme, firefoxTheme, entries }) => {
       localStorage.setItem("socstash.appearance", theme);
       Object.assign(window, {
+        close: () => {
+          document.body.dataset.closed = "true";
+        },
         browser: {
           browserSettings: {
             overrideContentColorScheme: {
@@ -21,7 +25,7 @@ async function openPopup(
               onChange: { addListener() {} },
             },
           },
-          tabs: { query: async () => [{ url }] },
+          tabs: { query: async () => [{ id: 8, url }] },
           i18n: {
             getMessage: (key: string) => (key === "@@ui_locale" ? "en" : ""),
           },
@@ -40,7 +44,8 @@ async function openPopup(
                 document.body.dataset.sweep = JSON.stringify(message);
                 return;
               }
-              return [{ pattern: message.pattern, status: "active" }];
+              if (message.type === "toolbar-inspect") return entries;
+              document.body.dataset.intent = JSON.stringify(message);
             },
           },
           sidebarAction: {
@@ -51,7 +56,7 @@ async function openPopup(
         },
       });
     },
-    { url, theme, firefoxTheme },
+    { url, theme, firefoxTheme, entries },
   );
   await page.goto("/popup.html");
 }
@@ -79,13 +84,57 @@ test("toolbar wraps the activation scope and supports both actions from the keyb
     "data-grant",
     origin + "/*",
   );
-  await expect(page.getByRole("status")).toHaveText("Active");
-  await expect(page.getByRole("status")).toHaveAttribute(
-    "data-outcome",
-    "success",
+  await expect(page.locator("body")).toHaveAttribute("data-closed", "true");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-intent",
+    JSON.stringify({
+      type: "toolbar-enable",
+      pattern: origin + "/*",
+      tabId: 8,
+    }),
   );
+  await expect(page.getByRole("status")).toBeEmpty();
+});
+
+test("reopening a matching managed route shows site state and only offers the sidebar", async ({
+  page,
+}) => {
+  await openPopup(
+    page,
+    "https://app.fixture.test/allowed?secret=1",
+    "system",
+    "auto",
+    [{ pattern: "https://*.fixture.test/allowed?*", status: "active" }],
+  );
+  await expect(page.locator("#site")).toHaveText("https://app.fixture.test/*");
+  await expect(page.locator("#state")).toHaveText("Active");
+  await expect(page.locator("#enable")).toBeHidden();
+  await expect(page.getByRole("status")).toBeEmpty();
   await page.getByRole("button", { name: "Open sidebar" }).press("Enter");
   await expect(page.locator("body")).toHaveAttribute("data-opened", "true");
+});
+
+test("a narrower route or revoked grant does not mark this site active", async ({
+  page,
+}) => {
+  await openPopup(page, "https://fixture.test:8443/other", "system", "auto", [
+    { pattern: "https://fixture.test:8443/allowed", status: "active" },
+    { pattern: "https://fixture.test:8443/*", status: "revoked" },
+  ]);
+  await expect(page.locator("#state")).toBeEmpty();
+  await page.locator("#enable").click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-grant",
+    "https://fixture.test/*",
+  );
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-intent",
+    JSON.stringify({
+      type: "toolbar-enable",
+      pattern: "https://fixture.test:8443/*",
+      tabId: 8,
+    }),
+  );
 });
 
 test("an unavailable site leaves a labelled sidebar action and respects system theme changes", async ({
@@ -121,7 +170,7 @@ test("popup failures follow their action and stay distinct from success", async 
     api.sidebarAction.open = async () => {
       throw new Error("blocked");
     };
-    api.permissions.request = async () => {
+    api.permissions.request = () => {
       throw new Error("denied");
     };
   });

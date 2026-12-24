@@ -32,8 +32,7 @@ export type ShortcutMessage =
 export type ShortcutPortMessage =
   | { type: "shortcut-editor-state"; editing: boolean }
   | { type: "shortcut-editor-finish"; requestId: string }
-  | { type: "shortcut-editor-result"; requestId: string; resolved: boolean }
-  | { type: "stash-shortcut-feedback"; text: string; outcome: FeedbackOutcome };
+  | { type: "shortcut-editor-result"; requestId: string; resolved: boolean };
 
 export type Offer = { id: string; pattern?: string; restore?: boolean };
 type Invocation = {

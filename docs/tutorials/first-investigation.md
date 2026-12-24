@@ -19,7 +19,8 @@ For a development build, follow [the package guide](../how-to-guides/run-browser
 ## Enable capture
 
 1. On the training page, open SOCStash from the Firefox toolbar or Extensions menu.
-2. Check the site shown. Choose **Enable on this site** and approve Firefox access only for the intended host.
+2. Check the site shown. Choose **Enable on this site** and allow Firefox access only for the intended host.
+3. Look for **Active** in the corner of the page. You can now capture without reloading.
 
 ![SOCStash toolbar popup showing the site to enable and the option to open the sidebar](../images/user/activation.png)
 

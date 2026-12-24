@@ -292,25 +292,10 @@
                 @if (_review is { } review)
                 {
                     <ImportReview Labels="_strings" Busy="_savingGroup" Ready="review.Complete"
-                                  ApplyLabel="@Label("prefApply")" Confirm="ImportAsync" Cancel="() => _review = null">
+                                  ApplyLabel="@Label("groupApply")" Confirm="ImportAsync" Cancel="() => _review = null">
                         <GroupImportReview Labels="_strings" Patterns="review.Patterns" Rows="review.Rows"
                                            Notices="review.Notices"
-                                           Decide="choice => DecideAsync(choice.Id, choice.Value)">
-                            <div class="review-line">
-                                <span>@Label("groupMode")</span>
-                                <span>@Label(GroupImportReview.ModeKey(review.Mode))</span>
-                            </div>
-                        </GroupImportReview>
-                        @if (review.IdleMinutes is { } minutes)
-                        {
-                            <section class="transfer-panel">
-                                <ReviewHeading Symbol="timer" Title="@Label("stashRetention")" />
-                                <div class="review-line">
-                                    <span>@Label("prefIdle")</span>
-                                    <span>@Format("prefMinutes", minutes)</span>
-                                </div>
-                            </section>
-                        }
+                                           Decide="choice => DecideAsync(choice.Id, choice.Value)" />
                     </ImportReview>
                 }
             </fieldset>
@@ -763,7 +748,7 @@
         "poolNoDefault", "poolUnavailable", "poolRequired", "poolInvalid", "poolDelete", "poolConfirm",
         "poolFailed", "poolLanguage", "poolReset", "poolNoOverride", "poolInherited", "poolOverride",
         "poolEmpty", "poolNoneAvailable", "poolNone", "poolAssignment", "poolRemoved", "poolReplaced",
-        "poolCleared", "poolMissing", "poolOverrideRemoved", "poolInvalidChoice", "prefIdle", "prefMinutes",
+        "poolCleared", "poolMissing", "poolOverrideRemoved", "poolInvalidChoice",
         "poolDuplicate", "poolChanged", "poolActionreuse", "poolActionupdate", "poolActionadd",
         "poolActionchoose", "poolActioncollision", "poolDecide", "poolReplace", "poolSkip", "poolUnchanged",
         "poolSkipped", "prefReview", "tplCancel", "tplAdd", "tplChoose", "prefKeep", "prefLost",
@@ -771,8 +756,8 @@
         "groups", "groupMode", "groupVertical", "groupHorizontal", "groupAll",
         "groupNone", "groupEdit", "groupRemove", "removeGroupPrompt", "groupPattern", "groupAlias",
         "groupAdd", "groupSave", "groupPreview", "groupNoHosts", "groupConfirm",
-        "groupExport", "groupImport", "groupImported", "sitesDownload", "groupReplace", "prefApply", "groupCollision",
-        "groupActive", "groupInvalid", "groupAliasInvalid", "groupConflict", "groupFileInvalid",
+        "groupExport", "groupImport", "groupImported", "sitesDownload", "groupApply", "poolImportOmitted",
+        "groupCollision", "groupActive", "groupInvalid", "groupAliasInvalid", "groupConflict", "groupFileInvalid",
         "settingsError", "groupFileNewer", "groupFileInvalidAt",
         "stashSwitch", "stashActions", "stashUnpin", "stashFields", "stashCopyShort",
         "stashHeading", "stashNew", "stashLabel", "stashPairCount", "stashEmpty",
