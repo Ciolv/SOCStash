@@ -1850,10 +1850,11 @@ unrelated query languages. With no pool configured, analysts can use their full 
    resolved queries, URL groups, or language pools to the file. Literal text already in a saved
    template body MUST be exported verbatim. `PREF-01` embeds this dedicated document unchanged
    as a section of the complete preferences file.
-2. **Export.** The Templates settings page MUST offer **Export all** and **Export selected**.
-   The first MUST export the full saved library; the second MUST export exactly the one or more
-   selected saved templates. Neither action MUST depend on the active stash or group. An export
-   action MUST be unavailable if its scope contains no templates. Export MUST use the shipped
+2. **Export.** The Templates settings page MUST offer one **Export templates** action. It MUST be disabled
+   when no templates are checked and export exactly the checked templates otherwise. **Select all templates**
+   MUST check or clear the whole library, including entries hidden by search or pagination. It MUST show
+   the selected and total counts and reflect partial selection. Search MUST preserve checked templates.
+   Export MUST be independent of the active stash or group and use the shipped
    schema and preserve the saved name, exact language identifier, and source body. If preparing
    or handing off the file for saving fails, the extension MUST show an error and MUST NOT
    report success. Canceling the save MUST NOT change the library or be reported as success.
@@ -1921,7 +1922,7 @@ data. Reviewing conflicts before committing protects existing templates from acc
 | Parameter             | Default or fixed rule                       | Reason                                       |
 | --------------------- | ------------------------------------------- | -------------------------------------------- |
 | Format                | dedicated UTF-8 JSON, shipped schema v1     | Makes validation independent of app versions |
-| Export scope          | all or explicit selection; not empty        | Supports backup and sharing                  |
+| Export scope          | one or more checked templates               | Supports backup and sharing                  |
 | Invalid import        | reject entire file                          | Prevents partially applying an invalid file  |
 | Repeated name in file | reject entire file, including exact repeats | Each name can have only one incoming entry   |
 | Saved duplicate       | skip automatically                          | A repeated import need not rewrite templates |
@@ -2239,7 +2240,7 @@ choice survives pool-default changes without affecting which templates the analy
 1. **Entry points.** The bottom of general Preferences MUST offer **Export settings** and
    **Import settings**. Both actions MUST have visible text, keyboard access and visible focus
    at the minimum supported sidebar width. Groups, Managed sites and Templates MUST retain
-   their existing independent import and export controls, including **Export selected**.
+   independent import and export controls, including template selection under `TPL-03`.
 2. **Complete file.** Export MUST produce one local UTF-8 JSON file with a shipped, versioned
    schema. Version 1 MUST contain `documentType` = `"socstash-preferences"`, `schemaVersion` = `1`
    and the four required sections below. Export MUST work on a fresh profile. Use effective
@@ -2293,7 +2294,7 @@ choice survives pool-default changes without affecting which templates the analy
 | `appearance` | `theme` (`system`, `light` or `dark`) and `toastPosition` (website corner)                 |
 | `settings`   | Full settings under `GRP-03 §11`, including retention, resume rules and all language pools |
 | `sites`      | Managed sites export under `CAP-01 §12`, including site patterns only                      |
-| `templates`  | Templates **Export all** under `TPL-03`, including names, language IDs and source bodies   |
+| `templates`  | Full `TPL-03` library with names, language IDs and source bodies, regardless of selection  |
 
 In **Preferences → Appearance**, analysts can choose `top-left`, `top-right`, `bottom-left` or
 `bottom-right` (default) as the website corner. Persist it locally and update active pages without a reload.

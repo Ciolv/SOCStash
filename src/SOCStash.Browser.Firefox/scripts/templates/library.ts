@@ -84,6 +84,10 @@ export async function readOrSave(address: string, next?: Library) {
   }
 }
 
+export function setIndeterminate(input: HTMLInputElement, mixed: boolean) {
+  input.indeterminate = mixed;
+}
+
 export function restoreTemplateFocus(create: HTMLButtonElement, name: string) {
   // Save has left the DOM. Respect any focus change during the write.
   if (!create || document.activeElement !== document.body) return;

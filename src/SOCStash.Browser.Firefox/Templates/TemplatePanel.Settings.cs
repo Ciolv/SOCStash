@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using System.Text;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using SOCStash.Browser.Common;
@@ -16,6 +17,10 @@ public sealed partial class TemplatePanel
     private TransferNotice.Result? _transferSuccess;
     private string? _settingsError;
     private readonly HashSet<QueryTemplate> _selected = [];
+    private ElementReference _selectAll;
+    private bool _mixed;
+    private bool ShowingLibrary => !_editing && _deleting.Length == 0 && _review is null;
+    private bool AllSelected => _selected.Count > 0 && _selected.Count == _library.Items.Length;
     private bool _editing;
     private string? _focusAfterSave;
     private QueryTemplate? _original;
@@ -26,6 +31,12 @@ public sealed partial class TemplatePanel
     private string? _removeLanguage;
     private int _fileKey;
     private TemplateReview? _review;
+
+    private void SelectAll(ChangeEventArgs args)
+    {
+        if (args.Value is true) _selected.UnionWith(_library.Items);
+        else _selected.Clear();
+    }
 
     private void Toggle(QueryTemplate item)
     {
@@ -118,13 +129,15 @@ public sealed partial class TemplatePanel
         }
     }
 
-    private async Task ExportAsync(IEnumerable<QueryTemplate> scope)
+    private async Task ExportAsync()
     {
+        if (_busy || _selected.Count == 0) return;
         _transferSuccess = _settingsSuccess = null;
         _settingsError = null;
         try
         {
-            await _module!.InvokeAsync<bool>("exportFile", TemplateDocument.Export(scope), false);
+            var file = TemplateDocument.Export(_library.Items.Where(_selected.Contains));
+            await _module!.InvokeAsync<bool>("exportFile", file, false);
             _transferSuccess = new(L("sitesDownload"));
         }
         catch (JSException)

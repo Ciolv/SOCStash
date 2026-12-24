@@ -916,11 +916,11 @@
   "tplDeleteOnly": {
     "message": "Delete without export"
   },
-  "tplExportAll": {
-    "message": "Export all"
+  "tplSelectAll": {
+    "message": "Select all templates ({0}/{1})"
   },
-  "tplExportSelected": {
-    "message": "Export selected"
+  "tplExport": {
+    "message": "Export templates"
   },
   "tplImport": {
     "message": "Import templates"

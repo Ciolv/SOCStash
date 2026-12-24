@@ -38,8 +38,13 @@ review the pasted text before running a query. SOCStash never submits it.
 
 ## Move or remove templates
 
-Select entries and choose **Export selected**, or choose **Export all**. The JSON file contains source
-text, including any secrets typed directly into it. Check the file before sharing it.
+Check one or more templates to enable **Export templates**. The count includes checked entries hidden by search.
+Use **Select all templates** to check or clear the entire library.
+
+![One of three templates selected for export](../images/user/template-selection.png)
+
+Choose **Export templates** to download only the checked entries. The JSON file contains source text,
+including any secrets typed directly into it. Check the file before sharing it.
 
 Choose **Import templates** to review additions, duplicates and conflicts. Choose **Rename**,
 **Replace** or **Ignore** for each conflict and confirm the review. The file must contain only

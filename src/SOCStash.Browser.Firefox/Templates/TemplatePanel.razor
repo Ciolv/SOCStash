@@ -66,7 +66,7 @@
             }
             <fieldset disabled="@_busy">
                 <legend class="sr-only">@L("tplLibrary")</legend>
-                @if (!_editing && _deleting.Length == 0 && _review is null)
+                @if (ShowingLibrary)
                 {
                     <button @ref="_newTemplate" type="button" class="primary" @onclick="() => Edit(null)">
                         <Icon Name="plus" /> @L("tplNew")
@@ -77,6 +77,13 @@
                                aria-label="@L("tplLibrarySearch")" placeholder="@L("tplLibrarySearch")"
                                @bind="_libraryFilter" @bind:event="oninput" />
                     </label>
+                    <div class="template-row template-selection">
+                        <label>
+                            <input type="checkbox" @ref="_selectAll" disabled="@(_library.Items.Length == 0)"
+                                   checked="@AllSelected" @onchange="SelectAll" />
+                            @F("tplSelectAll", _selected.Count, _library.Items.Length)
+                        </label>
+                    </div>
                     @if (library.Length == 0)
                     {
                         <p>@L(_library.Items.Length == 0 ? "tplEmpty" : "tplNoResults")</p>
@@ -160,13 +167,8 @@
                         <Icon Name="upload" /> @L("tplImport")
                         <InputFile accept=".json,application/json" OnChange="ImportAsync" @key="_fileKey" />
                     </label>
-                    <button type="button" disabled="@(_library.Items.Length == 0)"
-                            @onclick="() => ExportAsync(_library.Items)">
-                        <Icon Name="download" /> @L("tplExportAll")
-                    </button>
-                    <button type="button" disabled="@(_selected.Count == 0)"
-                            @onclick="() => ExportAsync(_selected)">
-                        <Icon Name="download" /> @L("tplExportSelected")
+                    <button type="button" disabled="@(_selected.Count == 0)" @onclick="ExportAsync">
+                        <Icon Name="download" /> @L("tplExport")
                     </button>
                 </div>
                 <TransferNotice Success="_transferSuccess" />

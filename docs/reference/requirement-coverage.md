@@ -234,7 +234,8 @@ Evidence includes the [query template contract](../../openspec/specs/query-templ
 [download checks](../../tests/vitest/template-download.test.ts).
 The [template guide](../how-to-guides/use-query-templates.md) describes the local file and clipboard flows.
 Sidebar tests cover the three session shortcuts, ten-result name search, copy ranking and independent
-library filter. Browser workflows exercise Preferences navigation and return to the active investigation.
+library filter. Browser workflows check downloaded JSON for a single checked entry and the whole library,
+including templates hidden by filtering and pagination. They also cover returning to the active investigation.
 
 | Requirement | Clauses | Status      | Coverage                                                                |
 | ----------- | ------- | ----------- | ------------------------------------------------------------------------|
