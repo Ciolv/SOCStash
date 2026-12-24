@@ -12,7 +12,7 @@ import { observeGroups, projectGroups, type State } from "./groups.js";
 export {
   changeGroup,
   suggestions,
-  downloadSettings,
+  downloadGroups,
   focusGroup,
 } from "./groups.js";
 export { translate } from "../activation/controls.js";

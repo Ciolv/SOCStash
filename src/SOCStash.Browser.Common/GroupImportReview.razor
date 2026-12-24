@@ -25,7 +25,7 @@
         <ReviewHeading Symbol="languages" Title="@T("languagePools")" />
         @foreach (var notice in Notices)
         {
-            <p>@T(notice.Key, NoticeArgs(notice))</p>
+            <p class="warning">@T("poolImportOmitted", notice.Args[0], notice.Args[1])</p>
         }
         @foreach (var row in Rows)
         {

@@ -1368,6 +1368,9 @@ decision in the user's hands means the extension never guesses which sites belon
     same versioned schema mechanism (`CAP-01 §9–12`), so that the allowlist's lossless round-trip
     promise (`CAP-01 §12`) is not widened to cover unrelated settings. The complete export under
     `PREF-01` embeds this document unchanged alongside the separate allowlist document.
+    **Export groups** MUST include only group IDs, patterns, aliases, optional pool references and
+    the referenced pool definitions in a versioned file (`groups-v1.schema.json`). **Import groups**
+    MUST limit the merge to these fields even when reading an older settings export.
 
 **Rationale:** A tenant hostname such as `acme-prod.siem.example.com` is unreadable at sidebar width,
 and an alias is the cheapest way to make the group list scannable without letting the user invent a
@@ -2108,7 +2111,8 @@ does not choose on the analyst's behalf when a previously saved default disappea
    entries. No settings MUST change. Multiple groups referencing the same pool are not duplicate
    definitions. The extension MUST reconcile unregistered imported pool members and their
    defaults per `LANG-01` and `LANG-02` before showing or using an imported pool, and report
-   the changes.
+   the changes. Before applying a group import, the review MUST name each affected pool and its
+   unavailable languages and explain that the groups will still be imported without those languages.
 7. **Pool merge plan: ID matches first.** The extension MUST plan ID matches before considering
    name-only matches, regardless of entry order in the file. If the same ID already has the same
    name, member set, and default, the import MUST reuse the saved pool unchanged. If the ID
@@ -2240,7 +2244,8 @@ choice survives pool-default changes without affecting which templates the analy
    schema. Version 1 MUST contain `documentType` = `"socstash-preferences"`, `schemaVersion` = `1`
    and the four required sections below. Export MUST work on a fresh profile. Use effective
    defaults and empty collections for sections without saved entries.
-3. **Reuse.** Each section with a standalone format MUST use that feature's export logic and
+3. **Reuse.** Settings MUST include all pools and profile settings under `GRP-03 §11`, including
+   those excluded from **Export groups**. Sites and templates MUST use their feature's export logic and
    contain its complete JSON object, including its own version fields. The object MUST NOT be
    encoded as a string, flattened or duplicated. Extracting it unchanged MUST yield the same
    document as a standalone export of the same data. The Templates section uses the complete
@@ -2286,7 +2291,7 @@ choice survives pool-default changes without affecting which templates the analy
 | Section      | Source and contents                                                                        |
 | ------------ |--------------------------------------------------------------------------------------------|
 | `appearance` | `theme` (`system`, `light` or `dark`) and `toastPosition` (website corner)                 |
-| `settings`   | Groups export under `GRP-03 §11`, including retention, resume rules and all language pools |
+| `settings`   | Full settings under `GRP-03 §11`, including retention, resume rules and all language pools |
 | `sites`      | Managed sites export under `CAP-01 §12`, including site patterns only                      |
 | `templates`  | Templates **Export all** under `TPL-03`, including names, language IDs and source bodies   |
 
@@ -2295,7 +2300,8 @@ In **Preferences → Appearance**, analysts can choose `top-left`, `top-right`, 
 
 **Acceptance examples**
 
-- Export a configured profile and compare each nested document with its standalone export.
+- Export a configured profile and compare sites and templates with their standalone exports.
+  Verify that settings also contains unused pools, layout, retention and resume rules.
   Import into a fresh profile. Verify an unused pool, a shared pool, aliases, the theme, muted
   hosts and a template with placeholders. Verify that sites without grants remain inactive.
 - Import a file with valid settings and a newer template schema. Verify a section-specific

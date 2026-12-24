@@ -583,17 +583,26 @@
   "groupConfirm": {
     "message": "Create selected groups"
   },
-  "groupExport": {
+  "prefExport": {
     "message": "Export settings"
+  },
+  "prefImport": {
+    "message": "Import settings"
+  },
+  "groupExport": {
+    "message": "Export groups"
   },
   "groupImported": {
     "message": "Group settings imported."
   },
   "groupImport": {
-    "message": "Import settings"
+    "message": "Import groups"
   },
-  "groupReplace": {
-    "message": "Replace group settings and apply imported preferences? This may change when stashes expire."
+  "groupApply": {
+    "message": "Apply groups"
+  },
+  "poolImportOmitted": {
+    "message": "Groups using {0} will be imported without these unavailable languages: {1}."
   },
   "groupCollision": {
     "message": "This alias is in use. Both labels will include their pattern."

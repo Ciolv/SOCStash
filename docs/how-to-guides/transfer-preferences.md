@@ -33,3 +33,10 @@ If the file is rejected, check the reported section and field. A newer format ma
 
 Use **Stash groups**, [Managed sites](transfer-managed-sites.md) or [Query templates](use-query-templates.md).
 Each accepts its own file.
+
+In **Stash groups**, choose **Export groups** to save `socstash-groups-v1.json`. It includes
+patterns, aliases and the language pools those groups use. Layout, retention and resume rules stay local.
+Choose **Import groups** in the destination profile. Check the preview for unavailable languages.
+**Apply groups** imports the groups without those languages.
+
+![Import review omits the retired language and keeps Kibana Query Language](../images/user/group-review.png)

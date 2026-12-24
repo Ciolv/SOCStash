@@ -418,7 +418,8 @@ keyboard focus and explicit confirmation.
 | STASH-01    | §3, §5  | Implemented | Reachable groups, pinned and recent stashes first                         |
 | USE-01      | §3, §7  | Partial     | Grouped lists with settings refresh across open views                     |
 
-The settings file includes retention and resume preferences. Language assignments require the language pool feature.
+[Group transfer tests](../../tests/vitest/language-transfer.test.ts) cover referenced pools and omitted languages.
+Only full preferences transfer includes retention, resume rules and unused pools.
 The [vertical layout workflow](../../tests/playwright/workflows/vertical-groups.spec.ts) covers
 GRP-04 §6 and the vertical part of BIND-03 §7. Eight groups fill columns in keyboard order, then
 scroll together at 196 px. The [rendering contract](../../openspec/specs/sidebar-rendering/spec.md)

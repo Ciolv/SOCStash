@@ -117,7 +117,7 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await expectDeletion(prompt);
   await expect(prompt).toContainText("Operations (alpha.example)");
   await prompt.getByRole("button", { name: "Cancel" }).click();
-  await expectFileActions(groups, "Import settings");
+  await expectFileActions(groups, "Import groups");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);

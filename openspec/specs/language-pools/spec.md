@@ -31,6 +31,12 @@ It SHALL save a pool with its default and remove deleted pools and their assignm
 
 The extension SHALL save optional pool IDs on configured groups and review settings imports under LANG-03.
 
+#### Scenario: Unavailable languages during group import
+
+- **WHEN** a referenced pool contains unregistered languages
+- **THEN** name the pool and missing languages before confirmation
+- **AND** explain that groups will still import without these languages, even if none remain
+
 #### Scenario: Name collision
 
 - **WHEN** an imported pool has a new ID but shares a saved name after ID updates

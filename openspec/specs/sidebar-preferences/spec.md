@@ -103,7 +103,7 @@ General Preferences SHALL provide accessible bottom actions implementing PREF-01
 #### Scenario: Portable configuration
 
 - **WHEN** an analyst exports after seeing the privacy warning
-- **THEN** include effective appearance and complete standalone settings, sites and templates documents
+- **THEN** include effective appearance, full settings including unused pools, sites and all templates
 - **AND** exclude investigations, temporary state and permissions even on a fresh profile
 
 #### Scenario: Reviewed merge

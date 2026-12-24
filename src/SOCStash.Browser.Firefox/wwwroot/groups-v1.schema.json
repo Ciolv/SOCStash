@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["version", "groups", "pools"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "$ref": "settings-v1.schema.json#/properties/version" },
+    "groups": { "$ref": "settings-v1.schema.json#/properties/groups" },
+    "pools": { "$ref": "settings-v1.schema.json#/properties/pools" }
+  }
+}
