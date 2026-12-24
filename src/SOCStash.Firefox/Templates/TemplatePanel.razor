@@ -59,10 +59,7 @@
         </div>
         <div class="template-settings">
             <h2>@L("tplTitle")</h2>
-            @if (_settingsNotice is not null)
-            {
-                <p class="feedback" role="status">@_settingsNotice</p>
-            }
+            <TransferNotice Id="template-result" Success="_settingsSuccess" />
             @if (!string.IsNullOrEmpty(_settingsError))
             {
                 <SettingsError Heading="@L("settingsError")" Message="@_settingsError" />
@@ -71,7 +68,7 @@
                 <legend class="sr-only">@L("tplLibrary")</legend>
                 @if (!_editing && _deleting.Length == 0 && _review is null)
                 {
-                    <button type="button" class="primary" @onclick="() => Edit(null)">
+                    <button @ref="_newTemplate" type="button" class="primary" @onclick="() => Edit(null)">
                         <Icon Name="plus" /> @L("tplNew")
                     </button>
                     <label class="template-search">
@@ -96,6 +93,7 @@
                             </label>
                             <div class="template-actions">
                                 <button class="icon-button" type="button" @onclick="() => Edit(item)"
+                                        data-edit-template="@item.Name"
                                         aria-label="@($"{L("tplEdit")} {item.Name}")" title="@L("tplEdit")">
                                     <Icon Name="pencil" />
                                 </button>
@@ -186,10 +184,13 @@
     {
         <button class="template-action" @onclick="InitializeAsync">@L("tplRetry")</button>
     }
-    <p role="alert" class="feedback @(_loaded ? "workspace-only" : "")">
-        @(_error ?? (_manual is null ? null : L("tplRejected")))
-    </p>
-    <p role="status" class="workspace-only feedback">@_notice</p>
+    <Notification Inline="@(!_loaded || _manual is not null || _error is null)" Alert
+                  Class="@(_loaded ? "workspace-only" : null)"
+                  Message="@(_error ?? (_manual is null ? null : L("tplRejected")))" />
+    @if (Toasts is null)
+    {
+        <Notification Class="workspace-only" Message="@_notice" />
+    }
     @if (_manual is not null)
     {
         <label class="workspace-only">@L("tplManual")<textarea readonly rows="4" value="@_manual"></textarea></label>

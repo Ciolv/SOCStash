@@ -1,0 +1,27 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<div class="file-actions">
+    <label class="file-pick" for="@InputId">
+        <Icon Name="upload" /> @ImportLabel
+        <input id="@InputId" type="file" accept="@Accept" @ref="_file" aria-describedby="@DescribedBy"
+               disabled="@Disabled" @onchange="() => Import.InvokeAsync(_file)" />
+    </label>
+    <button id="@ExportId" type="button" aria-describedby="@DescribedBy" disabled="@Disabled" @onclick="Export">
+        <Icon Name="download" /> @ExportLabel
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string InputId { get; set; } = "";
+    [Parameter, EditorRequired] public string ImportLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string ExportLabel { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback<ElementReference> Import { get; set; }
+    [Parameter, EditorRequired] public EventCallback Export { get; set; }
+    [Parameter] public string? ExportId { get; set; }
+    [Parameter] public string? DescribedBy { get; set; }
+    [Parameter] public string Accept { get; set; } = ".json";
+    [Parameter] public bool Disabled { get; set; }
+
+    private ElementReference _file;
+}

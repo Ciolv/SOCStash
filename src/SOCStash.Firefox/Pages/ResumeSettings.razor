@@ -23,7 +23,7 @@
                 </button>
             }
         }
-        <p class="feedback" role="alert">@_error</p>
+        <Notification Inline="@(_settings is null)" Alert Message="@_error" />
         <TransferNotice Success="_success" />
     </section>
 }

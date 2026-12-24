@@ -1,0 +1,30 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@if (Inline || Toasts is null)
+{
+    <p id="@Id" class="@Style" role="@(Alert ? "alert" : "status")">@Message</p>
+}
+
+@code {
+    [CascadingParameter] private ToastCenter? Toasts { get; set; }
+    [Parameter] public bool Inline { get; set; }
+    [Parameter, EditorRequired] public string? Message { get; set; }
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Alert { get; set; }
+
+    // Some status summaries include failures but should still be announced politely.
+    [Parameter] public bool Failed { get; set; }
+
+    private string? _previous;
+
+    protected override void OnParametersSet()
+    {
+        if (!Inline && Message is not null && _previous != Message)
+            Toasts?.Show(Message, Class, failed: Failed, alert: Alert);
+        _previous = Message;
+    }
+
+    private string Style => $"feedback {(Failed ? "feedback-error " : "")}{Class}".TrimEnd();
+}

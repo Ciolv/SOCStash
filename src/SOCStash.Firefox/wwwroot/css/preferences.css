@@ -39,7 +39,6 @@
 .activation:not([data-view="pools"]) .pool-settings,
 .activation:not([data-view="templates"]) .template-settings,
 .activation:not([data-view="workspace"]) .workspace-only,
-.activation:not([data-view="workspace"]) .undo-stack,
 .activation:not([data-view="workspace"]) .detached-edit,
 .activation:not([data-view="workspace"], [data-view="templates"]) .query-library,
 .activation:is([data-view="preferences"], [data-view="resume"], [data-view="appearance"], [data-view="sites"])
@@ -75,6 +74,7 @@
   color: var(--brand);
 }
 .theme-options { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.toast-position { display: grid; gap: 0.375rem; }
 .theme-options button { flex: 1 1 5rem; }
 .theme-options button[aria-pressed="true"], .preference-nav button[aria-current="page"] {
   background: var(--soft);
@@ -164,19 +164,6 @@
   padding-block-start: 0.875rem;
 }
 .site-files .file-actions { border: 0; padding: 0; }
-.transfer-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin-block-start: 0.75rem;
-  padding: 0.625rem;
-  color: var(--brand);
-  background: var(--soft);
-  border-inline-start: 0.25rem solid currentColor;
-  border-radius: 0.5rem;
-  font-weight: 550;
-  overflow-wrap: anywhere;
-}
 .file-pick { position: relative; cursor: pointer; }
 .file-pick input[type="file"] {
   position: absolute;

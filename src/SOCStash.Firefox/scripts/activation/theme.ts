@@ -4,24 +4,55 @@
 export const themeKey = "socstash.appearance";
 export type Appearance = "light" | "dark" | "system";
 
+export function isAppearance(value: unknown): value is Appearance {
+  return value === "light" || value === "dark" || value === "system";
+}
+
 export function appearance(value: unknown): Appearance {
-  return value === "light" || value === "dark" ? value : "system";
+  return isAppearance(value) ? value : "system";
+}
+
+export const toastPositionKey = "toastPosition";
+const corners = [
+  "top-left",
+  "top-right",
+  "bottom-left",
+  "bottom-right",
+] as const;
+export type ToastPosition = (typeof corners)[number];
+
+export function toastPosition(value: unknown): ToastPosition {
+  return corners.find((corner) => corner === value) ?? "bottom-right";
+}
+
+async function readAppearance(key: string) {
+  const storage =
+    typeof browser === "undefined" ? undefined : browser.storage?.local;
+  if (!storage) return localStorage.getItem(key);
+  return (await storage.get(key))?.[key];
 }
 
 export async function theme() {
-  const storage =
-    typeof browser === "undefined" ? undefined : browser.storage?.local;
-  const value =
-    (await storage?.get(themeKey))?.[themeKey] ??
-    localStorage.getItem(themeKey);
-  return appearance(value);
+  return appearance(await readAppearance(themeKey));
 }
 
-export async function saveTheme(value: string) {
+export async function readToastPosition() {
+  return toastPosition(await readAppearance(toastPositionKey));
+}
+
+export function saveTheme(value: string) {
+  return saveAppearance(themeKey, value);
+}
+
+export function saveToastPosition(value: string) {
+  return saveAppearance(toastPositionKey, toastPosition(value));
+}
+
+async function saveAppearance(key: string, value: string) {
   if (typeof browser === "undefined" || !browser.storage?.local)
-    return localStorage.setItem(themeKey, value);
+    return localStorage.setItem(key, value);
   await navigator.locks.request("socstashSettings", () =>
-    browser.storage.local.set({ [themeKey]: value }),
+    browser.storage.local.set({ [key]: value }),
   );
 }
 
@@ -35,7 +66,7 @@ export function followFirefoxAppearance(surface: "sidebar" | "popup") {
   let reading = false;
   function apply({ value }: { value: string }) {
     const root = document.documentElement;
-    if (value === "light" || value === "dark") {
+    if (appearance(value) !== "system") {
       if (root.dataset.firefoxTheme !== value)
         root.dataset.firefoxTheme = value;
     } else delete root.dataset.firefoxTheme;

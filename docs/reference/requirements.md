@@ -219,7 +219,8 @@ content access. Rebuilding registrations at startup removes stale access.
 11. **No autocomplete in MVP.** Key suggestions MUST NOT be provided in MVP; they arrive in a later
     release under their own `AUTO-*` block, sourced from all stashes in the active group.
 12. **Storage.** On save the pair MUST be appended to the active stash, whose name MUST be stated in
-    the save confirmation. An exact duplicate within that stash (same key and same trimmed value)
+    the website toast even when the sidebar is closed (`CAP-07 §6–10`).
+    An exact duplicate within that stash (same key and same trimmed value)
     MUST be a no-op with a brief notice, matching `CAP-04 §6`. Pairs in other stashes MUST NOT be
     consulted (`STASH-02 §4`).
 
@@ -372,8 +373,9 @@ document scan limits. Frames, closed shadow roots and opaque widgets are outside
    pairs in other stashes MUST NOT be consulted.
 7. **Granularity.** The unit MUST be the pair, never the row. On overlap the smallest candidate MUST
    win. A click MUST NOT capture adjacent pairs.
-8. **Confirmation.** A non-modal notice MUST show key, value, and the name of the target stash for
-   ~2 s; it MUST NOT steal focus and MUST NOT move focus into the sidebar.
+8. **Confirmation.** A website toast MUST identify the key, value and destination stash without
+   moving focus or requiring the sidebar (`CAP-07 §6–10`). Keep detected targets available for
+   the next click while Ctrl remains held. Do not wait for the previous confirmation to expire.
 9. **Read-only.** No clause may write to the page; capture MUST read only rendered content.
 10. **Metadata.** `captureTimestamp`, `sourceUrl`, `pageTitle`, `captureMethod = "click"`,
     `declaredType` where available (`CAP-05 §5`).
@@ -389,12 +391,12 @@ notice instead of a silent failure.
 | Parameter             | Default                                           | Reason                                                              |
 | --------------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
 | Highlight lifetime    | only while modifier held                          | Prevents stale overlays and accidental double-capture               |
-| Post-capture state    | highlight removed until modifier pressed again    | A second click must not silently duplicate                          |
+| Post-capture state    | highlight while the modifier stays down           | Allow consecutive clicks on different rows                          |
 | Trailing colon        | strip exactly one                                 | A second colon may belong to the label                              |
 | Empty-value highlight | not rendered                                      | No dead click targets                                               |
 | Oversize handling     | error notice, nothing stored                      | Truncating would silently corrupt the query field                   |
 | Duplicate policy      | append; exact duplicate in the same stash = no-op | Repeated values per key are legitimate; identical repeats are noise |
-| Notice duration       | 2 s                                               | Readable at a glance, non-blocking                                  |
+| Notice duration       | 5 s                                               | Readable at a glance, non-blocking                                  |
 
 **MVP capture scope**
 
@@ -584,16 +586,19 @@ correcting a dozen fields bearable without leaving the keyboard.
       so the next capture receives counter + 1. A deleted `seq` MUST NOT be reissued to any later
       capture. Undo (§3) MUST restore the deleted pair's exact `seq`, order pairs by `seq`, and
       recompute their positions. Replacing a recaptured duplicate MUST NOT decrease the counter.
-6. **Toast stacking.** Undo toasts MUST NOT visually overlap. They MUST stack vertically (Y-axis),
-   newest first, and MUST NOT cover the stash view's primary actions.
+6. **Toast stacking.** Apply §6–10 to transient notifications on each surface, including Undo.
+   Show website results in the configured viewport corner even when the sidebar is open. Keep sidebar
+   results in a fixed location in the sidebar. Stack newest first vertically without overlap and keep
+   primary actions accessible. Announce results without moving focus. Keep actionable validation
+   and decisions available without a deadline.
 7. **Stack overflow.** At most 5 toasts MUST be fully visible. Beyond that, additional toasts MUST
    collapse into a Z-axis stack with a slight Y-axis offset between layers, so further messages are
    indicated by a layered edge.
 8. **Expanding the stack.** Clicking the collapsed area - anywhere except the undo action of the
    fully visible toast - MUST open a scrollable view listing all pending toasts. The view MUST
    provide a control to collapse them back into the Z-axis stack.
-9. **Timer pause.** The ~5 s timer of every toast MUST pause while the pointer hovers any toast, and
-   MUST pause for all toasts while the expanded view is open. On pause, all timers MUST reset, so
+9. **Timer pause.** The ~5 s timers MUST pause together while the pointer hovers a toast, keyboard
+   focus is in the stack or the expanded view is open. On pause, all timers MUST reset, so
    resumption grants the full ~5 s again.
 10. **Manual dismissal.** Each toast MUST be individually dismissible, and a control MUST exist to
     clear all currently shown toasts. Dismissal and clear-all MUST forfeit the corresponding undo and
@@ -801,7 +806,7 @@ to preserve.
 | Empty-active case  | still creates a new stash, unless `STASH-10 §7` applies | Predictable; the alternative invites silent data loss   |
 | Open edit, valid   | saved, then created                                     | Preserves the user's work without asking                |
 | Open edit, invalid | creation refused with error                             | Never silently discard or silently persist invalid text |
-| Confirmation       | ~2 s, non-modal                                         | Confirms the target stash without blocking              |
+| Confirmation       | ~5 s, non-modal                                         | Confirms the target stash without blocking              |
 
 ### STASH-05: Keyboard shortcut for a new stash
 
@@ -1766,8 +1771,7 @@ the same key in one query, without silently guessing which value belongs where.
 **Open points**
 
 1. **Supported formats.** The registry and literal-rendering rules are for `PLAT-*`.
-2. **Alphabetical collation and notice timing.** The exact collation for display order and
-   duration of a brief copy confirmation are not yet specified.
+2. **Alphabetical collation.** The exact collation for display order is not yet specified.
 
 ### TPL-02: Filter templates by the active stash's group language pool
 
@@ -2260,7 +2264,8 @@ choice survives pool-default changes without affecting which templates the analy
    and affected groups and pools. Preserve local entries absent from the file. Apply the
    existing group and pool mapping rules in `LANG-03 §6–10`, site merge rules in `CAP-01 §11`
    and template conflict choices in `TPL-03`. Keep local muted hosts and add imported ones.
-   Apply the reviewed incoming theme, layout, retention and resume preferences on confirmation.
+   Apply the reviewed incoming theme, website notification position, layout, retention and resume
+   preferences on confirmation. When a file lacks a website notification position, keep the local choice.
    Restore the selected group through the merged group IDs or use the normal fallback.
    Repeating an unchanged import MUST NOT create duplicates.
 7. **Impact.** Identify template replacements, invalidated language overrides, sites that
@@ -2280,10 +2285,13 @@ choice survives pool-default changes without affecting which templates the analy
 
 | Section      | Source and contents                                                                        |
 | ------------ |--------------------------------------------------------------------------------------------|
-| `appearance` | `theme` with value `system`, `light` or `dark`                                             |
+| `appearance` | `theme` (`system`, `light` or `dark`) and `toastPosition` (website corner)                 |
 | `settings`   | Groups export under `GRP-03 §11`, including retention, resume rules and all language pools |
 | `sites`      | Managed sites export under `CAP-01 §12`, including site patterns only                      |
 | `templates`  | Templates **Export all** under `TPL-03`, including names, language IDs and source bodies   |
+
+In **Preferences → Appearance**, analysts can choose `top-left`, `top-right`, `bottom-left` or
+`bottom-right` (default) as the website corner. Persist it locally and update active pages without a reload.
 
 **Acceptance examples**
 

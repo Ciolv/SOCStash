@@ -5,6 +5,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using SOCStash.Browser.Common;
 using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 using SOCStash.Core.Templates;
@@ -75,11 +76,24 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private string? _manual;
     private Picker? _picker;
     private ElementReference _dialog;
-    private int _version;
+    private ElementReference _newTemplate;
+    [CascadingParameter] private ToastCenter? Toasts { get; set; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) await InitializeAsync();
+        if (_focusAfterSave is { } name && _module is not null)
+        {
+            _focusAfterSave = null;
+            try
+            {
+                await _module.InvokeVoidAsync("restoreTemplateFocus", _newTemplate, name);
+            }
+            catch (JSException)
+            {
+                // A failed focus handoff does not invalidate the committed save.
+            }
+        }
         try
         {
             if (_picker is not null && _module is not null) await _module.InvokeVoidAsync("modal", _dialog);
@@ -237,21 +251,11 @@ public sealed partial class TemplatePanel : IAsyncDisposable
             _copies[item] = _copies.GetValueOrDefault(item) + 1;
             _notice = F("tplCopied", item.Name);
             if (missing.Length > 0) _notice += " " + F("tplMissing", string.Join(", ", missing));
-            _ = ClearAsync(++_version);
+            Toasts?.Show(_notice);
         }
         catch (JSException)
         {
             _manual = text;
-        }
-    }
-
-    private async Task ClearAsync(int version)
-    {
-        await Task.Delay(TimeSpan.FromSeconds(4));
-        if (!_disposed && version == _version)
-        {
-            _notice = null;
-            await InvokeAsync(StateHasChanged);
         }
     }
 

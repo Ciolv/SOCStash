@@ -73,10 +73,19 @@ export type Sender = {
   id?: string;
 };
 type Appearance = import("./theme.js").Appearance;
+type ToastPosition = import("./theme.js").ToastPosition;
+export type CapturePreference =
+  | { type: "capture-position"; position: ToastPosition }
+  | { type: "capture-theme"; theme: Appearance };
 type PortMessage =
   | import("../stashes/resume.js").ResumeMessage
-  | { type: "capture-ready"; url: string; theme: Appearance }
-  | { type: "capture-theme"; theme: Appearance }
+  | {
+      type: "capture-ready";
+      url: string;
+      theme: Appearance;
+      position: ToastPosition;
+    }
+  | CapturePreference
   | { type: "capture-stop" | "capture-idle" | "capture-check" }
   | RenameMessage
   | RenameReply

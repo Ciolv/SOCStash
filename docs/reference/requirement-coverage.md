@@ -108,7 +108,9 @@ menu dismissal, rename across windows and the field and template layout at 196, 
 This extends the evidence for [USE-01][use-01] and [STASH-01][stash-01] within the same partial coverage.
 
 The [preferences workflow](../../tests/playwright/workflows/preferences.spec.ts) checks keyboard navigation,
-managed site and template shortcuts, adaptive preferences and local appearance overrides. The application menu
+managed site and template shortcuts, adaptive preferences and the saved website notification corner.
+The [full transfer workflow](../../tests/playwright/workflows/preferences-transfer.spec.ts) checks that the
+corner appears in the review and survives re-export. The application menu
 now opens **Managed sites** directly or through **Preferences**.
 The [language workflow](../../tests/playwright/workflows/languages.spec.ts) checks labeled pool and group details.
 The [site](../../tests/playwright/workflows/sidebar.spec.ts) and

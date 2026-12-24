@@ -16,6 +16,13 @@ Reuse analyst-authored query sources with values from the active stash while kee
 
 The sidebar SHALL manage an independent source library using TPL-01 §1–3, §10 and LANG-04 §6.
 
+#### Scenario: A template is saved or removed
+
+- **WHEN** an analyst creates, edits or deletes a template successfully
+- **THEN** the library announces the result through a polite status region without focusing the message
+- **AND** each confirmation clears after five seconds, even when the previous message had the same text
+- **AND** validation errors stay available for correction
+
 #### Scenario: An invalid edit stays local
 
 - **WHEN** an analyst enters an unclosed placeholder or a colliding name

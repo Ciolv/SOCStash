@@ -333,7 +333,7 @@ public sealed partial class StashPanelTests : BunitContext
         Assert.Equal(First.Id.ToString(), command.Arguments[0]);
         Assert.Equal(First.Pairs, command.Arguments[1]);
         Assert.Empty(panel.FindAll(".stash-pairs"));
-        Assert.Equal("Cleared Stash 1", panel.Find("[role=status]").TextContent);
+        Assert.Empty(panel.FindAll(".toast"));
     }
 
     [Fact]

@@ -71,7 +71,7 @@ public sealed partial class StashPanelTests
             "Saved" => "",
             "Missing" => "This stash is no longer available.",
             _ => "This stash changed. Review it and confirm deletion again."
-        }, panel.Find("[role=alert]").TextContent);
+        }, panel.FindAll(".toast [role=alert]").SingleOrDefault()?.TextContent ?? "");
     }
 
     [Theory]

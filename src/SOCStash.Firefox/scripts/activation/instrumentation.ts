@@ -19,7 +19,6 @@
     key: string;
   };
   let snapshot: (() => Draft | undefined) | undefined;
-  let status: AbortController | undefined;
   let listeners: AbortController | undefined;
   type Candidate = {
     label: HTMLElement;
@@ -85,24 +84,195 @@
     return result.status === "Duplicate" ? "notice" : "error";
   }
 
-  function showStatus(
-    rect: DOMRect,
-    message: string,
-    outcome: FeedbackOutcome,
-    duration = 3500,
-  ) {
-    if (!allowed()) return;
-    status?.abort();
-    const events = new AbortController();
-    status = events;
-    const panel = document.createElement("div");
-    panel.role = "status";
-    panel.dataset.outcome = outcome;
-    mountCapture(panel, rect, events.signal).style.pointerEvents = "none";
-    requestAnimationFrame(() => {
-      if (allowed() && !events.signal.aborted) panel.textContent = message;
+  type Position = import("./theme.js").ToastPosition;
+  let position: Position = "bottom-right";
+  let toasts: ReturnType<typeof createToastStack> | undefined;
+
+  function setPosition(next: Position = "bottom-right") {
+    position = next;
+    toasts?.place();
+  }
+
+  function showStatus(message: string, outcome: FeedbackOutcome) {
+    if (allowed()) toasts?.push(message, outcome);
+  }
+
+  // This isolated content script runs independently of the Blazor sidebar.
+  function createToastStack(signal: AbortSignal) {
+    const stack = document.createElement("section");
+    stack.className = "toast-stack";
+    stack.ariaLabel = label("toastStack");
+    const host = mountCapture(stack, signal);
+    const list = document.createElement("div");
+    list.className = "toast-list";
+    const controls = document.createElement("footer");
+    const timers = new Map<
+      HTMLElement,
+      ReturnType<typeof setTimeout> | undefined
+    >();
+    let expanded = false;
+    let paused = false;
+    let hovered = false;
+    let focused = false;
+    let previous: HTMLElement | undefined;
+    let nextId = 0;
+
+    function place() {
+      const top = position.startsWith("top");
+      const left = position.endsWith("left");
+      host.style.top = top ? "8px" : "auto";
+      host.style.bottom = top ? "auto" : "8px";
+      host.style.left = left ? "8px" : "auto";
+      host.style.right = left ? "auto" : "8px";
+    }
+
+    // Announce only the latest result. Expanding or dismissing must not reread older messages.
+    function announcer(priority: "polite" | "assertive") {
+      const region = document.createElement("div");
+      region.className = "announcement";
+      if (priority === "polite") region.role = "status";
+      region.ariaLive = priority;
+      region.ariaAtomic = "true";
+      stack.append(region);
+      return region;
+    }
+
+    const polite = announcer("polite");
+    const urgent = announcer("assertive");
+    const announced = new Map<HTMLElement, HTMLElement>();
+
+    function button(text: string, act: () => void) {
+      const control = document.createElement("button");
+      control.type = "button";
+      control.textContent = text;
+      control.addEventListener("click", act);
+      return control;
+    }
+
+    function schedule(item: HTMLElement) {
+      timers.set(
+        item,
+        paused ? undefined : setTimeout(() => remove(item), 5000),
+      );
+    }
+
+    function updatePause() {
+      const next = expanded || hovered || focused;
+      if (paused === next) return;
+      paused = next;
+      for (const [item, timer] of timers) {
+        clearTimeout(timer);
+        schedule(item);
+      }
+    }
+
+    function refresh() {
+      const overflow = timers.size > 5;
+      if (!overflow) expanded = false;
+      controls.hidden = !timers.size;
+      toggle.hidden = !overflow;
+      toggle.textContent = label(expanded ? "toastCollapse" : "toastExpand");
+      toggle.ariaExpanded = String(expanded);
+      stack.classList.toggle("collapsed", overflow && !expanded);
+      if (!timers.size) {
+        polite.textContent = urgent.textContent = "";
+        hovered = focused = false;
+      }
+      updatePause();
+    }
+
+    function remove(item: HTMLElement) {
+      clearTimeout(timers.get(item));
+      timers.delete(item);
+      for (const [region, latest] of announced) {
+        if (latest !== item) continue;
+        region.replaceChildren();
+        announced.delete(region);
+      }
+      const hadFocus = item.matches(":focus-within");
+      item.remove();
+      refresh();
+      if (hadFocus)
+        (list.querySelector("button") ?? previous)?.focus({
+          preventScroll: true,
+        });
+    }
+    function clear() {
+      const restore = !signal.aborted && focused;
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+      announced.clear();
+      list.replaceChildren();
+      refresh();
+      if (restore) previous?.focus({ preventScroll: true });
+    }
+
+    const toggle = button("", () => {
+      expanded = !expanded;
+      refresh();
     });
-    setTimeout(() => events.abort(), duration);
+    controls.append(toggle, button(label("toastClear"), clear));
+    stack.append(list, controls);
+    list.addEventListener("click", (event) => {
+      if (
+        !toggle.hidden &&
+        !expanded &&
+        !(event.target instanceof HTMLButtonElement)
+      ) {
+        expanded = true;
+        refresh();
+      }
+    });
+    stack.addEventListener("pointerenter", () => {
+      hovered = true;
+      updatePause();
+    });
+    stack.addEventListener("pointerleave", () => {
+      hovered = false;
+      updatePause();
+    });
+    stack.addEventListener("focusin", (event) => {
+      const from = event.relatedTarget;
+      if (from instanceof HTMLElement && !stack.contains(from)) previous = from;
+      focused = true;
+      updatePause();
+    });
+    stack.addEventListener("focusout", () => {
+      focused = false;
+      updatePause();
+    });
+    signal.addEventListener("abort", clear);
+    place();
+    refresh();
+
+    function push(message: string, outcome: FeedbackOutcome) {
+      const item = document.createElement("div");
+      item.className = "toast";
+      item.dataset.outcome = outcome;
+      const text = document.createElement("span");
+      text.textContent = message;
+      text.id = `toast-${++nextId}`;
+      const close = button("×", () => remove(item));
+      close.ariaLabel = label("toastDismiss");
+      close.setAttribute("aria-describedby", text.id);
+      item.append(text, close);
+      list.prepend(item);
+      list.scrollTop = 0;
+      schedule(item);
+      refresh();
+      const region = outcome === "error" ? urgent : polite;
+      announced.set(region, item);
+      region.replaceChildren(message);
+    }
+
+    return {
+      place,
+      push,
+      capturing(active: boolean) {
+        // Ctrl clicks must reach even fields directly behind the stack.
+        host.style.pointerEvents = active ? "none" : "auto";
+      },
+    };
   }
 
   function renderHighlights() {
@@ -174,6 +344,7 @@
   function showHighlights() {
     if (!allowed()) return;
     if (overlay || dismiss) return;
+    toasts?.capturing(true);
     overlay = document.createElement("div");
     overlay.style.cssText =
       "all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646";
@@ -191,6 +362,7 @@
   }
 
   function hideHighlights() {
+    toasts?.capturing(false);
     observer?.disconnect();
     observer = undefined;
     if (refreshTimer) clearTimeout(refreshTimer);
@@ -293,9 +465,8 @@
         (item) =>
           item.label === candidate.label && item.value === candidate.value,
       );
-    const rect = candidate.value.getBoundingClientRect();
     if (!current) {
-      showStatus(rect, label("detectedUnavailable"), "error", 2000);
+      showStatus(label("detectedUnavailable"), "error");
       return;
     }
     const key = current.key.trim().replace(/:$/u, "").trimEnd();
@@ -306,7 +477,6 @@
       pageTitle: document.title,
       ...typeFor(current.value),
     };
-    hideHighlights();
     void browser.runtime
       .sendMessage({ type: "stash-append-detected", detectedDraft: draft })
       .then((response) => {
@@ -317,11 +487,11 @@
           shortPreview(key),
           shortPreview(current.text),
         );
-        showStatus(rect, text, captureOutcome(result), 2000);
+        showStatus(text, captureOutcome(result));
       })
       .catch(() => {
         if (activeGeneration === generation)
-          showStatus(rect, label("detectedFailed"), "error", 2000);
+          showStatus(label("detectedFailed"), "error");
       });
   }
 
@@ -365,7 +535,7 @@
     }
     chooser = new AbortController();
     const options = { capture: true, signal: chooser.signal };
-    const host = mountCapture(panel, new DOMRect(8, 0, 0, 0), chooser.signal);
+    const host = mountCapture(panel, chooser.signal, new DOMRect(8, 0, 0, 0));
     document.addEventListener(
       "pointerdown",
       (event) => {
@@ -555,8 +725,8 @@
 
   function mountCapture(
     panel: HTMLElement,
-    rect: DOMRect,
     signal: AbortSignal,
+    rect?: DOMRect,
   ) {
     const host = overlayHost();
     const shadow = host.attachShadow({ mode: "open" });
@@ -567,7 +737,7 @@
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(`
       * { box-sizing: border-box; min-width: 0; }
-      form, [role="status"], [role="group"] {
+      form, .toast, [role="group"], .toast-stack {
         --brand: light-dark(#08744c, #76e1ad);
         --soft: light-dark(#dcf4e7, #203f33);
         --quiet: light-dark(#52665f, #aabfb6);
@@ -614,15 +784,45 @@
       }
       [role="group"] strong { font-weight: 650; }
       [role="group"] button:focus-visible { background: var(--soft); }
-      [role="status"] {
+      [hidden] { display: none !important; }
+      .toast-stack {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        gap: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        max-height: min(75vh, 100vh - 16px);
+      }
+      .announcement {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .toast-stack footer { padding: 4px; background: var(--paper); border-radius: 12px; }
+      .toast-stack button { padding: 2px 6px; min-height: 28px; min-width: 28px; }
+      .toast-stack footer button { font-size: 13px; overflow-wrap: anywhere; }
+      .toast-list { overflow: auto; overscroll-behavior: contain; }
+      .toast-list:not(:empty) { padding: 2px 2px 6px; }
+      .collapsed .toast-list { cursor: pointer; padding-bottom: 12px; }
+      .collapsed .toast:nth-child(n + 6) { display: none; }
+      .collapsed .toast:nth-child(5) {
+        box-shadow: 0 4px 0 -1px var(--line), 0 8px 0 -2px var(--quiet);
+      }
+      .toast + .toast { margin-top: 6px; }
+      .toast {
+        width: 100%;
+        box-shadow: 0 1px 3px #071f1726;
         --accent: var(--brand);
-        grid-template-columns: auto 1fr;
+        grid-template-columns: auto 1fr auto;
         align-items: start;
         gap: 8px;
         padding: 12px;
         border-inline-start: 3px solid var(--accent);
       }
-      [role="status"]::before {
+      .toast::before {
         content: "✓" / "";
         color: var(--accent);
         background: var(--soft);
@@ -638,7 +838,7 @@
         content: "!" / "";
         background: color-mix(in srgb, var(--danger) 8%, var(--paper));
       }
-      [role="status"]:empty { display: none; }
+
       h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--brand); }
       .capture-preview {
         padding: 8px 10px;
@@ -685,6 +885,12 @@
     shadow.append(panel);
     document.documentElement.append(host);
 
+    signal.addEventListener("abort", () => {
+      panels.delete(host);
+      host.remove();
+    });
+    if (!rect) return host;
+    const anchor = rect;
     function place() {
       if (!allowed()) return;
       const { width, height } = panel.getBoundingClientRect();
@@ -694,10 +900,10 @@
           : document.documentElement;
       const right = viewport.clientWidth - width - 8;
       const bottom = viewport.clientHeight - height - 8;
-      const below = rect.bottom + 8;
-      const above = rect.top - height - 8;
+      const below = anchor.bottom + 8;
+      const above = anchor.top - height - 8;
       const top = below <= bottom || above < 8 ? below : above;
-      host.style.left = Math.max(8, Math.min(rect.left, right)) + "px";
+      host.style.left = Math.max(8, Math.min(anchor.left, right)) + "px";
       host.style.top = Math.max(8, Math.min(top, bottom)) + "px";
     }
 
@@ -705,11 +911,7 @@
     const resize = new ResizeObserver(place);
     resize.observe(panel);
     window.addEventListener("resize", place, { signal });
-    signal.addEventListener("abort", () => {
-      panels.delete(host);
-      resize.disconnect();
-      host.remove();
-    });
+    signal.addEventListener("abort", () => resize.disconnect());
     return host;
   }
 
@@ -756,7 +958,7 @@
     const actions = document.createElement("footer");
     actions.append(cancel, save);
     prompt.append(heading, preview, field, error, actions);
-    const host = mountCapture(prompt, rect, events.signal);
+    const host = mountCapture(prompt, events.signal, rect);
 
     function close() {
       const restore = allowed() && document.activeElement === host;
@@ -862,7 +1064,7 @@
         .catch(() => {
           if (allowed() && !events.signal.aborted) {
             close();
-            showStatus(rect, label("captureFailed"), "error");
+            showStatus(label("captureFailed"), "error");
           }
         });
     }
@@ -884,7 +1086,7 @@
         );
       } else {
         close();
-        showStatus(rect, manualCaptureFeedback(result), captureOutcome(result));
+        showStatus(manualCaptureFeedback(result), captureOutcome(result));
       }
     }
 
@@ -894,6 +1096,7 @@
   function start() {
     if (!listeners) {
       listeners = new AbortController();
+      toasts = createToastStack(listeners.signal);
       listenForSelection(listeners.signal);
     }
   }
@@ -1077,7 +1280,7 @@
     hideHighlights();
     closeChooser();
     dismiss?.();
-    status?.abort();
+    toasts = undefined;
   }
 
   function interrupt() {
@@ -1108,6 +1311,7 @@
 
   scope.socstashCapture = {
     setTheme,
+    setPosition,
     start(check: () => boolean) {
       allowed = check;
       if (!allowed()) return;
@@ -1117,12 +1321,7 @@
     stop,
     interrupt,
     feedback(text: string, outcome: FeedbackOutcome = "notice") {
-      if (allowed())
-        showStatus(
-          document.activeElement?.getBoundingClientRect() ?? new DOMRect(),
-          text,
-          outcome,
-        );
+      showStatus(text, outcome);
     },
   };
 })();
