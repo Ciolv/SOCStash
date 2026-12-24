@@ -7,9 +7,9 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 import type {
   CapturedPair,
   StashRequest,
-} from "../../../src/SOCStash.Firefox/scripts/stashes/store.js";
+} from "../../../src/SOCStash.Browser.Firefox/scripts/stashes/store.js";
 import { openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 const sidebarWidth = 196;
 

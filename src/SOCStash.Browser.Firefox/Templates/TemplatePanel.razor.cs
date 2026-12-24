@@ -9,7 +9,7 @@ using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 using SOCStash.Core.Templates;
 
-namespace SOCStash.Firefox.Templates;
+namespace SOCStash.Browser.Firefox.Templates;
 
 public sealed partial class TemplatePanel : IAsyncDisposable
 {

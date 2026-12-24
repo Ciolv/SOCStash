@@ -7,7 +7,7 @@ using SOCStash.Browser.Common;
 using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 
-namespace SOCStash.Firefox.Stashes;
+namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class StashPanel
 {

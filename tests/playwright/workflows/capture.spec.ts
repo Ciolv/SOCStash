@@ -4,7 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, loadScript, test } from "./coverage-fixture";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 async function prepare(page: Page) {
   await page.setContent(

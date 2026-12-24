@@ -4,7 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import { openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async ({
   page,

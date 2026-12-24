@@ -43,6 +43,6 @@ export const test = base.extend({
 export function loadScript(page: Page, file: string) {
   const root = test.info().project.metadata.collectCoverage
     ? instrumentedRoot
-    : "src/SOCStash.Firefox/wwwroot/js";
+    : "src/SOCStash.Browser.Firefox/wwwroot/js";
   return page.addScriptTag({ path: join(root, file) });
 }

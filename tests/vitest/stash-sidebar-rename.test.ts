@@ -4,7 +4,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Port } from "../../src/SOCStash.Firefox/scripts/activation/firefox.js";
+import type { Port } from "../../src/SOCStash.Browser.Firefox/scripts/activation/firefox.js";
 beforeEach(() => {
   vi.resetModules();
 });
@@ -16,7 +16,7 @@ afterEach(() => {
 
 async function fixture() {
   const sidebar =
-    await import("../../src/SOCStash.Firefox/scripts/stashes/sidebar.js");
+    await import("../../src/SOCStash.Browser.Firefox/scripts/stashes/sidebar.js");
   document.body.innerHTML = `
     <textarea class="rename-stash-input"></textarea>
     <button data-edit-interruption>New stash</button>
@@ -212,7 +212,7 @@ it("only connects a mounted editor with a window identity and takes that window'
 
 it("has no pending rename in a non-extension view", async () => {
   const sidebar =
-    await import("../../src/SOCStash.Firefox/scripts/stashes/sidebar.js");
+    await import("../../src/SOCStash.Browser.Firefox/scripts/stashes/sidebar.js");
   await expect(sidebar.takeRenameRecovery()).resolves.toBeNull();
   await expect(sidebar.saveRename("draft")).rejects.toThrow("unavailable");
   await expect(sidebar.cancelRename()).resolves.toBeUndefined();

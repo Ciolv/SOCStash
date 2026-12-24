@@ -92,6 +92,6 @@ can be found in the [LICENSES](LICENSES/) directory.
 
 The extension bundles 32 unchanged SVG symbols from the sprite in
 [lucide-static 1.95.0](https://www.npmjs.com/package/lucide-static/v/1.95.0).
-The [upstream notices](src/SOCStash.Firefox/wwwroot/icons/lucide-notices.txt)
+The [upstream notices](src/SOCStash.Browser.Firefox/wwwroot/icons/lucide-notices.txt)
 cover Lucide (ISC) and icons derived from Feather (MIT). Both the sprite and
 notices ship locally with the extension.

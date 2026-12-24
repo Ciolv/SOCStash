@@ -535,7 +535,7 @@
         @if (FindStash(state.ActiveId) is { } languageTarget)
         {
             var language = ActiveLanguage;
-            <SOCStash.Firefox.Templates.TemplatePanel Active="languageTarget" Language="language"
+            <SOCStash.Browser.Firefox.Templates.TemplatePanel Active="languageTarget" Language="language"
                     ReadLanguage="ReadLanguageAsync" OpenSettings="OpenTemplates">
                 <LanguageSelector>
                     <div class="language-settings">
@@ -575,7 +575,7 @@
                         </span>
                     </div>
                 </LanguageSelector>
-            </SOCStash.Firefox.Templates.TemplatePanel>
+            </SOCStash.Browser.Firefox.Templates.TemplatePanel>
         }
     }
     <div id="pair-actions" popover="auto" role="group" aria-label="@Label("pairActions")">

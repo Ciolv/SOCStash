@@ -9,7 +9,7 @@ import {
   mergePools,
   parsePools,
   type Pool,
-} from "../../src/SOCStash.Firefox/scripts/stashes/language-pools.js";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/language-pools.js";
 
 const ids = ["kql", "lucene", "esql"];
 function pool(id: string, name: string, members = ["kql"]): Pool {

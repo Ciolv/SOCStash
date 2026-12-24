@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it, vi } from "vitest";
-import type { Port } from "../../src/SOCStash.Firefox/scripts/activation/firefox.js";
+import type { Port } from "../../src/SOCStash.Browser.Firefox/scripts/activation/firefox.js";
 import {
   createPairSessions,
   type PairEditorMessage,
-} from "../../src/SOCStash.Firefox/scripts/stashes/pair-session.js";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/pair-session.js";
 
 function fixture() {
   let receive: (message: PairEditorMessage) => void = () => undefined;

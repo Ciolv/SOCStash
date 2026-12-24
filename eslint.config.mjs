@@ -7,10 +7,10 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["src/SOCStash.Firefox/wwwroot/js/"]),
+  globalIgnores(["src/SOCStash.Browser.Firefox/wwwroot/js/"]),
   {
     files: [
-      "src/SOCStash.Firefox/scripts/**/*.ts",
+      "src/SOCStash.Browser.Firefox/scripts/**/*.ts",
       "playwright*.config.ts",
       "tests/playwright/**/*.ts",
       "vitest.config.mts",

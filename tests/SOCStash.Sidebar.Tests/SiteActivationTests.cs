@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Bunit;
-using SOCStash.Firefox.Pages;
+using SOCStash.Browser.Firefox.Pages;
 
 namespace SOCStash.Sidebar.Tests;
 
@@ -131,7 +131,7 @@ public sealed class SiteActivationTests : BunitContext
 
     private BunitJSModuleInterop SetUpModule(Home.EntryView[] entries)
     {
-        ComponentFactories.AddStub<SOCStash.Firefox.Stashes.StashPanel>();
+        ComponentFactories.AddStub<SOCStash.Browser.Firefox.Stashes.StashPanel>();
         ComponentFactories.AddStub<ResumeSettings>();
         var module = JSInterop.SetupModule("./js/activation/sidebar.js");
         module.Setup<string?>("theme").SetResult("system");

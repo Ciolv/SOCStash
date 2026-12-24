@@ -10,7 +10,7 @@ import {
 } from "./preferences";
 import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("pool assignment, overrides, reset and deletion survive sidebar reads", async ({
   page,

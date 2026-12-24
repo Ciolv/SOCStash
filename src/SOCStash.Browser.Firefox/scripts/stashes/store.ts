@@ -119,8 +119,9 @@ function loadDispatch() {
   runtime ??= import(url)
     .then(async ({ dotnet }) => {
       const host = await dotnet.withDiagnosticTracing(false).create();
-      const exports = await host.getAssemblyExports("SOCStash.Firefox");
-      return exports.SOCStash.Firefox.Stashes.StashDispatch.Apply as Apply;
+      const exports = await host.getAssemblyExports("SOCStash.Browser.Firefox");
+      return exports.SOCStash.Browser.Firefox.Stashes.StashDispatch
+        .Apply as Apply;
     })
     .catch((error: unknown) => {
       runtime = undefined;

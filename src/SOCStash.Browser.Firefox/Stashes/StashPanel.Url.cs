@@ -6,7 +6,7 @@ using System.Text.Json;
 using Microsoft.JSInterop;
 using SOCStash.Core.Stashes;
 
-namespace SOCStash.Firefox.Stashes;
+namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class StashPanel
 {

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { afterEach, expect, it, vi } from "vitest";
-import { exportFile } from "../../src/SOCStash.Firefox/scripts/templates/library.js";
+import { exportFile } from "../../src/SOCStash.Browser.Firefox/scripts/templates/library.js";
 
 afterEach(() => {
   vi.unstubAllGlobals();

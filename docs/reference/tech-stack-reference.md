@@ -27,7 +27,7 @@ For the reasoning behind these choices, see [Architecture](../explanation/archit
 | Browser                         | Firefox 153.8.0  | ESR release; minimum supported       |
 | UI styling                      | Hand-written CSS | No component library                 |
 
-The [Firefox TypeScript configuration](../../src/SOCStash.Firefox/tsconfig.json) targets
+The [Firefox TypeScript configuration](../../src/SOCStash.Browser.Firefox/tsconfig.json) targets
 ES2024 for this browser baseline.
 
 ### State and storage

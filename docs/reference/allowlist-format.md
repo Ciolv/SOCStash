@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Allowlist file format
 
-The [v1 schema](../../src/SOCStash.Firefox/wwwroot/allowlist-v1.schema.json) describes a UTF-8 JSON object.
+The [v1 schema](../../src/SOCStash.Browser.Firefox/wwwroot/allowlist-v1.schema.json) describes a UTF-8 JSON object.
 Only the two fields shown below are allowed. An empty list adds nothing.
 
 ```json

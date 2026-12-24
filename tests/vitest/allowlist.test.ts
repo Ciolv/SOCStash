@@ -3,12 +3,12 @@
 
 import { expect, it } from "vitest";
 import Ajv from "ajv";
-import schema from "../../src/SOCStash.Firefox/wwwroot/allowlist-v1.schema.json";
+import schema from "../../src/SOCStash.Browser.Firefox/wwwroot/allowlist-v1.schema.json";
 import {
   parseFile,
   exportFile,
   mergePatterns,
-} from "../../src/SOCStash.Firefox/scripts/activation/allowlist";
+} from "../../src/SOCStash.Browser.Firefox/scripts/activation/allowlist";
 
 it("exports only patterns and round trips through the packaged schema", () => {
   const validate = new Ajv().compile(schema);

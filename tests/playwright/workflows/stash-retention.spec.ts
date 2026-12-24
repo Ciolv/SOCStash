@@ -6,7 +6,7 @@ import { preferences } from "./preferences";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 const firstId = "00000000-0000-0000-0000-000000000001";
 const activeId = "00000000-0000-0000-0000-000000000002";

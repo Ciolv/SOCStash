@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it } from "vitest";
-import "../../src/SOCStash.Firefox/scripts/capture/detection";
+import "../../src/SOCStash.Browser.Firefox/scripts/capture/detection";
 
 const { resolveAssociations, detectCandidates } = (
   globalThis as typeof globalThis & {

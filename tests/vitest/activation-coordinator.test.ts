@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it, vi } from "vitest";
-import { createCoordinator } from "../../src/SOCStash.Firefox/scripts/activation/coordinator";
+import { createCoordinator } from "../../src/SOCStash.Browser.Firefox/scripts/activation/coordinator";
 import type {
   FirefoxApi,
   Registration,
-} from "../../src/SOCStash.Firefox/scripts/activation/firefox";
+} from "../../src/SOCStash.Browser.Firefox/scripts/activation/firefox";
 import {
   covers,
   registrationId,
-} from "../../src/SOCStash.Firefox/scripts/activation/plan";
+} from "../../src/SOCStash.Browser.Firefox/scripts/activation/plan";
 
 function fixture() {
   const grants = new Set<string>();

@@ -51,7 +51,7 @@ the repository root:
 
 ```shell
 npm run build:firefox:scripts
-dotnet publish src/SOCStash.Firefox/SOCStash.Firefox.csproj -o .playwright/activation-publish
+dotnet publish src/SOCStash.Browser.Firefox/SOCStash.Browser.Firefox.csproj -o .playwright/activation-publish
 (cd .playwright/activation-publish/wwwroot && zip -qr ../../socstash.xpi . -x '*.br' '*.gz')
 ```
 

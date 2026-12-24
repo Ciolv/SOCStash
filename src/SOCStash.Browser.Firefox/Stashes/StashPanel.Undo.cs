@@ -5,7 +5,7 @@
 using Microsoft.AspNetCore.Components;
 using SOCStash.Core.Stashes;
 
-namespace SOCStash.Firefox.Stashes;
+namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class StashPanel
 {

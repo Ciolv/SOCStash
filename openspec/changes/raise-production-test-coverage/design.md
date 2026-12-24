@@ -69,9 +69,9 @@ Blazor behavior such as retained drafts and accessible feedback. Keep ArchUnitNE
 
 [SonarQube workflow]: ../../../.github/workflows/build.yml
 [Vitest]: ../../../vitest.config.mts
-[Capture instrumentation]: ../../../src/SOCStash.Firefox/scripts/activation/instrumentation.ts
-[Activation scripts]: ../../../src/SOCStash.Firefox/scripts/activation/
-[Stash store]: ../../../src/SOCStash.Firefox/scripts/stashes/store.ts
-[Detection]: ../../../src/SOCStash.Firefox/scripts/capture/detection.ts
-[Stash dispatch]: ../../../src/SOCStash.Firefox/Stashes/StashDispatch.cs
-[Rename panel]: ../../../src/SOCStash.Firefox/Stashes/StashPanel.Rename.cs
+[Capture instrumentation]: ../../../src/SOCStash.Browser.Firefox/scripts/activation/instrumentation.ts
+[Activation scripts]: ../../../src/SOCStash.Browser.Firefox/scripts/activation/
+[Stash store]: ../../../src/SOCStash.Browser.Firefox/scripts/stashes/store.ts
+[Detection]: ../../../src/SOCStash.Browser.Firefox/scripts/capture/detection.ts
+[Stash dispatch]: ../../../src/SOCStash.Browser.Firefox/Stashes/StashDispatch.cs
+[Rename panel]: ../../../src/SOCStash.Browser.Firefox/Stashes/StashPanel.Rename.cs

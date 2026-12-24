@@ -18,7 +18,7 @@ function managedApply() {
       const exports = await host.getAssemblyExports(
         "CaptureFoundation.Fixture",
       );
-      return exports.SOCStash.Firefox.CaptureFoundation.Program.Apply;
+      return exports.SOCStash.Browser.Firefox.CaptureFoundation.Program.Apply;
     },
   );
   return runtime;
