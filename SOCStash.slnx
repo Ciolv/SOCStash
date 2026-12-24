@@ -6,6 +6,7 @@ SPDX-License-Identifier: CC0-1.0
 
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/SOCStash.Browser.Common/SOCStash.Browser.Common.csproj" />
     <Project Path="src/SOCStash.Core/SOCStash.Core.csproj" />
     <Project Path="src/SOCStash.Firefox/SOCStash.Firefox.csproj" />
   </Folder>

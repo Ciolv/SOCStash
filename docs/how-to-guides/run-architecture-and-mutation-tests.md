@@ -17,10 +17,13 @@ dotnet test --project tests/SOCStash.Architecture.Tests/SOCStash.Architecture.Te
 They also run with `dotnet test --solution SOCStash.slnx`. Use the default Debug configuration
 when investigating a dependency failure.
 
-The [architecture test project](../../tests/SOCStash.Architecture.Tests/) includes a smoke
-test that loads the Core and Firefox assemblies, plus rules that prevent Core from depending
-on the Firefox host or on the covered Blazor and JavaScript interop assemblies. The reverse
-dependency, from the Firefox host to Core, is allowed.
+The [architecture test project](../../tests/SOCStash.Architecture.Tests/) loads the Core,
+Browser.Common and Firefox assemblies. Each rule checks that both sets of types are populated.
+Core must stay independent of the UI, browser hosts and interop. Shared controls may use Blazor
+without depending directly on Firefox, WebAssembly hosting or JavaScript interop.
+Slice rules enforce the [Core dependency order](../explanation/architecture.md#project-boundaries).
+Assembly reference checks also catch new SOCStash host and ASP.NET Core dependencies outside
+the assemblies loaded into ArchUnitNET.
 
 ArchUnitNET checks dependencies in compiled .NET assemblies and does not inspect TypeScript
 adapters or their JavaScript output. A passing test does not rule out an unused project or
@@ -35,8 +38,7 @@ slice's public entry points without depending on its implementation types, where
 the agreed boundary.
 
 Check that the rule selects the types it is meant to inspect so a namespace change cannot
-silently bypass it. The existing Core-to-host rules and assembly-loading smoke test do not
-replace these slice-specific tests.
+silently bypass it. Use the existing `CoreSlicesDependInward` cases as examples.
 
 ### Find gaps in Core tests with Stryker.NET
 

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Microsoft.JSInterop;
+using SOCStash.Browser.Common;
 using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 
@@ -10,7 +11,6 @@ namespace SOCStash.Firefox.Stashes;
 
 public partial class StashPanel
 {
-    public sealed record PoolNotice(string Key, string[] Args);
     private sealed record Review(GroupImportReview.PatternRow[] Patterns, int? IdleMinutes, string? Error,
         GroupImportReview.PoolRow[] Rows, PoolNotice[] Notices, bool Complete, string? Location, string Mode);
 

@@ -27,6 +27,21 @@ The [architecture decision records](../../adr/README.md) explain the choices and
 - **Respect the host page.** Instrument only eligible documents, read page content without
   altering page-owned DOM, and render overlays only in extension-owned UI.
 
+### Project boundaries
+
+| Project                   | Owns                                                 | May use                      |
+| ------------------------- | ---------------------------------------------------- | ---------------------------- |
+| `SOCStash.Core`           | Application rules, data and ports by feature         | .NET without host or UI APIs |
+| `SOCStash.Browser.Common` | Reusable Razor controls and their presentation data  | Core and Blazor              |
+| `SOCStash.Firefox`        | Sidebar, extension assets and browser adapters       | Common and Core              |
+
+Use Common for controls such as import reviews, confirmations and feedback that receive data and
+callbacks from the host. A browser host supplies styles, the icon sprite at `icons/lucide.svg`,
+localized messages and callbacks for browser operations. Keep direct JavaScript calls in the host.
+
+Within Core, Templates can consume Languages and Stashes. Languages can consume Stashes.
+Stashes stays independent of both. The [architecture tests][slice-tests] enforce these directions.
+
 ### Ports, adapters, and host responsibilities
 
 ```mermaid

@@ -77,7 +77,7 @@
     private sealed record Preview(string? Field, bool Newer, string Previous, string Theme, Options Current,
         Options Incoming, string PreviousGroup, string SelectedGroup, GroupImportReview.PatternRow[] Patterns,
         GroupImportReview.PoolRow[] Rows,
-        StashPanel.PoolNotice[] Notices, bool Complete, string[] Lost,
+        PoolNotice[] Notices, bool Complete, string[] Lost,
         int Expired, bool Destructive, SiteImportReview.SiteCounts Counts, SiteImportReview.Site[] Sites,
         string Templates, QueryTemplate[] Items, string? PoolConflict);
 
