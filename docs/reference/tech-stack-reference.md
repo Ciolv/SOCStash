@@ -25,9 +25,9 @@ For the reasoning behind these choices, see [Architecture](../explanation/archit
 | Blazor WebAssembly (standalone) | (tbd.)           | UI rendered in the extension sidebar |
 | Browser extension platform      | Manifest V3      | Native `browser.*` API with Promises |
 | Browser                         | Firefox 153.8.0  | ESR release; minimum supported       |
-| UI styling                      | Hand-written CSS | No component library                 |
+| UI styling                      | Hand-written CSS | Shared Razor controls in Common      |
 
-The [Firefox TypeScript configuration](../../src/SOCStash.Firefox/tsconfig.json) targets
+The [Firefox TypeScript configuration](../../src/SOCStash.Browser.Firefox/tsconfig.json) targets
 ES2024 for this browser baseline.
 
 ### State and storage

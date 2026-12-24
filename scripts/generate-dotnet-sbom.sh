@@ -23,7 +23,7 @@ if ! command -v jq >/dev/null 2>&1; then
     exit 1
 fi
 
-project=src/SOCStash.Firefox/SOCStash.Firefox.csproj
+project=src/SOCStash.Browser.Firefox/SOCStash.Browser.Firefox.csproj
 output=artifacts/sbom
 filename=socstash-dotnet.cdx.json
 sbom=$output/$filename

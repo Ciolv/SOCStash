@@ -4,32 +4,43 @@ SPDX-FileCopyrightText: 2026 Ciolv
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-## Documentation
+# SOCStash documentation
 
-### How-to guides
+## For analysts
 
-- [Work with investigations in the sidebar](how-to-guides/use-stash-workspace.md)
-  covers switching stashes, using field actions and choosing the query language.
-- [Use query templates](how-to-guides/use-query-templates.md) explains search and template management.
-- [Transfer all settings](how-to-guides/transfer-preferences.md) explains how to review a profile merge.
-- [Keep an investigation stash](how-to-guides/keep-an-investigation-stash.md)
-  explains pinning and how to set the idle period.
+**Tutorial** · [Capture and copy your first field in Firefox](tutorials/first-investigation.md)
 
+### How-to guides for analysts
+
+- [Move and manage notifications](how-to-guides/manage-notifications.md)
+- [Manage site access and transfer sites](how-to-guides/transfer-managed-sites.md)
+- [Switch investigations, edit fields and group stashes](how-to-guides/use-stash-workspace.md)
+- [Keep a stash and save its URL](how-to-guides/keep-an-investigation-stash.md)
+- [Resume an investigation](how-to-guides/resume-an-investigation.md)
+- [Fill and copy a query template](how-to-guides/use-query-templates.md)
+- [Transfer settings between Firefox profiles](how-to-guides/transfer-preferences.md)
+
+**Reference** · [Keyboard shortcuts](reference/shortcuts.md) · [Site file format](reference/allowlist-format.md)
+
+**Explanation** · [How stashes work](explanation/stashes.md) · [Who uses SOCStash](explanation/audience.md)
+
+## For developers
+
+**Tutorial** · [Build and run SOCStash](tutorials/build-and-run.md)
+
+### How-to guides for developers
+
+- [Run browser tests and package the Firefox extension](how-to-guides/run-browser-tests.md)
+- [Check Firefox integration](how-to-guides/check-firefox-integration.md)
+- [Trace a sidebar test](how-to-guides/trace-a-sidebar-test.md)
 - [Run architecture and mutation tests](how-to-guides/run-architecture-and-mutation-tests.md)
-  — check dependency boundaries and find gaps in Core tests.
-- [Run browser tests](how-to-guides/run-browser-tests.md) — run the Blazor smoke test and
-  prepare a dedicated Firefox extension test profile.
 
-### Explanation
+### Developer reference
 
-- [Architecture](explanation/architecture.md) — application boundaries, feature slices, and the
-  Firefox host design.
-- [Vision and mission](explanation/vision-and-mission.md) — what SOCStash aims to achieve.
-- [Audience](explanation/audience.md) — who SOCStash is for.
-- [Architecture decision records](../adr/README.md) — decisions, alternatives, and consequences.
+- [Code map](reference/code-map.md) and [tech stack](reference/tech-stack-reference.md)
+- [Requirements](reference/requirements.md) and [requirement coverage](reference/requirement-coverage.md)
 
-### Reference
+### Project explanation
 
-- [Requirements](reference/requirements.md) — specified behavior and the future wishlist.
-- [Requirement coverage](reference/requirement-coverage.md) tracks delivered clauses and verification evidence.
-- [Tech stack](reference/tech-stack-reference.md) — technologies, versions, and tool roles.
+- [Architecture](explanation/architecture.md) and [decision records](../adr/README.md)
+- [Vision and mission](explanation/vision-and-mission.md)

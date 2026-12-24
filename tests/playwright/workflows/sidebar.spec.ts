@@ -9,7 +9,7 @@ import {
   expectSettingsAction,
 } from "./preferences";
 import { openSidebar, openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 async function openManagedSites(page: Page) {
   await page.locator("#application-menu").press("Enter");

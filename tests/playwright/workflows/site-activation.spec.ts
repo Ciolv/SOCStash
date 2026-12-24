@@ -3,7 +3,7 @@
 
 import { expect, test } from "@playwright/test";
 import { openSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json";
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json";
 
 test("sidebar rejects invalid input and requests both shorthand origins together", async ({
   page,

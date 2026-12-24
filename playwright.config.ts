@@ -11,7 +11,7 @@ export default defineConfig({
   outputDir: "./.playwright/results/workflows",
   use: { browserName: "firefox", baseURL },
   webServer: {
-    command: `dotnet run --project src/SOCStash.Firefox/SOCStash.Firefox.csproj --no-launch-profile -- --urls ${baseURL}`,
+    command: `dotnet run --project src/SOCStash.Browser.Firefox --no-launch-profile -- --urls ${baseURL}`,
     url: baseURL,
     timeout: 120_000,
   },

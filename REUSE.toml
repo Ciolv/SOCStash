@@ -18,13 +18,13 @@ SPDX-License-Identifier = "MIT"
 # lucide-static includes icons derived from Feather.
 [[annotations]]
 path = [
-    "src/SOCStash.Firefox/wwwroot/icons/lucide.svg",
-    "src/SOCStash.Firefox/wwwroot/icons/lucide-notices.txt",
+    "src/SOCStash.Browser.Firefox/wwwroot/icons/lucide.svg",
+    "src/SOCStash.Browser.Firefox/wwwroot/icons/lucide-notices.txt",
 ]
 SPDX-FileCopyrightText = ["2026 Lucide Icons and Contributors", "2013-present Cole Bemis"]
 SPDX-License-Identifier = "ISC AND MIT"
 
 [[annotations]]
-path = "docs/reference/ui-audit/*.png"
+path = ["docs/reference/ui-audit/*.png", "docs/images/*/*.png"]
 SPDX-FileCopyrightText = "2026 Ciolv <Ciolv@proton.me>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"

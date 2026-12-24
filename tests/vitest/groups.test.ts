@@ -3,7 +3,7 @@
 
 import { expect, it } from "vitest";
 import Ajv from "ajv";
-import schema from "../../src/SOCStash.Firefox/wwwroot/settings-v1.schema.json";
+import schema from "../../src/SOCStash.Browser.Firefox/wwwroot/settings-v1.schema.json";
 import {
   groupFor,
   groupLabel,
@@ -11,7 +11,7 @@ import {
   suggestions,
   validateSettings,
   project,
-} from "../../src/SOCStash.Firefox/scripts/stashes/groups";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
 
 const groups = [
   { id: "a", pattern: "example.org", alias: "First" },

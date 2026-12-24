@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { describe, expect, it, vi } from "vitest";
-import type { FirefoxApi } from "../../src/SOCStash.Firefox/scripts/activation/firefox.js";
-import { createUrlTabReader } from "../../src/SOCStash.Firefox/scripts/stashes/url-tab.js";
-import { sanitizeStashUrl } from "../../src/SOCStash.Firefox/scripts/stashes/url.js";
+import type { FirefoxApi } from "../../src/SOCStash.Browser.Firefox/scripts/activation/firefox.js";
+import { createUrlTabReader } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/url-tab.js";
+import { sanitizeStashUrl } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/url.js";
 
 describe("stash URL sanitizer", () => {
   it.each([

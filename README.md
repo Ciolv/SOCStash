@@ -13,6 +13,8 @@ it captures event values straight from your SIEM and turns them into actionable 
 so you can juggle multiple investigations in parallel stashes with ease.
 Switching alerts should never mean losing your work.
 
+[Documentation for analysts and developers](docs/index.md)
+
 ### Why SOCStash?
 
 SOC analysts face constant, urgent interruptions that force them to switch between alerts mid-analysis,
@@ -21,8 +23,7 @@ and inconsistent analysis notes.
 SOCStash eliminates this context loss by holding your captured event fields in organized,
 isolated stashes, ready when you return.
 
-Built with privacy first: all alert data stays on-device.
-Because the data analysts handle is customer-critical, SOCStash keeps alert contents strictly local.
+SOCStash stores investigations in your Firefox profile. Treat copied values and exported files as sensitive.
 
 ### Who it's for
 
@@ -41,7 +42,7 @@ and [audience](docs/explanation/audience.md) for the full picture.
 
 - **Store values during analysis:** Keep any variable values you collect
   while investigating an alert as your working context, saved as you go.
-- **One-click capture:** Hold ALT, click highlighted field/value pairs. No manual copy/paste required.
+- **One-click capture:** Hold Ctrl and click a highlighted field. No manual copy/paste required.
 - **Parallel investigation stashes:** Store context per alert in isolated, domain-grouped stashes.
   Switch between cases without losing state.
 - **Self-managing context:** Stashes expire automatically after a configurable time.
@@ -92,6 +93,6 @@ can be found in the [LICENSES](LICENSES/) directory.
 
 The extension bundles 32 unchanged SVG symbols from the sprite in
 [lucide-static 1.95.0](https://www.npmjs.com/package/lucide-static/v/1.95.0).
-The [upstream notices](src/SOCStash.Firefox/wwwroot/icons/lucide-notices.txt)
+The [upstream notices](src/SOCStash.Browser.Firefox/wwwroot/icons/lucide-notices.txt)
 cover Lucide (ISC) and icons derived from Feather (MIT). Both the sprite and
 notices ship locally with the extension.

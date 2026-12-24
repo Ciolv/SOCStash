@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+using System.Runtime.InteropServices.JavaScript;
+using System.Runtime.Versioning;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using SOCStash.Core.Stashes;
+using SOCStash.Core.Workspace;
+
+namespace SOCStash.Browser.Firefox.Stashes;
+
+[SupportedOSPlatform("browser")]
+public static partial class StashDispatch
+{
+    private static readonly StashTransaction Transaction = new(TimeProvider.System);
+
+    [JSExport]
+    public static string Apply(string json, string commandJson)
+    {
+        var state = JsonSerializer.Deserialize(json, StashJson.Default.StashState);
+        var command = JsonSerializer.Deserialize(commandJson, StashJson.Default.StashRequest)
+            ?? throw new JsonException("Missing stash command.");
+
+        try
+        {
+            return JsonSerializer.Serialize(Transaction.Apply(state, command), StashJson.Default.StashReply);
+        }
+        catch (ArgumentException error)
+        {
+            throw new JsonException(error.Message, error);
+        }
+    }
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(StashState))]
+[JsonSerializable(typeof(StashRequest))]
+[JsonSerializable(typeof(StashReply))]
+internal sealed partial class StashJson : JsonSerializerContext;

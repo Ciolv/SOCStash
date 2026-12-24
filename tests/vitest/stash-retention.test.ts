@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { afterEach, expect, it, vi } from "vitest";
-import { createStashRetention } from "../../src/SOCStash.Firefox/scripts/stashes/retention.js";
+import { createStashRetention } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/retention.js";
 
 const key = "stashIdleMinutes";
 
@@ -81,11 +81,14 @@ it("keeps settings and stash state private during popup interactions", async () 
   const settings = vi.fn().mockResolvedValue({ state: { private: true } });
   const sweep = vi.fn().mockResolvedValue({ state: { private: true } });
   const activation = vi.fn().mockResolvedValue(["activation"]);
-  vi.doMock("../../src/SOCStash.Firefox/scripts/stashes/retention.js", () => ({
-    createStashRetention: () => ({ run: sweep, save: settings }),
-  }));
   vi.doMock(
-    "../../src/SOCStash.Firefox/scripts/activation/coordinator.js",
+    "../../src/SOCStash.Browser.Firefox/scripts/stashes/retention.js",
+    () => ({
+      createStashRetention: () => ({ run: sweep, save: settings }),
+    }),
+  );
+  vi.doMock(
+    "../../src/SOCStash.Browser.Firefox/scripts/activation/coordinator.js",
     () => ({
       createCoordinator: () => ({ request: activation }),
     }),
@@ -107,7 +110,7 @@ it("keeps settings and stash state private during popup interactions", async () 
       onStartup: signal,
     },
   });
-  await import("../../src/SOCStash.Firefox/scripts/activation/background.js");
+  await import("../../src/SOCStash.Browser.Firefox/scripts/activation/background.js");
   const receive = messages.addListener.mock.calls[0][0];
   const change = { type: "stash-retention", minutes: 45 };
   const site = { url: "https://example.test/" };
@@ -132,6 +135,10 @@ it("keeps settings and stash state private during popup interactions", async () 
   );
   expect(result).toEqual(["activation"]);
   expect(sweep).toHaveBeenCalledExactlyOnceWith({ type: "stash-sweep" });
-  vi.doUnmock("../../src/SOCStash.Firefox/scripts/stashes/retention.js");
-  vi.doUnmock("../../src/SOCStash.Firefox/scripts/activation/coordinator.js");
+  vi.doUnmock(
+    "../../src/SOCStash.Browser.Firefox/scripts/stashes/retention.js",
+  );
+  vi.doUnmock(
+    "../../src/SOCStash.Browser.Firefox/scripts/activation/coordinator.js",
+  );
 });

@@ -550,7 +550,7 @@ web_modules/
 *.tsbuildinfo
 
 # Generated Firefox scripts
-/src/SOCStash.Firefox/wwwroot/js/
+/src/SOCStash.Browser.Firefox/wwwroot/js/
 
 # Playwright test results and local Firefox test profile
 /.playwright/
@@ -782,4 +782,4 @@ StrykerOutput/
 artifacts/*
 !artifacts/sbom/
 *.pem
-/src/SOCStash.Firefox/scripts/activation/validate-allowlist.js
+/src/SOCStash.Browser.Firefox/scripts/activation/validate-allowlist.js

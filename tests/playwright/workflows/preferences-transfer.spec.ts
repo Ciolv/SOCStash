@@ -4,7 +4,7 @@
 import { expect, test } from "./coverage-fixture";
 import { expectFileActions, expectTransferNotice } from "./preferences";
 import { openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 import { readFile } from "node:fs/promises";
 
 test("review, cancel, reject stale changes and publish complete settings together", async ({

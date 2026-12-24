@@ -4,8 +4,8 @@
 
 import ts from "typescript";
 
-export const scriptRoot = "src/SOCStash.Firefox/scripts";
-export const scriptPattern = /\/src\/SOCStash\.Firefox\/scripts\/.*\.ts$/u;
+export const scriptRoot = "src/SOCStash.Browser.Firefox/scripts";
+export const scriptPattern = /\/src\/SOCStash\.Browser\.Firefox\/scripts\/.*\.ts$/u;
 export const instrumentedRoot = ".playwright/coverage-scripts";
 
 export function transpileForCoverage(source, fileName) {

@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it, vi } from "vitest";
-import type { Port } from "../../src/SOCStash.Firefox/scripts/activation/firefox.js";
+import type { Port } from "../../src/SOCStash.Browser.Firefox/scripts/activation/firefox.js";
 import {
   createRenameSessions,
   type RenameMessage,
-} from "../../src/SOCStash.Firefox/scripts/stashes/rename-session.js";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/rename-session.js";
 
 function fixture() {
   let onMessage: Parameters<Port["onMessage"]["addListener"]>[0] = () => {};

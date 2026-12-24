@@ -1,0 +1,45 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SOCStash.Browser.Firefox</title>
+    <base href="/" />
+    <link rel="icon" href="icons/socstash.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/activation.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+    <link rel="stylesheet" href="css/stashes.css" />
+    <link rel="stylesheet" href="css/fields.css" />
+    <link rel="stylesheet" href="css/templates.css" />
+    <link rel="stylesheet" href="css/preferences.css" />
+    <!-- If you add any scoped CSS files, uncomment the following to load them
+    <link href="SOCStash.Browser.Firefox.styles.css" rel="stylesheet" /> -->
+</head>
+
+<body>
+    <div id="app">
+        <svg class="loading-progress">
+            <circle r="40%" cx="50%" cy="50%" />
+            <circle r="40%" cx="50%" cy="50%" />
+        </svg>
+        <div class="loading-progress-text"></div>
+    </div>
+
+    <div id="blazor-error-ui" role="alert">
+        <span class="failure">An unhandled error has occurred.</span>
+        <a href="." class="reload">Reload</a>
+        <button type="button" class="dismiss" aria-label="Dismiss">×</button>
+    </div>
+    <script type="module" src="js/activation/startup.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+
+</html>

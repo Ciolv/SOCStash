@@ -5,7 +5,7 @@
 import { preferences } from "./preferences";
 import { expect, test } from "./coverage-fixture";
 import { openSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("the sidebar shows a keyboard-accessible resume choice without taking focus", async ({
   page,

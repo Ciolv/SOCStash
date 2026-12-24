@@ -4,7 +4,7 @@
 
 using Bunit;
 using Microsoft.JSInterop;
-using SOCStash.Firefox.Stashes;
+using SOCStash.Browser.Firefox.Stashes;
 
 namespace SOCStash.Sidebar.Tests;
 

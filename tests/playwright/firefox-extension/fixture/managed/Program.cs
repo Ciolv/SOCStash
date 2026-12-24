@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 using System.Text.Json;
 using SOCStash.Core.Tests.CaptureFoundation;
 
-namespace SOCStash.Firefox.CaptureFoundation;
+namespace SOCStash.Browser.Firefox.CaptureFoundation;
 
 [SupportedOSPlatform("browser")]
 public static partial class Program

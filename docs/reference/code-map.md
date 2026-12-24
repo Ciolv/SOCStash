@@ -1,0 +1,69 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+## SOCStash code map
+
+### Find the contract
+
+Start with one requirement or capability. [Requirements](requirements.md) describe intended behaviour,
+[coverage](requirement-coverage.md) records delivered clauses and [specs](../../openspec/specs/) give scenarios.
+For a preferences transfer change, find the heading and evidence from the repository root.
+
+```shell
+rg -n '^#+ PREF-01' docs/reference/requirements.md
+rg -n 'PREF-01' docs/reference/requirement-coverage.md
+openspec show sidebar-preferences --type spec
+```
+
+Use `openspec list --specs` for other capabilities and `openspec list` for changes in progress.
+Follow the relevant change's tasks. Archived proposals can contain obsolete paths.
+
+### Find an owner and a regression test
+
+Paths below start in [Core](../../src/SOCStash.Core/), [Common](../../src/SOCStash.Browser.Common/)
+or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) by the example filenames.
+
+- **Feedback and errors.** Common `ToastCenter.cs` and `ToastStack.razor` share sidebar feedback and Undo.
+  Firefox `scripts/activation/instrumentation.ts` renders website notifications even with the sidebar closed.
+  Use `SettingsError` for headed alerts.
+  See `pair-removal.spec.ts`, `detected-capture.spec.ts` and `settings-errors.spec.ts`.
+- **Preferences and themes.** Common `PreferenceNavigation.cs` defines pages and shortcuts. `ThemeOption.cs`
+  and `ToastCorner.cs` supply options to Firefox `Pages/Home.razor`. Reuse `scripts/activation/theme.ts` for
+  persistence and Firefox appearance updates. Keep the saved choice separate from the effective theme.
+  Localize labels in `wwwroot/_locales/en/messages.json`. See `preferences.spec.ts` and `popup.spec.ts`.
+- **Import and export.** Common `JsonTransferActions` and the import review components handle shared UI.
+  Firefox `PreferenceTransfer.razor` coordinates full preferences. See `preferences-transfer.spec.ts`.
+- **Stash commands and expiry.** Core `Stashes/StashCommands.cs` owns eligibility. `Workspace/StashTransaction.cs`
+  applies commands and computes the next expiry. Firefox `scripts/stashes/time-settings.ts` validates settings
+  and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashPanel.razor` schedules expiry in the open
+  sidebar. See `StashTransactionTests.cs`, `StashDispatchTests.cs`, `stash-retention.test.ts` and
+  `stash-transactions.spec.ts`. See [transaction flow](../explanation/architecture.md#durable-state-and-capture-flow).
+- **Editor recovery.** Firefox `scripts/stashes/editor-recovery.ts` stores per-window recovery notices.
+  Reuse `scripts/operation-queue.ts` for sequencing. Each editor owns its save policy. See `editor-recovery.test.ts`.
+- **Site access and capture.** Firefox `scripts/activation/coordinator.ts` checks access,
+  `scripts/capture/detection.ts` finds candidates and Core `Stashes` applies capture rules.
+  See `activation-coordinator.test.ts`, `capture.spec.ts` and `detected-capture.spec.ts`.
+- **Languages and templates.** Start in Core `Languages/LanguageContext.cs` for eligibility and
+  `Templates/QueryTemplate.cs` for templates. Firefox `Templates/TemplatePanel.razor` displays results.
+  See `languages.spec.ts` and `TemplatePanelTests.cs`.
+
+Edit Firefox TypeScript in `scripts/`. The build generates `wwwroot/js/` and builds
+`scripts/activation/validate-allowlist.js` from `wwwroot/allowlist-v1.schema.json`.
+
+### Run a focused check
+
+From the repository root, choose the affected layer first. Broaden coverage across callers of shared code.
+
+```shell
+dotnet test --project tests/SOCStash.Sidebar.Tests/SOCStash.Sidebar.Tests.csproj
+npm run test:unit -- tests/vitest/preferences.test.ts
+npm run test:browser -- preferences.spec.ts
+```
+
+Use `dotnet test --solution SOCStash.slnx` for all .NET projects and `openspec validate --all --strict` for specs
+and changes. See [architecture tests](../how-to-guides/run-architecture-and-mutation-tests.md) for dependency
+rules and [browser tests](../how-to-guides/run-browser-tests.md) for setup. Fixture workflows cannot verify
+native Firefox permissions or extension lifecycle.

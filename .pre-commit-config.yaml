@@ -37,7 +37,7 @@ repos:
         pass_filenames: false
         files: |-
           (?x)^(
-            src/SOCStash\.Firefox/scripts/.*\.ts
+            src/SOCStash\.Browser\.Firefox/scripts/.*\.ts
             |playwright(?:\.firefox)?\.config\.ts
             |vitest\.config\.mts
             |tests/(?:playwright|vitest)/.*\.ts
@@ -52,7 +52,7 @@ repos:
         pass_filenames: false
         files: |-
           (?x)^(
-            src/SOCStash\.Firefox/(scripts/.*\.ts|tsconfig\.json)
+            src/SOCStash\.Browser\.Firefox/(scripts/.*\.ts|tsconfig\.json)
             |playwright(?:\.firefox)?\.config\.ts
             |vitest\.config\.mts
             |tests/(?:playwright|vitest)/.*\.ts

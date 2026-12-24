@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it, vi } from "vitest";
-import type { Port } from "../../src/SOCStash.Firefox/scripts/activation/firefox.js";
+import type { Port } from "../../src/SOCStash.Browser.Firefox/scripts/activation/firefox.js";
 import {
   createUrlSessions,
   type UrlEditorMessage,
   type UrlEditOutcome,
-} from "../../src/SOCStash.Firefox/scripts/stashes/url-session.js";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/url-session.js";
 
 const expected = { expectedUrl: null, expectedSource: null, url: null };
 const url = "https://example.test/record";

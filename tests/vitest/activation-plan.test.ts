@@ -11,7 +11,7 @@ import {
   parsePattern,
   patternForUrl,
   planActivation,
-} from "../../src/SOCStash.Firefox/scripts/activation/plan";
+} from "../../src/SOCStash.Browser.Firefox/scripts/activation/plan";
 
 describe("Firefox activation planning", () => {
   it.each([

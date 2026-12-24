@@ -6,11 +6,11 @@ import { expect, it, vi } from "vitest";
 import type {
   FirefoxApi,
   Port,
-} from "../../src/SOCStash.Firefox/scripts/activation/firefox.js";
+} from "../../src/SOCStash.Browser.Firefox/scripts/activation/firefox.js";
 import {
   createStashShortcut,
   shortcutName,
-} from "../../src/SOCStash.Firefox/scripts/stashes/shortcut.js";
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/shortcut.js";
 
 const tab = { id: 12, windowId: 4, url: "https://fixture.test/page" };
 const frame = { documentId: "original", url: tab.url };

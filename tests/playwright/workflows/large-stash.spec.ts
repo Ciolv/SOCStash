@@ -4,7 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import { openStashSidebar } from "./stash-sidebar";
-import messages from "../../../src/SOCStash.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
+import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
 test("a thousand pairs defer distant controls and reveal keyboard focus", async ({
   page,
