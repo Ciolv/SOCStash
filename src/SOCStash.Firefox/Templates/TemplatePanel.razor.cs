@@ -5,6 +5,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using SOCStash.Browser.Common;
 using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 using SOCStash.Core.Templates;
@@ -76,7 +77,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private Picker? _picker;
     private ElementReference _dialog;
     private ElementReference _newTemplate;
-    private int _version;
+    [CascadingParameter] private ToastCenter? Toasts { get; set; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -250,21 +251,11 @@ public sealed partial class TemplatePanel : IAsyncDisposable
             _copies[item] = _copies.GetValueOrDefault(item) + 1;
             _notice = F("tplCopied", item.Name);
             if (missing.Length > 0) _notice += " " + F("tplMissing", string.Join(", ", missing));
-            _ = ClearAsync(++_version);
+            Toasts?.Show(_notice);
         }
         catch (JSException)
         {
             _manual = text;
-        }
-    }
-
-    private async Task ClearAsync(int version)
-    {
-        await Task.Delay(TimeSpan.FromSeconds(4));
-        if (!_disposed && version == _version)
-        {
-            _notice = null;
-            await InvokeAsync(StateHasChanged);
         }
     }
 

@@ -100,7 +100,7 @@ test("settings review distinguishes unsupported versions and invalid fields", as
   await preview.getByRole("button", { name: "Cancel" }).press("Enter");
   await expect(preview).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("written"))).toBeNull();
-  await expect(groups.locator(".transfer-notice")).toHaveCount(0);
+  await expect(page.locator(".toast .transfer-notice")).toHaveCount(0);
   await review(incoming);
   await preview.getByText("Apply settings").click();
   await expectTransferNotice(groups, "Group settings imported.");

@@ -229,7 +229,7 @@ test("bulk copy follows the active stash without changing committed state", asyn
   await expect(sidebar.locator(".pair-copy-error")).toContainText(
     "Could not copy 1 pair.",
   );
-  await expect(status).toBeEmpty();
+  await expect(status).toHaveCount(0, { timeout: 8000 });
   await expect(bulk).toBeFocused();
   expect(copies).toEqual([expected, "new: fixture-value"]);
 });
@@ -660,7 +660,9 @@ test("inactive stash deletion and toast overflow stay usable without activation 
     await toast.hover();
   }
   await expect(primary.locator(".undo-toast")).toHaveCount(5);
-  await primary.getByRole("button", { name: "Show more (2)" }).press("Enter");
+  await primary
+    .getByRole("button", { name: "Show all notifications (2)" })
+    .press("Enter");
   const expanded = primary.locator(".undo-items-expanded");
   await expect(expanded.locator(".undo-toast")).toHaveCount(7);
   expect(
@@ -865,7 +867,9 @@ test("the narrow sidebar refreshes saved stash URLs across views and copies them
   const actions = second.locator(".stash-header .stash-menu-toggle");
   await expect(actions).toBeFocused();
   await expect(copy).toBeHidden();
-  await expect(second.getByText("URL copied.", { exact: true })).toBeVisible();
+  await expect(
+    second.locator(".toast").getByText("URL copied.", { exact: true }),
+  ).toBeVisible();
 
   await actions.press("Enter");
   await second.getByRole("button", { name: "Remove URL" }).click();

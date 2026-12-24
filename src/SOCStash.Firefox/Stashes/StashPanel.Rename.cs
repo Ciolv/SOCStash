@@ -26,7 +26,7 @@ public partial class StashPanel
 
         if (recovery.Status == "InvalidName")
         {
-            _notice = Label("stashRenameReverted");
+            Toasts.Show(Label("stashRenameReverted"), failed: true);
         }
         else
         {
@@ -52,8 +52,7 @@ public partial class StashPanel
         if (await SaveRenameAsync(restoreFocus: false) == "InvalidName" &&
             await CancelRenameAsync(rename, restoreFocus: false))
         {
-            _notice = Label("stashRenameReverted");
-            _ = ClearNoticeAsync(++_noticeVersion);
+            Toasts.Show(Label("stashRenameReverted"), failed: true);
         }
         await InvokeAsync(StateHasChanged);
     }

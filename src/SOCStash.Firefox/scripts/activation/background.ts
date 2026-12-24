@@ -13,7 +13,13 @@ import { createUrlSessions, urlEditorPort } from "../stashes/url-session.js";
 import { createUrlTabReader } from "../stashes/url-tab.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
 import { observeResume, resumePort } from "../stashes/resume.js";
-import { appearance, themeKey, type Appearance } from "./theme.js";
+import type { CapturePreference, Port } from "./firefox.js";
+import {
+  appearance,
+  themeKey,
+  toastPosition,
+  toastPositionKey,
+} from "./theme.js";
 
 const coordinator = createCoordinator(browser, () => {
   void browser.runtime
@@ -42,32 +48,54 @@ const urlSessions = createUrlSessions(
   browser.storage.session,
 );
 
-const instruments = new Map<string, Set<import("./firefox.js").Port>>();
-let captureTheme: Appearance | undefined;
-
-function updateCaptureTheme(value: unknown) {
-  const theme = appearance(value);
-  if (theme === captureTheme) return;
-  captureTheme = theme;
-  for (const ports of instruments.values()) {
-    for (const port of ports) {
-      try {
-        port.postMessage({ type: "capture-theme", theme });
-      } catch {
-        // A tab can close before its disconnect event arrives.
+const instruments = new Map<string, Set<Port>>();
+function capturePreference<T>(
+  key: string,
+  normalize: (value: unknown) => T,
+  message: (value: T) => CapturePreference,
+) {
+  let current: T | undefined;
+  function update(value: unknown) {
+    const next = normalize(value);
+    if (next === current) return;
+    current = next;
+    for (const ports of instruments.values()) {
+      for (const port of ports) {
+        try {
+          port.postMessage(message(next));
+        } catch {
+          // A tab can close before its disconnect event arrives.
+        }
       }
     }
   }
+
+  // A live preference change takes precedence over a delayed startup read.
+  void browser.storage.local.get(key).then(
+    (data) => {
+      if (current === undefined) update(data[key]);
+    },
+    () => {
+      /* Keep the default until the next preference change. */
+    },
+  );
+  return {
+    read: () => current ?? normalize(undefined),
+    changed(changes: Record<string, unknown>) {
+      if (key in changes)
+        update((changes[key] as { newValue?: unknown }).newValue);
+    },
+  };
 }
 
-// A live preference change takes precedence over a delayed startup read.
-void browser.storage.local.get(themeKey).then(
-  (data) => {
-    if (captureTheme === undefined) updateCaptureTheme(data[themeKey]);
-  },
-  () => {
-    /* Keep the system default until the next preference change. */
-  },
+const captureTheme = capturePreference(themeKey, appearance, (theme) => ({
+  type: "capture-theme",
+  theme,
+}));
+const capturePosition = capturePreference(
+  toastPositionKey,
+  toastPosition,
+  (position) => ({ type: "capture-position", position }),
 );
 
 const resume = observeResume(browser, coordinator.hasCaptureGrant, retention);
@@ -332,7 +360,8 @@ browser.runtime.onConnect.addListener((port) => {
                 ? {
                     type: "capture-ready",
                     url: allowedUrl,
-                    theme: captureTheme ?? "system",
+                    theme: captureTheme.read(),
+                    position: capturePosition.read(),
                   }
                 : { type: "capture-idle" },
             );
@@ -372,9 +401,9 @@ browser.runtime.onInstalled.addListener(restoreActivation);
 browser.permissions.onAdded.addListener(restoreActivation);
 browser.permissions.onRemoved.addListener(reconcile);
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && themeKey in changes) {
-    const change = changes[themeKey] as { newValue?: unknown };
-    updateCaptureTheme(change.newValue);
+  if (area === "local") {
+    captureTheme.changed(changes);
+    capturePosition.changed(changes);
   }
   if (area === "local" && "resumeSettings" in changes) void resume.refresh();
   if (area === "local" && "templateLibrary" in changes) {

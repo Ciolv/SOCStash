@@ -23,7 +23,7 @@
                 </button>
             }
         }
-        <Notification Alert Message="@_error" />
+        <Notification Inline="@(_settings is null)" Alert Message="@_error" />
         <TransferNotice Success="_success" />
     </section>
 }

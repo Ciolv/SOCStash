@@ -79,9 +79,7 @@ public partial class StashPanel
         if (_confirmClear != confirmation || !await FinishInterruptionAsync()) return;
         _confirmClear = null;
         _menuOwner = null;
-        var result = await RemoveAsync("clearPairs", confirmation.Id, confirmation.Pairs);
-        if (result is not null)
-            _notice = Format("stashCleared", DisplayLabel(FindStash(confirmation.Id) ?? confirmation));
+        await RemoveAsync("clearPairs", confirmation.Id, confirmation.Pairs);
         _focusTarget = $"actions-{confirmation.Id}";
     }
 
@@ -112,8 +110,6 @@ public partial class StashPanel
         if (_busy || _module is not { } module) return null;
         _busy = true;
         _error = null;
-        _notice = null;
-        _noticeVersion++;
         try
         {
             var result = await module.InvokeAsync<Snapshot?>(action, stashId.ToString(), expected);

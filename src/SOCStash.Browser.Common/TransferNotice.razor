@@ -1,59 +1,22 @@
-@* SPDX-FileCopyrightText: 2026 Ciolv
-   SPDX-License-Identifier: EUPL-1.2 *@
-@implements IDisposable
-
-<div id="@Id" role="status" aria-atomic="true">
-    @if (_visible && Success is not null)
-    {
-        <div class="transfer-notice">
-            <Icon Name="check" />
-            <span>@Success.Text</span>
-        </div>
-    }
-    else if (Status is not null)
-    {
-        <div class="feedback">@Status</div>
-    }
-</div>
+@if (Status is not null)
+{
+    <Notification Inline Id="@Id" Message="@Status" />
+}
 
 @code {
     // Each completed transfer gets its own lifetime, even for identical messages.
-    public sealed class Result(string text)
-    {
-        public string Text { get; } = text;
-    }
-
+    public sealed record Result(string Text);
+    [CascadingParameter] private ToastCenter? Toasts { get; set; }
     [Parameter] public string? Id { get; set; }
     [Parameter] public Result? Success { get; set; }
     [Parameter] public string? Status { get; set; }
 
     private Result? _previous;
-    private CancellationTokenSource? _timer;
-    private bool _visible;
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnParametersSet()
     {
-        if (Success == _previous) return;
+        if (ReferenceEquals(_previous, Success)) return;
         _previous = Success;
-        _timer?.Cancel();
-        _timer = null;
-        _visible = Success is not null;
-        if (!_visible) return;
-
-        using var timer = new CancellationTokenSource();
-        _timer = timer;
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(5), timer.Token);
-            if (_timer != timer) return;
-            _visible = false;
-            _timer = null;
-        }
-        catch (OperationCanceledException) when (timer.IsCancellationRequested)
-        {
-            // A new file action or sidebar shutdown superseded this notice.
-        }
+        if (Success is not null) Toasts?.Show(Success.Text, "transfer-notice");
     }
-
-    public void Dispose() => _timer?.Cancel();
 }

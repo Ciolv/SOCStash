@@ -29,7 +29,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function handler(appearance = "system") {
+async function handler(appearance = "system", toastPosition = "bottom-right") {
   let listener: (
     message: unknown,
     sender: unknown,
@@ -56,7 +56,9 @@ async function handler(appearance = "system") {
     permissions: { onAdded: event(), onRemoved: event() },
     storage: {
       onChanged: event(),
-      local: { get: async () => ({ "socstash.appearance": appearance }) },
+      local: {
+        get: async () => ({ "socstash.appearance": appearance, toastPosition }),
+      },
       session: {
         get: async (key: string) => ({ [key]: recoveries.get(key) }),
         set: async (entries: Record<string, unknown>) => {
@@ -74,7 +76,7 @@ async function handler(appearance = "system") {
 }
 
 it("shares the saved appearance and live changes only with active documents", async () => {
-  await handler("dark");
+  await handler("dark", "top-left");
   const connect = vi.mocked(browser.runtime.onConnect.addListener).mock
     .calls[0][0];
   const change = vi.mocked(browser.storage.onChanged.addListener).mock
@@ -95,21 +97,31 @@ it("shares the saved appearance and live changes only with active documents", as
     type: "capture-ready",
     url,
     theme: "dark",
+    position: "top-left",
   });
   change({ "socstash.appearance": { newValue: "light" } }, "local");
   expect(postMessage).toHaveBeenLastCalledWith({
     type: "capture-theme",
     theme: "light",
   });
+  change({ toastPosition: { newValue: "top-right" } }, "local");
+  expect(postMessage).toHaveBeenLastCalledWith({
+    type: "capture-position",
+    position: "top-right",
+  });
   authorize(undefined);
   postMessage.mockClear();
-  change({ "socstash.appearance": {} }, "local");
+  change(
+    { "socstash.appearance": {}, toastPosition: { newValue: "unknown" } },
+    "local",
+  );
   expect(postMessage).not.toHaveBeenCalled();
   authorize(url);
   expect(postMessage).toHaveBeenLastCalledWith({
     type: "capture-ready",
     url,
     theme: "system",
+    position: "bottom-right",
   });
 });
 

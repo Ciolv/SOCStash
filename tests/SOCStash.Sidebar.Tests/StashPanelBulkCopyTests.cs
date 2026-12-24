@@ -63,7 +63,7 @@ public sealed partial class StashPanelTests
 
         var copy = panel.InvokeAsync(() => panel.Instance.CopyAllPairs(First.Id));
         await panel.WaitForAssertionAsync(() => Assert.Single(write.Invocations));
-        Assert.Empty(panel.Find(".pair-copy-status").TextContent);
+        Assert.Empty(panel.FindAll(".pair-copy-status"));
 
         module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(First.Id, [First]), false));
         await panel.InvokeAsync(panel.Instance.RefreshStashes);
@@ -73,8 +73,8 @@ public sealed partial class StashPanelTests
         Assert.Equal("Copied 2 pairs.", panel.Find(".pair-copy-status").TextContent);
         Assert.Equal("draft", panel.Find(".edit-field").GetAttribute("value"));
         Assert.DoesNotContain(module.Invocations, call => call.Identifier is "edit" or "select" or "focusStashControl");
-        await panel.InvokeAsync(() => clock.Advance(2));
-        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.Find(".pair-copy-status").TextContent));
+        await panel.InvokeAsync(() => clock.Advance(5));
+        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(".pair-copy-status")));
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed partial class StashPanelTests
         await older;
 
         Assert.Single(current.Invocations);
-        Assert.Empty(panel.Find(".pair-copy-status").TextContent);
+        Assert.Empty(panel.FindAll(".pair-copy-status"));
         Assert.Equal("Could not copy 1 pair.", panel.Find(".pair-copy-error").TextContent);
         Assert.Equal("<saved value>", panel.Find(".stash-value").TextContent);
     }

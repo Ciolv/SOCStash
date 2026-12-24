@@ -46,9 +46,10 @@ export async function expectDeletion(panel: Locator) {
 }
 
 export async function expectTransferNotice(panel: Locator, text: string) {
-  const notice = panel.locator('[role="status"] .transfer-notice');
+  const notice = panel.page().locator(".toast").filter({ hasText: text });
+  await panel.page().mouse.move(0, 0);
   await expect(notice).toContainText(text);
-  await expect(notice.locator("svg")).toBeVisible();
+  await expect(notice.locator(".transfer-notice svg")).toBeVisible();
   await expect(notice).toHaveCSS("border-inline-start-style", "solid");
   expect(await notice.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,

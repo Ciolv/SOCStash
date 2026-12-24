@@ -91,7 +91,7 @@ public sealed partial class StashPanelTests
     }
 
     [Fact]
-    public async Task CopySuccessExpiresWithoutDismissingUndoOrMovingFocus()
+    public async Task CopyAndUndoPauseTogetherButDismissIndependently()
     {
         var clock = new UndoClock();
         var module = SetUpModule(clock);
@@ -107,11 +107,17 @@ public sealed partial class StashPanelTests
         Assert.Equal($"Copied {pair.Key}: {pair.Value}.", panel.Find(".pair-copy-status").TextContent);
         Assert.Single(panel.FindAll(".undo-toast"));
         Assert.Equal(focusCalls, module.Invocations.Count(item => item.Identifier == "focusStashControl"));
-        await panel.InvokeAsync(() => clock.Advance(1));
-        Assert.NotEmpty(panel.Find(".pair-copy-status").TextContent);
-        await panel.InvokeAsync(() => clock.Advance(1));
-        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.Find(".pair-copy-status").TextContent));
+        await panel.Find(".undo-stack").FocusInAsync();
+        await panel.InvokeAsync(() => clock.Advance(6));
         Assert.Single(panel.FindAll(".undo-toast"));
+        await panel.Find(".undo-stack").FocusOutAsync();
+        await panel.InvokeAsync(() => clock.Advance(4));
+        Assert.NotEmpty(panel.Find(".pair-copy-status").TextContent);
+        await panel.Find(".pair-copy-status").ParentElement!.QuerySelector("button")!.ClickAsync(new());
+        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(".pair-copy-status")));
+        Assert.Single(panel.FindAll(".undo-toast"));
+        await panel.InvokeAsync(() => clock.Advance(1));
+        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(".undo-toast")));
     }
 
     [Fact]
@@ -132,7 +138,7 @@ public sealed partial class StashPanelTests
         await olderCopy;
 
         Assert.Single(rejected.Invocations);
-        Assert.Empty(panel.Find(".pair-copy-status").TextContent);
+        Assert.Empty(panel.FindAll(".pair-copy-status"));
         Assert.Equal("Could not copy the pair.", panel.Find(".pair-copy-error").TextContent);
         Assert.Equal(2, panel.FindAll(".stash-value").Count);
     }

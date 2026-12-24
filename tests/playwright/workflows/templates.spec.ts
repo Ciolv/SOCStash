@@ -68,7 +68,7 @@ test("save and edit announce success briefly in the same live region", async ({
   await page.locator("#application-menu").click();
   await page.locator("#manage-templates").click();
   const panel = page.locator(".template-settings");
-  const status = panel.locator("#template-result");
+  const status = page.locator(".toast-announcement");
   await expect(status).toHaveRole("status");
   await expect(status).toHaveAttribute("aria-atomic", "true");
   await expect(status).toBeEmpty();
@@ -84,13 +84,14 @@ test("save and edit announce success briefly in the same live region", async ({
   await expect(panel.getByText("New template")).toBeFocused();
   const edit = panel.getByRole("button", { name: "Edit template Address" });
   await edit.click();
-  await expect(status).toBeEmpty();
   await source.fill("host:{{ip}}");
   await save.click();
   await expect(status).toHaveText("Template saved.");
   await expect(edit).toBeFocused();
+  await expect(page.locator(".toast")).toHaveCount(2);
   const search = panel.getByRole("searchbox");
   await search.focus();
+  await page.mouse.move(0, 0);
   await expect(status).toBeEmpty({ timeout: 8000 });
   await expect(search).toBeFocused();
   expect(await region.evaluate((node) => node.isConnected)).toBe(true);
@@ -113,7 +114,7 @@ test("copies independent occurrences and keeps source after reload", async ({
   await panel.getByLabel("Query source").fill("{{");
   await panel.getByText("Save template").click();
   await expect(panel.getByRole("alert")).toContainText("braces");
-  await expect(panel.locator("#template-result")).toBeEmpty();
+  await expect(page.locator(".toast-announcement")).toBeEmpty();
   await panel.getByLabel("Query source").fill("a:{{ip}} b:{{ip}} {{unknown}}");
   await panel.getByText("Save template").click();
   await expect(panel.locator(".template-entry")).toHaveCount(1);
@@ -150,7 +151,7 @@ test("copies independent occurrences and keeps source after reload", async ({
     await page.evaluate(() => sessionStorage.getItem("copied")),
   ).toBeNull();
   await dialog.getByRole("button", { name: "Copy" }).click();
-  await expect(panel.getByRole("status")).toContainText("unknown");
+  await expect(page.locator(".toast-announcement")).toContainText("unknown");
   expect(await page.evaluate(() => sessionStorage.getItem("copied"))).toBe(
     'a:"new" b:"old" ',
   );
@@ -258,7 +259,7 @@ test("rejects stale library writes and refreshes an open conflict", async ({
   await expect(panel.getByRole("alert")).toContainText("library changed");
   await page.locator("#workspace-back").click();
   await panel.locator(".template-copy").click();
-  await expect(panel.getByRole("status")).toContainText("Copied");
+  await expect(page.locator(".toast-announcement")).toContainText("Copied");
   expect(await page.evaluate(() => sessionStorage.getItem("copied"))).toBe(
     "external",
   );

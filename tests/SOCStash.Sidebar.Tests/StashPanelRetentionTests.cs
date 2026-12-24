@@ -60,9 +60,9 @@ public sealed partial class StashPanelTests
         module.Setup<StashPanel.Snapshot>("read").SetResult(state with { IdleMinutes = 1 });
         await panel.Find(form).SubmitAsync();
         Assert.Empty(panel.FindAll("#stash-retention-error"));
-        Assert.Contains("Stash retention saved.", panel.Find(".stash-retention [role=status]").TextContent);
-        panel.Find(input).Input("5");
-        Assert.Empty(panel.Find(".stash-retention [role=status]").TextContent);
+        Assert.Contains("Stash retention saved.", panel.Find(".toast-announcement").TextContent);
+        await panel.Find(".toast .icon-button").ClickAsync();
+        Assert.Empty(panel.Find(".toast-announcement").TextContent);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed partial class StashPanelTests
 
         await panel.InvokeAsync(() => panel.Instance.CopyClickedPair(First.Id, 1, "field", "<saved value>", "value"));
         Assert.Empty(write.Invocations);
-        Assert.Empty(panel.Find("[role=alert]").TextContent);
+        Assert.Empty(panel.FindAll(".toast [role=alert]"));
     }
 
     [Fact]

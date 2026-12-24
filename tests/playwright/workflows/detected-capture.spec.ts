@@ -254,8 +254,10 @@ test("a failed capture does not claim success", async ({ page }) => {
   await page.keyboard.down("Control");
   await page.locator("label").click();
   await page.keyboard.up("Control");
-  await expect(page.getByRole("status")).toContainText("Could not confirm");
-  await expect(page.getByRole("status")).toHaveAttribute(
+  await expect(
+    page.locator(".toast-stack [aria-live=assertive]"),
+  ).toContainText("Could not confirm");
+  await expect(page.locator(".toast").first()).toHaveAttribute(
     "data-outcome",
     "error",
   );
@@ -275,7 +277,7 @@ test("duplicate and oversized outcomes are reported without success", async ({
   await page.locator("label").click();
   await page.keyboard.up("Control");
   await expect(page.getByRole("status")).toContainText("already in Stash 1");
-  await expect(page.getByRole("status")).toHaveAttribute(
+  await expect(page.locator(".toast").first()).toHaveAttribute(
     "data-outcome",
     "notice",
   );
@@ -285,7 +287,9 @@ test("duplicate and oversized outcomes are reported without success", async ({
   await page.keyboard.down("Control");
   await page.locator("label").click();
   await page.keyboard.up("Control");
-  await expect(page.getByRole("status")).toContainText("exceeds 8 KiB");
+  await expect(
+    page.locator(".toast-stack [aria-live=assertive]"),
+  ).toContainText("exceeds 8 KiB");
 });
 
 test("the chooser shares the capture theme and isolates its field rows", async ({
@@ -352,7 +356,7 @@ test("capture follows SOCStash appearance over page and browser colors", async (
   await page.emulateMedia({ colorScheme: "light" });
   await expect(panel).toHaveCSS("background-color", light);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toHaveCSS("background-color", light);
+  await expect(page.locator(".toast")).toHaveCSS("background-color", light);
 });
 
 test("long chooser rows wrap and scroll into view on narrow pages", async ({
@@ -399,7 +403,7 @@ test("large values leave the chooser title and capture destination visible", asy
   await expect(panel.getByRole("heading")).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Enter");
-  const notice = page.getByRole("status");
+  const notice = page.locator(".toast");
   await expect(notice).toContainText("to Stash 1.");
   await expect(notice).toHaveAttribute("data-outcome", "success");
   expect(
@@ -482,7 +486,7 @@ test("a field removed while the chooser is open cannot be captured", async ({
   await expect(candidate).toBeFocused();
   await page.locator("input").evaluate((element) => element.remove());
   await candidate.press("Enter");
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.locator(".toast-stack [aria-live=assertive]")).toHaveText(
     "This field is no longer available.",
   );
   await expect(candidate).toHaveCount(0);
@@ -826,4 +830,114 @@ test("open shadow discovery observes changes, respects host visibility and scope
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captured")),
   ).toMatchObject([{ detectedDraft: { key: "Local", value: "current" } }]);
+});
+
+test("site confirmations follow the configured corner without blocking adjacent Ctrl-clicks", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 480, height: 360 });
+  await prepare(
+    page,
+    `
+    <div style="position:fixed;right:20px;bottom:40px">
+      <label for="id">Event ID</label><input id="id" value="42"><br>
+      <label for="host">Host name</label><input id="host" value="web-01">
+    </div>`,
+  );
+  const stack = page.getByRole("region", { name: "Notifications" });
+  const announcements = stack.getByRole("status");
+  await expect(announcements).toHaveAttribute("aria-atomic", "true");
+  await page.keyboard.down("Control");
+  await page.locator("label").first().click();
+  await expect(announcements).toHaveText("Saved Event ID: 42 to Stash 1.");
+  await page.locator("label").last().click({ timeout: 1500 });
+  await page.keyboard.up("Control");
+  await expect(announcements).toHaveText("Saved Host name: web-01 to Stash 1.");
+  await expect(stack.locator(".toast span")).toHaveText([
+    "Saved Host name: web-01 to Stash 1.",
+    "Saved Event ID: 42 to Stash 1.",
+  ]);
+  const check = async (position: string) => {
+    const rect = (await stack.boundingBox())!;
+    expect(
+      position.endsWith("left") ? rect.x : 480 - rect.x - rect.width,
+    ).toBeCloseTo(8);
+    expect(
+      position.startsWith("top") ? rect.y : 360 - rect.y - rect.height,
+    ).toBeCloseTo(8);
+  };
+  await check("bottom-right");
+  for (const position of [
+    "top-left",
+    "top-right",
+    "bottom-left",
+    "bottom-right",
+  ]) {
+    await page.evaluate(
+      (position) =>
+        Reflect.get(
+          globalThis,
+          "captureControl",
+        )({ type: "capture-position", position }),
+      position,
+    );
+    await check(position);
+  }
+});
+
+test("site feedback stacks and grants five fresh seconds after review", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await prepare(page);
+  await page.evaluate(() => {
+    const notify = Reflect.get(globalThis, "captureControl");
+    for (let i = 1; i <= 7; i++)
+      notify({ type: "stash-shortcut-feedback", text: "Saved " + i });
+  });
+  const stack = page.getByRole("region", { name: "Notifications" });
+  const rows = stack.locator(".toast:visible span");
+  await expect(rows).toHaveText([
+    "Saved 7",
+    "Saved 6",
+    "Saved 5",
+    "Saved 4",
+    "Saved 3",
+  ]);
+  await rows.last().click();
+  await expect(rows).toHaveCount(7);
+  await page.mouse.move(10, 10);
+  await page.clock.fastForward(6000);
+  await stack.getByText("Collapse notifications").click();
+  const close = stack
+    .getByRole("button", { name: "Dismiss notification" })
+    .first();
+  await expect(close).toHaveAccessibleDescription("Saved 7");
+  await close.press("Enter");
+  await expect(close).toBeFocused();
+  await expect(stack.getByRole("status")).toBeEmpty();
+  await expect(rows.first()).toHaveText("Saved 6");
+  await page.locator("#ip").focus();
+  await rows.first().hover();
+  await page.clock.fastForward(6000);
+  await expect(rows).toHaveCount(5);
+  const clear = stack.getByText("Clear all notifications");
+  await clear.focus();
+  await page.mouse.move(10, 10);
+  await page.clock.fastForward(6000);
+  await expect(rows).toHaveCount(5);
+  await page.locator("#ip").focus();
+  await page.clock.fastForward(4500);
+  await expect(rows).toHaveCount(5);
+  await page.clock.fastForward(600);
+  await expect(rows).toHaveCount(0);
+  await page.evaluate(() => {
+    const notify = Reflect.get(globalThis, "captureControl");
+    for (let i = 0; i < 2; i++)
+      notify({ type: "stash-shortcut-feedback", text: "Saved again" });
+  });
+  await expect(rows).toHaveCount(2);
+  await clear.press("Enter");
+  await expect(rows).toHaveCount(0);
+  await expect(page.locator("#ip")).toBeFocused();
 });

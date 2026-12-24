@@ -77,12 +77,13 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   };
   const empty = await download();
   await expectTransferNotice(panel, "Download requested.");
+  expect(empty.appearance.toastPosition).toBe("bottom-right");
   expect(empty.templates.templates).toEqual([]);
   expect(empty.settings.pools).toEqual([]);
   const file = {
     documentType: "socstash-preferences",
     schemaVersion: 1,
-    appearance: { theme: "dark" },
+    appearance: { theme: "dark", toastPosition: "top-right" },
     settings: {
       version: 1,
       mode: "horizontal-tabs",
@@ -151,7 +152,8 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await expect(panel).toContainText("Operations (siem.example.org)");
   const preview = panel.getByRole("group", { name: "Review changes" });
   await expect(preview.locator("h3 .preference-symbol")).toHaveCount(7);
-  await expect(preview.locator(".review-change")).toHaveCount(1);
+  await expect(preview.locator(".review-change")).toHaveCount(2);
+  await expect(preview).toContainText("Top right");
   await expect(preview.getByText("Inactive")).toBeVisible();
   for (const width of [196, 574, 940]) {
     await page.setViewportSize({ width, height: 700 });
@@ -185,6 +187,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await expectTransferNotice(panel, "Saved Dark");
   await expect(second.locator("main")).toHaveAttribute("data-theme", "dark");
   const saved = await download();
+  expect(saved.appearance).toEqual(file.appearance);
   expect(saved.templates).toEqual(file.templates);
   expect(saved.settings.resume.hosts).toEqual([
     "local.test",
