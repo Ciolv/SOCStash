@@ -249,9 +249,9 @@ test("keyboard capture reports validation, duplicate, and unconfirmed results", 
   await page.keyboard.press("Control+Shift+x");
   await input.fill("event.id");
   await input.press("Enter");
-  await expect(page.getByRole("status")).toContainText(
-    "Could not confirm the save",
-  );
+  await expect(
+    page.locator(".toast-stack [aria-live=assertive]"),
+  ).toContainText("Could not confirm the save");
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captureFixture").count),
   ).toBe(2);

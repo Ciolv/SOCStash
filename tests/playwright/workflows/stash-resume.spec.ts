@@ -143,7 +143,7 @@ test("the sidebar restores a muted host and persists a disabled switch", async (
   await expect(restore.locator("svg")).toBeVisible();
   await restore.click();
   await expect(restore).toHaveCount(0);
-  await expect(page.locator(".resume-settings .transfer-notice")).toHaveText(
+  await expect(page.locator(".toast .transfer-notice")).toHaveText(
     messages.resumeSaved.message,
   );
   await page.getByLabel("Offer to activate").uncheck();

@@ -96,39 +96,86 @@ main.activation {
   background: color-mix(in srgb, var(--danger) 8%, var(--paper));
 }
 
-/* Keep the copy confirmation visible even when the analyst is deep in a stash. */
-.pair-copy-status:not(:empty) {
-  position: fixed;
-  inset-block-end: 0.75rem;
-  inset-inline: 0.5rem;
-  z-index: 3;
-  pointer-events: none;
-  margin: 0 auto;
-  inline-size: fit-content;
-  max-inline-size: min(28rem, 100% - 1rem);
-  border-radius: 0.625rem;
-  padding: 0.6rem 0.875rem;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 0.8125rem;
+/* A stationary bottom row reserves its own space. The last field stays reachable even with five toasts. */
+#app:has(> main.activation) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  block-size: 100dvh;
+}
+#app > main.activation {
+  overflow: auto;
+  inline-size: 100%;
+  scroll-padding-block: 0.5rem;
+}
+.toast-stack {
+  inline-size: min(100%, 32rem);
+  margin-inline: auto;
+  padding: 0.25rem 0.5rem 0.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-block-size: 40dvh;
+  overflow: auto;
+  background: var(--base);
+  border-block-start: 1px solid var(--line);
+  font: 0.8125rem/1.35 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.toast-stack:has(.undo-items-expanded) { max-block-size: 60dvh; }
+.toast-stack button {
+  min-block-size: 2rem;
+  max-inline-size: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
 }
-
-.activation .undo-toast {
+.toast-stack button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.toast-stack .site-actions { justify-content: flex-end; align-items: center; }
+.undo-items {
+  display: grid;
+  gap: 0.375rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  margin: 0;
+  overflow: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--line);
+  border-inline-start: 0.25rem solid var(--brand);
   border-radius: var(--radius);
   background: var(--paper);
-  border-color: var(--line);
-  padding: 0.625rem;
+  padding: 0.375rem;
 }
-
-.undo-stack > .site-actions { justify-content: flex-end; }
-.undo-toast .site-actions { gap: 0.5rem; }
-.undo-toast .primary:hover { border-color: var(--brand); }
+.toast:has([data-failed]) { border-inline-start-color: var(--danger); color: var(--danger); }
+.toast p { flex: 1; min-inline-size: 0; margin: 0; }
+.toast p svg { color: var(--brand); margin-inline-end: 0.375rem; }
+.toast .site-actions { max-inline-size: 50%; }
+.undo-items:not(.undo-items-expanded) .undo-toast p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.undo-stack:has(.undo-expand) li:last-child { cursor: pointer; }
+.undo-expand {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 3px var(--paper), 0 4px var(--quiet), 0 7px var(--paper), 0 8px var(--quiet);
+  margin: 0.25rem 0.375rem 0.5rem;
+}
+@media (width < 22rem) {
+  .undo-toast { display: block; }
+  .undo-toast .site-actions { max-inline-size: 100%; }
+}
+@media (height < 26rem) {
+  .toast-stack { display: block; }
+  .undo-items { overflow: visible; }
+}
 
 .resume-banner {
   position: sticky;

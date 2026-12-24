@@ -68,8 +68,7 @@ public partial class StashPanel
 
     private void UrlNotice(string notice)
     {
-        _notice = notice;
-        _ = ClearNoticeAsync(++_noticeVersion);
+        Toasts.Show(notice);
     }
 
     private string UrlError(UrlOutcome result)
@@ -88,7 +87,7 @@ public partial class StashPanel
     private void RecoverUrl(UrlOutcome? recovery)
     {
         if (recovery is null) return;
-        if (recovery.Status != "Saved") UrlNotice(Label("stashUrlReverted") + " " + UrlError(recovery));
+        if (recovery.Status != "Saved") Toasts.Show(Label("stashUrlReverted") + " " + UrlError(recovery), failed: true);
         else if (recovery.RemovedCredentials) UrlNotice(Label("stashUrlCredentials"));
     }
 
@@ -132,7 +131,7 @@ public partial class StashPanel
             {
                 await module.InvokeVoidAsync("cancelStashUrl");
                 CloseUrlEditor(draft, restoreFocus: false);
-                UrlNotice(Label("stashUrlReverted") + " " + UrlError(result));
+                Toasts.Show(Label("stashUrlReverted") + " " + UrlError(result), failed: true);
             }
             catch (JSException)
             {

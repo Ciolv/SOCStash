@@ -6,6 +6,7 @@
   type Tools = {
     start(check: () => boolean): void;
     setTheme(theme: import("./theme.js").Appearance): void;
+    setPosition(position: import("./theme.js").ToastPosition): void;
     stop(): void;
     interrupt(): void;
     feedback(
@@ -62,6 +63,7 @@
           return;
         }
         scope.socstashCapture?.setTheme(message.theme);
+        scope.socstashCapture?.setPosition(message.position);
         if (authorized === expected) return;
         if (authorized) pause();
         authorized = expected;
@@ -70,6 +72,8 @@
         scope.socstashCapture?.start(allowed);
       } else if (message.type === "capture-theme" && allowed()) {
         scope.socstashCapture?.setTheme(message.theme);
+      } else if (message.type === "capture-position" && allowed()) {
+        scope.socstashCapture?.setPosition(message.position);
       } else if (message.type === "stash-shortcut-feedback" && allowed()) {
         scope.socstashCapture?.feedback(message.text, message.outcome);
       }

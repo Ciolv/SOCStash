@@ -92,7 +92,7 @@ public partial class StashPanel
         }
         catch (JSException)
         {
-            _groupError = Label("stashFailed");
+            _groupSuccess = null;
             throw;
         }
     }
@@ -110,7 +110,7 @@ public partial class StashPanel
         }
         catch (JSException)
         {
-            _groupError = Label("stashFailed");
+            Toasts.Show(Label("stashFailed"), alert: true);
         }
         finally
         {

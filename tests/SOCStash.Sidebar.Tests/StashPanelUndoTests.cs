@@ -86,6 +86,32 @@ public sealed partial class StashPanelTests
         Assert.Single(restore.Invocations);
     }
 
+    [Fact]
+    public async Task PendingRestorePausesOtherOffersAndPreventsOverlappingWrites()
+    {
+        var clock = new UndoClock();
+        var module = SetUpModule(clock);
+        var (panel, delete) = ArrangeDeletions(module, 2);
+        await delete();
+        await delete();
+
+        var restore = module.Setup<StashPanel.Snapshot>("restorePair", _ => true);
+        const string selector = ".undo-toast button:first-child";
+        await panel.Find(".undo-stack").FocusInAsync();
+        var pending = panel.Find(selector).ClickAsync();
+        await panel.WaitForAssertionAsync(() => Assert.True(panel.Find(selector).HasAttribute("disabled")));
+        await panel.Find(".undo-stack").FocusOutAsync();
+        await panel.InvokeAsync(() => clock.Advance(10));
+        Assert.Single(panel.FindAll(selector));
+        Assert.Single(restore.Invocations);
+
+        restore.SetResult(new(new(First.Id, [First]), false, "Saved"));
+        await pending;
+        Assert.False(panel.Find(selector).HasAttribute("disabled"));
+        await panel.InvokeAsync(() => clock.Advance(5));
+        await panel.WaitForAssertionAsync(() => Assert.Empty(panel.FindAll(selector)));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -103,7 +129,8 @@ public sealed partial class StashPanelTests
 
         Assert.Equal(conflict ? "The stash changed" : "Could not confirm", panel.Find("[role=alert]").TextContent);
         Assert.Empty(panel.FindAll(".undo-toast"));
-        Assert.Equal(0, clock.Pending);
+        Assert.Single(panel.FindAll(".toast [role=alert]"));
+        Assert.Equal(1, clock.Pending);
         Assert.Single(panel.FindAll(".stash-pairs li"));
     }
 

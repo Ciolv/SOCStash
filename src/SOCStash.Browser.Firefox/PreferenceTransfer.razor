@@ -28,6 +28,7 @@
             <section class="transfer-panel">
                 <ReviewHeading Symbol="sun-moon" Title="@T("appearance")" />
                 @Change("prefTheme", Theme(p.Previous), Theme(p.Theme))
+                @Change("toastPosition", CornerLabel(p.PreviousCorner), CornerLabel(p.Corner))
             </section>
             <GroupImportReview Labels="_labels" Patterns="p.Patterns" Rows="p.Rows" Notices="p.Notices"
                                Lost="p.Lost" Decide="choice => Decide(choice.Id, choice.Value)">
@@ -71,7 +72,7 @@
         GroupImportReview.PoolRow[] Rows,
         PoolNotice[] Notices, bool Complete, string[] Lost,
         int Expired, bool Destructive, SiteImportReview.SiteCounts Counts, SiteImportReview.Site[] Sites,
-        string Templates, QueryTemplate[] Items, string? PoolConflict);
+        string Templates, QueryTemplate[] Items, string? PoolConflict, string PreviousCorner, string Corner);
 
     private Dictionary<string, string> _labels = [];
     private IJSObjectReference _js = null!;
@@ -101,6 +102,7 @@
     </div>;
 
     private string Group(string name) => name.Length == 0 ? T("groupNone") : name;
+    private string CornerLabel(string key) => T(ToastCorner.Resolve(key).Title);
     private string Theme(string key) => T(ThemeOption.Resolve(key).Title);
     private string Layout(string key) => T(GroupImportReview.ModeKey(key));
     private string ResumeText(Resume r) => T(r.Enabled ? "prefOn" : "prefOff", r.Minutes);
@@ -221,11 +223,12 @@
         groupHorizontal groupVertical groupAll prefReview poolSkipped poolRemoved poolReplaced poolCleared
         poolActionreuse poolActionupdate poolActionadd poolActionchoose poolActioncollision poolDecide
         poolReplace poolSkip resumeHeading stashRetention managedSites sitesCounts tplLibrary prefCounts groupNone
-        tplSaved languagePools poolDefault poolNoDefault poolAssignment prefTheme prefResume prefIdle
+        tplSaved languagePools poolDefault poolNoDefault poolAssignment prefTheme toastPosition prefResume prefIdle
         tplIncoming tplConflict tplChoose tplIgnore tplRename tplReplace tplName tplNameError tplSkip tplAdd
         tplCancel tplImported tplFile tplNewer tplLanguageError tplBodyError tplSyntax
         prefTitle prefPrivacy prefSelected prefKeep prefLost prefHosts prefAddedHosts
         prefMinutes prefExpire prefAck prefSites poolDuplicate
         prefActive prefInactive prefApply prefOn prefOff prefFailed prefInvalid prefNewer prefStale prefDone
-        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Concat(ThemeOption.TitleKeys).ToArray();
+        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Concat(ThemeOption.TitleKeys).Concat(ToastCorner.TitleKeys).ToArray();
 }

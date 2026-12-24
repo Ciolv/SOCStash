@@ -84,6 +84,18 @@ export async function readOrSave(address: string, next?: Library) {
   }
 }
 
+export function restoreTemplateFocus(create: HTMLButtonElement, name: string) {
+  // Save has left the DOM. Respect any focus change during the write.
+  if (!create || document.activeElement !== document.body) return;
+  const edits = create
+    .closest("fieldset")
+    ?.querySelectorAll<HTMLButtonElement>("[data-edit-template]");
+  const edit = Array.from(edits ?? []).find(
+    (button) => button.dataset.editTemplate === name,
+  );
+  (edit ?? create).focus();
+}
+
 export function modal(dialog: HTMLDialogElement) {
   if (!dialog.open) dialog.showModal();
 }

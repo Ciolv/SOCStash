@@ -50,8 +50,7 @@ public partial class StashPanel
         if (_busy || _confirmDelete != confirmation || _module is not { } module) return;
 
         _busy = true;
-        _error = _notice = null;
-        _noticeVersion++;
+        _error = null;
         Snapshot? result = null;
         try
         {
@@ -81,8 +80,7 @@ public partial class StashPanel
                 AnnounceCreation(result.State);
             else
             {
-                _notice = Format("stashDeleted", confirmation.Label);
-                _ = ClearNoticeAsync(++_noticeVersion);
+                Toasts.Show(Format("stashDeleted", confirmation.Label));
             }
             _focusTarget = result.Initialized && _state?.ActiveId == result.State.ActiveId
                 ? $"select-{result.State.ActiveId}"

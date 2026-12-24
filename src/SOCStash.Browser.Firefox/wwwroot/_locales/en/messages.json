@@ -1,4 +1,37 @@
 {
+  "toastDismiss": {
+    "message": "Dismiss notification"
+  },
+  "toastClear": {
+    "message": "Clear all notifications"
+  },
+  "toastExpand": {
+    "message": "Show all notifications"
+  },
+  "toastCollapse": {
+    "message": "Collapse notifications"
+  },
+  "toastStack": {
+    "message": "Notifications"
+  },
+  "toastPosition": {
+    "message": "Website notification position"
+  },
+  "toastTopLeft": {
+    "message": "Top left"
+  },
+  "toastTopRight": {
+    "message": "Top right"
+  },
+  "toastBottomLeft": {
+    "message": "Bottom left"
+  },
+  "toastBottomRight": {
+    "message": "Bottom right"
+  },
+  "toastSaveFailed": {
+    "message": "Could not save the website notification position. Try again."
+  },
   "prefTitle": {
     "message": "Transfer all settings"
   },

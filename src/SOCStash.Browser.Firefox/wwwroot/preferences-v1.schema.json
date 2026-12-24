@@ -10,7 +10,10 @@
       "type": "object",
       "required": ["theme"],
       "additionalProperties": false,
-      "properties": { "theme": { "enum": ["system", "light", "dark"] } }
+      "properties": {
+        "theme": { "enum": ["system", "light", "dark"] },
+        "toastPosition": { "enum": ["top-left", "top-right", "bottom-left", "bottom-right"] }
+      }
     },
     "settings": {
       "$ref": "settings-v1.schema.json",

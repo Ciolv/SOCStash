@@ -66,6 +66,11 @@ test("preferences adapt to width, follow the OS and persist an explicit choice",
   await expect(page.locator(".transfer .file-actions button")).toBeFocused();
   await page.locator("[data-destination=appearance]").click();
   await expect(categories).toBeHidden();
+  const corner = page.getByLabel("Website notification position");
+  await expect(corner).toHaveValue("bottom-right");
+  await corner.focus();
+  await corner.press("Home");
+  await expect(corner).toHaveValue("top-left");
   const color = () =>
     page.locator("main").evaluate((el) => getComputedStyle(el).backgroundColor);
   const light = await color();
@@ -85,6 +90,9 @@ test("preferences adapt to width, follow the OS and persist an explicit choice",
   await openSidebar(page, "reload");
   await expect(page.locator("main")).toHaveAttribute("data-theme", "light");
   await expect.poll(color).toBe(light);
+  await page.locator("#application-menu").click();
+  await page.locator("#preferences-open").click();
+  await expect(corner).toHaveValue("top-left");
 });
 
 test("System follows Firefox before the OS and keeps the saved selection", async ({

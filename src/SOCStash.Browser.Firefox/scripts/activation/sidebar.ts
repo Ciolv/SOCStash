@@ -2,8 +2,13 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import type { Offer } from "../stashes/shortcut.js";
-import { themeKey } from "./theme.js";
-export { theme, saveTheme } from "./theme.js";
+import { themeKey, toastPositionKey } from "./theme.js";
+export {
+  theme,
+  saveTheme,
+  readToastPosition,
+  saveToastPosition,
+} from "./theme.js";
 import { resumePort, type ResumeMessage } from "../stashes/resume.js";
 import type { Port } from "./firefox.js";
 import { activate } from "./controls.js";
@@ -146,7 +151,10 @@ export function observe(listener: Sidebar) {
   void watchResume(listener).catch(() => undefined);
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && "siteActivation" in changes) refresh();
-    if (area === "local" && themeKey in changes)
+    if (
+      area === "local" &&
+      (themeKey in changes || toastPositionKey in changes)
+    )
       void listener
         .invokeMethodAsync("RestoreAppearanceAsync")
         .catch(() => undefined);

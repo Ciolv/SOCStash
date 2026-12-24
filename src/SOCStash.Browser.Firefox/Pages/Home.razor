@@ -6,6 +6,7 @@
 
 <PageTitle>@Label("extensionName")</PageTitle>
 
+<CascadingValue Value="_toasts" IsFixed>
 <main class="activation" data-view="@_view" data-theme="@_appearance">
     <header class="application-bar">
         <img src="icons/socstash.svg" width="24" height="24" alt="" />
@@ -95,6 +96,15 @@
                     }
                 </div>
                 <p>@Label("appearanceHint")</p>
+                <label class="toast-position">
+                    @Label("toastPosition")
+                    <select @bind:get="_toastPosition" @bind:set="SetToastPositionAsync">
+                        @foreach (var corner in ToastCorner.All)
+                        {
+                            <option value="@corner.Value">@Label(corner.Title)</option>
+                        }
+                    </select>
+                </label>
                 <Notification Alert Message="@_appearanceError" />
             </section>
         }
@@ -122,7 +132,7 @@
             }
             else
             {
-                <Notification Failed Message="@Label("siteUnavailable")" />
+                <Notification Inline Failed Message="@Label("siteUnavailable")" />
             }
         </section>
     }
@@ -138,7 +148,7 @@
             </button>
         </form>
         <span id="site-query-hint" aria-live="polite">@QueryHint</span>
-        <Notification Alert Message="@Error" />
+        <Notification Inline="@(Error == Label("invalidPattern"))" Alert Message="@Error" />
         @if (Ready && Entries.Length == 0)
         {
             <p>@Label("emptySites")</p>
@@ -197,11 +207,17 @@
     </section>
     <ResumeSettings />
 </main>
+</CascadingValue>
+<ToastStack Queue="_toasts" Label="Label" OnDismissed="FocusMenuAsync" />
 
 @code {
+    private readonly ToastCenter _toasts = new();
+    private Task FocusMenuAsync() => _menu.FocusAsync().AsTask();
+
     private string _view = "workspace";
     private string _appearance = ThemeOption.Default.Value;
     private string? _appearanceError;
+    private string _toastPosition = ToastCorner.Default.Value;
     private ElementReference _menu;
     private ElementReference _back;
     private bool _focusNavigation;
@@ -240,6 +256,7 @@
     private void Navigate(string view)
     {
         _removingSite = null;
+        _toasts.Clear();
         _view = view;
         _focusNavigation = true;
     }
@@ -258,11 +275,29 @@
         {
             var saved = await _module!.InvokeAsync<string?>("theme");
             _appearance = ThemeOption.Resolve(saved).Value;
+            var corner = await _module!.InvokeAsync<string?>("readToastPosition");
+            _toastPosition = ToastCorner.Resolve(corner).Value;
             await InvokeAsync(StateHasChanged);
         }
         catch (JSException)
         {
             // Storage can be unavailable in private windows. System remains usable.
+        }
+    }
+
+    private async Task SetToastPositionAsync(string? value)
+    {
+        var previous = _toastPosition;
+        _toastPosition = ToastCorner.Resolve(value).Value;
+        _appearanceError = null;
+        try
+        {
+            await _module!.InvokeVoidAsync("saveToastPosition", _toastPosition);
+        }
+        catch (JSException)
+        {
+            _toastPosition = previous;
+            _appearanceError = Label("toastSaveFailed");
         }
     }
 
@@ -284,7 +319,8 @@
     [
         "resumeTitle", "resumeDetails", "resumeLater", "resumeMute", "stashActivate", "pairUndoDismiss",
         "applicationMenu", "workspace", "allPreferences", .. PreferenceNavigation.TextKeys, .. ThemeOption.TitleKeys,
-        "appearanceHint", "themeSaveFailed",
+        "appearanceHint", "themeSaveFailed", "toastPosition", "toastSaveFailed", .. ToastCorner.TitleKeys,
+        "toastStack", "toastDismiss", "toastClear", "toastExpand", "toastCollapse",
         "extensionName", "activationHint", "sitePattern", "siteQueryHint", "addSite", "emptySites",
         "siteEnabled", "unsupported", "denied", "revoked", "failed", "grantAccess", "removeSite", "removeSitePrompt",
         "siteActionForPattern", "invalidPattern", "siteUnavailable", "stashShortcutDescription",

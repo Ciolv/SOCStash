@@ -12,7 +12,14 @@ import {
   mergePatterns,
 } from "./activation/allowlist.js";
 import { hostScope, planActivation, type Entry } from "./activation/plan.js";
-import { isAppearance, theme, themeKey } from "./activation/theme.js";
+import {
+  isAppearance,
+  theme,
+  themeKey,
+  toastPosition,
+  readToastPosition,
+  toastPositionKey,
+} from "./activation/theme.js";
 import {
   project,
   groupReference,
@@ -60,7 +67,10 @@ export async function download(templates: string) {
   const data = {
     documentType,
     schemaVersion: 1,
-    appearance: { theme: await theme() },
+    appearance: {
+      theme: await theme(),
+      toastPosition: await readToastPosition(),
+    },
     settings: await settingsDocument(),
     sites: JSON.parse(exportSites(await sites())),
     templates: JSON.parse(templates),
@@ -92,11 +102,17 @@ export function parsePreferences(raw: string) {
   for (const key of ["appearance", "settings", "sites", "templates"])
     if (!data[key]) throw new Invalid("/" + key);
   if (Object.keys(data).length !== 6) throw new Invalid("/");
-  if (
-    !isAppearance(data.appearance.theme) ||
-    Object.keys(data.appearance).length !== 1
-  )
+  if (!isAppearance(data.appearance.theme))
     throw new Invalid("/appearance/theme");
+  if (
+    Object.keys(data.appearance).some(
+      (key) => key !== "theme" && key !== "toastPosition",
+    )
+  )
+    throw new Invalid("/appearance");
+  const position: unknown = data.appearance.toastPosition;
+  const corner = position === undefined ? undefined : toastPosition(position);
+  if (corner !== position) throw new Invalid("/appearance/toastPosition");
   const settings = validateSettings(data.settings);
   for (const [index, group] of settings.groups.entries())
     if (group.poolId === "")
@@ -111,6 +127,7 @@ export function parsePreferences(raw: string) {
     );
   return {
     theme: data.appearance.theme as string,
+    toastPosition: corner,
     settings,
     sites: file.entries,
     templates: JSON.stringify(data.templates),
@@ -154,6 +171,7 @@ async function snapshot(input: Incoming, inspector: Inspector) {
     state,
     expired,
     theme: await theme(),
+    toastPosition: await readToastPosition(),
     ids: [...languageIds()],
   };
 }
@@ -212,6 +230,8 @@ function plan({ input, base, decisions }: Pending) {
     incoming: input.settings,
     theme: input.theme,
     previous: base.theme,
+    previousCorner: base.toastPosition,
+    corner: input.toastPosition ?? base.toastPosition,
     counts: base.merged.counts,
     sites: added.map(({ pattern }) => ({
       pattern,
@@ -224,6 +244,7 @@ function plan({ input, base, decisions }: Pending) {
     preview,
     values: {
       [settingsKey]: settings,
+      [toastPositionKey]: preview.corner,
       [themeKey]: input.theme,
       [idleKey]: idleMinutes,
       [resumeKey]: { ...after, hosts },

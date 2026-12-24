@@ -91,7 +91,7 @@ public sealed class SiteActivationTests : BunitContext
         section.QuerySelector("button")!.Click();
         Assert.Single(request.Invocations);
         Assert.Empty(sidebar.FindAll("section[aria-label='localized-stashShortcutDescription']"));
-        Assert.Contains("localized-siteEnabled", sidebar.Find("main > p[role=status]").TextContent);
+        Assert.Contains("localized-siteEnabled", sidebar.Find(".toast-announcement").TextContent);
     }
 
     [Fact]
@@ -108,10 +108,10 @@ public sealed class SiteActivationTests : BunitContext
             new(new(2, 1, 3), [new("https://a.test/*", false), new("https://b.test/*", true)])));
         sidebar.WaitForAssertion(() => Assert.Contains("localized-prefActive",
             sidebar.Find(".import-review").TextContent));
-        Assert.Empty(sidebar.Find("#site-result").TextContent);
+        Assert.Empty(sidebar.FindAll(".toast"));
         module.Setup<Home.FileResult?>("confirmSites").SetResult(new(2, 1, 3, false, null, null));
         sidebar.Find(".import-review .primary").Click();
-        sidebar.WaitForAssertion(() => Assert.Contains("2 / 1 / 3", sidebar.Find("#site-result").TextContent));
+        sidebar.WaitForAssertion(() => Assert.Contains("2 / 1 / 3", sidebar.Find(".toast-announcement").TextContent));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class SiteActivationTests : BunitContext
         Assert.Contains("localized-sitesInvalid /entries/1", sidebar.Find("#site-result").TextContent);
         module.SetupVoid("exportSites").SetVoidResult();
         sidebar.Find("#export-sites").Click();
-        Assert.Contains("localized-sitesDownload", sidebar.Find("#site-result").TextContent);
+        Assert.Contains("localized-sitesDownload", sidebar.Find(".toast-announcement").TextContent);
     }
 
     private BunitJSModuleInterop SetUpModule(Home.EntryView[] entries)
@@ -135,6 +135,7 @@ public sealed class SiteActivationTests : BunitContext
         ComponentFactories.AddStub<ResumeSettings>();
         var module = JSInterop.SetupModule("./js/activation/sidebar.js");
         module.Setup<string?>("theme").SetResult("system");
+        module.Setup<string?>("readToastPosition").SetResult("bottom-right");
         var keys = new[]
         {
             "siteQueryHint", "prefReview", "tplCancel", "tplConfirmImport", "prefActive", "prefInactive",

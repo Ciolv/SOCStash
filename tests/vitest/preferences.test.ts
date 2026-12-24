@@ -41,6 +41,26 @@ it.each(["system", "light", "dark"])(
   },
 );
 
+it.each(["top-left", "top-right", "bottom-left", "bottom-right"])(
+  "accepts the %s notification corner in transfers",
+  (position) => {
+    const raw = JSON.stringify({
+      ...file,
+      appearance: { theme: "system", toastPosition: position },
+    });
+    expect(parsePreferences(raw).toastPosition).toBe(position);
+  },
+);
+
+it("accepts missing corners in older files but rejects malformed transfers", () => {
+  expect(parsePreferences(JSON.stringify(file)).toastPosition).toBeUndefined();
+  const raw = JSON.stringify({
+    ...file,
+    appearance: { theme: "light", toastPosition: "center" },
+  });
+  expect(() => parsePreferences(raw)).toThrow("/appearance/toastPosition");
+});
+
 it("defaults broken storage to system while rejecting invalid imports", () => {
   const raw = JSON.stringify({ ...file, appearance: { theme: ["dark"] } });
   expect(appearance(["dark"])).toBe("system");

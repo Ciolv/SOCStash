@@ -1,0 +1,185 @@
+@implements IDisposable
+
+<p class="sr-only toast-announcement" role="status" aria-atomic="true">
+    @if (Queue.Announcement is { } latest)
+    {
+        <span @key="latest.Id">@latest.Text()</span>
+    }
+</p>
+@if (Items.Count > 0)
+{
+    <section class="toast-stack undo-stack" aria-label="@Label("toastStack")"
+             @onmouseenter="() => SetPause(ref _hovered, true)" @onmouseleave="() => SetPause(ref _hovered, false)"
+             @onfocusin="() => SetPause(ref _focused, true)" @onfocusout="() => SetPause(ref _focused, false)">
+        <div class="site-actions">
+            @if (_expanded)
+            {
+                <button type="button" id="undo-collapse" @ref="_collapse" @onclick="Collapse">
+                    @Label("toastCollapse")
+                </button>
+            }
+            <button type="button" @ref="_clear" @onclick="DismissAll">@Label("toastClear")</button>
+        </div>
+        <ul class="@(_expanded ? "undo-items undo-items-expanded" : "undo-items")">
+            @foreach (var entry in Items.Take(_expanded ? Items.Count : Limit))
+            {
+                var edge = Overflow && entry == Items[Limit - 1];
+                var messageId = $"toast-message-{entry.Id}";
+                <li class="toast @(entry.Undo.HasDelegate ? "undo-toast" : null)" data-stash-owner="@entry.Owner"
+                    @key="entry.Id" @onclick="() => OpenEdge(edge)">
+                    <p id="@messageId" class="@entry.Style" role="@(entry.Alert ? "alert" : null)"
+                       data-failed="@(entry.Failed ? "true" : null)">
+                        @if (!entry.Undo.HasDelegate && !entry.Failed)
+                        {
+                            <Icon Name="check" />
+                        }
+                        <span>@entry.Text()</span>
+                    </p>
+                    <div class="site-actions" @onclick:stopPropagation>
+                        @if (entry.Undo.HasDelegate)
+                        {
+                            <button type="button" id="@($"undo-{entry.Id}")" class="primary" data-edit-interruption
+                                    aria-describedby="@messageId" disabled="@_undoPending"
+                                    @onclick="() => UndoAsync(entry)">
+                                @entry.Action
+                            </button>
+                        }
+                        <button type="button" class="icon-button" aria-describedby="@messageId"
+                                aria-label="@Label("toastDismiss")" title="@Label("toastDismiss")"
+                                @onclick="() => Dismiss(entry)">
+                            <Icon Name="x" />
+                        </button>
+                    </div>
+                </li>
+            }
+        </ul>
+        @if (Overflow)
+        {
+            <button type="button" id="undo-expand" class="undo-expand" aria-expanded="false"
+                    @ref="_expand" @onclick="Expand">@Label("toastExpand") (@(Items.Count - Limit))</button>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public ToastCenter Queue { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = null!;
+    [Parameter] public TimeProvider Clock { get; set; } = TimeProvider.System;
+    [Parameter] public EventCallback OnDismissed { get; set; }
+
+    private const int Limit = 5;
+    private IReadOnlyList<ToastCenter.Entry> Items => Queue.Entries;
+    private bool Overflow => !_expanded && Items.Count > Limit;
+    private bool Paused => _expanded || _hovered || _focused || _undoPending;
+    private bool _expanded, _hovered, _focused, _undoPending;
+    private bool _focusControls;
+    private ElementReference _collapse, _clear, _expand;
+
+    protected override void OnInitialized()
+    {
+        Queue.Changed += Refresh;
+        UpdateTimers();
+    }
+
+    private void Refresh()
+    {
+        if (Items.Count == 0) _expanded = _hovered = _focused = false;
+        UpdateTimers();
+        StateHasChanged();
+    }
+
+    private void SetPause(ref bool flag, bool value)
+    {
+        var wasPaused = Paused;
+        flag = value;
+        if (wasPaused != Paused) UpdateTimers();
+    }
+
+    private void UpdateTimers()
+    {
+        foreach (var entry in Items)
+        {
+            if (Paused) entry.StopTimer();
+            else if (entry.Lifetime is null)
+            {
+                entry.Lifetime = new CancellationTokenSource();
+                _ = ExpireAsync(entry, entry.Lifetime.Token);
+            }
+        }
+    }
+
+    private async Task ExpireAsync(ToastCenter.Entry entry, CancellationToken lifetime)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), Clock, lifetime);
+            await InvokeAsync(() =>
+            {
+                if (!lifetime.IsCancellationRequested) Queue.Remove(entry);
+            });
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        {
+            // Pausing, consuming or dismissing an entry cancels its old deadline.
+        }
+    }
+
+    private void Expand()
+    {
+        SetPause(ref _expanded, true);
+        _focusControls = true;
+    }
+
+    private void OpenEdge(bool edge)
+    {
+        if (edge) Expand();
+    }
+
+    private void Collapse()
+    {
+        SetPause(ref _expanded, false);
+        _focusControls = true;
+    }
+
+    private async Task UndoAsync(ToastCenter.Entry entry)
+    {
+        if (_undoPending) return;
+        // Removing the focused offer can move focus out of the stack before the write completes.
+        SetPause(ref _undoPending, true);
+        _focused = false;
+        try
+        {
+            await entry.Undo.InvokeAsync(entry);
+        }
+        finally
+        {
+            SetPause(ref _undoPending, false);
+        }
+    }
+
+    private async Task Dismiss(ToastCenter.Entry entry)
+    {
+        if (!Queue.Remove(entry)) return;
+        if (Items.Count == 0) await OnDismissed.InvokeAsync();
+        else _focusControls = true;
+    }
+
+    private Task DismissAll()
+    {
+        Queue.Clear();
+        return OnDismissed.InvokeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusControls) return;
+        _focusControls = false;
+        if (Items.Count > 0) await (_expanded ? _collapse : Overflow ? _expand : _clear).FocusAsync();
+    }
+
+    public void Dispose()
+    {
+        Queue.Changed -= Refresh;
+        Queue.Clear();
+    }
+}

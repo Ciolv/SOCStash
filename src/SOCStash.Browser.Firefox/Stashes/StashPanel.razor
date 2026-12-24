@@ -7,6 +7,11 @@
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 
+@if (SidebarToasts is null)
+{
+    <ToastStack Queue="Toasts" Label="Label" Clock="Clock" />
+}
+<CascadingValue Value="Toasts" IsFixed>
 <section class="stash-panel" aria-labelledby="stash-heading">
     <header class="stash-header workspace-only" @onkeydown="SwitcherKey">
         <h1 id="stash-heading" tabindex="-1">
@@ -47,56 +52,7 @@
         }
         <div class="workspace-only stash-source">@StashUrl(activeStash)</div>
     }
-    <Notification Class="workspace-only" Message="@_notice" />
-    <Notification Alert Class="workspace-only" Message="@_error" />
-    <p class="workspace-only pair-copy-status" role="status">@_copyNotice</p>
-    <Notification Alert Class="workspace-only pair-copy-error" Message="@_copyError" />
-    <div aria-live="polite" aria-relevant="additions">
-        @if (_undo.Count > 0)
-        {
-            <section class="undo-stack" aria-label="@Label("pairUndoStack")"
-                     @onmouseenter="() => SetUndoHover(true)" @onmouseleave="() => SetUndoHover(false)"
-                     @onfocusin="() => SetUndoFocus(true)" @onfocusout="() => SetUndoFocus(false)">
-                <div class="site-actions">
-                    @if (_undoExpanded)
-                    {
-                        <button type="button" id="undo-collapse" @onclick="CollapseUndo">
-                            @Label("pairUndoCollapse")
-                        </button>
-                    }
-                    <button type="button" @onclick="DismissAllUndo">@Label("pairUndoDismissAll")</button>
-                </div>
-                <ul class="@(_undoExpanded ? "undo-items undo-items-expanded" : "undo-items")">
-                    @foreach (var entry in _undo.Take(_undoExpanded ? _undo.Count : VisibleUndoCount))
-                    {
-                        var overflowEdge = !_undoExpanded && _undo.Count > VisibleUndoCount &&
-                            entry.Id == _undo[VisibleUndoCount - 1].Id;
-                        <li class="undo-toast" data-stash-owner="@entry.StashId" @key="entry.Id"
-                            @onclick="() => OpenOverflowEdge(overflowEdge)">
-                            <p id="@($"undo-message-{entry.Id}")">
-                                @Format("pairDeleted", entry.Pair.Key, entry.Pair.Value, UndoStashLabel(entry))
-                            </p>
-                            <div class="site-actions" @onclick:stopPropagation>
-                                <button type="button" id="@($"undo-{entry.Id}")" class="primary"
-                                        disabled="@_busy"
-                                        aria-describedby="@($"undo-message-{entry.Id}")"
-                                        @onclick="() => UndoAsync(entry)" data-edit-interruption>
-                                    @Label("pairUndo")
-                                </button>
-                                <button type="button" aria-describedby="@($"undo-message-{entry.Id}")"
-                                        @onclick="() => DismissUndo(entry)">@Label("pairUndoDismiss")</button>
-                            </div>
-                        </li>
-                    }
-                </ul>
-                @if (!_undoExpanded && _undo.Count > VisibleUndoCount)
-                {
-                    <button type="button" id="undo-expand" class="undo-expand" aria-expanded="false"
-                            @onclick="ExpandUndo">@Format("pairUndoExpand", _undo.Count - VisibleUndoCount)</button>
-                }
-            </section>
-        }
-    </div>
+    <Notification Alert Message="@_error" />
     @if (_edit is { } draft && !IsInlineEdit(draft))
     {
         <div class="detached-edit" data-stash-owner="@draft.StashId" role="group" aria-label="@Label("editDraft")">
@@ -125,7 +81,7 @@
                 </div>
                 @if (_retentionError is not null)
                 {
-                    <Notification Alert Id="stash-retention-error" Message="@_retentionError" />
+                    <Notification Inline Alert Id="stash-retention-error" Message="@_retentionError" />
                 }
             </form>
             <TransferNotice Success="_retentionSuccess" />
@@ -226,21 +182,21 @@
             </fieldset>
             @if (_poolError is not null)
             {
-                <Notification Alert Message="@_poolError" />
+                <Notification Inline Alert Message="@_poolError" />
             }
         </section>
         @if (_overrideError is not null)
         {
-            <Notification Alert Class="workspace-only" Message="@_overrideError" />
+            <Notification Alert Message="@_overrideError" />
         }
         @if (_languageFailed)
         {
-            <Notification Alert Class="language-feedback" Message="@Label("poolFailed")" />
+            <Notification Inline Alert Class="language-feedback" Message="@Label("poolFailed")" />
         }
         @if (_poolNotices.Length > 0)
         {
             var failed = _poolNotices.Any(n => n.Key is "poolFailed" or "poolOverrideFailed");
-            <Notification Class="language-feedback" Failed="failed" Message="@FormatNotices(_poolNotices)" />
+            <Notification Failed="failed" Message="@FormatNotices(_poolNotices)" />
         }
         <section class="group-settings">
             <h2>@Label("groups")</h2>
@@ -361,7 +317,7 @@
         </section>
         @if (_alias.Trim().Length > 0 && _groups.Any(g => g.Id != _groupId && g.Alias == _alias.Trim()))
         {
-            <Notification Class="@(_inline is null ? "group-feedback" : "workspace-only")"
+            <Notification Inline Class="@(_inline is null ? "group-feedback" : "workspace-only")"
                           Message="@Label("groupCollision")" />
         }
         @if (_groupError is not null)
@@ -642,6 +598,7 @@
         </dialog>
     }
 </section>
+</CascadingValue>
 
 @code {
     [Parameter] public EventCallback OpenTemplates { get; set; }
@@ -709,7 +666,7 @@
             <p class="stash-url-credentials feedback" role="status" hidden>
                 @Label("stashUrlCredentials")
             </p>
-            <Notification Alert Id="@($"stash-url-error-{stash.Id}")" Message="@urlDraft.Error" />
+            <Notification Inline Alert Id="@($"stash-url-error-{stash.Id}")" Message="@urlDraft.Error" />
         }
         else
         {
@@ -828,8 +785,7 @@
         "stashDelete", "stashDeleteFor", "stashDeleteConfirm", "stashDeleteDraftWarning",
         "stashDeleted", "stashDeleteMissing", "stashDeleteChanged",
         "stashCancel", "pairDelete", "stashRemovalConflict", "stashCleared",
-        "pairDeleted", "pairUndoStack", "pairUndo", "pairUndoDismiss", "pairUndoDismissAll", "pairUndoExpand",
-        "pairUndoCollapse", "pairRestored", "pairCopied", "pairCopyFailed",
+        "pairDeleted", "pairUndo", "pairRestored", "pairCopied", "pairCopyFailed",
         "pairNameCopied", "pairValueCopied", "pairActions", "pairSave", "pairNameCopy", "pairValueCopy", "pairCopy",
         "stashCopyAll", "stashCopiedOne", "stashCopiedMany", "stashCopyFailedOne", "stashCopyFailedMany",
         "stashPinFor", "stashPin", "stashPinned", "stashRetention", "stashIdleMinutes",
@@ -846,10 +802,8 @@
     private StashState? _state;
     private int _revision;
     private Task<bool>? _latestSnapshotRefresh;
-    private int _noticeVersion;
     private Guid? _announcedCreation;
     private bool _busy;
-    private string? _notice;
     private string? _error;
     private EditSession? _edit;
 
@@ -965,7 +919,7 @@
         if (_edit is { Error: not null, Duplicate: false } edit &&
             edit.Error != Label("stashFailed") && edit.Error != Label("editConflict"))
         {
-            _notice = Label("editReverted");
+            Toasts.Show(Label("editReverted"), failed: true);
             _edit = null;
         }
         await InvokeAsync(StateHasChanged);
@@ -1043,7 +997,7 @@
             RecoverRename(recovery);
             RecoverUrl(urlRecovery);
             if (pairRecovery is "InvalidKey" or "EmptyValue" or "Duplicate" or "ValueTooLarge")
-                _notice = Label("editReverted");
+                Toasts.Show(Label("editReverted"), failed: true);
             else if (pairRecovery is not null)
                 _error = Label("stashFailed");
             await RefreshUrlAvailability();
@@ -1186,8 +1140,6 @@
         {
             _busy = true;
             _error = null;
-            _notice = null;
-            _noticeVersion++;
             try
             {
                 var result = await module.InvokeAsync<Snapshot>(action, parameters);
@@ -1218,21 +1170,9 @@
     {
         if (_announcedCreation == state.ActiveId) return;
         _announcedCreation = state.ActiveId;
-        _notice = Format("stashCreated", DisplayLabel(state.Stashes.Single(stash => stash.Id == state.ActiveId)));
-        _ = ClearNoticeAsync(++_noticeVersion);
-    }
-
-    private async Task ClearNoticeAsync(int version)
-    {
-        await Task.Delay(TimeSpan.FromSeconds(3));
-        if (version == _noticeVersion && _module is not null)
-        {
-            await InvokeAsync(() =>
-            {
-                _notice = null;
-                StateHasChanged();
-            });
-        }
+        var stash = state.Stashes.Single(stash => stash.Id == state.ActiveId);
+        // A replacement populated by a page capture already has feedback on the initiating page.
+        if (stash.Pairs.Count == 0) Toasts.Show(Format("stashCreated", DisplayLabel(stash)));
     }
 
     private string SelectLabel(Stash stash, bool active) =>
@@ -1247,7 +1187,6 @@
 
     public async ValueTask DisposeAsync()
     {
-        ClearUndo();
         StopExpiryRefresh();
         CancelCopyFeedback();
         if (_module is { } module)

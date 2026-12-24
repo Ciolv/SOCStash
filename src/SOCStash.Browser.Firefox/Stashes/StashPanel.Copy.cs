@@ -10,10 +10,7 @@ namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class StashPanel
 {
-    private static readonly TimeSpan CopyNoticeDuration = TimeSpan.FromMilliseconds(1500);
     private CancellationTokenSource? _copyLifetime;
-    private string? _copyNotice;
-    private string? _copyError;
     private string? _pairShortcuts;
     private Guid? _copyStash;
     private int _copyRequest;
@@ -95,7 +92,6 @@ public partial class StashPanel
         _copyStash = stashId;
         _copyLifetime = new CancellationTokenSource();
         var lifetime = _copyLifetime.Token;
-        _copyNotice = _copyError = null;
         StateHasChanged();
 
         try
@@ -105,15 +101,14 @@ public partial class StashPanel
         catch (JSException)
         {
             if (lifetime.IsCancellationRequested) return;
-            _copyError = error;
-            StateHasChanged();
+            Toasts.Show(error, "pair-copy-error", stashId, alert: true);
+            CancelCopyFeedback();
             return;
         }
 
         if (lifetime.IsCancellationRequested) return;
-        _copyNotice = notice();
-        StateHasChanged();
-        _ = ClearCopyNoticeAsync(lifetime);
+        Toasts.Show(notice(), "pair-copy-status", stashId);
+        CancelCopyFeedback();
     }
 
     private static string CopyValuePreview(string value)
@@ -121,25 +116,6 @@ public partial class StashPanel
         const int maxElements = 48;
         var text = new StringInfo(value);
         return text.LengthInTextElements <= maxElements ? value : text.SubstringByTextElements(0, maxElements) + "…";
-    }
-
-    private async Task ClearCopyNoticeAsync(CancellationToken lifetime)
-    {
-        try
-        {
-            await Task.Delay(CopyNoticeDuration, Clock, lifetime);
-            await InvokeAsync(() =>
-            {
-                if (lifetime.IsCancellationRequested) return;
-                _copyNotice = null;
-                CancelCopyFeedback();
-                StateHasChanged();
-            });
-        }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
-        {
-            // A newer copy or a closed sidebar supersedes this notice.
-        }
     }
 
     private void CancelCopyFeedback()

@@ -37,13 +37,11 @@ public partial class StashPanel
             if (!_busy) _error = Label("stashDeleteMissing");
         }
         if (_inspectedStash is { } inspected && !retained.Contains(inspected)) _inspectedStash = null;
-        foreach (var entry in _undo.Where(entry => !retained.Contains(entry.StashId)).ToArray())
-            RemoveUndo(entry);
+        foreach (var id in removed) Toasts.Forget(id);
 
         if (_copyStash is { } copied && !retained.Contains(copied))
         {
             CancelCopyFeedback();
-            _copyNotice = _copyError = null;
         }
 
         return removed.Select(id => id.ToString()).ToArray();
