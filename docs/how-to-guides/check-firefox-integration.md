@@ -33,13 +33,16 @@ Repeat on another port to check isolation. Revoke access and verify that capture
 ## Check selection capture in Firefox ESR
 
 Enable the demo again. Start a selection while holding Ctrl or select text and press Ctrl+Shift+X.
-Name the field, press Enter, then open the sidebar to check the saved value. Repeat with the sidebar closed.
+Name the field and press Enter. Check that the page confirms the save in the bottom right corner.
+Open the sidebar and [change the notification corner](manage-notifications.md).
+Capture again without reloading. Check the new corner with the sidebar both open and closed.
 Try part of **Source IP** for a blank key and a partial preview. Select from **Before** to **After** to check
 that the live value occurs once and retains leading zeroes.
 
 ## Capture a highlighted field
 
-Hold Ctrl and click a highlighted label or value. Ctrl-click **ticket-42** to verify capture without navigation.
+Hold Ctrl and click **Event ID** then **Host name** without waiting. Check both pairs and messages.
+Ctrl-click **ticket-42** to verify capture without navigation.
 For keyboard capture, press Ctrl+Shift+Space, Tab to a field and press Enter. This example uses a smaller fixture.
 
 ![The keyboard chooser offers host.name and source.ip in separate rows](../images/user/chooser.png)

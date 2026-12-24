@@ -27,7 +27,8 @@ For a development build, follow [the package guide](../how-to-guides/run-browser
 
 1. Select the address on the page and press **Ctrl+Shift+X**.
 2. Check the preview. Type `source.ip` in **Field name** and press **Enter**.
-   A message confirms which stash received it. SOCStash creates the first stash automatically.
+   SOCStash creates the first stash automatically. A message in the corner of the page confirms its name.
+   You can [move notifications](../how-to-guides/manage-notifications.md) if they cover part of your table.
 
 ![The capture prompt pairs the selected address 192.0.2.42 with the field name source.ip](../images/user/capture.png)
 

@@ -12,6 +12,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ### How-to guides for analysts
 
+- [Move and manage notifications](how-to-guides/manage-notifications.md)
 - [Manage site access and transfer sites](how-to-guides/transfer-managed-sites.md)
 - [Switch investigations, edit fields and group stashes](how-to-guides/use-stash-workspace.md)
 - [Keep a stash and save its URL](how-to-guides/keep-an-investigation-stash.md)

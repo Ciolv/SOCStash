@@ -17,7 +17,7 @@ aliases and muted hosts. It excludes stashes, captured pairs, unsaved drafts and
 ## Review a merge
 
 1. Open **Preferences** in the destination profile and use **Import settings** at the bottom.
-2. Check the theme, layout, groups, pools, resume rules, retention, sites and template changes.
+2. Check the theme, notification corner, layout, groups, pools, resume rules, retention, sites and templates.
    Muted hosts are combined. Entries that appear only in the destination are kept.
 3. Resolve pool name conflicts and decide whether to ignore, rename or replace conflicting templates.
    Check the affected groups, language overrides and sites that already have access.
