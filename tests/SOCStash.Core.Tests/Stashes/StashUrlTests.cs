@@ -14,6 +14,91 @@ public sealed class StashUrlTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    private const string CaseId = "11111111-2222-4333-a444-555555555555";
+    private const string CaseUrl = "https://example.test:9443/base/s/team/app/security/cases/" + CaseId;
+
+    [Fact]
+    public void CaseViewsShareOneOwnerButKeepPairProvenance()
+    {
+        var commands = new StashCommands(new Clock());
+        const string activity = CaseUrl + "/?tabId=activity";
+        const string attachment = CaseUrl + "/attachments/alert?flyoutV2=detail#row";
+        var (state, owner, _) = commands.CreateOrSelect(null, activity);
+        Assert.Equal(CaseUrl, owner.CreationUrl);
+        Assert.Equal("observed", owner.CreationUrlSource);
+        state = commands.Append(state, new("key", "value", attachment, "")).State!;
+        var (other, target, _) = commands.CreateOrSelect(state, null);
+        var (_, reused, selected) = commands.CreateOrSelect(other, attachment);
+        Assert.True(selected);
+        Assert.Equal(owner.Id, reused.Id);
+        Assert.Equal(attachment, Assert.Single(reused.Pairs).SourceUrl);
+        Assert.Equal(StashUrlStatus.Owned, StashCommands.EditUrl(other, target.Id, null, null, attachment).Status);
+        var edited = StashCommands.EditUrl(other, owner.Id, CaseUrl, "observed", attachment);
+        Assert.Equal(CaseUrl, edited.State.Stashes[0].CreationUrl);
+        Assert.Equal("user", edited.State.Stashes[0].CreationUrlSource);
+        Assert.Equal(owner.Id, StashResume.Find(other, attachment)?.Stash.Id);
+        Assert.Equal(StashResume.Find(other, activity)?.Key, StashResume.Find(other, attachment)?.Key);
+        Assert.Equal(owner.Id, StashResume.Find(other, CaseUrl + "?" + new string('x', 70000))?.Stash.Id);
+    }
+
+    [Fact]
+    public void OlderCaseUrlsRemainIntactAndAmbiguousOffersStayHidden()
+    {
+        var commands = new StashCommands(new Clock());
+        var (state, first, _) = commands.CreateOrSelect(null, null);
+        var (_, second, _) = commands.CreateOrSelect(state, null);
+        first = first with { CreationUrl = CaseUrl + "/?tabId=activity", CreationUrlSource = "observed" };
+        second = second with { CreationUrl = CaseUrl + "/?tabId=attachments", CreationUrlSource = "user" };
+        var legacy = new StashState(second.Id, [first, second], 2);
+        Assert.Same(legacy, commands.CreateOrSelect(legacy, first.CreationUrl).State);
+        var unrelated = commands.Create(legacy);
+        Assert.Null(StashResume.Find(unrelated, CaseUrl));
+        var selected = commands.CreateOrSelect(unrelated, second.CreationUrl);
+        Assert.True(selected.Reused);
+        Assert.Equal(second.Id, selected.State.ActiveId);
+        Assert.Equal(second.CreationUrl, selected.Stash.CreationUrl);
+        Assert.Equal(3, selected.State.Stashes.Count);
+        Assert.Equal(StashUrlStatus.Owned,
+            StashCommands.EditUrl(unrelated, unrelated.ActiveId, null, null, CaseUrl).Status);
+    }
+
+    [Theory]
+    [InlineData("https://example.test:9443/base/s/other/app/security/cases/" + CaseId)]
+    [InlineData("https://example.test:9443/other/s/team/app/security/cases/" + CaseId)]
+    [InlineData("https://example.test/base/s/team/app/security/cases/" + CaseId)]
+    [InlineData("http://example.test:9443/base/s/team/app/security/cases/" + CaseId)]
+    [InlineData("https://other.test:9443/base/s/team/app/security/cases/" + CaseId)]
+    [InlineData("https://example.test:9443/base/s/team/app/security/cases/21111111-2222-4333-a444-555555555555")]
+    public void DistinctCaseLinksDoNotResumeOrReuseTheOwner(string url)
+    {
+        var commands = new StashCommands(new Clock());
+        var state = commands.Create(commands.CreateOrSelect(null, CaseUrl).State);
+        Assert.Null(StashResume.Find(state, url));
+        Assert.False(commands.CreateOrSelect(state, url).Reused);
+    }
+
+    [Theory]
+    [InlineData("https://app/security/cases/" + CaseId + "?tabId=activity")]
+    [InlineData(CaseUrl + "/../other?tabId=activity")]
+    [InlineData(CaseUrl + "/%2E%2E/other?tabId=activity")]
+    public void TheCaseIdentityMustBelongToTheParsedPath(string url) =>
+        Assert.Equal(url, new StashCommands(new Clock()).CreateOrSelect(null, url).Stash.CreationUrl);
+
+    [Theory]
+    [InlineData("/search?link=/app/security/cases/" + CaseId)]
+    [InlineData("/search#/app/security/cases/" + CaseId)]
+    [InlineData("/app/security/cases/create")]
+    [InlineData("/app/security/cases/+1111111-2222-4333-a444-555555555555")]
+    [InlineData("/app/security/cases/" + CaseId + "-extra")]
+    [InlineData("/app/security/cases/" + CaseId + "%2Fextra")]
+    [InlineData("/app/security/cases/11111111-2222-4333-a444-55555555555g")]
+    [InlineData("/app/security/alerts/" + CaseId)]
+    public void OtherUrlsPreserveFullIdentity(string path)
+    {
+        var url = "https://example.test" + path + "/?tabId=activity#row";
+        Assert.Equal(url, new StashCommands(new Clock()).CreateOrSelect(null, url).Stash.CreationUrl);
+    }
+
     [Fact]
     public void ReuseSelectsTheExactOwnerWithoutAllocatingANumber()
     {

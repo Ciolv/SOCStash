@@ -9,13 +9,22 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 ### Requirement: Offer the eligible investigation
 
 On tab activation or top-level document commit Firefox SHALL offer only a retained inactive stash
-matching the authorized host, path and fragment under GRP-01 §2–4 and BIND-03 §1–6, §9.
+matching the authorized record under GRP-01 §2–4 and BIND-03 §1–6, §9.
 An ambiguous key SHALL yield no offer. For supported Kibana Alerts flyouts, PLAT-02 SHALL further
 distinguish records by index and document ID for both offers and GRP-01 §9 suppression.
 
+For supported Kibana cases the key SHALL include the origin and full path through the case UUID.
+Ignore subpaths, queries and fragments.
+
+#### Scenario: Return through another case tab
+
+- **WHEN** an analyst activates an authorized Attachments tab for a case saved on Activity
+- **THEN** the same inactive owner is eligible for an offer and temporary suppression
+- **AND** different origins, base paths, spaces or UUIDs cannot match it
+
 #### Scenario: Another session on the same record
 
-- **WHEN** an authorized document differs only in scheme, port, host case or non-identifying query parameters
+- **WHEN** a generic authorized document differs only in scheme, port, host case or non-identifying query parameters
 - **THEN** a unique inactive match with a distinguishing path or fragment is eligible
 
 #### Scenario: Excluded source

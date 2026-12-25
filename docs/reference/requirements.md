@@ -1056,15 +1056,14 @@ out its expiry, and pinning would make it effectively permanent.
    Automatic creation on first use, capture, expiry or deletion MUST leave both fields null.
    It MUST NOT claim an existing URL owner or infer a URL from the tab or a captured pair.
 2. **Normalisation.** A URL MUST be normalised before storage by removing userinfo (`user:password@`)
-   and preserving everything else - scheme, host, port, path, query, and fragment - verbatim.
+   and preserving the remaining URL verbatim except for Kibana case links (`PLAT-02 §9`).
+   For those links, keep the URL only through the case UUID.
    Normalisation MUST apply identically to every path that sets `creationUrl`: observation (§1),
    set-from-current-tab and manual entry (§6). It MUST be applied before validation (§3) and before
    the uniqueness comparison (§7). Where userinfo was removed, the UI MUST state that a credential
    was removed and MUST NOT display it. Userinfo MUST be removed because §6 lets the user paste a URL
    into this field and a credential MUST NOT reach storage, the UI, or a copied string, whatever the
-   source. The fragment MUST be preserved because hash-routed consoles carry the record identity
-   there; the query MUST be preserved because it carries filters and, in some consoles, the record
-   id.
+   source. Outside the case exception, fragments and queries can carry record IDs or filters.
 3. **Validation.** A value MUST be accepted only if (a) the platform's URL parser accepts it, and (b)
    its scheme is `http` or `https` (`CAP-01 §4`). There MUST NOT be a separate length cap: the stored
    value is bounded by the browser's own URL limit and by the origin's storage quota. Rejection MUST
@@ -1090,7 +1089,7 @@ out its expiry, and pinning would make it effectively permanent.
       notification and §5 to backfill.
    No other path may change it.
 7. **Uniqueness.** At most one stash MUST exist per non-null `creationUrl`, compared as the exact
-   normalised string including query and fragment.
+   normalised string after §2, including query and fragment outside the case exception.
    11. Explicitly creating a stash while the initiating tab's URL already equals an existing stash's
        `creationUrl` MUST activate that existing stash instead of creating a new one, and MUST state
        which stash was activated. `STASH-04 §4` is amended accordingly.
@@ -1099,7 +1098,9 @@ out its expiry, and pinning would make it effectively permanent.
    13. Stashes with `creationUrl = null` MUST NOT be compared, and the comparison MUST be made on the
        normalised value (§2) - so two inputs differing only in userinfo MUST be treated as the same
        URL and MUST NOT produce a second stash.
-   14. This rule MUST NOT be enforced by deleting or merging stashes.
+   14. This rule MUST NOT be enforced by deleting or merging stashes. When older case links
+       share an owner key, explicit creation MUST prefer an active owner, then an exact original
+       link, then the first retained owner. Do not rewrite existing stashes on load.
 8. **Visible.** The stash view MUST show the complete `creationUrl` in the stash header, truncated
    with an ellipsis where the width requires it, and MUST offer a copy action yielding the complete
    URL. The list entry MUST NOT show the full URL; it shows the group label (`GRP-02 §12`).
@@ -1122,6 +1123,8 @@ and an explicit user-set URL is the honest fallback where the extension cannot o
 the field is creatable-empty, never guessed, and never silently populated.
 
 **Parameters**
+
+Query and fragment defaults below have one exception for Kibana case links under `PLAT-02 §9`.
 
 | Parameter           | Default                                         | Reason                                                         |
 | ------------------- | ----------------------------------------------- | -------------------------------------------------------------- |
@@ -1163,8 +1166,8 @@ the field is creatable-empty, never guessed, and never silently populated.
    tab's URL match key (§3) against the match key of every stash and offer to activate the matching
    stash when one is eligible (§4).
 3. **Match key.** Match the host case-insensitively and the path and fragment case-sensitively.
-   Scheme and port MUST be ignored. Query parameters MUST be ignored unless a platform rule
-   explicitly identifies a record in the query (`PLAT-02 §8`). Apply the same rule to the offer,
+   Ignore scheme, port and query by default. Apply `PLAT-02 §8–9` for Kibana alert and case
+   identities, including the origin for case links. Apply the same rule to the offer,
    acceptance and temporary suppression.
    The allowlist (`CAP-01 §3`) still determines access independently of record identity.
 4. **Eligibility.** An offer MUST NOT be made when: (a) the matching stash is the active stash; (b)
@@ -2547,6 +2550,12 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    Unsupported or repeated flyouts MUST yield no offer. Without a flyout, ordinary list matching applies.
    An alert MUST NOT match the list. Keep the full path, including any space prefix, and ignore filters.
    This rule MUST NOT alter exact creation URL ownership under `STASH-10 §7` or eligibility triggers.
+9. **Case links.** For a path containing `/app/security/cases/<uuid>` as complete segments,
+   keep the URL through the UUID for `STASH-10` creation, editing and ownership. The UUID MUST
+   use hexadecimal groups of 8, 4, 4, 4 and 12 digits separated by hyphens. Discard the trailing
+   slash, later path, query and fragment. For `GRP-01`, match the origin and full case path
+   including any base and space prefix. Site authorization and captured pair sources MUST
+   continue to use the complete page location.
 
 ### Future backlog
 

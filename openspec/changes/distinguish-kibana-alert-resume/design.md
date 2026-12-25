@@ -13,7 +13,7 @@ currently discard all queries. See [the proposal](proposal.md) for the observed 
 
 ## Goals / Non-Goals
 
-Distinguish the observed alert detail format without changing activation, creation URL ownership,
+Distinguish the observed alert detail format without changing activation, alert URL ownership,
 grouping, expiry, user consent, generic matching or navigation triggers. Keep the existing session
 storage lifetime. Exclude other flyout formats, deep links and saved searches from the new rule.
 
@@ -27,6 +27,11 @@ storage lifetime. Exclude other flyout formats, deep links and saved searches fr
 - Keep host, path and fragment as the common identity. Include the alert identity for supported
   flyouts and ignore volatile filters. Whole URL comparison would make filter changes break resume.
   A list and a detail cannot be the same record.
+- For Security Cases, cut the stored URL after the case UUID in the Core creation and edit
+  commands after ordinary credential removal. Match the exact path segment sequence
+  `/app/security/cases/<uuid>` with an optional base and space prefix. Enforce ownership across
+  tab changes. Keep origin and space separate for offers. Existing ambiguous owners block offers.
+  Authorize the complete URL and preserve field provenance. Do not rewrite existing stashes on load.
 - Return the matching key from Core to the Firefox background with the private offer. Apply the same
   key for postponement there. Do not send it to the sidebar or page, log it or store it with the stash.
   Preserve authorization checks and recompute eligibility inside the existing acceptance transaction.

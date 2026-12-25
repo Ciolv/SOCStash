@@ -20,3 +20,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 - [x] 3.1 Update GRP-01, PLAT-02 and BIND-03, the code map, coverage and the analyst guide.
 - [x] 3.2 Run .NET, architecture, Firefox workflows, Vitest, OpenSpec validation and commit checks.
+
+## 4. Case ownership and resume
+
+- [x] 4.1 Verify the shared case URL rule for creation, editing and matching with Core tests.
+- [x] 4.2 Exercise the case lifecycle and full pair provenance in a Firefox storage workflow.
+- [x] 4.3 Document STASH-10, GRP-01 and PLAT-02 exceptions, update coverage and validate the change.

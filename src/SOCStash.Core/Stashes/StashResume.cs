@@ -17,6 +17,9 @@ public static class StashResume
 
     private static string? Key(string? url)
     {
+        if (KibanaCase.Root(url) is { } record)
+            return $"{record.Scheme}://{record.IdnHost}:{record.Port}{record.AbsolutePath}";
+
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
             (uri.AbsolutePath == "/" && uri.Fragment.Length <= 1))
             return null;

@@ -20,6 +20,11 @@ to see a pending offer. Switching tabs or navigating away clears the offer.
 The match normally uses the hostname, path and fragment. Scheme, port and query are ignored.
 A home page without a fragment cannot trigger an offer.
 
+In **Kibana Security Cases**, **Activity**, **Attachments** and other views of one case share
+a single resume offer and **Not now** timer in the same tab. The site origin, space and case
+ID must match. Older stashes keep their original URLs. If several older stashes point to one
+case, select one manually. SOCStash never combines them.
+
 In **Kibana Alerts**, open the alert details before saving the stash URL. SOCStash uses the index
 and document ID in a supported alert link to distinguish alerts in the same list. Changing filters
 does not change the match. **Not now** pauses offers for that alert in the current tab.

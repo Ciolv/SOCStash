@@ -31,7 +31,15 @@ Press **Alt+Shift+N** to open the sidebar and start a stash. On an inactive site
 ## Save and reopen the investigation URL
 
 **New stash** and the shortcut save a readable tab URL or activate the stash with that exact address,
-including query and fragment. The sidebar can also create a stash without site access or a URL.
+normally including query and fragment. The sidebar can also create a stash without site access or a URL.
+
+For **Kibana Security Cases**, the saved link ends at the case ID. Creating a stash from **Activity**
+and then choosing **New stash** on **Attachments** returns to the same stash. The same rule applies
+when you set or paste a case link. Each captured field keeps its original page link.
+
+If older stashes share a case, **New stash** keeps an active owner. Otherwise, it prefers
+an exact match to the original link, then the first saved owner. Use the stash switcher
+to choose another investigation.
 
 - Open the stash menu and choose **Set from current tab** on an enabled site.
 - Alternatively, choose **Edit URL**, enter an HTTP or HTTPS address and press Enter. SOCStash strips credentials.
