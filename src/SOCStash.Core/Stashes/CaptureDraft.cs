@@ -8,7 +8,7 @@ public sealed record CaptureDraft(
     string Key, string Value, string SourceUrl, string PageTitle, string? RawType = null);
 
 public sealed record DetectedCaptureDraft(
-    string Key, string Value, string SourceUrl, string PageTitle, string? RawType);
+    string Key, string Value, string SourceUrl, string PageTitle, string? RawType, string? Alert = null);
 
 public sealed record DeclaredType(string? Raw, string Category)
 {

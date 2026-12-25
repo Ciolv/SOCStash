@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 using SOCStash.Core.Languages;
@@ -9,8 +10,13 @@ using SOCStash.Core.Languages;
 namespace SOCStash.Core.Templates;
 
 [method: JsonConstructor]
-public sealed record QueryTemplate(string Name, TemplateBody[] Bodies)
+public sealed record QueryTemplate(string Name, TemplateBody[] Bodies) : ITemplate<QueryTemplate>
 {
+    // Older libraries have no ID. Give each existing name a repeatable local identity until its next write.
+    public string LocalId { get; init; } = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Name)));
+
+    public QueryTemplate Renamed(string name) => this with { Name = name };
+
     public QueryTemplate(string name, string languageId, string body) : this(name, [new(languageId, body)]) { }
 
     public static bool SameName(string left, string right) =>

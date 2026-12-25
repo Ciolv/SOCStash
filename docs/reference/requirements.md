@@ -37,7 +37,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Status: `CAP-01` – `CAP-07`, `STASH-01` – `STASH-10`, `GRP-01` – `GRP-04`, `USE-01` – `USE-03`,
 `TPL-01` – `TPL-03`, `LANG-01` – `LANG-04`, `BIND-01` – `BIND-03` and `PLAT-01` – `PLAT-02` specified,
-replacing wish-list items 1-29. `PREF-01` defines a combined file using the existing transfer formats.
+replacing wish-list items 1–29. `WF` and `STAT` specify items 30–35 and 37–40.
+`PREF-01` defines a combined file using the existing transfer formats.
 
 ### Conventions
 
@@ -345,8 +346,7 @@ document scan limits. Frames, closed shadow roots and opaque widgets are outside
    no page state changes._
 3. **Column-header keys.** In table layouts where the key is a header cell rather than a label
    element. _Suggested: not in heuristics; site profiles handle it._
-4. **Frequent-field highlight** (`STAT-01`, v1.3): the overlay layer must support a second visual
-   tier. Decided there.
+4. **Frequent-field highlight.** See `STAT-02` (v1.2) for overlay and chooser behavior.
 
 ### CAP-04: Click capture of a detected key-value pair
 
@@ -362,7 +362,8 @@ document scan limits. Frames, closed shadow roots and opaque widgets are outside
 1. **Precondition.** A pair MUST have been identified by `CAP-03` and exposed as a single click
    target. One click MUST produce exactly one pair.
 2. **Trigger.** The configured modifier MUST be held at click time. Highlights MUST NOT persist after
-   release, so a click without a held modifier MUST NOT capture.
+   release, so a click without a held modifier MUST NOT trigger click capture. Independent
+   automatic observation under `STAT-05` MUST preserve the authorization rules of `CAP-01`.
 3. **Key extraction.** Key = text of the resolved label, trimmed at both ends, with exactly one
    trailing `:` removed; internal `.` and `_` preserved. The key MUST NOT be prompted for, and MUST
    NOT be taken from `name`/`id`.
@@ -422,7 +423,8 @@ item 5
    captures. There MUST NOT be a pair-count limit.
 2. **One pair per gesture.** Each selection MUST append exactly one pair (`CAP-02`); each click on a
    candidate MUST append exactly one pair (`CAP-04`). A gesture MUST NOT append zero pairs silently,
-   nor more than one.
+   nor more than one. `STAT-05` automatic collection operates independently of a gesture and
+   MAY collect several eligible fields as individual pairs.
 3. **No merging.** Distinct captures MUST NOT be combined into one value, even under an identical
    key. `event.id` → `3` followed by `event.id` → `4` MUST remain two pairs; `event.id` → `3, 4` MUST
    NOT be produced.
@@ -439,7 +441,8 @@ item 5
    MUST be `unknown` and MUST NOT be displayed. Template output follows `TPL-01 §7`.
 6. **Deduplication is the only exception.** The sole permitted deviation from verbatim capture is the
    exact-duplicate no-op (`CAP-02 §12`, `CAP-04 §6`), which stores nothing and MUST notify the user.
-   Duplicate detection MUST be scoped to one stash.
+   Duplicate detection MUST be scoped to one stash. Under `STAT-05`, automatic collection
+   MUST silently skip duplicates and previously removed evidence without repeating notices.
 7. **Query usability.** Pairs accumulated here MUST be individually addressable and selectable for
    query output (`USE-01`). "Usable later in queries" MUST NOT imply pre-processing at capture time.
 
@@ -500,7 +503,7 @@ item 6
    of another pair in the same stash. A prompt MUST explain the duplication and offer exactly two
    actions: **Discard change** (revert this field to its previous text; both pairs unchanged) or
    **Delete this pair** (delete the pair being edited; the pre-existing pair remains). This deletion
-   is final and MUST NOT offer undo. A duplicate
+   is final and MUST NOT offer undo. Include the reference warning under `WF-01 §5`. A duplicate
    MUST NOT be saveable by any route. Pairs in other stashes MUST NOT be considered.
 9. **Commit and cancel.** `Enter` MUST save the field and exit edit mode for it. `Esc` MUST revert the
    field to the text it had at the start of this field's edit and exit edit mode for it. `Tab`/
@@ -565,7 +568,7 @@ correcting a dozen fields bearable without leaving the keyboard.
 
 1. **Granularity.** Exactly two removal operations MUST exist in MVP: delete a single pair, and clear
    all pairs of one stash. There MUST NOT be a multi-select delete.
-2. **Single delete.** Deleting one pair MUST take effect immediately, with no confirmation dialogue,
+2. **Single delete.** Except for the reference warning under `WF-01 §5`, deletion MUST be immediate
    and MUST show an undo toast for ~5 s (§6–§12), except duplicate-resolution deletion under
    `CAP-06 §8`, which MUST NOT offer undo.
 3. **Undo of a single delete.** Undo MUST restore the pair with its original `seq` and all original
@@ -642,8 +645,7 @@ deletions while preserving the history needed to restore a deletion exactly.
 1. **`position` vs. `seq` redundancy.** Because no manual sorting exists, `position` order always
    equals `seq` order, so `position` is currently derivable from `seq`. Whether it is stored or
    computed is an implementation decision; the requirement only fixes the displayed numbering.
-2. **Statistics impact.** Whether deletions alter `STAT` counters - `STAT-01`; _suggested: statistics
-   are append-only._
+2. **Statistics impact.** Under `STAT-01`, deletion does not decrement local capture counts.
 3. **Clear-all scope.** Whether the confirmation offers "keep pinned pairs" - _suggested: no;
    whole-stash clear means exactly that._
 4. **Keyboard deletion.** `Del` on a focused pair - keyboard-only operation requirement; _suggested:
@@ -925,7 +927,8 @@ stable derived label keeps unnamed stashes distinguishable without inventing ide
    minutes within 1 minute to 1440 minutes.
 3. **Activity definition.** Activity MUST be any of: capturing a pair, saving an edit, deleting a pair
    or undoing a deletion, renaming, activating the stash, pinning or unpinning, accepting a resume
-   offer (`GRP-01 §8`). Restoring the persisted active stash on reload or restart MUST NOT count as
+   offer (`GRP-01 §8`), or changing notebook content (`WF-01`). Restoring the persisted active stash
+   on reload or restart MUST NOT count as
    activity; neither does viewing, copying (`USE-02 §13`), editing or clearing `creationUrl`
    (`STASH-10 §6`), setting or clearing a language override (`LANG-04`), or declining a resume offer.
 4. **Global setting.** The duration MUST be a single extension-wide setting and MUST NOT be per stash.
@@ -1709,8 +1712,9 @@ exists to remove.
    capturable key. Empty bare placeholders, malformed quoted placeholders, and unclosed
    placeholders MUST block saving with an inline error.
 4. **Copy trigger and scope.** The stash view MUST apply `TPL-02` before ranking saved templates.
-   With a blank search it MUST show up to three names by descending count of successful clipboard
-   writes during this sidebar session. A trimmed search MUST show up to ten matching names, ignoring
+   With a blank search show up to three names. For a stash in a configured URL group, rank them
+   under `STAT-03`. Otherwise rank by descending count of successful clipboard writes during
+   this sidebar session. A trimmed search MUST show up to ten matching names, ignoring
    case and ranking exact matches before prefixes and other substrings. Both lists MUST break ties
    alphabetically. Searching MUST leave the clipboard untouched and distinguish no matching name
    from an empty library or pool. A click or keyboard activation of an eligible template MUST start one
@@ -2258,7 +2262,9 @@ choice survives pool-default changes without affecting which templates the analy
    independent import and export controls, including template selection under `TPL-03`.
 2. **Complete file.** Export MUST produce one local UTF-8 JSON file with a shipped, versioned
    schema. Version 1 MUST contain `documentType` = `"socstash-preferences"`, `schemaVersion` = `1`
-   and the four required sections below. Export MUST work on a fresh profile. Use effective
+   and the four original sections below. Also export the outcome library and bookmark prompt
+   under `WF-03` and `WF-05`. Preserve existing data when older files omit either.
+   Export MUST work on a fresh profile. Use effective
    defaults and empty collections for sections without saved entries.
 3. **Reuse.** Settings MUST include all pools and profile settings under `GRP-03 §11`, including
    those excluded from **Export groups**. Sites and templates MUST use their feature's export logic and
@@ -2270,7 +2276,8 @@ choice survives pool-default changes without affecting which templates the analy
 4. **Privacy.** Before export, explain that the file can expose site patterns, URL queries,
    aliases, muted hosts and literal text in template sources. The extension MUST NOT send
    the file to a remote service. Exclude stashes, captured pairs, stash URLs and overrides,
-   rendered queries, drafts, undo records, temporary suppression timers, retry state,
+   rendered queries, notebooks, stash bookmarks, alert names, usage records, drafts, undo records,
+   temporary suppression timers, retry state,
    browser grants, browser shortcut bindings and executable language definitions. Preserve
    literal values in settings and template sources. A canceled or failed save MUST NOT be
    reported as a successful download.
@@ -2304,12 +2311,14 @@ choice survives pool-default changes without affecting which templates the analy
 
 **Sections**
 
-| Section      | Source and contents                                                                        |
-| ------------ |--------------------------------------------------------------------------------------------|
-| `appearance` | `theme` (`system`, `light` or `dark`) and `toastPosition` (website corner)                 |
-| `settings`   | Full settings under `GRP-03 §11`, including retention, resume rules and all language pools |
-| `sites`      | Managed sites export under `CAP-01 §12`, including site patterns only                      |
-| `templates`  | Full `TPL-03` library with names, language IDs and source bodies, regardless of selection  |
+| Section          | Source and contents                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `appearance`     | `theme` (`system`, `light` or `dark`) and `toastPosition` (website corner)                   |
+| `settings`       | Full settings under `GRP-03 §11`, including retention, resume rules and all language pools   |
+| `sites`          | Managed sites export under `CAP-01 §12`, including site patterns only                        |
+| `templates`      | Full `TPL-03` library with names, language IDs and source bodies, regardless of selection    |
+| `outcomes`       | Reusable outcome definitions under `WF-03`, without any resolved report text                 |
+| `bookmarkPrompt` | Whether to request a bookmark name at creation (`WF-05`)                                     |
 
 In **Preferences → Appearance**, analysts can choose `top-left`, `top-right`, `bottom-left` or
 `bottom-right` (default) as the website corner. Persist it locally and update active pages without a reload.
@@ -2573,6 +2582,48 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    including any base and space prefix. Site authorization and captured pair sources MUST
    continue to use the complete page location.
 
+### WF-01: Keep an investigation notebook
+
+**Release:** v1.1 · **MoSCoW:** Must · **Depends on:** `CAP-07`, `STASH-07` · **Trace:** item 30
+
+**Statement**
+
+1. **Lifetime.** Each stash MUST have one editable Markdown notebook. Save edits automatically
+   to local stash storage. Changed content counts as activity. Opening, previewing, copying and
+   saving identical content do not. Expiry and whole-stash deletion MUST remove the notebook.
+   Stash switching MUST preserve the correct owner of any pending write. Conflicts MUST be reported
+   without overwriting newer edits. The notebook MUST stay out of preference and template files.
+2. **Editing.** Offer undo and redo for the current editing session. Do not retain a revision
+   history after closing the editor. Typing `{{` MUST display matching captures, with keyboard
+   access and their key, value and position. The picker MUST work without typing a prefix.
+3. **References.** Insert only a token such as `{{host.name#2}}` for the second pair in the entire
+   stash, regardless of earlier keys. Bind each reference to the original `seq`. Refresh the
+   displayed key and position after edits, removals and restorations. Resolve the current value.
+   A missing reference MUST remain unresolved when the same key, position or value is reused.
+   Preserve this rule through reload, ordinary edits and editor undo. Restoring the original
+   capture restores the reference.
+4. **Automatic conversion.** Replace complete, case-sensitive captured values with references
+   without a prompt. Prefer the longest match and then the earliest displayed position.
+   Do not match substrings of longer words or addresses, or convert an unfinished token.
+   Automatic conversion MUST be undoable independently from typing the literal.
+5. **Removal.** Before removing a referenced capture, including clear, duplicate resolution
+   and a replacement during undo, warn that the notebook will lose the reference. Require
+   explicit confirmation and reject stale confirmation. Keep broken tokens visible and block
+   resolved copy until repaired. Preserve pair deletion undo under `CAP-07`.
+6. **Output.** Preview and copy MUST substitute actual values once, without reinterpreting their
+   contents as references. Copy Markdown as text using the normal feedback system. Provide a
+   manual fallback after a failed clipboard write. Preview headings, lists, emphasis and code
+   locally. Never execute embedded HTML, load external content or open links automatically.
+
+### Additional workflow and statistics requirements
+
+These companion documents are normative parts of this specification.
+
+- [Analysis outcomes and bookmarks](outcome-workflows.md) defines `WF-02` through `WF-05` (items 31–34).
+- [Capture statistics](capture-statistics.md) defines `STAT-01` through `STAT-05` (items 35 and 37–40).
+  The initial collection setting remains provisional pending a product decision. Statistics
+  transfer is a separate open item. These requirements do not introduce general field autocompletion.
+
 ### Future backlog
 
 Vague, deliberately unspecified items for later elaboration. Not part of any release.
@@ -2584,32 +2635,9 @@ Vague, deliberately unspecified items for later elaboration. Not part of any rel
 
 _Hint: Below is post-MVP._
 
-### Convenience and workflow aids
-
- 30. Write down notes during an investigation for each stash.
- 31. Analysis outcome description templates.
- 32. Import / export outcome description templates.
- 33. Create URL Bookmarks per stash, where each URL can optionally be named, and the name is shown instead of the URL.
-    analyst is asked for a name by default.
- 34. Configuration option is present to disable the question for a bookmark name on creation.
-    Bookmark option is still present, can be used, and items can be named. Only the question on creation is disabled.
-
 ### Copy statistics and automation
 
- 35. For ALT press highlighting, fields that are frequently copied get a special highlight to make easier to find.
-    Feature is based on local field copy statistics. Statistics can be configured to be created based on base URL or
-    based on URL group.
- 36. Export / Import statistics.
- 37. Suggest query template based on local usage statistics.
-    Respects statistics creation option for base URL or URL group selection.
- 38. Detection mechanism for rule/alert name on stash creation based on site-content. Alert name(s) for the current
-    case are stored in stash properties in a collapsible field that is collapsed by default.
- 39. Usage statistics are enhanced by alert name enrichment.
- 40. Optional auto-stash feature: automatically store frequently copied keys
-    (based on local statistics for the alert name) visible on screen. Auto-stash is only applied on the stash’s
-    full origin URL (so that only fields for the alert itself are automatically copied), and no information is
-    auto-stashed twice for that stash (so no re-adding after a user has deleted a value, and no overwriting
-    if the user has manually edited the value).
+ 36. Export / import statistics. Pending decisions on transfer scope, privacy and merge policy.
 
 ### Synchronisation and telemetry
 

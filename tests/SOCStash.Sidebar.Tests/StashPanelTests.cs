@@ -488,6 +488,9 @@ public sealed partial class StashPanelTests : BunitContext
     private BunitJSModuleInterop SetUpModule(TimeProvider? clock = null)
     {
         Services.AddSingleton(clock ?? TimeProvider.System);
+        ComponentFactories.AddStub<InvestigationPanel>();
+        ComponentFactories.AddStub<AlertNames>();
+        ComponentFactories.AddStub<CaptureDashboard>();
         ComponentFactories.AddStub<SOCStash.Browser.Firefox.Templates.TemplatePanel>();
         var module = JSInterop.SetupModule("./js/stashes/sidebar.js");
         module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult(new()

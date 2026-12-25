@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv
 // SPDX-License-Identifier: EUPL-1.2
 
+import type { Page } from "@playwright/test";
 import { expect, loadScript, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
 import { installTemplateBrowser } from "./template-browser";
@@ -22,17 +23,7 @@ const detail = (name: string, type: string, value: string) =>
   value +
   "</div></td></tr></table>";
 
-test("Kibana captures persist across navigation and supply typed values to all three query languages", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  await page.route("**/app/discover", (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: detail("event.id", "String", "007"),
-    }),
-  );
-  await page.goto("/app/discover#start");
+async function installBackground(page: Page) {
   await page.evaluate(async (strings) => {
     // Firefox keeps MessageSender.url at injection time, while getFrame reads the current history entry.
     const sender = {
@@ -53,7 +44,17 @@ test("Kibana captures persist across navigation and supply typed values to all t
         getMessage: (key: keyof typeof strings) => strings[key]?.message ?? "",
       },
       commands: { onCommand: event, onChanged: event },
-      tabs: { onActivated: event, onRemoved: event },
+      windows: {
+        getCurrent: async () => ({
+          id: 1,
+          focused: !Reflect.get(globalThis, "backgroundWindow"),
+        }),
+      },
+      tabs: {
+        onActivated: event,
+        onRemoved: event,
+        get: async () => ({ active: true, windowId: 1, url: location.href }),
+      },
       webNavigation: {
         onBeforeNavigate: event,
         getFrame: async () => ({
@@ -70,7 +71,10 @@ test("Kibana captures persist across navigation and supply typed values to all t
       storage: {
         onChanged: event,
         local: {
-          get: async () => ({ siteActivation: { entries: [{ pattern }] } }),
+          get: async () => ({
+            siteActivation: { entries: [{ pattern }] },
+            socstashSettings: { groups: [{ id: "g", pattern }] },
+          }),
         },
       },
       runtime: {
@@ -96,12 +100,28 @@ test("Kibana captures persist across navigation and supply typed values to all t
       },
     });
     await import("/js/activation/background.js");
+  }, messages);
+}
+
+test("Kibana captures persist across navigation and supply typed values to all three query languages", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.route("**/app/discover", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: detail("event.id", "String", "007"),
+    }),
+  );
+  await page.goto("/app/discover#start");
+  await installBackground(page);
+  await page.evaluate(() => {
     history.pushState(
       null,
       "",
       "/app/security/alerts?flyout=" + "a".repeat(9000) + "#details",
     );
-  }, messages);
+  });
   await loadScript(page, "capture/detection.js");
   await loadScript(page, "activation/instrumentation.js");
   await loadScript(page, "activation/url-gate.js");
@@ -280,4 +300,109 @@ test("Kibana captures persist across navigation and supply typed values to all t
       .poll(() => page.evaluate(() => sessionStorage.getItem("copied")))
       .toBe(expected);
   }
+});
+
+test("visible case rules and automatic fields use the foreground record and survive rerendering", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const url = "/app/security/cases/18f35590-208b-4ee2-9751-aea84f7343df";
+  await page.route("**/app/security/cases/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body:
+        '<div data-test-subj="case-view-alerts"><div role="grid" data-test-subj="euiDataGridBody">' +
+        '<div role="columnheader" data-gridcell-column-id="kibana.alert.rule.name">' +
+        '<span class="euiDataGridHeaderCell__content">Rule</span></div>' +
+        '<div role="row"><div role="gridcell" data-gridcell-column-id="kibana.alert.rule.name">' +
+        '<div data-datagrid-cellcontent="true"><a href="#rule">Demo rule</a></div></div></div></div></div>' +
+        detail("host", "String", "one") +
+        "<div hidden>" +
+        detail("host", "String", "hidden") +
+        "</div>" +
+        '<div style="margin-top:140vh">' +
+        detail("host", "String", "two") +
+        "</div>",
+    }),
+  );
+  await page.goto(url + "/?tabId=attachments");
+  await installBackground(page);
+  await page.evaluate(async () => {
+    const { dispatch } = await import("/js/stashes/store.js");
+    await dispatch({ type: "stash-create", creationUrl: location.href });
+    await dispatch({
+      type: "stash-insights",
+      insight: {
+        action: "policy",
+        group: "g",
+        policy: {
+          group: "g",
+          enabled: true,
+          exclude: [],
+          always: ["host"],
+          auto: ["host"],
+        },
+      },
+    });
+    Reflect.set(globalThis, "backgroundWindow", true);
+  });
+  await loadScript(page, "capture/detection.js");
+  await loadScript(page, "activation/instrumentation.js");
+  await loadScript(page, "activation/url-gate.js");
+  const refresh = async (background: boolean) =>
+    page.evaluate(async (background) => {
+      Reflect.set(globalThis, "backgroundWindow", background);
+      Reflect.get(globalThis, "captureControl")({ type: "refresh-fields" });
+      const { peekStoredState } = await import("/js/stashes/store.js");
+      return JSON.parse(await peekStoredState());
+    }, background);
+  const read = () =>
+    page.evaluate(async () => {
+      const { peekStoredState } = await import("/js/stashes/store.js");
+      return JSON.parse(await peekStoredState());
+    });
+  await refresh(true);
+  await expect(page.getByRole("status")).not.toContainText(
+    /automatically captured/i,
+  );
+  expect((await read()).stashes[0].pairs).toEqual([]);
+  await refresh(false);
+  await expect(page.getByRole("status")).toContainText(
+    /automatically captured 1/i,
+    { timeout: 10000 },
+  );
+  const first = await read();
+  expect(first.stashes[0].signals.alerts).toEqual(["Demo rule"]);
+  expect(first.stashes[0].pairs).toMatchObject([{ key: "host", value: "one" }]);
+  expect(first.insights.counts).toMatchObject([
+    { key: "host", automatic: true, alert: "Demo rule", total: 1 },
+  ]);
+  await page.keyboard.down("Control");
+  await expect(
+    page.locator("div[aria-hidden=true] div[style*=dashed]").first(),
+  ).toBeVisible();
+  await page.keyboard.up("Control");
+  await page.getByText("two", { exact: true }).scrollIntoViewIfNeeded();
+  await expect
+    .poll(async () => (await read()).stashes[0].pairs)
+    .toHaveLength(2);
+  expect((await read()).stashes[0].pairs[1].value).toBe("two");
+  await page.evaluate(async () => {
+    const { dispatch, peekStoredState } = await import("/js/stashes/store.js");
+    const stash = JSON.parse(await peekStoredState()).stashes[0];
+    await dispatch({
+      type: "stash-delete",
+      id: stash.id,
+      pair: stash.pairs[1],
+    });
+    document.querySelectorAll(
+      '[data-test-subj="event-field-host"]',
+    )[0].textContent = "three";
+    window.scrollTo(0, 0);
+  });
+  await expect
+    .poll(async () =>
+      (await read()).stashes[0].pairs.map((p: { value: string }) => p.value),
+    )
+    .toEqual(["one", "three"]);
 });

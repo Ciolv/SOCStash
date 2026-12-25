@@ -25,7 +25,20 @@ public partial class StashPanel
         async Task RestoreAsync(ToastCenter.Entry entry)
         {
             if (!await FinishInterruptionAsync() || !Toasts.Remove(entry)) return;
-            var result = await RemoveAsync("restorePair", stash.Id, pair);
+            var current = FindStash(stash.Id);
+            if (current?.Notes is { } notes &&
+                current.Pairs.Any(p => p.Key == pair.Key && p.Value == pair.Value && notes.Uses(p.Seq)))
+            {
+                WarnBeforeRemoval(stash.Id, StashControlId(stash.Id),
+                    () => RestoreConfirmedAsync(current.NoteVersion));
+                return;
+            }
+            await RestoreConfirmedAsync(null);
+        }
+
+        async Task RestoreConfirmedAsync(long? version)
+        {
+            var result = await RemoveAsync("restorePair", stash.Id, pair, version);
             if (result is not null) Toasts.Show(Format("pairRestored", Name()));
             _focusTarget = StashControlId(stash.Id);
         }

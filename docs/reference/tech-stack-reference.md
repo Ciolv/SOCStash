@@ -27,16 +27,19 @@ For the reasoning behind these choices, see [Architecture](../explanation/archit
 | Browser                         | Firefox 153.8.0  | ESR release; minimum supported       |
 | UI styling                      | Hand-written CSS | Shared Razor controls in Common      |
 
+The [shared Markdown preview](../../src/SOCStash.Browser.Common/MarkdownPreview.razor) renders a small
+subset with Razor text encoding. The notebook and report workflows require no remote renderer or HTML injection.
+
 The [Firefox TypeScript configuration](../../src/SOCStash.Browser.Firefox/tsconfig.json) targets
 ES2024 for this browser baseline.
 
 ### State and storage
 
-| Component          | Version                           | Notes                                                      |
-| ------------------ | --------------------------------- | ---------------------------------------------------------- |
-| State management   | In-memory state container service | Non-authoritative view state, in-process                   |
-| Persistence        | IndexedDB                         | Stashes, active-stash pointer, query templates, statistics |
-| Extension settings | `storage.local`                   | User settings only                                         |
+| Component          | Version                           | Notes                                                        |
+| ------------------ | --------------------------------- | ------------------------------------------------------------ |
+| State management   | In-memory state container service | Non-authoritative view state, in-process                     |
+| Persistence        | IndexedDB                         | Stashes, active-stash pointer, query templates, statistics   |
+| Extension settings | `storage.local`                   | User settings, outcome definitions and query library pointer |
 
 The active-stash pointer is stored in the same IndexedDB database as the stashes, so operations
 that change both can commit them in one transaction. See

@@ -2,6 +2,14 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 export type StashRequest =
+  | {
+      type: "stash-insights";
+      insight: unknown;
+      id?: string;
+      creationUrl?: string;
+    }
+  | { type: "stash-note"; id: string; notes: unknown; noteVersion: number }
+  | { type: "stash-bookmarks"; id: string; bookmarks: unknown }
   | { type: "stash-read"; windowId?: number }
   | { type: "stash-create"; creationUrl?: string }
   | { type: "stash-sweep" | "stash-peek" }
@@ -26,11 +34,22 @@ export type StashRequest =
       id: string;
       rename: { expectedName: string | null; name: string };
     }
-  | { type: "stash-delete" | "stash-restore"; id: string; pair: CapturedPair }
+  | {
+      type: "stash-delete" | "stash-restore";
+      id: string;
+      pair: CapturedPair;
+      noteVersion?: number;
+    }
   | { type: "stash-delete-whole"; id: string; deletion: StashDeletion }
-  | { type: "stash-clear"; id: string; pairs: CapturedPair[] }
+  | {
+      type: "stash-clear";
+      id: string;
+      pairs: CapturedPair[];
+      noteVersion?: number;
+    }
   | {
       type: "stash-append-detected";
+      insight?: unknown;
       detectedDraft: {
         key: string;
         value: string;
@@ -41,6 +60,7 @@ export type StashRequest =
     }
   | {
       type: "stash-edit" | "stash-delete-duplicate";
+      noteVersion?: number;
       id: string;
       edit: {
         seq: number;
@@ -52,6 +72,7 @@ export type StashRequest =
     }
   | {
       type: "stash-append";
+      insight?: unknown;
       draft: {
         key: string;
         value: string;
@@ -68,6 +89,8 @@ export type UrlEdit = {
 };
 
 export type StashDeletion = {
+  noteVersion?: number;
+  bookmarks?: { url: string; name: string | null }[];
   creationUrl?: string | null;
   creationUrlSource?: string | null;
   name: string | null;
@@ -90,6 +113,7 @@ export type CapturedPair = {
 };
 
 type Reply = {
+  plan?: import("../capture/insights.js").CapturePlan | null;
   offer?: {
     key: string;
     id: string;

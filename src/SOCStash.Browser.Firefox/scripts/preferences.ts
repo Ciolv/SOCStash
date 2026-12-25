@@ -41,6 +41,11 @@ import {
   exportFile,
   type Library,
 } from "./templates/library.js";
+import {
+  outcomeKey,
+  savedOutcomes,
+  type Outcome,
+} from "./templates/outcomes.js";
 export { translate } from "./activation/controls.js";
 
 const documentType = "socstash-preferences";
@@ -64,7 +69,14 @@ export async function savedTemplates() {
 }
 
 export async function download(templates: string) {
+  const reports = await savedOutcomes();
   const data = {
+    outcomes: {
+      documentType: "socstash-outcome-templates",
+      schemaVersion: 1,
+      templates: reports.items,
+    },
+    bookmarkPrompt: reports.prompt,
     documentType,
     schemaVersion: 1,
     appearance: {
@@ -101,7 +113,25 @@ export function parsePreferences(raw: string) {
     );
   for (const key of ["appearance", "settings", "sites", "templates"])
     if (!data[key]) throw new Invalid("/" + key);
-  if (Object.keys(data).length !== 6) throw new Invalid("/");
+  if (
+    Object.keys(data).some(
+      (key) =>
+        ![
+          "documentType",
+          "schemaVersion",
+          "appearance",
+          "settings",
+          "sites",
+          "templates",
+          "outcomes",
+          "bookmarkPrompt",
+        ].includes(key),
+    )
+  )
+    throw new Invalid("/");
+  if ("bookmarkPrompt" in data && typeof data.bookmarkPrompt !== "boolean")
+    throw new Invalid("/bookmarkPrompt");
+  if ("outcomes" in data && !data.outcomes) throw new Invalid("/outcomes");
   if (!isAppearance(data.appearance.theme))
     throw new Invalid("/appearance/theme");
   if (
@@ -131,6 +161,8 @@ export function parsePreferences(raw: string) {
     settings,
     sites: file.entries,
     templates: JSON.stringify(data.templates),
+    outcomes: JSON.stringify(data.outcomes) as string | undefined,
+    prompt: data.bookmarkPrompt as boolean | undefined,
   };
 }
 
@@ -168,6 +200,7 @@ async function snapshot(input: Incoming, inspector: Inspector) {
     active,
     library,
     address,
+    reports: await savedOutcomes(),
     state,
     expired,
     theme: await theme(),
@@ -239,6 +272,10 @@ function plan({ input, base, decisions }: Pending) {
     })),
     templates: input.templates,
     items: base.library.items,
+    outcomes: input.outcomes,
+    reports: base.reports.items,
+    prompt: input.prompt,
+    previousPrompt: base.reports.prompt,
   };
   return {
     preview,
@@ -301,6 +338,7 @@ async function commit(
   inspector: Inspector,
   items: Library["items"],
   ack: boolean,
+  reports?: Outcome[],
 ) {
   if (!pending) throw new Error();
   const { base, input } = pending;
@@ -314,7 +352,14 @@ async function commit(
   await publish(
     base.address,
     { revision: base.library.revision + 1, items },
-    values,
+    {
+      ...values,
+      [outcomeKey]: {
+        revision: base.reports.revision + 1,
+        items: reports ?? base.reports.items,
+        prompt: input.prompt ?? base.reports.prompt,
+      },
+    },
   );
   cancel();
   return null;
@@ -324,11 +369,12 @@ export function confirm(
   inspector: Inspector,
   items: Library["items"],
   ack: boolean,
+  reports?: Outcome[],
 ) {
   return navigator.locks.request(settingsKey, () =>
     navigator.locks.request(resumeKey, () =>
       navigator.locks.request("preferences", () =>
-        commit(inspector, items, ack),
+        commit(inspector, items, ack, reports),
       ),
     ),
   );

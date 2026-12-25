@@ -90,7 +90,7 @@ public sealed class StashCommands(TimeProvider clock)
         var now = clock.GetUtcNow();
         var stash = new Stash(Guid.NewGuid(), number, now, [],
             CreationUrl: url, CreationUrlSource: url is null ? null : "observed", CreatedAt: now);
-        return new StashState(stash.Id, [.. existing, stash], number);
+        return new StashState(stash.Id, [.. existing, stash], number) { Insights = state?.Insights };
     }
 
     public static StashUrlResult EditUrl(
@@ -117,7 +117,8 @@ public sealed class StashCommands(TimeProvider clock)
         var active = id == state.ActiveId;
         if (active != expected.Active || target.Name != expected.Name || target.Pinned != expected.Pinned ||
             target.CreationUrl != expected.CreationUrl || target.CreationUrlSource != expected.CreationUrlSource ||
-            !target.Pairs.SequenceEqual(expected.Pairs))
+            !target.Pairs.SequenceEqual(expected.Pairs) || target.NoteVersion != expected.NoteVersion ||
+            !target.Bookmarks.SequenceEqual(expected.Bookmarks ?? []))
             return new(StashDeletionStatus.Conflict, state);
 
         var remaining = state with
@@ -177,14 +178,18 @@ public sealed class StashCommands(TimeProvider clock)
         return AppendValidated(Read(state), normalized, state is null, "selection");
     }
 
-    public CaptureResult AppendDetected(StashState? state, DetectedCaptureDraft draft)
+    public CaptureResult AppendDetected(StashState? state, DetectedCaptureDraft draft) =>
+        AppendField(state, draft, automatic: false);
+
+    internal CaptureResult AppendField(StashState? state, DetectedCaptureDraft draft, bool automatic)
     {
         var key = draft.Key.Trim();
-        if (key.EndsWith(':')) key = key[..^1].TrimEnd();
+        // Automatic candidates use the normalized display key from the recommendation list.
+        if (!automatic && key.EndsWith(':')) key = key[..^1].TrimEnd();
         var normalized = new CaptureDraft(key, draft.Value.Trim(), draft.SourceUrl, draft.PageTitle,
             draft.RawType);
         if (Validate(normalized) is { } error) return new(error, state);
-        return AppendValidated(Read(state), normalized, state is null, "click");
+        return AppendValidated(Read(state), normalized, state is null, automatic ? "automatic" : "click");
     }
 
     public EditResult Edit(StashState state, Guid stashId, int seq, string expectedKey, string expectedValue,
@@ -315,9 +320,17 @@ public sealed class StashCommands(TimeProvider clock)
         return new(CaptureStatus.Saved, Replace(state, updated), stash.Number, initialized);
     }
 
-    private static StashState Replace(StashState state, Stash replacement) =>
-        state with
+    internal static StashState Replace(StashState state, Stash replacement)
+    {
+        if (replacement.Notes is { } note)
+        {
+            var refreshed = note.Refresh(replacement.Pairs);
+            if (!note.SameContent(refreshed))
+                replacement = replacement with { Notes = refreshed, NoteVersion = replacement.NoteVersion + 1 };
+        }
+        return state with
         {
             Stashes = state.Stashes.Select(stash => stash.Id == replacement.Id ? replacement : stash).ToArray()
         };
+    }
 }

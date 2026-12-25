@@ -1,0 +1,79 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+@implements IDisposable
+
+<section class="workspace-only notebook-panel" aria-label="@Label("noteTitle")">
+    <button type="button" aria-expanded="@(_open ? "true" : "false")" aria-controls="note-body"
+            @onclick="Toggle">@Label("noteTitle")</button>
+    <div id="note-body" hidden="@(!_open)">
+        @if (_open)
+        {
+            var resolved = _draft.Resolve(Active.Pairs, key => NoteMacros.Resolve(key, Active, ActiveName));
+            <div class="note-actions">
+                <button type="button" @onclick="SwitchView">@Label(_preview ? "noteEdit" : "notePreview")</button>
+                <button type="button" disabled="@(_draft.Source.Length == 0 || resolved is null)"
+                        @onclick="CopyAsync">@Label("noteCopy")</button>
+            </div>
+            @if (_preview)
+            {
+                @if (resolved is not null)
+                {
+                    <MarkdownPreview Source="@resolved" />
+                }
+            }
+            else
+            {
+                <label for="notebook">@Label("noteSource")</label>
+                <p id="note-help">@Label("noteHelp")</p>
+                <textarea id="notebook" rows="7" @ref="_field" value="@_draft.Source"
+                          aria-describedby="note-help" @onblur="Complete"></textarea>
+                <div class="note-actions">
+                    <button type="button" disabled="@(_undo.Count == 0)"
+                            @onclick="() => History(false)">@Label("noteUndo")</button>
+                    <button type="button" disabled="@(_redo.Count == 0)"
+                            @onclick="() => History(true)">@Label("noteRedo")</button>
+                    <button type="button" aria-expanded="@(_picker ? "true" : "false")"
+                            disabled="@(Active.Pairs.Count == 0)" @onclick="TogglePicker">
+                        @Label("notePicker")
+                    </button>
+                </div>
+                @if (_picker)
+                {
+                    <ul class="note-values" aria-label="@Label("notePicker")">
+                        @foreach (var pair in Suggestions())
+                        {
+                            <li>
+                                <button type="button" @onclick="() => InsertAsync(pair)">
+                                    @pair.Position. @pair.Key = @pair.Value
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+            @if (resolved is null)
+            {
+                <Notification Inline Alert Message="@Label("noteBroken")" />
+                @foreach (var reference in Broken())
+                {
+                    <code>@_draft.Source.Substring(reference.Start, reference.Length)</code>
+                }
+            }
+            @if (_failed)
+            {
+                <Notification Inline Alert Message="@Label("noteFailure")" />
+                <button type="button" @onclick="RetryAsync">@Label("noteRetry")</button>
+            }
+            else
+            {
+                <small role="status">@Label(_saving ? "noteSaving" : "noteSaved")</small>
+            }
+            @if (_manual is not null)
+            {
+                <textarea readonly aria-label="@Label("noteCopy")" value="@_manual"></textarea>
+            }
+        }
+    </div>
+</section>

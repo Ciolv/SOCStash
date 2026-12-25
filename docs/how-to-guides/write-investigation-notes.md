@@ -1,0 +1,44 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Write investigation notes
+
+Open the sidebar and select the stash for your investigation. Choose **Investigation notebook**.
+Write Markdown in the editor. Changes save automatically and count as activity for that stash.
+Wait for **Saved** before closing Firefox. Pin the stash if you need to keep it beyond the idle period.
+
+## Refer to evidence
+
+1. Place the caret where you want the captured value to appear.
+2. Choose **Insert a captured value**, or type `{{` followed by part of the key.
+3. Choose a capture by number, key and value. For example, `{{host.name#2}}` points to the second
+   row of the stash, even if it is the first row with that key.
+4. Choose **Preview** to check the resolved report. Choose **Copy Markdown** to copy the Markdown
+   with the actual values. Check the destination before pasting sensitive evidence.
+
+![Notebook with field references in the Markdown source](../images/user/notebook.png)
+
+Typing a captured value such as `server-03` and then a space creates the reference automatically.
+A complete match takes priority over a shorter prefix. For identical values the first matching
+row wins. Use the picker to select another row. Use **Undo edit** to keep the literal or
+**Redo edit** to restore the reference. The edit history lasts only while this notebook is open.
+
+The preview supports headings, emphasis, lists and code. HTML stays text. Previewing a report
+does not fetch linked content. Copied Markdown contains values exactly as captured.
+
+## Keep references valid
+
+Editing a key or deleting an earlier capture updates its token. Editing the referenced value
+changes the preview and copied output. If you delete a referenced row or clear all captures,
+SOCStash warns you first. After deletion, even an identical new capture cannot repair the link.
+Use the deletion toast’s **Undo** to restore the original row, or remove the broken token and
+choose a new capture. Copy stays unavailable while a reference is broken.
+
+A failed save leaves the draft visible. **Retry save** after a temporary failure. If another
+sidebar saved newer text, copy your draft manually before reloading and reconcile both versions.
+Deleting the stash or letting it expire removes the notebook. Settings exports exclude it.
+
+See [Write an outcome](write-an-outcome.md) to reuse report structures across investigations.

@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+using Bunit;
+using SOCStash.Browser.Firefox.Stashes;
+using SOCStash.Core.Stashes;
+using SOCStash.Core.Templates;
+
+namespace SOCStash.Sidebar.Tests;
+
+public sealed class OutcomePanelTests : BunitContext
+{
+    private static readonly Stash Active = new(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, [])
+    {
+        Notes = Notebook.Literal("Existing")
+    };
+
+    [Fact]
+    public void StashSwitchWithdrawsPendingOverwriteAndHidesRestrictedOutcomes()
+    {
+        Setup(new OutcomeTemplate("Only here", "Template", ["test.site"]));
+        var writes = 0;
+        var panel = Render<OutcomePanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.Groups, ["test.site"]).Add(p => p.GroupPattern, "test.site")
+            .Add(p => p.ActiveName, "A")
+            .Add(p => p.SaveNotes, (_, _) => Task.FromResult(++writes > 0)));
+        panel.Find("[aria-label='outcomeInsert Only here']").Click();
+        Assert.Contains("outcomeOverwrite", panel.Markup, StringComparison.Ordinal);
+        panel.Render(builder => builder.Add(p => p.Active, Active with { Id = Guid.NewGuid() })
+            .Add(p => p.GroupPattern, "other.test"));
+        Assert.DoesNotContain("outcomeOverwrite", panel.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Only here", panel.Markup, StringComparison.Ordinal);
+        Assert.Equal(0, writes);
+    }
+
+    [Fact]
+    public void InterveningNoteWriteWithdrawsPendingOverwrite()
+    {
+        Setup(new OutcomeTemplate("Report", "Edited", []));
+        var panel = Render<OutcomePanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.Groups, []).Add(p => p.ActiveName, "A")
+            .Add(p => p.SaveNotes, (_, _) => throw new InvalidOperationException()));
+        panel.Find("[aria-label='outcomeInsert Report']").Click();
+        Assert.Contains("outcomeOverwrite", panel.Markup, StringComparison.Ordinal);
+        panel.Render(builder => builder.Add(p => p.Active,
+            Active with { NoteVersion = 1, Notes = Notebook.Literal("New") }));
+        Assert.DoesNotContain("outcomeOverwrite", panel.Markup, StringComparison.Ordinal);
+        Assert.Contains("tplChanged", panel.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UnsafeCurrentTabFallsBackToManualEntryWithoutSaving()
+    {
+        var module = Setup();
+        module.Setup<Bookmark?>("currentLink").SetResult(new("file:///private", "Restricted"));
+        var writes = 0;
+        var panel = Render<BookmarkPanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.SaveBookmarks, (_, _) => Task.FromResult(++writes > 0)));
+        panel.Find("button.primary").Click();
+        Assert.Contains("bookmarkUnavailable", panel.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("private", panel.Markup, StringComparison.Ordinal);
+        Assert.Single(panel.FindAll("input[type=url]"));
+        Assert.Equal(0, writes);
+    }
+
+    private BunitJSModuleInterop Setup(params OutcomeTemplate[] items)
+    {
+        var module = JSInterop.SetupModule("./js/templates/outcomes.js");
+        module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult([]);
+        module.Setup<int>("observeOutcomes", _ => true).SetResult(1);
+        module.SetupVoid("unobserveOutcomes", _ => true).SetVoidResult();
+        module.Setup<WorkflowPanel.Library>("savedOutcomes").SetResult(new(1, items, true));
+        return module;
+    }
+}

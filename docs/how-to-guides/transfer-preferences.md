@@ -12,7 +12,8 @@ Choose **Export settings**. Check that Firefox downloaded `socstash-preferences-
 ![Transfer all settings offers separate buttons for importing and exporting settings](../images/user/preferences.png)
 
 Keep this file private. It contains literal template text, managed site patterns, URL queries,
-aliases and muted hosts. It excludes stashes, captured pairs, unsaved drafts and browser grants.
+aliases, muted hosts, Markdown outcome sources and the bookmark naming preference.
+It excludes stashes, captured pairs, notebook entries, bookmarked URLs, unsaved drafts and browser grants.
 
 ## Review a merge
 
@@ -31,7 +32,8 @@ If the file is rejected, check the reported section and field. A newer format ma
 
 ## Transfer just one section
 
-Use **Stash groups**, [Managed sites](transfer-managed-sites.md) or [Query templates](use-query-templates.md).
+Use **Stash groups**, [Managed sites](transfer-managed-sites.md), [Query templates](use-query-templates.md)
+or [Outcome templates](write-an-outcome.md).
 Each accepts its own file.
 
 In **Stash groups**, choose **Export groups** to save `socstash-groups-v1.json`. It includes

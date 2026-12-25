@@ -4,6 +4,7 @@
 import { expect, it } from "vitest";
 import Ajv2020 from "ajv/dist/2020";
 import preferencesSchema from "../../src/SOCStash.Browser.Firefox/wwwroot/preferences-v1.schema.json";
+import outcomes from "../../src/SOCStash.Browser.Firefox/wwwroot/outcome-templates-v1.schema.json";
 import single from "../../src/SOCStash.Browser.Firefox/wwwroot/query-templates-v1.schema.json";
 import multi from "../../src/SOCStash.Browser.Firefox/wwwroot/query-templates-v2.schema.json";
 import { appearance } from "../../src/SOCStash.Browser.Firefox/scripts/activation/theme";
@@ -107,6 +108,8 @@ it("keeps complete files separate from the standalone documents", () => {
 
 it.each([
   [{ schemaVersion: 2 }, "/schemaVersion"],
+  [{ bookmarkPrompt: "false" }, "/bookmarkPrompt"],
+  [{ outcomes: null }, "/outcomes"],
   [{ appearance: { theme: "auto" } }, "/appearance/theme"],
   [{ settings: { ...settings, resume: undefined } }, "/settings/resume"],
   [{ settings: { ...settings, pools: undefined } }, "/settings/pools"],
@@ -143,3 +146,22 @@ it.each([
     expect(result).toEqual({ field: "/settings/pools", poolConflict });
   },
 );
+
+it("keeps bookmark naming preferences and group restrictions in complete exports", () => {
+  const valid = new Ajv2020().compile(outcomes);
+  const template = { name: "Report", body: "{{notes}}", groups: ["lab.test"] };
+  const doc = {
+    documentType: "socstash-outcome-templates",
+    schemaVersion: 1,
+    templates: [template],
+  };
+  expect(valid(doc)).toBe(true);
+  expect(
+    valid({ ...doc, templates: [{ ...template, notes: "private" }] }),
+  ).toBe(false);
+  const parsed = parsePreferences(
+    JSON.stringify({ ...file, outcomes: doc, bookmarkPrompt: false }),
+  );
+  expect(parsed.prompt).toBe(false);
+  expect(JSON.parse(parsed.outcomes!)).toEqual(doc);
+});

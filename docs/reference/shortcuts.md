@@ -23,10 +23,13 @@ Check **Manage Extension Shortcuts** in Firefox if the new stash shortcut is una
 
 ## In the sidebar
 
-| Keys                    | Action                                      |
-| ----------------------- | ------------------------------------------- |
-| Ctrl+C (Cmd+C on macOS) | Copy the focused pair or the selected text. |
-| Shift+F10               | Open **Field actions** on the focused row.  |
-| F2                      | Edit the focused name or value.             |
-| Enter / Escape          | Save / cancel the edit.                     |
-| Tab while editing       | Save and move to the next field.            |
+| Keys                    | Action                                               |
+| ----------------------- | ---------------------------------------------------- |
+| Ctrl+C (Cmd+C on macOS) | Copy the focused pair or the selected text.          |
+| Shift+F10               | Open **Field actions** on the focused row.           |
+| F2                      | Edit the focused name or value.                      |
+| Enter / Escape          | Save / cancel the edit.                              |
+| Tab while editing       | Save and move to the next field.                     |
+| Ctrl+Z (Cmd+Z on macOS) | Undo an edit in the open notebook.                   |
+| Ctrl+Y or Ctrl+Shift+Z  | Redo a notebook edit.                                |
+| `{{` in the notebook    | List captures. Type to filter and use Tab to choose. |

@@ -4,10 +4,10 @@
 
 import { writer } from "../transfer-lock.js";
 export { translate } from "../activation/controls.js";
-export { writePairText } from "../stashes/sidebar.js";
+export { writePairText, updateInsights } from "../stashes/sidebar.js";
 
 type Body = { languageId: string; body: string };
-type Source = { name: string; bodies: Body[] };
+type Source = { localId?: string; name: string; bodies: Body[] };
 type Stored = {
   revision: number;
   items: (Source | ({ name: string } & Body))[];

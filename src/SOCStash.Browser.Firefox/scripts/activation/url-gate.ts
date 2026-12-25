@@ -7,6 +7,7 @@
     start(check: () => boolean): void;
     setTheme(theme: import("./theme.js").Appearance): void;
     setPosition(position: import("./theme.js").ToastPosition): void;
+    refreshFields?(): void;
     stop(): void;
     interrupt(): void;
     feedback(
@@ -70,6 +71,8 @@
         // Clear idle overlays even if history notifications are delayed.
         timer = setInterval(allowed, 100);
         scope.socstashCapture?.start(allowed);
+      } else if (message.type === "refresh-fields" && allowed()) {
+        scope.socstashCapture?.refreshFields?.();
       } else if (message.type === "capture-theme" && allowed()) {
         scope.socstashCapture?.setTheme(message.theme);
       } else if (message.type === "capture-position" && allowed()) {

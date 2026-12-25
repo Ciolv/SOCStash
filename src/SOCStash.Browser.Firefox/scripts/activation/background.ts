@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { captureGroup, observeFields } from "../capture/insights.js";
+import { settingsKey } from "../stashes/groups.js";
 import { createToolbar } from "./toolbar.js";
 import { resumeKey } from "../stashes/time-settings.js";
 import { createPairSessions, pairPort } from "../stashes/pair-session.js";
@@ -144,7 +146,18 @@ function isSidebar(url: string | undefined) {
   return url === browser.runtime.getURL("index.html");
 }
 
+function refreshFields(ports: Iterable<Port>) {
+  for (const port of ports) {
+    try {
+      port.postMessage({ type: "refresh-fields" });
+    } catch {
+      // The authorized document has closed.
+    }
+  }
+}
+
 function notifyStashes() {
+  for (const ports of instruments.values()) refreshFields(ports);
   resume.clearOffers();
   void browser.runtime
     .sendMessage({ type: "stash-changed" })
@@ -165,6 +178,10 @@ browser.runtime.onMessage.addListener((message, sender) => {
   }
   if (message.type === "sites-import" || message.type === "sites-export")
     return coordinator.transfer(message, isSidebar(sender.url));
+  if (message.type === "observe-fields")
+    return observeFields(browser, coordinator, retention, sender, message);
+  if (message.type === "stash-insights")
+    return isSidebar(sender.url) ? retention.run(message) : undefined;
   let reply: Promise<unknown> | undefined;
   if (
     message.type === "stash-append" ||
@@ -178,14 +195,17 @@ browser.runtime.onMessage.addListener((message, sender) => {
       sender,
       expected,
       async (sourceUrl, authorize) => {
+        const insight = await captureGroup(sourceUrl).catch(() => undefined);
         const command =
           message.type === "stash-append"
             ? {
                 type: message.type,
+                insight,
                 draft: { ...message.draft, sourceUrl },
               }
             : {
                 type: message.type,
+                insight,
                 detectedDraft: { ...message.detectedDraft, sourceUrl },
               };
         const { status, stashNumber, stashName, initialized } =
@@ -253,6 +273,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
           : { status: "Unavailable" };
       })();
     }
+  } else if (
+    message.type === "stash-note" ||
+    message.type === "stash-bookmarks"
+  ) {
+    if (isSidebar(sender.url)) reply = retention.run(message);
   } else if (message.type === "stash-url-edit") {
     if (isSidebar(sender.url) && message.urlEdit.url === null)
       reply = retention.run(message);
@@ -381,7 +406,10 @@ browser.runtime.onConnect.addListener((port) => {
                   }
                 : { type: "capture-idle" },
             );
-            if (allowedUrl) toolbar.ready(documentId, port);
+            if (allowedUrl) {
+              toolbar.ready(documentId, port);
+              refreshFields([port]);
+            }
           } catch {
             forget();
           }
@@ -423,6 +451,8 @@ browser.permissions.onAdded.addListener((added) => {
 browser.permissions.onRemoved.addListener(reconcile);
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local") {
+    if (settingsKey in changes)
+      for (const ports of instruments.values()) refreshFields(ports);
     captureTheme.changed(changes);
     capturePosition.changed(changes);
   }

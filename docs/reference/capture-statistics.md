@@ -1,0 +1,108 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Local capture statistics and assistance
+
+These rules cover items 35 and 37–40. Use the existing URL groups, capture permissions and Ctrl gesture.
+
+## STAT-01: Group usage history
+
+**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `GRP-02`, `CAP-05`, `TPL-01` ·
+**Trace:** items 35, 37, 39
+
+**Statement**
+
+1. A successful manual or automatic capture MUST increment one field-name count for the source URL group.
+   Duplicates, previews, failures, edits and undo MUST NOT increment it. Automatic counts MUST remain distinguishable.
+2. The provisional default enables collection only for configured URL groups. Confirm this default before release.
+   Use GRP-02 precedence and the stable group identifier.
+   Keep the UTC day, field name or local template ID, group, capture mode, optional alert name and count.
+   Statistics MUST NOT include captured field values, source URLs, rendered queries or page titles.
+3. Retain the current UTC date and preceding three calendar months, pruning older days on the next transaction.
+   Stash deletion and expiry MUST leave usage intact. History MUST stay in local storage outside preference transfer.
+4. Preferences MUST provide a collection switch, inspection, text filtering, selective deletion and confirmed reset.
+   Pausing collection and resetting counts MUST preserve group controls.
+
+**Rationale**
+
+Usage outlives the records that produced it. A limited local history gives analysts an inspectable basis
+for recommendations without retaining copies of investigation values.
+
+## STAT-02: Highlight frequently captured fields
+
+**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `STAT-01`, `CAP-03` ·
+**Trace:** item 35
+
+**Statement**
+
+Rank exact field names across all alerts and capture modes in the URL group by descending count, then ordinal name.
+Exclude blocked fields before taking ten. Add explicit highlight names. Exclusions win over all overrides.
+The Ctrl overlay MUST distinguish these names by shape and colour. The keyboard chooser MUST announce them in text.
+
+**Rationale**
+
+Consistent recommendations across alerts reduce the time required to find common fields.
+A second visual cue and text in the chooser keep the distinction accessible.
+
+## STAT-03: Suggest query templates
+
+**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `STAT-01`, `TPL-02`, `LANG-04` ·
+**Trace:** item 37
+
+**Statement**
+
+When the search is empty, a grouped stash MUST show at most three supported, pool-eligible templates.
+Prefer complete placeholder coverage, then a matching effective language, then successful group copy count,
+then partial coverage and alphabetical name. Prefer the selected body when available, otherwise evaluate
+the best eligible language. A renamed template MUST retain its local ID. Cancelled or failed copies MUST NOT count.
+Keep the existing name search and ungrouped session fallback.
+
+**Rationale**
+
+A query that can be filled from the current investigation is immediately useful. Group usage distinguishes
+templates with similar coverage. Local IDs keep that history through renames.
+
+## STAT-04: Recognize and correct alert names
+
+**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `CAP-01`, `CAP-03`, `STAT-01` ·
+**Trace:** items 38, 39
+
+**Statement**
+
+Detect visible alert names at creation and as the authorized foreground document changes.
+Use explicit alert-name fields and Kibana Security rule fields recognized by the capture profiles.
+The active stash MUST support multiple distinct names in an initially collapsed editor.
+A removed name MUST stay suppressed in that stash unless explicitly restored.
+Attribute usage to the matching row or an unambiguous single alert. Never infer alert identity from hidden data.
+
+**Rationale**
+
+A case can include several alerts. Analysts need to correct names, and ambiguous fields should not
+be attributed to an arbitrary alert.
+
+## STAT-05: Capture visible fields automatically
+
+**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `STAT-02`, `STAT-04`, `GRP-01`, `CAP-07` ·
+**Trace:** item 40
+
+**Statement**
+
+1. Automatic capture defaults on per URL group. Require a live, authorized and active top-level document in the
+   focused window and a unique active stash with the matching GRP-01 record identity.
+   Different Kibana cases and individual alert flyouts MUST remain separate. Recheck access and identity on write.
+2. Use STAT-02's ten ranked names plus explicit automatic names, subject to exclusions. Highlight-only overrides do
+   not imply automatic capture. Observe visible candidates at authorization and after scrolling or content changes.
+3. Append distinct pairs through the existing capture rules. Preserve existing pairs and allow new values per key.
+   Remember removed and edited key-value combinations as stash-scoped digests so automation never restores them.
+   Discard this memory with the stash. Manual capture remains available.
+4. Successful automatic captures MUST count as activity. Show one CAP-07 success toast per nonempty batch and
+   no confirmation prompt. Record `captureMethod = "automatic"` and the complete source location.
+   Do not send history, stored values or other investigation data to the page.
+
+**Rationale**
+
+A foreground record check limits unattended capture to the investigation on screen. Remembering removed
+combinations protects manual corrections while allowing new evidence under the same key.

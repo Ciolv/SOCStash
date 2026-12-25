@@ -6,6 +6,7 @@ namespace SOCStash.Core.Stashes;
 
 public sealed record StashState(Guid ActiveId, IReadOnlyList<Stash> Stashes, int LastIssuedNumber = 0)
 {
+    public CaptureInsights? Insights { get; init; }
     public long GroupRevision { get; init; }
 }
 
@@ -21,7 +22,13 @@ public sealed record Stash(
     string? CreationUrlSource = null,
     string? LanguageOverrideId = null,
     int? FallbackNumber = null,
-    DateTimeOffset? CreatedAt = null);
+    DateTimeOffset? CreatedAt = null,
+    StashSignals? Signals = null)
+{
+    public Notebook? Notes { get; init; }
+    public long NoteVersion { get; init; }
+    public Bookmark[] Bookmarks { get; init; } = [];
+}
 
 public enum StashUrlStatus { Saved, Missing, Conflict, Owned }
 

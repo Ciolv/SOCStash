@@ -96,12 +96,16 @@ it("shares the saved appearance and live changes only with active documents", as
   });
   const authorize = mocks.connect.mock.calls[0][3];
   authorize(url);
-  expect(postMessage).toHaveBeenLastCalledWith({
-    type: "capture-ready",
-    url,
-    theme: "dark",
-    position: "top-left",
-  });
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "refresh-fields" });
+  expect(postMessage).toHaveBeenNthCalledWith(
+    postMessage.mock.calls.length - 1,
+    {
+      type: "capture-ready",
+      url,
+      theme: "dark",
+      position: "top-left",
+    },
+  );
   change({ "socstash.appearance": { newValue: "light" } }, "local");
   expect(postMessage).toHaveBeenLastCalledWith({
     type: "capture-theme",
@@ -120,12 +124,16 @@ it("shares the saved appearance and live changes only with active documents", as
   );
   expect(postMessage).not.toHaveBeenCalled();
   authorize(url);
-  expect(postMessage).toHaveBeenLastCalledWith({
-    type: "capture-ready",
-    url,
-    theme: "system",
-    position: "bottom-right",
-  });
+  expect(postMessage).toHaveBeenLastCalledWith({ type: "refresh-fields" });
+  expect(postMessage).toHaveBeenNthCalledWith(
+    postMessage.mock.calls.length - 1,
+    {
+      type: "capture-ready",
+      url,
+      theme: "system",
+      position: "bottom-right",
+    },
+  );
 });
 
 it("routes activation commands and reconciles startup, grants, revocation, and settings changes", async () => {
@@ -380,4 +388,44 @@ it("only returns a close-time recovery to the sidebar for the editing window", a
     status: "Conflict",
   });
   await expect(receive(request, sender)).resolves.toBeUndefined();
+});
+
+it("rechecks the active window, exact tab and grant before observing the live document", async () => {
+  const receive = await handler();
+  let active = true;
+  let focused = true;
+  let granted = true;
+  const url = "https://example.test/record";
+  const sender = { url, tab: { id: 8 }, documentId: "current", frameId: 0 };
+  browser.tabs.get = async () => ({ active, url, windowId: 2 });
+  browser.windows = { getCurrent: async () => ({ id: 2, focused }) };
+  const action = { type: "observe-fields", url };
+  const plan = { token: "plan", highlight: [], automatic: [], added: 0 };
+  mocks.capturePage.mockImplementation((_sender, _expected, job) =>
+    job(url, async () => granted),
+  );
+  mocks.dispatch.mockResolvedValue({
+    state: { insights: "private", stashes: [{ name: "private" }] },
+    plan,
+    changed: false,
+  });
+  await expect(receive(action, sender)).resolves.toEqual(plan);
+  const [command, authorize] = mocks.dispatch.mock.calls[0];
+  expect(command.insight.group).toBe("");
+  expect(await authorize()).toBe(true);
+  focused = false;
+  expect(await authorize()).toBe(false);
+  focused = true;
+  active = false;
+  expect(await authorize()).toBe(false);
+  active = true;
+  granted = false;
+  expect(await authorize()).toBe(false);
+  granted = true;
+  browser.tabs.get = async () => ({ active, url: url + "?other", windowId: 2 });
+  expect(await authorize()).toBe(false);
+  expect(
+    receive({ type: "stash-insights", insight: { action: "reset" } }, sender),
+  ).toBeUndefined();
+  expect(mocks.dispatch).toHaveBeenCalledOnce();
 });

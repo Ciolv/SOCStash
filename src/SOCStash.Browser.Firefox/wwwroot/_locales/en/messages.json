@@ -449,11 +449,21 @@
   "captureFailed": {
     "message": "Could not confirm the save. Check the stash before trying again."
   },
-  "stashSwitch": { "message": "Switch stash, active: {0}" },
-  "stashActions": { "message": "Actions for {0}" },
-  "stashUnpin": { "message": "Unpin" },
-  "stashFields": { "message": "Captured fields" },
-  "stashCopyShort": { "message": "Copy all" },
+  "stashSwitch": {
+    "message": "Switch stash, active: {0}"
+  },
+  "stashActions": {
+    "message": "Actions for {0}"
+  },
+  "stashUnpin": {
+    "message": "Unpin"
+  },
+  "stashFields": {
+    "message": "Captured fields"
+  },
+  "stashCopyShort": {
+    "message": "Copy all"
+  },
   "stashHeading": {
     "message": "Stashes"
   },
@@ -1146,5 +1156,281 @@
   },
   "detectedFailed": {
     "message": "Could not confirm the capture. Check the stash before trying again."
+  },
+  "tplSuggested": {
+    "message": "Suggested for this group"
+  },
+  "noteTitle": {
+    "message": "Investigation notebook"
+  },
+  "noteEdit": {
+    "message": "Edit notes"
+  },
+  "noteSource": {
+    "message": "Markdown notes"
+  },
+  "notePicker": {
+    "message": "Insert a captured value"
+  },
+  "noteCopy": {
+    "message": "Copy Markdown"
+  },
+  "noteCopied": {
+    "message": "Markdown copied."
+  },
+  "notePreview": {
+    "message": "Preview"
+  },
+  "noteUndo": {
+    "message": "Undo edit"
+  },
+  "noteRedo": {
+    "message": "Redo edit"
+  },
+  "noteBroken": {
+    "message": "Some references are unavailable. Replace or remove them before copying."
+  },
+  "noteWarning": {
+    "message": "The notebook refers to this capture. Removing it breaks its references."
+  },
+  "noteContinue": {
+    "message": "Continue"
+  },
+  "noteFailure": {
+    "message": "The notebook could not be saved. Copy your edits before reloading the sidebar."
+  },
+  "noteSaving": {
+    "message": "Saving…"
+  },
+  "noteSaved": {
+    "message": "Saved"
+  },
+  "noteCopyFailed": {
+    "message": "Copy failed. Select and copy the Markdown below."
+  },
+  "noteHelp": {
+    "message": "Type {{ to insert a capture. Complete values become references automatically."
+  },
+  "noteRetry": {
+    "message": "Retry save"
+  },
+  "outcomeTitle": {
+    "message": "Outcome templates"
+  },
+  "outcomeNew": {
+    "message": "New outcome"
+  },
+  "outcomeBody": {
+    "message": "Markdown source"
+  },
+  "outcomeHint": {
+    "message": "Use {{user.name}} or {{timestamp#1}} for the first match. Notes track the original field."
+  },
+  "outcomeGlobal": {
+    "message": "All groups"
+  },
+  "outcomeGroups": {
+    "message": "Limit to selected URL groups"
+  },
+  "outcomeEmpty": {
+    "message": "No outcomes match this stash."
+  },
+  "outcomeFile": {
+    "message": "Choose a valid version 1 outcome template file."
+  },
+  "outcomeSyntax": {
+    "message": "Check the braces and quoted keys in the Markdown source."
+  },
+  "outcomeIssue": {
+    "message": "Cannot resolve {0}. Check the key and add #1, #2 or another occurrence for repeated values."
+  },
+  "outcomeMissing": {
+    "message": "Review missing references in notes before copying."
+  },
+  "outcomeBlank": {
+    "message": "Nothing to copy. The resolved outcome is empty."
+  },
+  "outcomeInsert": {
+    "message": "Insert into notes"
+  },
+  "outcomeChoose": {
+    "message": "These notes already contain text. How should the outcome be inserted?"
+  },
+  "outcomeAppend": {
+    "message": "Append"
+  },
+  "outcomeOverwrite": {
+    "message": "Overwrite"
+  },
+  "outcomeInserted": {
+    "message": "Outcome inserted into notes."
+  },
+  "outcomeManage": {
+    "message": "Manage outcomes"
+  },
+  "outcomeExport": {
+    "message": "Export selected"
+  },
+  "outcomeSelect": {
+    "message": "Select for export"
+  },
+  "outcomeUnavailable": {
+    "message": "Unavailable group"
+  },
+  "outcomeRemove": {
+    "message": "Delete this outcome template?"
+  },
+  "outcomeTokens": {
+    "message": "Available placeholders"
+  },
+  "outcomeReview": {
+    "message": "Review the saved URL groups and template sources before importing."
+  },
+  "outcomeLimit": {
+    "message": "Select at least one group or choose All groups."
+  },
+  "bookmarkTitle": {
+    "message": "Bookmarks"
+  },
+  "bookmarkCurrent": {
+    "message": "Current tab"
+  },
+  "bookmarkManual": {
+    "message": "Enter URL"
+  },
+  "bookmarkUrl": {
+    "message": "URL"
+  },
+  "bookmarkName": {
+    "message": "Name (optional)"
+  },
+  "bookmarkPrompt": {
+    "message": "Ask for a name when bookmarking"
+  },
+  "bookmarkRename": {
+    "message": "Rename bookmark"
+  },
+  "bookmarkOpen": {
+    "message": "Open in a new tab"
+  },
+  "bookmarkRemove": {
+    "message": "Remove bookmark"
+  },
+  "bookmarkUp": {
+    "message": "Move up"
+  },
+  "bookmarkDown": {
+    "message": "Move down"
+  },
+  "bookmarkSave": {
+    "message": "Save bookmark"
+  },
+  "bookmarkDuplicate": {
+    "message": "This exact URL is already bookmarked in this stash."
+  },
+  "bookmarkInvalid": {
+    "message": "Enter an HTTP or HTTPS URL without credentials or spaces."
+  },
+  "bookmarkUnavailable": {
+    "message": "Firefox cannot read this tab’s URL. Enter it manually."
+  },
+  "bookmarkFailure": {
+    "message": "Could not open this bookmark."
+  },
+  "bookmarkDone": {
+    "message": "Bookmarks updated."
+  },
+  "bookmarkChanged": {
+    "message": "The bookmarks changed. Review them and try again."
+  },
+  "bookmarkStored": {
+    "message": "Bookmark preference saved."
+  },
+  "automaticSaved": {
+    "message": "Automatically captured {0}."
+  },
+  "recommendedField": {
+    "message": "Recommended"
+  },
+  "insightTitle": {
+    "message": "Capture assistance"
+  },
+  "insightPrivacy": {
+    "message": "Keep counts for three months, excluding field values. Deleting a stash keeps its counts."
+  },
+  "insightCollect": {
+    "message": "Collect field and query counts"
+  },
+  "insightAuto": {
+    "message": "Automatically capture visible fields for the active record"
+  },
+  "insightGroup": {
+    "message": "URL group"
+  },
+  "insightExclude": {
+    "message": "Never recommend or automatically capture"
+  },
+  "insightAlways": {
+    "message": "Always highlight"
+  },
+  "insightManual": {
+    "message": "Always capture when automatic capture is on"
+  },
+  "insightHelp": {
+    "message": "Enter one exact field name per line. Exclusions take priority. Dashed outlines mark recommended fields."
+  },
+  "insightFilter": {
+    "message": "Filter counts by group, field, template or alert"
+  },
+  "insightHistory": {
+    "message": "Usage history"
+  },
+  "insightEmpty": {
+    "message": "No matching counts."
+  },
+  "insightAutoCount": {
+    "message": "Automatic"
+  },
+  "insightManualCount": {
+    "message": "Manual"
+  },
+  "insightQuery": {
+    "message": "Query"
+  },
+  "insightDelete": {
+    "message": "Delete count"
+  },
+  "insightReset": {
+    "message": "Reset all counts"
+  },
+  "insightConfirm": {
+    "message": "Delete all usage counts for every group?"
+  },
+  "insightSaved": {
+    "message": "Capture settings updated."
+  },
+  "insightFailed": {
+    "message": "Could not save your changes. Check the current settings and try again."
+  },
+  "insightGroupNeeded": {
+    "message": "Create a URL group to configure capture assistance."
+  },
+  "insightAlerts": {
+    "message": "Alert names"
+  },
+  "insightAlertHelp": {
+    "message": "Enter one alert name per line. Removing a detected name keeps it from returning automatically."
+  },
+  "insightSave": {
+    "message": "Save"
+  },
+  "insightCancel": {
+    "message": "Cancel"
+  },
+  "insightInvalid": {
+    "message": "Use up to 128 characters per field or 256 per alert name."
+  },
+  "insightAlertSaved": {
+    "message": "Alert names saved."
   }
 }

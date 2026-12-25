@@ -232,3 +232,33 @@
   .settings-record .record-details, .settings-record > p { grid-column: 1 / -1; }
   .pool-settings .pool-choices { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 }
+
+:is(.capture-dashboard, .alert-names) :is(textarea, select, input[type="search"]) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  background: var(--paper);
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  padding: 0.375rem;
+}
+
+:is(.capture-dashboard, .alert-names) summary {
+  cursor: pointer;
+  min-block-size: 2rem;
+  padding-block: 0.25rem;
+  font-weight: 600;
+}
+
+.usage-day {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}

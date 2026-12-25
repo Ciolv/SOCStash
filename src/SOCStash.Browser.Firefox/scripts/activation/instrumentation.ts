@@ -35,6 +35,7 @@
       root: Document,
       rules: undefined,
       includeRoot: (tree: ShadowRoot) => boolean,
+      requireUncovered?: boolean,
     ): Candidate[];
     selectionType(element: Element, text: string): string | undefined;
     shownValue(element: HTMLElement): string;
@@ -281,6 +282,159 @@
     };
   }
 
+  type Plan = import("../capture/insights.js").CapturePlan;
+  let plan: Plan | undefined;
+  let refreshFields: (() => void) | undefined;
+
+  function alertField(item: Candidate) {
+    if (
+      /^(?:kibana\.alert\.rule\.name|alert\.name|alert name)$/iu.test(
+        item.displayKey,
+      )
+    )
+      return true;
+    if (
+      !item.profile ||
+      !/\/app\/security\/(?:alerts|cases|timelines)(?:\/|$)/u.test(
+        location.pathname,
+      )
+    )
+      return false;
+    return /^(?:rule|rule name|rule\.name)$/iu.test(item.displayKey);
+  }
+
+  function rowAlerts(items: Candidate[]) {
+    const rows = new Map<Element, string | undefined>();
+    const names = new Set<string>();
+    for (const item of items) {
+      if (!alertField(item) || item.text.length > 256) continue;
+      names.add(item.text);
+      const row = item.value.closest('tr,[role="row"]');
+      if (row) rows.set(row, rows.has(row) ? undefined : item.text);
+    }
+    return {
+      names: [...names],
+      forField(item: Candidate) {
+        const row = item.value.closest('tr,[role="row"]');
+        return row ? rows.get(row) : undefined;
+      },
+    };
+  }
+
+  function monitorFields(signal: AbortSignal) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let revision = 0;
+    let requested = false;
+    const visible = () => !signal.aborted && !document.hidden && allowed();
+    const changes = new MutationObserver(schedule);
+    const observeTree = (node: Node) =>
+      changes.observe(node, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["hidden", "class", "style", "aria-hidden"],
+      });
+
+    function schedule() {
+      if (!plan?.token || timer !== undefined || !visible()) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        void sample();
+      }, 300);
+    }
+
+    async function sample() {
+      if (!visible() || !plan?.token) return;
+      const detector = scope.socstashDetection as Detector | undefined;
+      if (!detector) return;
+      changes.disconnect();
+      observeTree(document.documentElement);
+      const visibleFields = detector.detectCandidates(
+        document,
+        undefined,
+        (tree) => {
+          if (surfaces.has(tree.host)) return false;
+          observeTree(tree);
+          return true;
+        },
+        true,
+      );
+      const { automatic, token } = plan;
+      const alerts = rowAlerts(visibleFields);
+      const fields: NonNullable<
+        import("../capture/insights.js").Observation["fields"]
+      > = [];
+      for (const item of visibleFields) {
+        if (automatic.includes(item.displayKey) && item.text.length <= 8192) {
+          fields.push({
+            key: item.displayKey,
+            alert: alerts.forField(item),
+            value: item.text,
+            pageTitle: document.title,
+            ...typeFor(item.value, item.rawType),
+          });
+        }
+      }
+      if ((!fields.length && !alerts.names.length) || !visible()) return;
+      const url = location.href;
+      try {
+        const saved = (await browser.runtime.sendMessage({
+          type: "observe-fields",
+          url,
+          token,
+          alerts: alerts.names,
+          fields,
+        })) as Plan | undefined;
+        if (saved?.added && visible() && location.href === url)
+          showStatus(
+            label("automaticSaved").replace("{0}", String(saved.added)),
+            "success",
+          );
+      } catch {
+        // Authorization may have ended while a document was switching.
+      }
+    }
+
+    async function refresh() {
+      requested = true;
+      const turn = ++revision;
+      changes.disconnect();
+      plan = undefined;
+      if (!visible()) return;
+      const url = location.href;
+      try {
+        const next = (await browser.runtime.sendMessage({
+          type: "observe-fields",
+          url,
+        })) as Plan | undefined;
+        if (turn !== revision || location.href !== url || !visible()) return;
+        plan = next;
+        renderHighlights();
+        schedule();
+      } catch {
+        // A permission change invalidates the plan.
+      }
+    }
+
+    refreshFields = () => void refresh();
+    const refocus = () => {
+      if (requested) void refresh();
+    };
+    window.addEventListener("focus", refocus, { signal });
+    window.addEventListener("hashchange", refocus, { signal });
+    document.addEventListener("visibilitychange", refocus, { signal });
+    window.addEventListener("scroll", schedule, { signal, capture: true });
+    window.addEventListener("resize", schedule, { signal });
+    document.addEventListener("input", schedule, { signal, capture: true });
+    signal.addEventListener("abort", () => {
+      changes.disconnect();
+      clearTimeout(timer);
+      refreshFields = undefined;
+      plan = undefined;
+    });
+  }
+
   function renderHighlights() {
     if (!overlay) return;
     const root = overlay.shadowRoot!;
@@ -322,6 +476,10 @@
           "box-shadow:0 0 0 1px light-dark(#fff,#101a17);" +
           `left:${rect.left - inset}px;top:${rect.top - inset}px;` +
           `width:${rect.right - rect.left + 2 * inset}px;height:${rect.bottom - rect.top + 2 * inset}px`;
+        if (plan?.highlight.includes(candidate.displayKey)) {
+          outline.style.borderStyle = "dashed";
+          outline.style.borderColor = "light-dark(#4a3da0,#c6beff)";
+        }
         root.append(outline);
       }
     }
@@ -470,12 +628,12 @@
     if (!allowed()) return;
     const activeGeneration = generation;
     const detector = scope.socstashDetection as Detector | undefined;
-    const current = detector
-      ?.detectCandidates(document, undefined, includeRoot)
-      .find(
-        (item) =>
-          item.label === candidate.label && item.value === candidate.value,
-      );
+    const live =
+      detector?.detectCandidates(document, undefined, includeRoot) ?? [];
+    const current = live.find(
+      (item) =>
+        item.label === candidate.label && item.value === candidate.value,
+    );
     if (
       !current ||
       (candidate.profile &&
@@ -489,6 +647,7 @@
     }
     const draft = {
       key: current.key,
+      alert: rowAlerts(live).forField(current),
       value: current.text,
       sourceUrl: location.href,
       pageTitle: document.title,
@@ -539,6 +698,8 @@
       key.textContent = candidate.displayKey + ":";
       const preview = document.createElement("span");
       preview.append(key, " ", candidate.text);
+      if (plan?.highlight.includes(candidate.displayKey))
+        button.append(label("recommendedField") + " ");
       button.append(preview);
       button.addEventListener("click", (event) => {
         if (!allowed()) return;
@@ -1120,6 +1281,7 @@
       listeners = new AbortController();
       toasts = createToastStack(listeners.signal);
       listenForSelection(listeners.signal);
+      monitorFields(listeners.signal);
     }
   }
 
@@ -1337,6 +1499,7 @@
   scope.socstashCapture = {
     setTheme,
     setPosition,
+    refreshFields: () => refreshFields?.(),
     start(check: () => boolean) {
       allowed = check;
       if (!allowed()) return;

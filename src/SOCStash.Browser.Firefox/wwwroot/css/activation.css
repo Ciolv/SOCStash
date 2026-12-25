@@ -137,12 +137,12 @@
   inline-size: 7ch;
 }
 
-:is(.group-settings, .language-settings) {
+:is(.group-settings, .capture-dashboard, .language-settings) {
   margin-block: 0.5rem;
 }
 
-:is(.group-settings, .language-settings) fieldset,
-:is(.group-settings, .language-settings) form,
+:is(.group-settings, .capture-dashboard, .language-settings) fieldset,
+:is(.group-settings, .capture-dashboard, .language-settings) form,
 .group-definition {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -153,13 +153,13 @@
   border: none;
 }
 
-:is(.group-settings, .language-settings) select {
+:is(.group-settings, .capture-dashboard, .language-settings) select {
   font: inherit;
   min-block-size: 2rem;
   max-inline-size: 100%;
 }
 
-:is(.group-settings, .language-settings) input[type="checkbox"] {
+:is(.group-settings, .capture-dashboard, .language-settings) input[type="checkbox"] {
   width: auto;
   vertical-align: middle;
 }

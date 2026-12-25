@@ -30,7 +30,7 @@
             else
             {
                 <p class="template-caption" aria-live="polite">
-                    @(string.IsNullOrWhiteSpace(_search) ? L("tplFrequent") :
+                    @(string.IsNullOrWhiteSpace(_search) ? L(Grouped ? "tplSuggested" : "tplFrequent") :
                         matches.Length == 0 ? L("tplNoResults") : F("tplResults", matches.Length))
                 </p>
                 @if (matches.Length > 0)
@@ -233,7 +233,8 @@
                     <ImportReview @key="review" Labels="_strings" Busy="_busy" Ready="review.Ready"
                                   ApplyLabel="@L("tplConfirmImport")"
                                   Confirm="() => MergeAsync(review)" Cancel="Cancel">
-                        <TemplateImportReview Labels="_strings" Review="review" Changed="StateHasChanged" />
+                        <TemplateImportReview TItem="QueryTemplate" Labels="_strings"
+                                              Review="review" Changed="StateHasChanged" />
                     </ImportReview>
                 }
             </fieldset>

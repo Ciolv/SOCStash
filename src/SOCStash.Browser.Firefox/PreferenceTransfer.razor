@@ -23,11 +23,16 @@
     @if (_preview is { } p && _templates is { } templates)
     {
         <ImportReview @key="templates" Labels="_labels" ApplyLabel="@T("prefApply")" Busy="_busy"
-                      Ready="@(p.Complete && templates.Ready && (!p.Destructive || _ack))"
+                      Ready="@(p.Complete && templates.Ready && _reports?.Ready != false && (!p.Destructive || _ack))"
                       Cancel="Cancel" Confirm="Confirm">
             <section class="transfer-panel">
                 <ReviewHeading Symbol="sun-moon" Title="@T("appearance")" />
                 @Change("prefTheme", Theme(p.Previous), Theme(p.Theme))
+                @if (p.Prompt is { } prompt)
+                {
+                    @Change("bookmarkPrompt", T(p.PreviousPrompt ? "prefActive" : "prefInactive"),
+                        T(prompt ? "prefActive" : "prefInactive"))
+                }
                 @Change("toastPosition", CornerLabel(p.PreviousCorner), CornerLabel(p.Corner))
             </section>
             <GroupImportReview Labels="_labels" Patterns="p.Patterns" Rows="p.Rows" Notices="p.Notices"
@@ -59,7 +64,12 @@
                 </div>
             </section>
             <SiteImportReview Labels="_labels" Counts="p.Counts" Sites="p.Sites" />
-            <TemplateImportReview Labels="_labels" Review="templates" Changed="StateHasChanged" />
+            <TemplateImportReview TItem="QueryTemplate" Labels="_labels" Review="templates" Changed="StateHasChanged" />
+            @if (_reports is { } plan)
+            {
+                <TemplateImportReview TItem="OutcomeTemplate" Labels="_labels" Review="plan"
+                                      Changed="StateHasChanged" />
+            }
         </ImportReview>
     }
 </section>
@@ -72,7 +82,8 @@
         GroupImportReview.PoolRow[] Rows,
         PoolNotice[] Notices, bool Complete, string[] Lost,
         int Expired, bool Destructive, SiteImportReview.SiteCounts Counts, SiteImportReview.Site[] Sites,
-        string Templates, QueryTemplate[] Items, string? PoolConflict, string PreviousCorner, string Corner);
+        string Templates, QueryTemplate[] Items, string? PoolConflict, string PreviousCorner, string Corner,
+        string? Outcomes, OutcomeTemplate[] Reports, bool? Prompt, bool PreviousPrompt);
 
     private Dictionary<string, string> _labels = [];
     private IJSObjectReference _js = null!;
@@ -80,6 +91,7 @@
     private bool _busy = true, _ack;
     private Preview? _preview;
     private TemplateReview? _templates;
+    private ImportPlan<OutcomeTemplate>? _reports;
     private string? _error, _status;
     private TransferNotice.Result? _success;
 
@@ -181,6 +193,19 @@
             _error = "/templates" + (doc.Entry > 0 ? $"/templates/{doc.Entry - 1}" : "") + " · " + T(doc.Error);
             return;
         }
+        _reports = null;
+        if (preview.Outcomes is { } text)
+        {
+            var reports = OutcomeDocument.Read(text);
+            if (reports is null)
+            {
+                _error = OutcomeDocument.IsNewer(text)
+                    ? T("prefNewer", "/outcomes/schemaVersion")
+                    : "/outcomes · " + T("outcomeFile");
+                return;
+            }
+            _reports = new(preview.Reports, reports.Templates);
+        }
         _templates = new(preview.Items, doc.Items);
         _preview = preview;
     }
@@ -191,8 +216,8 @@
     private Task Confirm() => Run(async () =>
     {
         if (_preview is not { Complete: true } p || _templates is not { Ready: true } t ||
-            p.Destructive && !_ack) return;
-        var refreshed = await Call<Preview?>("confirm", _self, t.Result(), _ack);
+            _reports?.Ready == false || p.Destructive && !_ack) return;
+        var refreshed = await Call<Preview?>("confirm", _self, t.Result(), _ack, _reports?.Result());
         if (refreshed is not null)
         {
             Show(refreshed);
@@ -219,6 +244,7 @@
     }
 
     private static readonly string[] Keys = """
+        outcomeTitle outcomeGlobal outcomeFile bookmarkPrompt
         prefExport prefImport sitesDownload settingsError appearance groups groupMode
         groupHorizontal groupVertical groupAll prefReview poolSkipped poolImportOmitted
         poolActionreuse poolActionupdate poolActionadd poolActionchoose poolActioncollision poolDecide

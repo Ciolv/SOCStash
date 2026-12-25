@@ -518,8 +518,9 @@ function submitPair(
   type: "stash-edit" | "stash-delete-duplicate",
   id: string,
   draft: EditDraft,
+  noteVersion?: number,
 ) {
-  const command = { type, id, edit: draft };
+  const command = { type, id, edit: draft, noteVersion };
   const port = mirror;
   if (!port) return browser.runtime.sendMessage(command);
   return new Promise<unknown>((resolve, reject) => {
@@ -532,20 +533,51 @@ export function edit(id: string, draft: EditDraft) {
   return submitPair("stash-edit", id, draft);
 }
 
-export function deleteDuplicate(id: string, draft: EditDraft) {
-  return submitPair("stash-delete-duplicate", id, draft);
+export function deleteDuplicate(
+  id: string,
+  draft: EditDraft,
+  noteVersion?: number,
+) {
+  return submitPair("stash-delete-duplicate", id, draft, noteVersion);
 }
 
-export function deletePair(id: string, pair: CapturedPair) {
-  return browser.runtime.sendMessage({ type: "stash-delete", id, pair });
+export function deletePair(
+  id: string,
+  pair: CapturedPair,
+  noteVersion?: number,
+) {
+  return browser.runtime.sendMessage({
+    type: "stash-delete",
+    id,
+    pair,
+    noteVersion,
+  });
 }
 
-export function restorePair(id: string, pair: CapturedPair) {
-  return browser.runtime.sendMessage({ type: "stash-restore", id, pair });
+export function restorePair(
+  id: string,
+  pair: CapturedPair,
+  noteVersion?: number,
+) {
+  return browser.runtime.sendMessage({
+    type: "stash-restore",
+    id,
+    pair,
+    noteVersion,
+  });
 }
 
-export function clearPairs(id: string, pairs: CapturedPair[]) {
-  return browser.runtime.sendMessage({ type: "stash-clear", id, pairs });
+export function clearPairs(
+  id: string,
+  pairs: CapturedPair[],
+  noteVersion?: number,
+) {
+  return browser.runtime.sendMessage({
+    type: "stash-clear",
+    id,
+    pairs,
+    noteVersion,
+  });
 }
 
 export function deleteStash(id: string, deletion: StashDeletion) {
@@ -916,4 +948,38 @@ function observeUrlAvailability(listener: Subscriber, signal: AbortSignal) {
       );
     })
     .catch(() => undefined);
+}
+
+export async function updateInsights(insight: unknown, id?: string) {
+  const result = await browser.runtime.sendMessage({
+    type: "stash-insights",
+    insight,
+    id,
+  });
+  if ((result as { status?: string })?.status !== "Saved")
+    throw new Error("Insight change rejected.");
+}
+
+export function saveNotes(id: string, noteVersion: number, notes: unknown) {
+  return browser.runtime.sendMessage({
+    type: "stash-note",
+    id,
+    noteVersion,
+    notes,
+  });
+}
+
+export function saveBookmarks(id: string, bookmarks: unknown) {
+  return browser.runtime.sendMessage({
+    type: "stash-bookmarks",
+    id,
+    bookmarks,
+  });
+}
+
+export { attachNotebook, positionNotebook } from "./notebook.js";
+
+export async function querySources() {
+  const { exchange } = await import("../templates/library.js");
+  return (await exchange()).library.items;
 }

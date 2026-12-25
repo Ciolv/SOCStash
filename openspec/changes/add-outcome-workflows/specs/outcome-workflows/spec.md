@@ -1,0 +1,47 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Analysis outcomes
+
+## Purpose
+
+Assemble repeatable Markdown reports and maintain investigation links without exporting stash contents.
+
+## ADDED Requirements
+
+### Requirement: Reusable outcome templates
+
+The sidebar SHALL support named global and URL-group Markdown templates under WF-02.
+
+#### Scenario: Distinguish repeated values
+
+- **WHEN** an analyst inserts a template with an indexed key into nonempty notes
+- **THEN** append, overwrite and cancel are available
+- **AND** insertion binds the specified occurrence and expands notes once
+
+#### Scenario: Copy an eligible outcome
+
+- **WHEN** the analyst chooses direct copy
+- **THEN** the selected source resolves against the current stash and local clock without editing notes
+
+### Requirement: Portable outcomes
+
+Transfer SHALL review conflicts and preserve URL-group restrictions under WF-03.
+
+#### Scenario: Unknown group
+
+- **WHEN** an imported template restricts a source to a missing pattern
+- **THEN** the template remains restricted and editable
+
+### Requirement: Local bookmarks
+
+Stashes SHALL support named, manually ordered HTTP(S) links under WF-04 and WF-05.
+
+#### Scenario: Save an external link
+
+- **WHEN** an analyst bookmarks a URL outside eligible sites
+- **THEN** the URL can open in a new tab without enabling capture
+- **AND** exact duplicates are rejected

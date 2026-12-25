@@ -1,0 +1,21 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+## 1. Stash notebook
+
+- [x] 1.1 Test and implement Core references, automatic conversion and sequence-preserving edits.
+- [x] 1.2 Save notes and verify version checks, activity and protected removals in transaction tests.
+- [x] 1.3 Document WF-01, CAP-07, STASH-07 and the affected code paths.
+
+## 2. Editor
+
+- [x] 2.1 Integrate editing, insertion, undo, safe preview and copy. Verify with rendered tests.
+- [x] 2.2 Verify removal warnings, including clear, invalid references, restoration and persistence.
+- [x] 2.3 Update the analyst guide with the tested controls and examples.
+
+## 3. Integration
+
+- [x] 3.1 Run .NET, architecture, Vitest, Firefox workflows and strict OpenSpec validation.

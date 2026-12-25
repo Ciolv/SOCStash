@@ -15,7 +15,7 @@ public static class StashResume
         return matches.Length == 1 && matches[0].Id != state.ActiveId ? new(matches[0], target) : null;
     }
 
-    private static string? Key(string? url)
+    internal static string? Key(string? url)
     {
         if (KibanaCase.Root(url) is { } record)
             return $"{record.Scheme}://{record.IdnHost}:{record.Port}{record.AbsolutePath}";

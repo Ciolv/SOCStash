@@ -9,6 +9,8 @@ public static class PreferenceNavigation
     public sealed record Shortcut(string Id, string View, string Icon, string Title);
 
     public static Page Templates { get; } = new("queries", "templates", "file-code", "tplTitle", "templatesHint");
+    public static Page Outcomes { get; } =
+        new("investigations", "outcomes", "file-code", "outcomeTitle", "outcomeManage");
     private static Page Sites { get; } = new("captureSettings", "sites", "globe", "managedSites", "sitesHint");
 
     public static IReadOnlyList<Page> Pages { get; } =
@@ -17,6 +19,7 @@ public static class PreferenceNavigation
         new("investigations", "retention", "timer", "stashRetention", "retentionHint"),
         new("investigations", "resume", "rotate-ccw-clock", "resumeHeading", "resumeHint"),
         new("investigations", "groups", "folders", "groups", "groupsHint"),
+        Outcomes,
         Templates,
         new("queries", "pools", "languages", "languagePools", "poolsHint"),
         Sites
@@ -25,6 +28,7 @@ public static class PreferenceNavigation
     public static IReadOnlyList<Shortcut> Shortcuts { get; } =
     [
         new("manage-templates", Templates.View, Templates.Icon, "manageTemplates"),
+        new("manage-outcomes", Outcomes.View, Outcomes.Icon, "outcomeManage"),
         new("manage-sites", Sites.View, Sites.Icon, Sites.Title),
         new("preferences-open", "preferences", "settings", "preferences")
     ];

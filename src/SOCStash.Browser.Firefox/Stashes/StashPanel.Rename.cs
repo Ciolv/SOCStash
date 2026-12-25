@@ -102,7 +102,7 @@ public partial class StashPanel
         try
         {
             // Confirm cancellation independently of clipboard feedback, so closing cannot replay the draft.
-            await module.InvokeVoidAsync("cancelRename", CancellationToken.None);
+            await module.InvokeVoidAsync("cancelRename");
             CloseRename(rename, restoreFocus);
             return true;
         }

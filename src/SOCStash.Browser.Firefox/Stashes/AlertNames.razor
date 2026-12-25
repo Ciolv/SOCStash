@@ -1,0 +1,65 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+
+<details class="workspace-only alert-names">
+    <summary>@Label("insightAlerts") (@(Active.Signals?.Alerts.Length ?? 0))</summary>
+    <label>
+        @Label("insightAlertHelp")
+        <textarea rows="3" @bind="Draft" @bind:event="oninput"></textarea>
+    </label>
+    <button type="button" disabled="@(_draft is null || _saving)" @onclick="SaveAsync">@Label("insightSave")</button>
+    <button type="button" disabled="@(_draft is null || _saving)" @onclick="Cancel">@Label("insightCancel")</button>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public Stash Active { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
+    [Parameter, EditorRequired] public IJSObjectReference Module { get; set; } = default!;
+    [CascadingParameter] private ToastCenter? Toasts { get; set; }
+    private bool _saving;
+    private string? _draft;
+    private string[]? _original;
+    private string Draft
+    {
+        get => _draft ?? string.Join("\n", Active.Signals?.Alerts ?? []);
+        set
+        {
+            _original ??= Active.Signals?.Alerts ?? [];
+            _draft = value;
+        }
+    }
+
+    private void Cancel()
+    {
+        _draft = null;
+        _original = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        var names = CaptureDashboard.Lines(Draft);
+        if (names.Any(name => name.Length > 256))
+        {
+            Toasts?.Show(Label("insightInvalid"), failed: true);
+            return;
+        }
+        try
+        {
+            _saving = true;
+            var change = new InsightRequest("alerts", Alerts: names, Expected: _original);
+            await Module.InvokeVoidAsync("updateInsights", change, Active.Id);
+            Cancel();
+            Toasts?.Show(Label("insightAlertSaved"));
+        }
+        catch (JSException)
+        {
+            Toasts?.Show(Label("insightFailed"), failed: true);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

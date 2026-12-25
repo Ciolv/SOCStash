@@ -34,7 +34,7 @@
 .activation:not([data-view="sites"]) .managed-sites,
 .activation:not([data-view="resume"]) .resume-settings,
 .activation:not([data-view="retention"]) .stash-retention,
-.activation:not([data-view="groups"]) :is(.group-settings, .group-feedback),
+.activation:not([data-view="groups"]) :is(.group-settings, .capture-dashboard, .group-feedback),
 .activation:not([data-view="groups"], [data-view="pools"], [data-view="workspace"]) .language-feedback,
 .activation:not([data-view="pools"]) .pool-settings,
 .activation:not([data-view="templates"]) .template-settings,
@@ -52,7 +52,8 @@
 .preference-nav h2 { font-size: 0.84rem; color: var(--quiet); margin-block: 1rem 0.375rem; }
 .preference-nav > div,
 .theme-options,
-.activation :is(.managed-sites, .resume-settings, .stash-retention, .pool-settings, .group-settings) {
+.activation :is(.managed-sites, .resume-settings, .stash-retention, .pool-settings,
+    .group-settings, .capture-dashboard) {
   border: 1px solid var(--line);
   background: var(--paper);
   border-radius: var(--radius);
@@ -120,7 +121,7 @@
 .activation .managed-sites form { margin-block: 1rem; }
 
 /* Management controls stay recognizable without hover, including the native file chooser. */
-:is(.managed-sites, .group-settings, .pool-settings, .template-settings, .transfer,
+:is(.managed-sites, .group-settings, .capture-dashboard, .pool-settings, .template-settings, .transfer,
     .resume-settings, .stash-retention, .shortcut-offer) {
   :is(button, .file-pick) {
     display: inline-flex;
@@ -232,7 +233,8 @@
 
 .activation:is([data-view="templates"], [data-view="retention"], [data-view="groups"], [data-view="pools"])
   .stash-panel { display: block; min-inline-size: 0; }
-.activation:not([data-view="workspace"]) .stash-panel > :is(.group-settings, .pool-settings, .stash-retention) {
+.activation:not([data-view="workspace"])
+  .stash-panel > :is(.group-settings, .capture-dashboard, .pool-settings, .stash-retention) {
   max-inline-size: 100%;
 }
 

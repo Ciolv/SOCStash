@@ -1,0 +1,132 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+@using SOCStash.Core.Stashes
+@using SOCStash.Core.Templates
+@inherits WorkflowPanel
+
+<details class="workflow outcome-panel" open="@Management">
+    <summary>@T("outcomeTitle") (@(Managing ? Saved.Items.Length : Eligible.Count()))</summary>
+    <fieldset disabled="@Busy">
+        <legend class="sr-only">@T("outcomeTitle")</legend>
+        @if (Error is not null)
+        {
+            <SettingsError Heading="@T("settingsError")" Message="@Error" />
+        }
+        @if (_editing)
+        {
+            <label>@T("tplName") <input @bind="_name" @bind:event="oninput" /></label>
+            <label>@T("outcomeBody")
+                <textarea rows="7" @bind="_body" @bind:event="oninput" spellcheck="false"></textarea>
+            </label>
+            <small>@T("outcomeHint")</small>
+            <details>
+                <summary>@T("outcomeTokens")</summary>
+                <code>@Tokens</code>
+            </details>
+            <label class="workflow-check">
+                <input type="checkbox" @bind="_all" /> @T("outcomeGlobal")
+            </label>
+            @if (!_all)
+            {
+                <p>@T("outcomeGroups")</p>
+                @foreach (var pattern in Groups.Union(_scope).ToArray())
+                {
+                    <label class="workflow-check" @key="pattern">
+                        <input type="checkbox" checked="@_scope.Contains(pattern)"
+                               @onchange="args => Select(_scope, pattern, args)" /> @pattern
+                        @if (!Groups.Contains(pattern)) { <small>@T("outcomeUnavailable")</small> }
+                    </label>
+                }
+            }
+            <div class="workflow-actions">
+                <button type="button" class="primary" @onclick="Save">@T("tplSave")</button>
+                <button type="button" @onclick="Reset">@T("tplCancel")</button>
+            </div>
+        }
+        else if (_review is { } plan)
+        {
+            <ImportReview Labels="Labels" ApplyLabel="@T("tplConfirmImport")" Ready="plan.Ready"
+                          Cancel="Reset" Confirm="() => Import(plan)">
+                <p>@T("outcomeReview")</p>
+                <TemplateImportReview TItem="OutcomeTemplate" Labels="Labels" Review="plan" Changed="StateHasChanged" />
+            </ImportReview>
+        }
+        else if (_remove is { } item)
+        {
+            <p>@T("outcomeRemove") <strong>@item.Name</strong></p>
+            <div class="workflow-actions">
+                <button type="button" class="danger" @onclick="() => Delete(item)">@T("tplConfirm")</button>
+                <button type="button" @onclick="Reset">@T("tplCancel")</button>
+            </div>
+        }
+        else if (_insert is { } pending)
+        {
+            <p><strong>@pending.Name</strong> · @T("outcomeChoose")</p>
+            <div class="workflow-actions">
+                <button type="button" class="primary"
+                        @onclick="() => Insert(pending, true)">@T("outcomeAppend")</button>
+                <button type="button" @onclick="() => Insert(pending, false)">@T("outcomeOverwrite")</button>
+                <button type="button" @onclick="Reset">@T("tplCancel")</button>
+            </div>
+        }
+        else
+        {
+            <div class="workflow-actions">
+                <button type="button" class="primary" @onclick="() => Edit(null)">@T("outcomeNew")</button>
+                @if (!Management)
+                {
+                    <button type="button" aria-expanded="@(_manage ? "true" : "false")"
+                            @onclick="Manage">@T(_manage ? "tplClose" : "outcomeManage")</button>
+                }
+            </div>
+            @if (Managing)
+            {
+                <JsonTransferActions InputId="outcome-file" ImportLabel="@T("tplImport")"
+                        ExportLabel="@T(_selected.Count == 0 ? "tplExport" : "outcomeExport")"
+                        Import="Read" Export="() => Export(null)" />
+            }
+            else if (!Eligible.Any())
+            {
+                <small>@T(Saved.Items.Length == 0 ? "tplEmpty" : "outcomeEmpty")</small>
+            }
+            @foreach (var report in (Managing ? Saved.Items : Eligible).OrderBy(source => source.Name))
+            {
+                <article @key="report.Name">
+                    @if (Managing)
+                    {
+                        <label class="workflow-check">
+                            <input type="checkbox" checked="@_selected.Contains(report.Name)"
+                                   @onchange="args => Select(_selected, report.Name, args)" />
+                            <span class="sr-only">@T("outcomeSelect")</span>
+                            <strong>@report.Name</strong>
+                        </label>
+                        <small>
+                            @(report.Groups.Length == 0 ? T("outcomeGlobal") : string.Join(", ", report.Groups))
+                        </small>
+                        <div class="workflow-actions">
+                            <button type="button" @onclick="() => Edit(report)">@T("tplEdit")</button>
+                            <button type="button" @onclick="() => Export(report)">@T("tplExport")</button>
+                            <button type="button" class="danger"
+                                    @onclick="() => Remove(report)">@T("tplDelete")</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <strong>@report.Name</strong>
+                        <div class="workflow-actions">
+                            <button type="button" class="primary" aria-label="@($"{T("tplCopy")} {report.Name}")"
+                                    @onclick="() => Copy(report)">@T("tplCopy")</button>
+                            <button type="button" aria-label="@($"{T("outcomeInsert")} {report.Name}")"
+                                    @onclick="() => Insert(report)">@T("outcomeInsert")</button>
+                        </div>
+                    }
+                </article>
+            }
+            @if (_manual is not null)
+            {
+                <label>@T("tplManual") <textarea readonly rows="6" value="@_manual"></textarea></label>
+                <button type="button" @onclick="Reset">@T("tplClose")</button>
+            }
+        }
+    </fieldset>
+</details>

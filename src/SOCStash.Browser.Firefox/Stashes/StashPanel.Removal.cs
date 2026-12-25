@@ -10,6 +10,30 @@ namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class StashPanel
 {
+    private Func<Task>? _removeReferenced;
+
+    private Guid _warnedStash;
+    private string? _returnAfterWarning;
+
+    private void WarnBeforeRemoval(Guid id, string focus, Func<Task> action)
+    {
+        _warnedStash = id;
+        _returnAfterWarning = focus;
+        _removeReferenced = action;
+        _focusTarget = "cancel-referenced";
+    }
+
+    private void CancelWarning()
+    {
+        _removeReferenced = null;
+        _focusTarget = _returnAfterWarning;
+    }
+
+    private void WarningKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") CancelWarning();
+    }
+
     private Guid? _inspectedStash;
     private Stash? _confirmClear;
     private string? _focusTarget;
@@ -47,7 +71,18 @@ public partial class StashPanel
         }
 
         var stash = FindStash(id);
-        var result = await RemoveAsync("deletePair", id, pair);
+        if (stash?.Notes?.Uses(pair.Seq) == true)
+        {
+            WarnBeforeRemoval(id, PairId(id, pair.Seq),
+                () => RemovePairAsync(id, pair, stash, stash.NoteVersion));
+            return;
+        }
+        await RemovePairAsync(id, pair, stash, null);
+    }
+
+    private async Task RemovePairAsync(Guid id, CapturedPair pair, Stash? stash, long? noteVersion)
+    {
+        var result = await RemoveAsync("deletePair", id, pair, noteVersion);
         if (result?.RemovedPair is not { } deleted) return;
         if (stash is not null) AddUndo(stash, deleted);
         var next = FindStash(id)?.Pairs.ElementAtOrDefault(deleted.Position - 1);
@@ -79,7 +114,8 @@ public partial class StashPanel
         if (_confirmClear != confirmation || !await FinishInterruptionAsync()) return;
         _confirmClear = null;
         _menuOwner = null;
-        await RemoveAsync("clearPairs", confirmation.Id, confirmation.Pairs);
+        await RemoveAsync("clearPairs", confirmation.Id, confirmation.Pairs,
+            confirmation.Notes is null ? null : confirmation.NoteVersion);
         _focusTarget = $"actions-{confirmation.Id}";
     }
 
@@ -105,14 +141,17 @@ public partial class StashPanel
         return false;
     }
 
-    private async Task<Snapshot?> RemoveAsync(string action, Guid stashId, object expected)
+    private async Task<Snapshot?> RemoveAsync(string action, Guid stashId, object expected,
+        long? noteVersion = null)
     {
         if (_busy || _module is not { } module) return null;
         _busy = true;
         _error = null;
         try
         {
-            var result = await module.InvokeAsync<Snapshot?>(action, stashId.ToString(), expected);
+            var result = noteVersion is null
+                ? await module.InvokeAsync<Snapshot?>(action, stashId.ToString(), expected)
+                : await module.InvokeAsync<Snapshot?>(action, stashId.ToString(), expected, noteVersion);
             if (_module != module) return null;
             if (result?.Status == "Saved" && (action != "deletePair" || result.RemovedPair is not null))
                 return result;

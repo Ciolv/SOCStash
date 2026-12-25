@@ -735,6 +735,7 @@
     root: Document = document,
     rules: readonly Profile[] = profiles,
     includeRoot: (tree: ShadowRoot) => boolean = () => true,
+    requireUncovered = false,
   ): Candidate[] {
     const scan: Scan = { started: performance.now(), clips: new Map() };
     const { started } = scan;
@@ -749,8 +750,9 @@
     for (const relation of resolveAssociations(relations)) {
       if (performance.now() - started >= scanMs || result.length >= 500) break;
       if (
-        (!relation.profile && !visible(relation.label, scan)) ||
-        !visible(relation.value, scan, relation.profile)
+        (!relation.profile &&
+          !visible(relation.label, scan, requireUncovered)) ||
+        !visible(relation.value, scan, requireUncovered || relation.profile)
       )
         continue;
       const key =

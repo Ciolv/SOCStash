@@ -661,3 +661,21 @@ Firefox workflows check [Groups](../../tests/playwright/workflows/settings-error
 [Templates](../../tests/playwright/workflows/templates.spec.ts).
 [Coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover CAP-01 §11 confirmation
 and refreshed previews after another import or a change to Firefox access.
+
+## Investigation workflows
+
+| Requirement | Scope                                          | Status      | Evidence                                                                |
+| ----------- | ---------------------------------------------- | ----------- | ----------------------------------------------------------------------- |
+| WF-01       | §1–6, CAP-07 §2–4 exceptions, STASH-07 §3      | Implemented | [Notebook tests][notes-tests], [editor][notes-ui], [bUnit][notes-panel] |
+| WF-02–05    | [Outcomes and bookmarks](outcome-workflows.md) | Implemented | [Workflow][report-ui], [review][report-tests]                           |
+| STAT-01–05  | [Capture assistance](capture-statistics.md)    | Implemented | [Counters][counters], [Firefox][signals]                                |
+
+[notes-tests]: ../../tests/SOCStash.Core.Tests/Stashes/NotebookTests.cs
+[notes-ui]: ../../tests/playwright/workflows/notebook.spec.ts
+[notes-panel]: ../../tests/SOCStash.Sidebar.Tests/NotebookPanelTests.cs
+[report-ui]: ../../tests/playwright/workflows/outcomes.spec.ts
+[report-tests]: ../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs
+[counters]: ../../tests/SOCStash.Core.Tests/Stashes/CaptureInsightsTests.cs
+[signals]: ../../tests/playwright/workflows/kibana-persistence.spec.ts
+
+The statistics export and import wishlist item remains open. Browser workflows use local fixtures.

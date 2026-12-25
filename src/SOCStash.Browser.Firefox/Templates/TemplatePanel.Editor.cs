@@ -93,7 +93,10 @@ public sealed partial class TemplatePanel
         }
         var rest = _library.Items.Where(item => item != _original).ToArray();
         var bodies = _drafts.Select(entry => new TemplateBody(entry.Key, entry.Value.Body)).ToArray();
-        var draft = new QueryTemplate(_name, bodies);
+        var draft = new QueryTemplate(_name, bodies)
+        {
+            LocalId = _original?.LocalId ?? Guid.NewGuid().ToString("N")
+        };
         if (draft.Error(rest, Languages.Keys) is { } error)
         {
             _warned = null;

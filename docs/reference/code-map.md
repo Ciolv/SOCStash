@@ -36,9 +36,22 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Localize labels in `wwwroot/_locales/en/messages.json`. See `preferences.spec.ts` and `popup.spec.ts`.
 - **Import and export.** Common `JsonTransferActions` and the import review components handle shared UI.
   Firefox `PreferenceTransfer.razor` coordinates full preferences. See `preferences-transfer.spec.ts`.
+- **[Notebook](../how-to-guides/write-investigation-notes.md).** Core `Stashes/Notebook.cs` binds by sequence.
+  `Notebook.Conversion.cs` matches literal values. `Workspace/StashTransaction.cs` checks versions before writes
+  and removals. Firefox `Stashes/InvestigationPanel.razor` coordinates saves. `Stashes/NotebookPanel.razor`
+  and `scripts/stashes/notebook.ts` handle the editor. Common `MarkdownPreview.razor` renders encoded text.
+  See `NotebookTests.cs` and `notebook.spec.ts`.
+- **[Outcomes and bookmarks](outcome-workflows.md).** Core `Templates/OutcomeTemplate.cs` binds reports.
+  `Stashes/Bookmark.cs` validates ordered links. Firefox `Stashes/OutcomePanel.razor`,
+  `Stashes/BookmarkPanel.razor` and `scripts/templates/outcomes.ts` own editing and transfer.
+  See [Write an outcome](../how-to-guides/write-an-outcome.md) and `outcomes.spec.ts`.
+- **[Capture statistics](capture-statistics.md).** Core `Workspace/InsightTransaction.cs` counts events.
+  Firefox `scripts/capture/insights.ts` observes fields and `Stashes/CaptureDashboard.razor` manages settings.
+  See [Configure capture assistance](../how-to-guides/configure-capture-assistance.md),
+  `CaptureInsightsTests.cs` and `kibana-persistence.spec.ts`.
 - **Stash commands and expiry.** Core `Stashes/StashCommands.cs` owns eligibility. `Workspace/StashTransaction.cs`
   applies commands and computes the next expiry. Firefox `scripts/stashes/time-settings.ts` validates settings
-  and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashPanel.razor` schedules expiry in the open
+  and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashExpiry.cs` schedules expiry in the open
   sidebar. See `StashTransactionTests.cs`, `StashDispatchTests.cs`, `stash-retention.test.ts` and
   `stash-transactions.spec.ts`. See [transaction flow](../explanation/architecture.md#durable-state-and-capture-flow).
 - **Resume offers.** Core `Stashes/StashResume.cs` resolves a unique match. `Stashes/KibanaAlert.cs`

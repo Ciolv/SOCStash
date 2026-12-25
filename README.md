@@ -50,6 +50,9 @@ and [audience](docs/explanation/audience.md) for the full picture.
 - **Stash at a glance:** Review and manage all captured values in the browser's sidebar.
 - **Values to queries:** Saved query templates get pre-filled with available stash values.
   Copy with one click for an actionable search.
+- [Investigation notes](docs/how-to-guides/write-investigation-notes.md) follow captured fields as they change.
+- [Outcome templates and bookmarks](docs/how-to-guides/write-an-outcome.md) help assemble reports.
+- [Capture assistance](docs/how-to-guides/configure-capture-assistance.md) uses local statistics.
 
 ## Constraints
 
