@@ -301,3 +301,39 @@ it("limits a grid declaration to values under its own column header", () => {
     undefined,
   ]);
 });
+
+it("validates the extracted key without removing a second colon or rejecting 128 characters", () => {
+  const max = "x".repeat(128);
+  const keys = [
+    ":",
+    " : ",
+    max + "x",
+    "tab\tkey",
+    "line\nkey",
+    "next\u0085line",
+    "NB\u00a0SP",
+    max + " :",
+    "::",
+    "a b",
+    "測試\ufeffキー",
+  ];
+  document.body.innerHTML = keys
+    .map((key) => grid(header.replace("Rule", key) + cell))
+    .join("");
+  expect(pairs()).toEqual([
+    [max + " :", "Demo"],
+    ["::", "Demo"],
+    ["a b", "Demo"],
+    ["測試\ufeffキー", "Demo"],
+  ]);
+});
+
+it("reserves time to extract visible values before the discovery deadline", () => {
+  document.body.innerHTML = grid(header + cell.repeat(600));
+  let elapsed = 0;
+  vi.mocked(performance.now).mockImplementation(() => elapsed++);
+  const visible = pairs();
+  expect(visible.length).toBeGreaterThan(0);
+  expect(visible.length).toBeLessThan(500);
+  expect(elapsed).toBeLessThanOrEqual(50);
+});
