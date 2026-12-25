@@ -20,10 +20,15 @@ to see a pending offer. Switching tabs or navigating away clears the offer.
 The match normally uses the hostname, path and fragment. Scheme, port and query are ignored.
 A home page without a fragment cannot trigger an offer.
 
-In **Kibana Security Cases**, **Activity**, **Attachments** and other views of one case share
-a single resume offer and **Not now** timer in the same tab. The site origin, space and case
-ID must match. Older stashes keep their original URLs. If several older stashes point to one
-case, select one manually. SOCStash never combines them.
+In **Kibana Security Cases**, **Activity**, **Attachments** and **Similar cases** share the
+same investigation. The site origin, space and case ID must match. Older stashes keep their
+original URLs. If several older stashes point to one case, select one manually. SOCStash
+never combines them.
+
+Leaving an offer unanswered does not pause future offers. Changing the view inside a case
+clears the banner. Switch to another browser tab and back to see it again if that case’s
+stash is still inactive. Choose **Not now** to pause offers across views of that case in
+the current browser tab.
 
 In **Kibana Alerts**, open the alert details before saving the stash URL. SOCStash uses the index
 and document ID in a supported alert link to distinguish alerts in the same list. Changing filters

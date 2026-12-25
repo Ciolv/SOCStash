@@ -2484,6 +2484,8 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    fragment and history changes too and MUST NOT be used alone (`GRP-01 §4 (e)`). Listeners MUST be
    registered at the top level of the background context so the event page is woken by them, and MUST
    be removed when the `GRP-01 §1` master switch is off so that no work is observable.
+   A repeated history notification for the same tab, document ID and exact URL MUST preserve
+   any pending or visible offer and its original deadline.
 5. **Banner host and focus.** Only the extension's sidebar document MAY render the offer.
    Actions MUST be keyboard accessible. Showing the offer MUST NOT move focus, open a dialog
    or alter the page. A response MUST apply only to the same active tab and authorized document.
@@ -2536,9 +2538,11 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 2. **Rejection.** KQL and ES|QL MUST escape tab, carriage return and line feed as `\t`, `\r` and `\n`.
    Lucene MUST reject those characters. All three MUST reject other control characters and
    unpaired surrogates.
-3. **Scope.** On authorized Discover, Alerts and Timeline views, a profile MUST match both a
-   supported route and a recognized field structure. A route mentioned only in a query parameter
-   MUST NOT activate the profile. A miss MUST leave generic detection available.
+3. **Scope.** On authorized Discover, Alerts, Timeline and Security case views, a profile MUST
+   match both a supported route and a recognized field structure. Case support MUST include
+   the alerts grid on Attachments and alert details on Attachments or Activity, the default tab.
+   A route mentioned only in a query parameter MUST NOT activate the profile.
+   A miss MUST leave generic detection available.
 4. **Fields.** A visible value MUST resolve to one visible field label in the same grid or detail
    structure. Structural identifiers MAY link elements but MUST NOT supply the captured text.
    Where multiple rows share a header, each cell MUST be independently selectable by value.

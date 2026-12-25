@@ -337,3 +337,74 @@ it("reserves time to extract visible values before the discovery deadline", () =
   expect(visible.length).toBeLessThan(500);
   expect(elapsed).toBeLessThanOrEqual(50);
 });
+
+const casePath = "/app/security/cases/18f35590-208b-4ee2-9751-aea84f7343df";
+const attachments = casePath + "/?tabId=attachments";
+const caseGrid =
+  '<div data-test-subj="case-view-alerts">' + grid(header + cell) + "</div>";
+
+it.each([
+  attachments,
+  "/s/team" + casePath + "?timeline=closed&tabId=attachments#alerts",
+  attachments + "&flyoutV2=%21%28%28kind%3Adocument%29%29",
+])("offers attached alert fields on %s", (path) => {
+  history.replaceState(null, "", path);
+  document.body.innerHTML =
+    caseGrid + "<table>" + alertRow(icon("Number")) + "</table>";
+  expect(pairs()).toEqual(
+    expect.arrayContaining([
+      ["Rule", "Demo"],
+      ["event.id", "007"],
+    ]),
+  );
+  const detector = Reflect.get(globalThis, "socstashDetection");
+  const field = document.querySelector(
+    '[data-test-subj="event-field-event.id"]',
+  );
+  expect(detector.selectionType(field, "007")).toBe("Number");
+});
+
+it.each([
+  casePath,
+  casePath + "?timeline=closed&flyoutV2=detail",
+  casePath + "/?tabId=activity&flyoutV2=detail",
+])("offers only alert details on case Activity at %s", (path) => {
+  history.replaceState(null, "", path);
+  document.body.innerHTML =
+    caseGrid + "<table>" + alertRow(icon("String")) + "</table>";
+  expect(pairs()).toEqual([["event.id", "007"]]);
+});
+
+it.each([
+  "/app/security/cases?tabId=attachments",
+  "/app/security/cases/create?tabId=attachments",
+  "/app/security/cases-other/record?tabId=attachments",
+  "/app/security/cases?return=" + encodeURIComponent(attachments) + "#ignore",
+  "/another?return=" + attachments,
+  casePath + "a?tabId=attachments",
+  casePath + "/other?tabId=attachments",
+  casePath + "?tabId=attachments-extra",
+  casePath + "?tabId=files",
+  attachments + "&tabId=activity",
+])(
+  "leaves generic detection available outside supported case views on %s",
+  (path) => {
+    history.replaceState(null, "", path);
+    document.body.innerHTML =
+      caseGrid +
+      "<table>" +
+      alertRow(icon("String")) +
+      "</table>" +
+      '<label for="g">Generic</label><input id="g" value="OK">';
+    expect(pairs()).toEqual([["Generic", "OK"]]);
+  },
+);
+
+it("ignores other case tables and drops the alert grid after same-document navigation", () => {
+  history.replaceState(null, "", attachments);
+  document.body.innerHTML =
+    caseGrid + grid(header + cell.replace("Demo", "Other"));
+  expect(pairs()).toEqual([["Rule", "Demo"]]);
+  history.pushState(null, "", casePath + "#?tabId=attachments");
+  expect(pairs()).toEqual([]);
+});

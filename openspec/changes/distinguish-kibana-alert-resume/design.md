@@ -36,7 +36,8 @@ storage lifetime. Exclude other flyout formats, deep links and saved searches fr
   key for postponement there. Do not send it to the sidebar or page, log it or store it with the stash.
   Preserve authorization checks and recompute eligibility inside the existing acceptance transaction.
 - Preserve the existing self-opened tab test. An extension-opened tab remains excluded until a
-  different URL commits. History updates clear pending and visible offers without issuing new ones.
+  different URL commits. A history change clears pending and visible offers without issuing new ones.
+  A repeated notification for the same document and exact URL keeps the existing deadline.
 
 ## Risks / Trade-offs
 

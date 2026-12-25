@@ -299,3 +299,160 @@ test("Kibana case views share an owner and resume choice without losing field so
     preserved: true,
   });
 });
+
+test("Kibana cases offer an unanswered investigation again when switching back to a different case view", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(60_000);
+  await context.route("**/app/security/cases/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>Case</title>" }),
+  );
+  const first = "/app/security/cases/11111111-2222-4333-a444-555555555555";
+  const second = "/app/security/cases/21111111-2222-4333-a444-555555555555";
+  await page.goto(first);
+
+  // The first page hosts the background adapter. Only Firefox events, grants
+  // and the sidebar port are simulated. Offers and answers go through Core.
+  await page.evaluate(async () => {
+    const signal = () => {
+      let listener: (event: unknown) => unknown;
+      return {
+        addListener: (receive: typeof listener) => {
+          listener = receive;
+        },
+        fire: (event: unknown) => listener(event),
+      };
+    };
+    const storage = { get: async () => ({}) };
+    const activated = signal();
+    const navigated = signal();
+    const answer = signal();
+    let active = 1;
+    const urls = new Map<number, string>([[1, location.href]]);
+    const api = {
+      runtime: {
+        getURL: (path: string) => new URL(path, location.origin).href,
+      },
+      storage: { local: storage, session: storage },
+      i18n: { getMessage: () => "Stash {0}" },
+      tabs: {
+        onActivated: activated,
+        onRemoved: signal(),
+        get: async (id: number) => ({
+          windowId: 1,
+          active: id === active,
+          url: urls.get(id),
+        }),
+      },
+      webNavigation: {
+        onHistoryStateUpdated: navigated,
+        getFrame: async ({ tabId }: { tabId: number }) => ({
+          documentId: "case-" + tabId,
+          url: urls.get(tabId),
+        }),
+      },
+    };
+    Reflect.set(globalThis, "browser", api);
+    const { dispatch, peekStoredState } = await import("/js/stashes/store.js");
+    const { createStashRetention } = await import("/js/stashes/retention.js");
+    const { observeResume } = await import("/js/stashes/resume.js");
+    const retention = createStashRetention(storage, dispatch, () => undefined);
+    const resume = observeResume(api, async () => true, retention);
+    let banner: { token: string; label: string } | undefined;
+    resume.connect(
+      {
+        onMessage: answer,
+        onDisconnect: signal(),
+        postMessage(message: { type: string; token: string; label: string }) {
+          banner = message.type === "resume-banner" ? message : undefined;
+        },
+      },
+      1,
+    );
+    Reflect.set(
+      globalThis,
+      "caseEvent",
+      async (event: string, tabId: number, url: string) => {
+        urls.set(tabId, url);
+        if (event === "navigate") {
+          await navigated.fire({
+            tabId,
+            frameId: 0,
+            documentId: "case-" + tabId,
+            url,
+          });
+        } else {
+          active = tabId;
+          await activated.fire({ tabId, windowId: 1 });
+          if (event === "create")
+            await retention.run({ type: "stash-create", creationUrl: url });
+        }
+        return banner?.label;
+      },
+    );
+    Reflect.set(globalThis, "repeatHistory", async () => {
+      const current = banner?.token;
+      history.replaceState(null, "", location.href);
+      await navigated.fire({
+        tabId: active,
+        frameId: 0,
+        documentId: "case-" + active,
+        url: location.href,
+      });
+      return !!current && current === banner?.token;
+    });
+    Reflect.set(globalThis, "acceptCase", async () => {
+      answer.fire({
+        type: "resume-answer",
+        token: banner?.token,
+        action: "activate",
+      });
+      banner = undefined;
+      await resume.refresh();
+      const saved = JSON.parse(await peekStoredState());
+      return saved.stashes.find(
+        (stash: { id: string }) => stash.id === saved.activeId,
+      ).creationUrl;
+    });
+  });
+  const other = await context.newPage();
+  const visit = async (
+    tabId: number,
+    event: "activate" | "navigate" | "create",
+    view?: string,
+  ) => {
+    const tab = tabId === 1 ? page : other;
+    if (event === "navigate") {
+      await tab.evaluate((view) => {
+        history.pushState(
+          null,
+          "",
+          location.pathname.replace(/\/$/u, "") + "/?tabId=" + view,
+        );
+      }, view);
+    } else await tab.bringToFront();
+    return page.evaluate(
+      ({ event, tabId, url }) =>
+        Reflect.get(globalThis, "caseEvent")(event, tabId, url),
+      { event, tabId, url: tab.url() },
+    );
+  };
+  await visit(1, "create");
+  await other.goto(second);
+  await visit(2, "create");
+  expect(await visit(1, "activate")).toBe("Stash 1");
+  for (const view of ["attachments", "similar_cases"]) {
+    expect(await visit(1, "navigate", view)).toBeUndefined();
+    expect(await visit(2, "activate")).toBeUndefined();
+    expect(await visit(2, "navigate", view)).toBeUndefined();
+    expect(await visit(1, "activate"), view).toBe("Stash 1");
+    expect(
+      await page.evaluate(() => Reflect.get(globalThis, "repeatHistory")()),
+    ).toBe(true);
+  }
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "acceptCase")()),
+  ).toBe(new URL(first, page.url()).href);
+  expect(await visit(2, "activate")).toBe("Stash 2");
+});

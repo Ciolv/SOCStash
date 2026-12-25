@@ -1347,3 +1347,62 @@ for (const [status, message] of [
     },
   );
 }
+
+test("Kibana case attachments do not offer menus, other grids or a stale tab choice", async ({
+  page,
+}) => {
+  const grid = (text: string) =>
+    '<div role="grid" data-test-subj="euiDataGridBody">' +
+    '<div role="columnheader" data-gridcell-column-id="rule">' +
+    '<div class="euiDataGridHeaderCell__content">Rule</div><button>Actions</button></div>' +
+    '<div role="row"><div role="gridcell" data-gridcell-column-id="rule">' +
+    '<div data-datagrid-cellcontent="true"><a href="#normal">' +
+    text +
+    "</a></div>" +
+    "<button>Open alert</button></div></div></div>";
+  await kibana(
+    page,
+    "security/cases/18f35590-208b-4ee2-9751-aea84f7343df/?tabId=attachments",
+    '<div data-test-subj="case-view-alerts">' +
+      grid("Demo") +
+      grid("Other") +
+      "</div>" +
+      grid("Unrelated"),
+  );
+  await page.keyboard.press("Control+Shift+Space");
+  const choices = page.getByRole("group").getByRole("button");
+  await expect(choices).toHaveText(["Rule: Demo", "Rule: Other"]);
+  await page.evaluate(() => {
+    history.pushState(null, "", "?tabId=activity");
+    Reflect.get(
+      globalThis,
+      "captureControl",
+    )({ type: "capture-ready", url: location.href });
+  });
+  await expect(choices).toHaveCount(0);
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(choices).toHaveCount(0);
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toEqual([]);
+
+  await page.evaluate(() => {
+    history.replaceState(null, "", "?flyoutV2=detail");
+    document.body.innerHTML =
+      "<table><tr><td><button>Pin</button></td>" +
+      '<td><div data-test-subj="securitySolutionFlyoutTableFieldNameCellText">event.id</div></td>' +
+      '<td><div data-test-subj="cellActions-renderContent-event.id">' +
+      '<div data-test-subj="event-field-event.id"><span data-test-subj="formatted-field-event.id">007</span>' +
+      "</div><button>Filter</button></div></td></tr></table>";
+    Reflect.get(
+      globalThis,
+      "captureControl",
+    )({ type: "capture-ready", url: location.href });
+  });
+  await page.keyboard.down("Control");
+  await page.getByText("007", { exact: true }).click();
+  await page.keyboard.up("Control");
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captured")),
+  ).toMatchObject([{ detectedDraft: { key: "event.id", value: "007" } }]);
+});

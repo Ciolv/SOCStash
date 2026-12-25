@@ -26,3 +26,5 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - [x] 4.1 Verify the shared case URL rule for creation, editing and matching with Core tests.
 - [x] 4.2 Exercise the case lifecycle and full pair provenance in a Firefox storage workflow.
 - [x] 4.3 Document STASH-10, GRP-01 and PLAT-02 exceptions, update coverage and validate the change.
+- [x] 4.4 Check unanswered offers on return to Attachments and Similar cases across two Firefox tabs.
+- [x] 4.5 Preserve pending and visible offers on repeated history notifications for the same document and URL.
