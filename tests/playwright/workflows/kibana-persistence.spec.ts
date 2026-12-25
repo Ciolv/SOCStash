@@ -88,6 +88,7 @@ test("Kibana captures persist across navigation and supply typed values to all t
           onDisconnect: event,
           onMessage: {
             addListener: (ready: (message: unknown) => void) => {
+              Reflect.set(globalThis, "captureControl", ready);
               ready({ type: "capture-ready", url: location.href });
             },
           },
@@ -131,6 +132,57 @@ test("Kibana captures persist across navigation and supply typed values to all t
   await page.getByRole("button", { name: "ok: false" }).press("Enter");
   await expect(page.getByRole("status")).toContainText(/saved ok: false/i);
   const timelineUrl = page.url();
+
+  // A case and its alert flyout open in the same document. Simulate fresh
+  // authorization of each route while keeping the original Firefox sender.
+  await page.evaluate(() => {
+    history.pushState(
+      null,
+      "",
+      "/app/security/cases/18f35590-208b-4ee2-9751-aea84f7343df/?tabId=attachments",
+    );
+    document.body.innerHTML =
+      '<div data-test-subj="case-view-alerts"><div role="grid" data-test-subj="euiDataGridBody">' +
+      '<div role="columnheader" data-gridcell-column-id="kibana.alert.rule.name">' +
+      '<span class="euiDataGridHeaderCell__content">Rule</span></div>' +
+      '<div role="row"><div role="gridcell" data-gridcell-column-id="kibana.alert.rule.name">' +
+      '<div data-datagrid-cellcontent="true"><a href="#rule">Demo rule</a></div></div></div></div></div>';
+    Reflect.get(
+      globalThis,
+      "captureControl",
+    )({ type: "capture-ready", url: location.href });
+  });
+  const attachmentsUrl = page.url();
+  await page.keyboard.down("Control");
+  await page.getByText("Demo rule").click();
+  await page.keyboard.up("Control");
+  await expect(page.getByRole("status")).toContainText(
+    /saved Rule: Demo rule/i,
+  );
+  expect(page.url()).toBe(attachmentsUrl);
+
+  await page.evaluate(
+    (html) => {
+      history.pushState(
+        null,
+        "",
+        "?tabId=attachments&flyoutV2=%21%28%28kind%3Adocument%29%29",
+      );
+      document.body.innerHTML = html;
+      Reflect.get(
+        globalThis,
+        "captureControl",
+      )({ type: "capture-ready", url: location.href });
+    },
+    detail("host.name", "String", "web-01"),
+  );
+  const flyoutUrl = page.url();
+  await page.keyboard.press("Control+Shift+Space");
+  await page.getByRole("button", { name: "host.name: web-01" }).press("Enter");
+  await expect(page.getByRole("status")).toContainText(
+    /saved host.name: web-01/i,
+  );
+
   await page.evaluate(
     (html) => {
       history.replaceState(null, "", "#selection");
@@ -192,6 +244,18 @@ test("Kibana captures persist across navigation and supply typed values to all t
       value: "false",
       sourceUrl: timelineUrl,
       declaredType: { raw: "Boolean", category: "boolean" },
+    },
+    {
+      key: "Rule",
+      value: "Demo rule",
+      sourceUrl: attachmentsUrl,
+      declaredType: { raw: null, category: "unknown" },
+    },
+    {
+      key: "host.name",
+      value: "web-01",
+      sourceUrl: flyoutUrl,
+      declaredType: { raw: "String", category: "text" },
     },
     {
       key: "delta",

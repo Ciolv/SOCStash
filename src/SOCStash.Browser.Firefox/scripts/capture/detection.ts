@@ -222,6 +222,7 @@
 
   type Profile = {
     url: string;
+    caseTabs?: string[];
     container: string;
     label: string;
     value: string;
@@ -232,6 +233,25 @@
   };
   const security = ["/app/security/alerts", "/app/security/timelines"];
   const kibana = ["/app/discover", ...security];
+  const cases = "/app/security/cases";
+  const alertDetail = {
+    container: "tr",
+    label: '[data-test-subj="securitySolutionFlyoutTableFieldNameCellText"]',
+    value: '[data-test-subj^="event-field-"]',
+    typeIcon:
+      '[data-test-subj="securitySolutionFlyoutTableFieldNameCellIcon"] svg[role="img"]',
+  };
+  const resultGrid = {
+    // Document grids have their own row labels, never use "Field" or "Value".
+    container:
+      '[role="grid"][data-test-subj="euiDataGridBody"]:not(:has(.kbnDocViewer__fieldName, .kbnDocViewer__value))',
+    label:
+      '[role="columnheader"]:not(.euiDataGridHeaderCell--controlColumn) .euiDataGridHeaderCell__content',
+    value: '[data-datagrid-cellcontent="true"]',
+    columnId: "data-gridcell-column-id",
+    typeIcon: '.kbnFieldIcon svg[role="img"]',
+    cellActions: ".euiDataGridRowCell__actionsWrapper",
+  };
   const profiles: readonly Profile[] = [
     ...kibana.map((url) => ({
       url,
@@ -241,14 +261,8 @@
       label: '[data-gridcell-column-id="name"] .kbnDocViewer__fieldName',
       value: '[data-gridcell-column-id="value"] .kbnDocViewer__value',
     })),
-    ...security.map((url) => ({
-      url,
-      container: "tr",
-      label: '[data-test-subj="securitySolutionFlyoutTableFieldNameCellText"]',
-      value: '[data-test-subj^="event-field-"]',
-      typeIcon:
-        '[data-test-subj="securitySolutionFlyoutTableFieldNameCellIcon"] svg[role="img"]',
-    })),
+    ...security.map((url) => ({ url, ...alertDetail })),
+    { url: cases, caseTabs: ["attachments", "activity"], ...alertDetail },
     ...kibana.map((url) => ({
       url,
       container: 'dl[data-test-subj="discoverCellDescriptionList"]',
@@ -256,18 +270,13 @@
       value: 'dl[data-test-subj="discoverCellDescriptionList"] > dd',
       adjacent: true,
     })),
-    ...kibana.map((url) => ({
-      url,
-      // Document grids have their own row labels, never use "Field" or "Value".
-      container:
-        '[role="grid"][data-test-subj="euiDataGridBody"]:not(:has(.kbnDocViewer__fieldName, .kbnDocViewer__value))',
-      label:
-        '[role="columnheader"]:not(.euiDataGridHeaderCell--controlColumn) .euiDataGridHeaderCell__content',
-      value: '[data-datagrid-cellcontent="true"]',
-      columnId: "data-gridcell-column-id",
-      typeIcon: '.kbnFieldIcon svg[role="img"]',
-      cellActions: ".euiDataGridRowCell__actionsWrapper",
-    })),
+    ...kibana.map((url) => ({ url, ...resultGrid })),
+    {
+      url: cases,
+      caseTabs: ["attachments"],
+      ...resultGrid,
+      container: '[data-test-subj="case-view-alerts"] ' + resultGrid.container,
+    },
   ];
 
   // A star consumes any URL substring. No regular expression or script is loaded.
@@ -287,13 +296,24 @@
   }
 
   function rulesFor(root: Document, rules: readonly Profile[]) {
+    if (!root.URL) return [];
+    const current = new URL(root.URL);
+    const path = current.pathname.replace(/\/$/u, "");
     const prefix = (rule: Profile) => rule.url.split("*", 1)[0].length;
     const specificity = (rule: Profile) => rule.url.replaceAll("*", "").length;
     return rules
       .filter((rule) => {
-        if (!root.URL) return false;
-        if (rule.url.startsWith("/")) {
-          const path = new URL(root.URL).pathname.replace(/\/$/u, "");
+        if (rule.caseTabs) {
+          const slash = path.lastIndexOf("/");
+          if (!path.slice(0, slash).endsWith(rule.url)) return false;
+          const id = path.slice(slash + 1);
+          if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu.test(id))
+            return false;
+          // Without tabId Kibana opens the case activity, which also links to the alert flyout.
+          const tabs = current.searchParams.getAll("tabId");
+          if (tabs.length > 1 || !rule.caseTabs.includes(tabs[0] ?? "activity"))
+            return false;
+        } else if (rule.url.startsWith("/")) {
           if (!path.endsWith(rule.url)) return false;
         } else if (!matchesUrl(rule.url, root.URL.split("#", 1)[0]))
           return false;

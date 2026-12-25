@@ -2520,9 +2520,11 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 2. **Rejection.** KQL and ES|QL MUST escape tab, carriage return and line feed as `\t`, `\r` and `\n`.
    Lucene MUST reject those characters. All three MUST reject other control characters and
    unpaired surrogates.
-3. **Scope.** On authorized Discover, Alerts and Timeline views, a profile MUST match both a
-   supported route and a recognized field structure. A route mentioned only in a query parameter
-   MUST NOT activate the profile. A miss MUST leave generic detection available.
+3. **Scope.** On authorized Discover, Alerts, Timeline and Security case views, a profile MUST
+   match both a supported route and a recognized field structure. Case support MUST include
+   the alerts grid on Attachments and alert details on Attachments or Activity, the default tab.
+   A route mentioned only in a query parameter MUST NOT activate the profile.
+   A miss MUST leave generic detection available.
 4. **Fields.** A visible value MUST resolve to one visible field label in the same grid or detail
    structure. Structural identifiers MAY link elements but MUST NOT supply the captured text.
    Where multiple rows share a header, each cell MUST be independently selectable by value.

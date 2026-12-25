@@ -307,6 +307,9 @@ address returned a matching row. These searches ran independently of the extensi
 The browser workflows exercise the capture scripts on fixtures
 for `/app/discover`, `/app/security/alerts` and `/app/security/timelines`. They check individual fields
 in Summary lists, grid values under shared headers, detail rows and stale selection rejection.
+Case fixtures cover the alerts grid on **Attachments** and the alert detail table opened from
+**Attachments** or **Activity** on `/app/security/cases/{uuid}`. Live inspection confirmed the
+case alerts container and shared Security alert detail markers.
 The [persistence workflow](../../tests/playwright/workflows/kibana-persistence.spec.ts) simulates
 a Firefox sender that retains the injection URL while the document changes location. It verifies
 that saved pairs carry the full URL from the current frame and keep their original declarations.

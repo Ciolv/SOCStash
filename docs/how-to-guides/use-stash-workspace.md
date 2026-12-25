@@ -17,7 +17,9 @@ Open the name dropdown. Browse groups or choose the eye beside a stash to inspec
 ## Capture a Kibana field
 
 1. [Enable capture](../tutorials/first-investigation.md#enable-capture) on your Kibana site.
-2. In Discover, Alerts or Timeline, bring the field name and value into view together.
+2. In Discover, Alerts, Timeline or a Security case, bring the field name and value into view together.
+   In a case, open **Attachments** and expand the alerts table. To see the individual fields of an alert,
+   open its details from **Attachments** or **Activity**.
    For a result grid, keep the column header visible. In a details panel, use the table view.
    In a **Summary** cell, choose one of the individual fields inside the cell.
 3. Hold **Ctrl** and click the outlined **value** in the row you want. A shared column heading
