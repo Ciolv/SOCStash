@@ -13,22 +13,40 @@ Use the [two sample fields](../tutorials/first-investigation.md) or adapt the na
 1. Open **Application menu → Manage templates → New template**.
 2. Name it `Host and IP` and choose **Kibana Query Language**.
 3. Enter `host.name: {{host.name}} AND source.ip: {{source.ip}}` in **Query source**.
-   The formatter adds the quotes around each value.
+   Leave the placeholders unquoted so each formatter can render a complete value.
 4. Choose **Save template**. Firefox keeps the template in this profile.
-
-![The Host and IP template uses placeholders for host.name and source.ip](../images/user/template-editor.png)
 
 Keys match exactly, including whitespace and case. To reference a key containing braces, use a
 JSON string inside the placeholder, such as `{{"a}b"}}`. Type `\{{` to emit literal opening braces.
 
 ## Choose the template language
 
-Match the language to the destination editor. For a stash containing `host.name` with the value
-`web-01`, use one of these examples.
+To keep several versions under one name, edit the template and switch **Query language**.
+Enter a query for each language you use. Switch back to review earlier drafts. Choose
+**Remove version** to discard one source, then **Save template** to keep the others.
+
+![Host and IP has three versions with ES|QL selected for editing](../images/user/template-editor.png)
+
+For example, to search for the same host in different languages, use the following sources.
+Here the stash contains `host.name` with the value `web-01`.
 
 - For Kibana Query Language or Lucene, `host.name: {{host.name}}` copies `host.name: "web-01"`.
 - For ES|QL, `FROM logs-* | WHERE host.name == {{host.name}}` copies
   `FROM logs-* | WHERE host.name == "web-01"`. Replace `logs-*` with your index pattern.
+
+### Review a syntax warning
+
+The editor highlights query terms and placeholders. Saving checks each version locally,
+without running a search or reading the stash. A warning identifies the language, line and column.
+For example, an ES|QL pipeline ending with `|` needs another command. Correct it and save again.
+
+![The editor identifies an ES|QL syntax warning and offers Save anyway](../images/user/template-warning.png)
+
+The check covers common syntax mistakes. It can miss mistakes or flag syntax your server accepts.
+It cannot verify index names, field mappings or values supplied later. If you have checked the
+source, choose **Save anyway** to keep the draft as written. Editing it resets that choice.
+You still need a unique name, a supported language and a nonblank source of at most 64 KiB
+per version. Fix malformed placeholders before saving.
 
 ### Check how values will appear
 
@@ -54,14 +72,22 @@ review the field and the selected language before pasting. Your clipboard may st
 
 ## Copy a query
 
-Return to **Workspace** and choose **Host and IP** under **Query templates**. Paste into a private editor.
-With the sample fields, expect `host.name: "web-01" AND source.ip: "192.0.2.42"`.
+Return to **Workspace** and choose **Host and IP** under **Query templates**.
+Choose **Copy in Kibana Query Language** if prompted and paste into a private editor.
+With the sample fields and the original KQL version, expect `host.name: "web-01" AND source.ip: "192.0.2.42"`.
 
 ![The Host and IP shortcut appears above the two fields used to fill the query](../images/user/templates.png)
 
 Search by name for up to ten matches. Clear the search for the three most used in this sidebar session.
 If a [language pool](use-stash-workspace.md#choose-a-query-language) hides a template,
 **Manage templates** still shows the full library.
+
+Each template appears once. SOCStash uses the version matching the active stash language.
+With no language set, it uses the only eligible version if there is just one. Otherwise, or
+if the stash language has no matching version, choose **Copy in** for the language you need.
+This choice applies to one copy. Changing the stash language cancels any open picker.
+
+![Choose a language for one copy of a template](../images/user/template-language.png)
 
 When the same key has several captures, select a value for each highlighted occurrence and choose **Copy**.
 Press **Esc** to cancel. A missing key contributes no text. Check the notice for missing keys and
@@ -75,12 +101,14 @@ Use **Select all templates** to check or clear the entire library.
 ![One of three templates selected for export](../images/user/template-selection.png)
 
 Choose **Export templates** to download only the checked entries. The JSON file contains source text,
-including any secrets typed directly into it. Check the file before sharing it.
+including every saved language version and any secrets typed directly into it. Check the file before sharing it.
 
 Choose **Import templates** to review additions, duplicates and conflicts. Choose **Rename**,
 **Replace** or **Ignore** for each conflict and confirm the review. The file must contain only
-supported language identifiers.
+supported language identifiers. **Replace** overwrites every version under that name.
+Use **Rename** to keep the original versions together under their existing name.
 
-For an unavailable language, you can reassign templates individually. To remove them together,
+To remove an unavailable language from several templates,
 review their names and choose **Export and then delete**. Allow Firefox download access so
 SOCStash can verify that the save completed. Cancelling leaves the templates in the library.
+Other languages remain available. A template disappears only when its last version is removed.

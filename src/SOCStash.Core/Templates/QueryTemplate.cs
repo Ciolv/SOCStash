@@ -3,14 +3,16 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using System.Text;
-using System.Text.Json;
+using System.Text.Json.Serialization;
 using SOCStash.Core.Languages;
-using SOCStash.Core.Stashes;
 
 namespace SOCStash.Core.Templates;
 
-public sealed record QueryTemplate(string Name, string LanguageId, string Body)
+[method: JsonConstructor]
+public sealed record QueryTemplate(string Name, TemplateBody[] Bodies)
 {
+    public QueryTemplate(string name, string languageId, string body) : this(name, [new(languageId, body)]) { }
+
     public static bool SameName(string left, string right) =>
         string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
 
@@ -20,100 +22,49 @@ public sealed record QueryTemplate(string Name, string LanguageId, string Body)
     public string? Error(IEnumerable<QueryTemplate> others, IEnumerable<string> supported)
     {
         if (!ValidName(Name) || others.Any(other => SameName(Name, other.Name))) return "tplNameError";
-        if (!supported.Contains(LanguageId, StringComparer.Ordinal)) return "tplLanguageError";
-        if (string.IsNullOrWhiteSpace(Body) || Encoding.UTF8.GetByteCount(Body) > 65536) return "tplBodyError";
-        return Parse() is null ? "tplSyntax" : null;
-    }
-
-    public bool Eligible(string[]? members) => members is null || members.Contains(LanguageId, StringComparer.Ordinal);
-
-    public QueryPart[] Bind(IReadOnlyList<CapturedPair> pairs)
-    {
-        var values = pairs.OrderByDescending(pair => pair.Seq).ToLookup(pair => pair.Key, StringComparer.Ordinal);
-        return (Parse() ?? throw new FormatException()).Select(part =>
-            new QueryPart(part.Source, part.Key, part.Key is null ? [] : [.. values[part.Key]])).ToArray();
-    }
-
-    public (string Text, string[] Missing) Resolve(QueryPart[] parts)
-    {
-        var output = new StringBuilder();
-        var missing = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var part in parts)
+        if (Bodies.Length == 0) return "tplLanguageError";
+        HashSet<string> ids = new(StringComparer.Ordinal);
+        foreach (var body in Bodies)
         {
-            if (part.Key is null) output.Append(part.Source.Replace("\\{{", "{{", StringComparison.Ordinal));
-            else if (part.Matches.Length == 0) missing.Add(part.Key);
-            else
-            {
-                var selected = part.Selected;
-                output.Append(LanguageRegistry.Format(LanguageId, selected.Value, selected.DeclaredType?.Category));
-            }
-        }
-        return (output.ToString(), [.. missing]);
-    }
-
-    private List<(string Source, string? Key)>? Parse()
-    {
-        List<(string, string?)> parts = [];
-        int start = 0;
-        for (int i = 0; i < Body.Length;)
-        {
-            if (Body.AsSpan(i).StartsWith("\\{{", StringComparison.Ordinal))
-            {
-                i += 3;
-                continue;
-            }
-            if (!Body.AsSpan(i).StartsWith("{{", StringComparison.Ordinal))
-            {
-                i++;
-                continue;
-            }
-
-            if (i > start) parts.Add((Body[start..i], null));
-            int open = i;
-            i += 2;
-            if (i == Body.Length) return null;
-            var key = Body[i] == '"' ? ReadQuoted(ref i) : ReadBare(ref i);
-            if (key is null || !Body.AsSpan(i).StartsWith("}}", StringComparison.Ordinal)) return null;
-            i += 2;
-            parts.Add((Body[open..i], key));
-            start = i;
-        }
-        if (start < Body.Length) parts.Add((Body[start..], null));
-        return parts;
-    }
-
-    private string? ReadBare(ref int i)
-    {
-        int start = i;
-        while (i < Body.Length && Body[i] is not ('{' or '}')) i++;
-        return start == i ? null : Body[start..i];
-    }
-
-    private string? ReadQuoted(ref int i)
-    {
-        int start = i++;
-        while (i < Body.Length)
-        {
-            char current = Body[i++];
-            if (current == '\\') i++;
-            if (current != '"') continue;
-            try
-            {
-                var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(Body[start..i]));
-                return reader.Read() ? reader.GetString() : null;
-            }
-            catch (Exception ex) when (ex is JsonException or InvalidOperationException)
-            {
-                return null;
-            }
+            if (!ids.Add(body.LanguageId)) return "tplLanguageError";
+            if (body.Error(supported) is { } error) return error;
         }
         return null;
     }
-}
 
-public sealed record QueryPart(string Source, string? Key, CapturedPair[] Matches)
-{
-    public bool Ambiguous => Matches.Length > 1;
-    public int? Choice { get; set; }
-    public CapturedPair Selected => Ambiguous ? Matches.Single(pair => pair.Seq == Choice) : Matches.Single();
+    public bool Eligible(string[]? members) => Bodies.Any(body => Included(body, members));
+
+    public TemplateBody[] EligibleBodies(string[]? members) =>
+        Bodies.Where(body => Included(body, members)).ToArray();
+
+    private static bool Included(TemplateBody body, string[]? members) =>
+        members is null || members.Contains(body.LanguageId, StringComparer.Ordinal);
+
+    public TemplateBody? SelectBody(LanguageContext context)
+    {
+        var eligible = EligibleBodies(context.PoolMembers);
+        if (context.EffectiveId is null) return eligible.Length == 1 ? eligible[0] : null;
+        return Array.Find(eligible, body => body.LanguageId == context.EffectiveId);
+    }
+
+    public QueryTemplate? Without(string languageId)
+    {
+        var remaining = Bodies.Where(body => body.LanguageId != languageId).ToArray();
+        return remaining.Length == 0 ? null : this with { Bodies = remaining };
+    }
+
+    private IOrderedEnumerable<TemplateBody> Ordered() =>
+        Bodies.OrderBy(body => body.LanguageId, StringComparer.Ordinal);
+
+    public bool SameBodies(QueryTemplate other) => Ordered().SequenceEqual(other.Ordered());
+
+    public bool Equals(QueryTemplate? other) => other is not null && Name == other.Name && SameBodies(other);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Name);
+        foreach (var body in Ordered()) hash.Add(body);
+        return hash.ToHashCode();
+    }
 }

@@ -21,12 +21,7 @@ public sealed partial class TemplatePanel
     private bool _mixed;
     private bool ShowingLibrary => !_editing && _deleting.Length == 0 && _review is null;
     private bool AllSelected => _selected.Count > 0 && _selected.Count == _library.Items.Length;
-    private bool _editing;
     private string? _focusAfterSave;
-    private QueryTemplate? _original;
-    private string _name = "";
-    private string _languageId = "";
-    private string _body = "";
     private QueryTemplate[] _deleting = [];
     private string? _removeLanguage;
     private int _fileKey;
@@ -47,38 +42,14 @@ public sealed partial class TemplatePanel
     {
         _editing = false;
         _original = null;
-        _name = _languageId = _body = "";
+        _name = _languageId = "";
+        _drafts.Clear();
+        _warned = null;
+        _focusWarning = false;
         _deleting = [];
         _transferSuccess = _settingsSuccess = null;
         _removeLanguage = _settingsError = null;
         _review = null;
-    }
-
-    private void Edit(QueryTemplate? item)
-    {
-        Cancel();
-        _editing = true;
-        _original = item;
-        _name = item?.Name ?? "";
-        _languageId = item?.LanguageId ?? Language.EffectiveId ?? "";
-        _body = item?.Body ?? "";
-    }
-
-    private async Task SaveAsync()
-    {
-        if (_original is not null && !_library.Items.Contains(_original))
-        {
-            _settingsError = L("tplStale");
-            return;
-        }
-        var rest = _library.Items.Where(item => item != _original).ToArray();
-        var draft = new QueryTemplate(_name, _languageId, _body);
-        if (draft.Error(rest, Languages.Keys) is { } error)
-        {
-            _settingsError = L(error);
-            return;
-        }
-        await CommitAsync([.. rest, draft with { Name = _name.Trim() }], L("tplSuccess"));
     }
 
     private void AskDelete(QueryTemplate item)
@@ -88,7 +59,7 @@ public sealed partial class TemplatePanel
     }
 
     private QueryTemplate[] Affected(string id) =>
-        _library.Items.Where(item => item.LanguageId == id).ToArray();
+        _library.Items.Where(item => item.Bodies.Any(body => body.LanguageId == id)).ToArray();
 
     private void AskRemoveLanguage(string id)
     {
@@ -117,7 +88,10 @@ public sealed partial class TemplatePanel
                 _settingsError = L("tplStale");
                 return;
             }
-            await CommitAsync(_library.Items.Except(reviewed).ToArray(), F("tplRemoved", reviewed.Length));
+            var items = id is null
+                ? _library.Items.Except(reviewed)
+                : _library.Items.Select(item => item.Without(id)).OfType<QueryTemplate>();
+            await CommitAsync(items.ToArray(), F(id is null ? "tplRemoved" : "tplVersionsRemoved", reviewed.Length));
         }
         catch (JSException)
         {

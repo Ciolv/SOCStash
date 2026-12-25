@@ -67,7 +67,7 @@ replacing wish-list items 1-29. `PREF-01` defines a combined file using the exis
   stash membership.
 - **"Unassigned".** The single group holding stashes whose `creationUrl` is `null` or matches no
   pattern (`GRP-02 §6`). It has no pattern and no alias.
-- **"Query template".** A locally saved name, query language, and source body, distinct from the
+- **"Query template".** A locally saved name with one or more language-specific source bodies, distinct from the
   resolved query text produced for a single copy action (`TPL-01`). Template import and export
   exchange only these source fields in a separate document (`TPL-03`).
 - **"Registered language".** A query language identified by an ID in the current `PLAT-01`
@@ -1682,17 +1682,23 @@ exists to remove.
    **Templates** section of extension settings linked from the stash view. Templates MUST be stored
    locally, independently of stashes, and MUST survive closing the view, reload, and browser
    restart. First run MUST have no templates. There MUST NOT be a template-count limit.
-2. **Save validation.** A template MUST have a name, a query language selected from the supported
-   languages, and a source body. A new template's language preselection MUST follow `LANG-04 §6`.
+2. **Save validation.** A template MUST have a name and at least one source body. Each body
+   MUST use a distinct supported language. A new template's language preselection MUST follow `LANG-04 §6`.
    The name MUST be trimmed at both ends, contain 1–64 characters with no line breaks, and be
    unique under case-insensitive comparison with other templates.
-   The body MUST NOT be empty or whitespace-only, MUST be at most 64 KiB in UTF-8, and MUST be
+   Each body MUST NOT be empty or whitespace-only, MUST be at most 64 KiB in UTF-8, and MUST be
    saved verbatim without trimming or truncation. A body with no placeholders MUST be valid.
    Validation errors MUST be shown inline, block saving, and preserve the draft. Cancel MUST
    discard the draft without changing saved data. Deleting a saved template MUST require explicit
    confirmation. If a save or delete fails, the prior saved state MUST remain unchanged; the
    extension MUST show an error and offer retry, preserving any save draft.
-3. **Placeholder syntax.** The body MUST be read left to right. Outside placeholders, `\{{` MUST
+   Switching languages in the same editor MUST retain the drafts. The editor MUST highlight KQL,
+   Lucene and ES|QL syntax and placeholders. On save, it MUST check all authored bodies locally,
+   treating placeholders as values without substituting stash data. A query syntax warning MUST
+   identify the language and location and prevent that save. **Save anyway** MUST permit an explicit
+   override only for the unchanged draft. The override MUST NOT bypass name, language, size,
+   nonblank source or placeholder rules. Neither highlighting nor validation may execute queries.
+3. **Placeholder syntax.** Each body MUST be read left to right. Outside placeholders, `\{{` MUST
    emit literal `{{` without starting a placeholder; other text outside placeholders MUST be
    preserved verbatim. An unescaped `{{` MUST start a placeholder. If the first character after
    `{{` is `"`, the content MUST be one JSON string immediately followed by `}}`; its decoded
@@ -1708,8 +1714,11 @@ exists to remove.
    case and ranking exact matches before prefixes and other substrings. Both lists MUST break ties
    alphabetically. Searching MUST leave the clipboard untouched and distinguish no matching name
    from an empty library or pool. A click or keyboard activation of an eligible template MUST start one
-   copy attempt using the saved body and the active stash's pairs at activation, after enforcing
-   expiry (`STASH-07`).
+   copy attempt using the active stash's pairs at activation, after enforcing expiry (`STASH-07`).
+   Each eligible template MUST appear once. Copy MUST use its eligible body matching the effective
+   stash language. If unset, copy MUST use the sole eligible body when there is exactly one.
+   Otherwise the analyst MUST explicitly choose an eligible language before substitution.
+   A choice for this copy MUST NOT change the stash language.
    The extension MUST NOT consult any other stash or the host page. For each placeholder occurrence,
    a single matching pair supplies its value automatically; no match contributes zero characters.
    More than one matching pair MUST invoke the picker in §5. An empty stash MUST follow the same rules.
@@ -1722,9 +1731,9 @@ exists to remove.
    without changing other choices. All picker actions MUST be keyboard-operable. The dialog's
    **Copy** action MUST be unavailable until every ambiguous occurrence has a choice, and
    choosing or changing a value MUST NOT itself write to the clipboard.
-6. **Cancellation and invalidation.** Cancel or `Esc` MUST dismiss the picker and leave the
-   clipboard untouched. If the active stash changes, its pairs change, or the selected template is
-   edited or deleted while the picker is open, the extension MUST dismiss the picker, leave the
+6. **Cancellation and invalidation.** Cancel or `Esc` MUST dismiss the language or value picker and
+   leave the clipboard untouched. If the active stash, its pairs or its effective language change,
+   or the selected template is edited or deleted while it is open, the extension MUST dismiss the picker, leave the
    clipboard untouched, and show a notice to activate the template again. A stash rename or a
    change to an unrelated template MUST NOT invalidate the picker. Closing the view MUST discard
    any pending choices without writing to the clipboard.
@@ -1747,13 +1756,12 @@ exists to remove.
    picker choices or resolved query text, or automatically paste, navigate, or execute a query.
    There MUST NOT be a live substituted preview. The source template and per-occurrence choice
    display in §5 are not a resolved query preview.
-10. **Unregistered language.** If a saved template's language is no longer registered, the
-    extension MUST mark it unavailable in template settings without changing or deleting it.
-    It MUST remain editable, deletable, and exportable. If it is otherwise eligible under
-    `TPL-02`, it MUST remain discoverable under §4 with copy disabled and an explanation.
-    The extension MUST NOT write to the clipboard for that template and MUST dismiss any open
-    copy picker with the same explanation. The analyst can reassign the template to a supported
-    language or use the export and deletion flow in `TPL-03 §8`.
+10. **Unregistered language.** The extension MUST mark any unregistered language unavailable
+    without changing saved sources. The template MUST remain editable, deletable and exportable.
+    If otherwise eligible under `TPL-02`, it MUST remain discoverable under §4. Copy MUST be
+    disabled with an explanation when no eligible supported body remains. The extension MUST
+    dismiss a picker for an unavailable body and MUST NOT write that body to the clipboard.
+    The analyst can edit the template or use the export and deletion flow in `TPL-03 §8`.
 
 **Rationale:** Local templates turn captured values into reusable queries without changing stash
 data. Requiring a choice for each ambiguous occurrence lets an analyst use different captures under
@@ -1761,18 +1769,18 @@ the same key in one query, without silently guessing which value belongs where.
 
 **Parameters**
 
-| Parameter             | Default or fixed rule                                        | Reason                                           |
-| --------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
-| Initial template list | empty                                                        | No unsolicited templates                         |
-| Name                  | user-set, 1–64 characters, case-insensitively unique         | Keeps entries distinguishable in the copy list   |
-| Body                  | user-set, non-blank, at most 64 KiB UTF-8, never truncated   | Bounds one template without silently changing it |
-| Template count        | no limit                                                     | Does not cap the analyst's library               |
-| Language              | required supported language; preselect per `LANG-04 §6`      | Keeps literal rendering language-specific        |
-| Placeholder binding   | exact, case-sensitive key in the active stash                | No guessing or cross-stash lookup                |
-| Multiple matches      | no preselection; one choice per occurrence, `seq` descending | No silent preference for a particular capture    |
-| Missing key           | zero characters; warn with the affected keys                 | Keeps the missing input visible                  |
-| Copy success notice   | brief, non-modal                                             | Confirms the write without interrupting          |
-| Stash expiry          | unchanged                                                    | Copy is a read                                   |
+| Parameter             | Default or fixed rule                       | Reason                                |
+| --------------------- | ------------------------------------------- | ------------------------------------- |
+| Initial template list | empty                                       | No unsolicited templates              |
+| Name                  | 1–64 characters, unique ignoring case       | Distinguishes templates               |
+| Body                  | non-blank, at most 64 KiB UTF-8 per body    | Bounds each source without truncation |
+| Template count        | no limit                                    | Keeps library size flexible           |
+| Language              | one language per body, see `LANG-04 §6`     | Selects its formatter                 |
+| Placeholder binding   | exact, case-sensitive active stash key      | No guessing or cross-stash lookup     |
+| Multiple matches      | choose per occurrence, descending `seq`     | Avoids guessing which value to use    |
+| Missing key           | zero characters, warn with the missing keys | Keeps the missing input visible       |
+| Copy success notice   | brief, non-modal                            | Confirms copy without interruption    |
+| Stash expiry          | unchanged                                   | Copy is a read                        |
 
 **Open points**
 
@@ -1796,9 +1804,9 @@ the same key in one query, without silently guessing which value belongs where.
    mode. Browsing or selecting another group without activating a different stash MUST NOT affect
    template eligibility or the stash used for substitution.
 2. **Eligibility.** If the active stash belongs to a configured group with an assigned language
-   pool, a saved template MUST be eligible if and only if the language assigned to it in `TPL-01`
-   is a member of that pool. The filter MUST consider all pool members, not just the default
-   language. If the stash is Unassigned or its group has no pool assignment, every saved template
+   pool, a saved template MUST be eligible if and only if at least one saved body uses a
+   member language. Only bodies in that pool may be copied. The filter MUST consider all pool members,
+   including non-default languages. If the stash is Unassigned or its group has no pool, every saved template
    MUST be eligible. An invalid pool reference MUST behave as no assignment (`LANG-03 §5`). With
    no pool assignments configured, no language-pool filtering applies. The workspace MUST apply
    the search, ranking and result limits of `TPL-01 §4` to the eligible templates.
@@ -1815,7 +1823,7 @@ the same key in one query, without silently guessing which value belongs where.
    unchanged, such as renaming a group alias or changing only the pool's default language, MUST NOT
    change which templates are eligible.
 5. **Copy enforcement.** The extension MUST recheck eligibility when the analyst activates a copy
-   action and before writing to the clipboard. A request for a now-ineligible template MUST NOT
+   action and before writing to the clipboard. A request for a now-ineligible body MUST NOT
    write to the clipboard; the view MUST explain that the template is no longer available for
    this stash. If eligibility is lost while the duplicate-value picker is open, the view MUST
    dismiss the picker with the same explanation and leave the clipboard untouched. The other
@@ -1849,7 +1857,11 @@ unrelated query languages. With no pool configured, analysts can use their full 
    exactly three root fields: `documentType` = `"socstash-query-templates"`, `schemaVersion` = `1`,
    and a `templates` array.
    Each array entry MUST contain only the saved `name`, `languageId`, and source `body`, all as
-   strings. The operation MUST be local. The extension MUST NOT add stash data, captured values,
+   strings. Export MUST use version 1 for selections containing only single-body templates.
+   If any exported template has multiple bodies, export MUST use version 2 with the same root
+   fields and each template containing only its string `name` and a nonempty `bodies` array.
+   Each body MUST contain only string fields `languageId` and `body`. Both versions MUST be
+   accepted on import. The operation MUST be local. The extension MUST NOT add stash data, captured values,
    resolved queries, URL groups, or language pools to the file. Literal text already in a saved
    template body MUST be exported verbatim. `PREF-01` embeds this dedicated document unchanged
    as a section of the complete preferences file.
@@ -1877,16 +1889,15 @@ unrelated query languages. With no pool configured, analysts can use their full 
 4. **Merge plan.** For a valid file, the extension MUST show a review of the proposed additions,
    replacements and skipped entries before changing saved data. The comparison MUST use
    `TPL-01`'s trimmed, case-insensitive name rule. A new name MUST be proposed as an addition.
-   A matching saved name with the same language identifier and verbatim source body MUST be skipped
-   as a duplicate. A matching saved name with a different language identifier or source body
-   MUST be flagged as a conflict. Existing templates not involved in an explicit replacement
-   MUST remain unchanged.
+   A matching saved name with identical language IDs and verbatim bodies in any order MUST be
+   skipped as a duplicate. Any other matching name MUST be flagged as a conflict.
+   Existing templates outside an explicit replacement MUST remain unchanged.
 5. **Conflict decisions.** The analyst MUST explicitly choose **Rename**, **Replace**, or
    **Ignore** for each conflict. There MUST be no preselected action. Rename MUST open an
    editable name field initially containing the imported name; the resulting template MUST be
    added under the new name without changing the saved template it conflicted with. Replace
-   MUST update the conflicting saved template with the imported name, language and source body;
-   it counts as a saved-template edit under `TPL-01 §6`. Ignore MUST leave the saved template
+   MUST update the conflicting saved template with the imported name and all its bodies.
+   It counts as a saved-template edit under `TPL-01 §6`. Ignore MUST leave the saved template
    unchanged and skip the incoming entry. Confirmation MUST be unavailable while any conflict
    lacks a decision or any renamed name violates `TPL-01` or collides in the resulting library.
    A bad rename MUST be reported inline without discarding the name draft.
@@ -1904,16 +1915,17 @@ unrelated query languages. With no pool configured, analysts can use their full 
    conflicts; the outcome MUST report actual additions and replacements separately. A rejected
    file MUST report zero imports and the invalid-entry count when entry validation was possible.
    A successful merge MUST update the visible template lists without a reload (`TPL-02`).
-8. **Export before deleting templates with an unregistered language.** In template settings, the
-   extension MUST offer a review naming the unregistered language and every saved template that
-   would be deleted. The analyst MUST be able to postpone deletion, export all those templates as
-   one source file and then delete them, or explicitly delete them without export. If the analyst
+8. **Export before removing an unregistered language.** In template settings, the
+   extension MUST offer a review naming the unregistered language and every affected template.
+   It MUST preserve bodies in other languages and delete a name only when no bodies remain.
+   The analyst MUST be able to postpone removal, export all affected templates as one source
+   file before removal, or explicitly remove that language without export. If the analyst
    chooses export, deletion MUST wait until the file is successfully saved, not merely generated
    or handed off. A failed or canceled export MUST leave all templates unchanged. Before deleting,
    the extension MUST check that the language is still unregistered and that the affected saved
    templates match the review. If support returns, the action MUST stop without deleting. If the
    templates changed, it MUST present a refreshed review and require a new decision. Deletion
-   MUST remove only the reviewed templates in one operation. It MUST report the result and update
+   MUST remove only the reviewed language bodies in one operation. It MUST report the result and update
    all open views without reload. If deletion fails, it MUST leave all templates unchanged and
    show an error. This flow MUST NOT change any pool or group assignment.
 
@@ -1924,7 +1936,7 @@ data. Reviewing conflicts before committing protects existing templates from acc
 
 | Parameter             | Default or fixed rule                       | Reason                                       |
 | --------------------- | ------------------------------------------- | -------------------------------------------- |
-| Format                | dedicated UTF-8 JSON, shipped schema v1     | Makes validation independent of app versions |
+| Format                | dedicated UTF-8 JSON, schemas v1 and v2     | Makes validation independent of app versions |
 | Export scope          | one or more checked templates               | Supports backup and sharing                  |
 | Invalid import        | reject entire file                          | Prevents partially applying an invalid file  |
 | Repeated name in file | reject entire file, including exact repeats | Each name can have only one incoming entry   |
@@ -1976,7 +1988,7 @@ data. Reviewing conflicts before committing protects existing templates from acc
    language, with an explanation distinguishing an assigned pool with no selectable languages from
    no saved pool supplying any. If the assigned pool is empty, the control MUST NOT fall back to
     other pools. `LANG-04` defines how a choice is saved, reset, and used. The choice MUST NOT
-    filter the template list or change any saved template's language or rendering.
+    filter the template list or change any saved body. It selects a body under `TPL-01 §4`.
 6. **Automatic pool reconciliation.** Before rendering saved pools, the extension MUST compare
    their member IDs with the current language registry. It MUST repeat this check if the registry
    changes while a pool is displayed. The extension MUST automatically remove IDs no longer in
@@ -2213,8 +2225,8 @@ pool update by ID from a same-name collision and show which groups would be affe
    NOT change the open draft's selected language. The normal supported-language check still
    applies at save (`TPL-01 §2`).
 7. **Scope.** Neither inheritance nor a stash override MUST change an existing template's
-   saved language, import behavior, eligibility under `TPL-02`, or rendering when copied.
-   Template copy MUST continue to use the language saved on the template (`TPL-01`).
+   saved sources, import behavior or eligibility under `TPL-02`. The effective language selects
+   the source for copy under `TPL-01 §4`. Each source uses its own language's formatter.
 
 **Rationale:** Deriving the default keeps a stash aligned with its current group. A saved explicit
 choice survives pool-default changes without affecting which templates the analyst can use.

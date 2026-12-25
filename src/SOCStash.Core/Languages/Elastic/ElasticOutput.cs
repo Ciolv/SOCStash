@@ -11,10 +11,13 @@ internal static partial class ElasticOutput
 {
     public static IEnumerable<QueryOutput> Formats()
     {
-        yield return new("kql", "Kibana Query Language", Render);
-        yield return new("lucene", "Lucene", RenderLucene);
-        yield return new("esql", "ES|QL", Render);
+        yield return Format("kql", "Kibana Query Language", Render);
+        yield return Format("lucene", "Lucene", RenderLucene);
+        yield return Format("esql", "ES|QL", Render);
     }
+
+    private static QueryOutput Format(string id, string label, Func<string, string?, string> render) =>
+        new(id, label, render, (source, placeholders) => ElasticSyntax.Analyze(id, source, placeholders));
 
     // Match the whole token without parsing or reformatting the captured digits.
     [GeneratedRegex(@"\A-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z")]

@@ -9,7 +9,7 @@
     {
         <article>
             <div class="review-line">
-                <strong>@row.Source.Name · @row.Source.LanguageId</strong>
+                <strong>@row.Source.Name · @string.Join(", ", row.Source.Bodies.Select(b => b.LanguageId))</strong>
                 @if (!row.Conflict)
                 {
                     <span class="review-tag" data-change="@(row.Duplicate ? null : "yes")">
@@ -19,10 +19,16 @@
             </div>
             @if (row.Conflict)
             {
-                <p>@T("tplSaved") · @row.Target!.LanguageId</p>
-                <pre>@row.Target.Body</pre>
-                <p>@T("tplIncoming") · @row.Source.LanguageId</p>
-                <pre>@row.Source.Body</pre>
+                @foreach (var body in row.Target!.Bodies)
+                {
+                    <p>@T("tplSaved") · @body.LanguageId</p>
+                    <pre>@body.Body</pre>
+                }
+                @foreach (var body in row.Source.Bodies)
+                {
+                    <p>@T("tplIncoming") · @body.LanguageId</p>
+                    <pre>@body.Body</pre>
+                }
                 <label>@T("tplConflict")
                     <select @bind="row.Decision" @bind:after="Notify">
                         <option value="Undecided">@T("tplChoose")</option>

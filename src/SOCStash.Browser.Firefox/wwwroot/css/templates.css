@@ -162,3 +162,47 @@
 @media (forced-colors: active) {
     .template-source mark { color: HighlightText; background: Highlight; forced-color-adjust: none; }
 }
+.template-languages { display: grid; gap: 0.5rem; }
+.template-settings form { grid-template-columns: minmax(0, 1fr); }
+.query-warning {
+    border-inline-start: 0.25rem solid var(--danger);
+    background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+    border-radius: 0.5rem;
+    padding: 0.625rem;
+}
+.query-warning p { color: var(--ink); margin-block-end: 0; }
+
+/* Identical line metrics keep the mirror aligned as text wraps and scrolls. */
+.query-editor { position: relative; margin-block: 0.3rem; }
+.query-editor pre, .query-editor textarea {
+    font: 0.875rem/1.5 ui-monospace, monospace;
+    font-variant-ligatures: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 0.5rem;
+    margin: 0;
+    tab-size: 4;
+    overflow: auto;
+    scrollbar-gutter: stable;
+}
+.query-editor textarea { position: relative; resize: vertical; }
+.query-editor pre {
+    position: absolute;
+    inset: 0;
+    border: 1px solid transparent;
+    pointer-events: none;
+    visibility: hidden;
+    scrollbar-color: transparent transparent;
+}
+.query-editor pre::after { content: "\200b"; }
+@media (forced-colors: none) {
+    .query-editor[data-highlight] pre { visibility: visible; }
+    .query-editor[data-highlight] textarea { color: transparent; background: transparent; caret-color: var(--ink); }
+    .query-editor textarea::selection { color: HighlightText; background: Highlight; }
+    .query-editor [data-token="Field"] { color: light-dark(#135791, #94ccff); }
+    .query-editor :is([data-token="Keyword"], [data-token="Operator"]) { color: light-dark(#7d349d, #e2adff); }
+    .query-editor [data-token="Literal"] { color: light-dark(#864700, #f8c575); }
+    .query-editor [data-token="Number"] { color: light-dark(#9e275e, #ffadd3); }
+    .query-editor [data-token="Comment"] { color: var(--quiet); }
+    .query-editor [data-token="Placeholder"] { color: var(--brand); background: var(--soft); }
+}
