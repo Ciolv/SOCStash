@@ -22,7 +22,7 @@ const detail = (name: string, type: string, value: string) =>
   value +
   "</div></td></tr></table>";
 
-test("Kibana captures persist after same-document navigation in Firefox", async ({
+test("Kibana captures persist across navigation and supply typed values to all three query languages", async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -115,14 +115,21 @@ test("Kibana captures persist after same-document navigation in Firefox", async 
     },
   );
 
-  await page.evaluate(() => {
-    history.replaceState(null, "", "#timeline");
-    document.body.innerHTML =
-      '<dl data-test-subj="discoverCellDescriptionList"><dt>user</dt><dd>sample</dd></dl>';
-  });
+  await page.evaluate(
+    (html) => {
+      history.replaceState(null, "", "#timeline");
+      document.body.innerHTML =
+        '<dl data-test-subj="discoverCellDescriptionList"><dt>user</dt><dd>sample</dd></dl>' +
+        html;
+    },
+    detail("ok", "Boolean", "false"),
+  );
   await page.keyboard.press("Control+Shift+Space");
   await page.getByRole("button", { name: "user: sample" }).press("Enter");
   await expect(page.getByRole("status")).toContainText(/saved user: sample/i);
+  await page.keyboard.press("Control+Shift+Space");
+  await page.getByRole("button", { name: "ok: false" }).press("Enter");
+  await expect(page.getByRole("status")).toContainText(/saved ok: false/i);
   const timelineUrl = page.url();
   await page.evaluate(
     (html) => {
@@ -131,14 +138,14 @@ test("Kibana captures persist after same-document navigation in Firefox", async 
       document
         .getSelection()!
         .selectAllChildren(
-          document.querySelector('[data-test-subj="event-field-count"]')!,
+          document.querySelector('[data-test-subj="event-field-delta"]')!,
         );
     },
-    detail("count", "Number", "42"),
+    detail("delta", "Number", "-42"),
   );
   await page.keyboard.press("Control+Shift+x");
   const field = page.getByRole("textbox", { name: "Field name" });
-  await field.fill("count");
+  await field.fill("delta");
   await field.press("Enter");
   await expect(field).toHaveCount(0);
 
@@ -149,9 +156,19 @@ test("Kibana captures persist after same-document navigation in Firefox", async 
       revision: 0,
       items: [
         {
-          name: "Typed",
+          name: "KQL case",
           languageId: "kql",
-          body: "id:{{event.id}} count:{{count}}",
+          body: "event.id:{{event.id}} and delta:{{delta}} and ok:{{ok}}",
+        },
+        {
+          name: "Lucene case",
+          languageId: "lucene",
+          body: "event.id:{{event.id}} AND delta:{{delta}} AND ok:{{ok}}",
+        },
+        {
+          name: "ES|QL case",
+          languageId: "esql",
+          body: "FROM logs-* | WHERE event.id == {{event.id}} AND delta == {{delta}} AND ok == {{ok}}",
         },
       ],
     });
@@ -171,8 +188,14 @@ test("Kibana captures persist after same-document navigation in Firefox", async 
       declaredType: { raw: null, category: "unknown" },
     },
     {
-      key: "count",
-      value: "42",
+      key: "ok",
+      value: "false",
+      sourceUrl: timelineUrl,
+      declaredType: { raw: "Boolean", category: "boolean" },
+    },
+    {
+      key: "delta",
+      value: "-42",
       sourceUrl: page.url(),
       declaredType: { raw: "Number", category: "number" },
     },
@@ -180,8 +203,17 @@ test("Kibana captures persist after same-document navigation in Firefox", async 
 
   await installTemplateBrowser(page.context(), state);
   await openStashSidebar(page);
-  await page.locator(".template-copy").click();
-  await expect
-    .poll(() => page.evaluate(() => sessionStorage.getItem("copied")))
-    .toBe('id:"007" count:42');
+  for (const [name, expected] of [
+    ["KQL case", 'event.id:"007" and delta:-42 and ok:false'],
+    ["Lucene case", 'event.id:"007" AND delta:\\-42 AND ok:false'],
+    [
+      "ES|QL case",
+      'FROM logs-* | WHERE event.id == "007" AND delta == -42 AND ok == false',
+    ],
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect
+      .poll(() => page.evaluate(() => sessionStorage.getItem("copied")))
+      .toBe(expected);
+  }
 });

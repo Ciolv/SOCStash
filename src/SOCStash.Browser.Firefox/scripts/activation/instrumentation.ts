@@ -27,6 +27,7 @@
     label: HTMLElement;
     value: HTMLElement;
     key: string;
+    displayKey: string;
     text: string;
   };
   type Detector = {
@@ -37,6 +38,7 @@
     ): Candidate[];
     selectionType(element: Element, text: string): string | undefined;
     shownValue(element: HTMLElement): string;
+    validKey(key: string): boolean;
   };
   let candidates: Candidate[] = [];
   let overlay: HTMLElement | undefined;
@@ -445,6 +447,10 @@
         return initialized ? "detectedSavedInitial" : "detectedSaved";
       case "Duplicate":
         return "detectedDuplicate";
+      case "InvalidKey":
+        return "detectedInvalidKey";
+      case "EmptyValue":
+        return "detectedEmptyValue";
       case "ValueTooLarge":
         return "detectedTooLarge";
       default:
@@ -481,7 +487,6 @@
       showStatus(label("detectedUnavailable"), "error");
       return;
     }
-    const key = current.key.trim().replace(/:$/u, "").trimEnd();
     const draft = {
       key: current.key,
       value: current.text,
@@ -496,7 +501,7 @@
         const result = response as CaptureReply;
         const text = detectedCaptureFeedback(
           result,
-          shortPreview(key),
+          shortPreview(current.displayKey),
           shortPreview(current.text),
         );
         showStatus(text, captureOutcome(result));
@@ -531,7 +536,7 @@
       const button = document.createElement("button");
       button.type = "button";
       const key = document.createElement("strong");
-      key.textContent = candidate.key.replace(/:$/u, "").trimEnd() + ":";
+      key.textContent = candidate.displayKey + ":";
       const preview = document.createElement("span");
       preview.append(key, " ", candidate.text);
       button.append(preview);
@@ -1049,11 +1054,8 @@
       if (!allowed()) return;
       if (!pending && !tooLarge) {
         const trimmedKey = enteredKey.trim();
-        if (
-          !trimmedKey ||
-          trimmedKey.length > 128 ||
-          /[^\S ]/u.test(trimmedKey)
-        ) {
+        const detector = scope.socstashDetection as Detector;
+        if (!detector.validKey(trimmedKey)) {
           error.textContent = label("captureInvalidKey");
         } else {
           sendCapture(trimmedKey);

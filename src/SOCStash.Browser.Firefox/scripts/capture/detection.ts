@@ -40,8 +40,16 @@
 
   type Candidate = Association<HTMLElement> & {
     key: string;
+    displayKey: string;
     text: string;
   };
+
+  // Mirror the Core stash key check for immediate feedback before sending a draft.
+  function validKey(key: string) {
+    return (
+      key.length > 0 && key.length <= 128 && !/[^\P{White_Space} ]/u.test(key)
+    );
+  }
 
   function parentAcrossRoots(element: Element): Element | null {
     if (element.parentElement || !element.parentNode)
@@ -51,55 +59,94 @@
       : null;
   }
 
+  // Every scan starts with fresh geometry. Siblings share the same clipping
+  // ancestors, including a virtualized row's scroll container and shadow hosts.
+  type Clip = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+  type Clips = Map<Element, Clip | null>;
+  type Scan = { started: number; clips: Clips };
+
+  function intersects(box: Clip, clip: Clip) {
+    return (
+      box.left < clip.right &&
+      box.top < clip.bottom &&
+      box.right > clip.left &&
+      box.bottom > clip.top
+    );
+  }
+
+  function rendered(style: CSSStyleDeclaration) {
+    return (
+      style.visibility === "visible" &&
+      style.display !== "none" &&
+      Number(style.opacity) !== 0
+    );
+  }
+
+  function parentClip(element: Element, cache: Clips) {
+    const path: Element[] = [];
+    let current = parentAcrossRoots(element);
+    while (current && !cache.has(current)) {
+      path.push(current);
+      current = parentAcrossRoots(current);
+    }
+    let clip: Clip | null = current
+      ? cache.get(current)!
+      : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    for (let i = path.length - 1; i >= 0; i--) {
+      const parent = path[i];
+      if (clip) {
+        const style = getComputedStyle(parent);
+        if (!rendered(style)) clip = null;
+        else if (style.display !== "inline" && style.display !== "contents") {
+          const clipX = style.overflowX !== "visible";
+          const clipY = style.overflowY !== "visible";
+          if (clipX || clipY) {
+            // Client dimensions exclude borders and scrollbars from the clipping area.
+            const bounds = parent.getBoundingClientRect();
+            const x = bounds.left + parent.clientLeft;
+            const y = bounds.top + parent.clientTop;
+            clip = {
+              left: clipX ? Math.max(clip.left, x) : clip.left,
+              top: clipY ? Math.max(clip.top, y) : clip.top,
+              right: clipX
+                ? Math.min(clip.right, x + parent.clientWidth)
+                : clip.right,
+              bottom: clipY
+                ? Math.min(clip.bottom, y + parent.clientHeight)
+                : clip.bottom,
+            };
+            if (clip.left >= clip.right || clip.top >= clip.bottom) clip = null;
+          }
+        }
+      }
+      cache.set(parent, clip);
+    }
+    return clip;
+  }
+
   function visible(
     element: Element,
+    scan: Scan,
     checkOverlay = false,
     allowOverlay?: (front: Element) => boolean,
   ): boolean {
     const box = element.getBoundingClientRect();
-    let left = Math.max(box.left, 0);
-    let top = Math.max(box.top, 0);
-    let right = Math.min(box.right, innerWidth);
-    let bottom = Math.min(box.bottom, innerHeight);
-    if (left >= right || top >= bottom) return false;
+    if (
+      box.left >= innerWidth ||
+      box.top >= innerHeight ||
+      box.right <= 0 ||
+      box.bottom <= 0
+    )
+      return false;
+    const clip = parentClip(element, scan.clips);
+    if (!clip) return false;
+    const left = Math.max(box.left, clip.left);
+    const top = Math.max(box.top, clip.top);
+    const right = Math.min(box.right, clip.right);
+    const bottom = Math.min(box.bottom, clip.bottom);
+    if (left >= right || top >= bottom || !rendered(getComputedStyle(element)))
+      return false;
 
-    for (
-      let current: Element | null = element;
-      current;
-      current = parentAcrossRoots(current)
-    ) {
-      const style = getComputedStyle(current);
-      if (
-        style.visibility !== "visible" ||
-        style.display === "none" ||
-        Number(style.opacity) === 0
-      )
-        return false;
-
-      if (
-        current === element ||
-        style.display === "inline" ||
-        style.display === "contents"
-      )
-        continue;
-      const clipX = style.overflowX !== "visible";
-      const clipY = style.overflowY !== "visible";
-      if (!clipX && !clipY) continue;
-
-      // Client dimensions exclude borders and scrollbars from the clipping area.
-      const bounds = current.getBoundingClientRect();
-      if (clipX) {
-        const x = bounds.left + current.clientLeft;
-        left = Math.max(left, x);
-        right = Math.min(right, x + current.clientWidth);
-      }
-      if (clipY) {
-        const y = bounds.top + current.clientTop;
-        top = Math.max(top, y);
-        bottom = Math.min(bottom, y + current.clientHeight);
-      }
-      if (left >= right || top >= bottom) return false;
-    }
     // A Timeline panel or document flyout can cover a still-rendered results grid.
     if (checkOverlay) {
       const tree = element.getRootNode() as Document | ShadowRoot;
@@ -137,7 +184,7 @@
       }
       if (element instanceof HTMLBRElement) parts.push(" ");
       for (const child of element.childNodes) {
-        if (performance.now() - started >= 50) return false;
+        if (performance.now() - started >= scanMs) return false;
         if (child instanceof Text) {
           const text = child.data;
           parts.push(
@@ -291,11 +338,15 @@
     return null;
   }
 
+  // Stop before the 50 ms limit so the last DOM read and result handoff have room.
+  const collectMs = 25;
+  const scanMs = 45;
+
   function collectGrid(
     grid: Element,
     rule: Profile,
     columnId: string,
-    started: number,
+    scan: Scan,
     pairs: Association<HTMLElement>[],
   ) {
     // Identifiers join a cell to its header. Neither contributes attribute text.
@@ -304,7 +355,7 @@
       { label: HTMLElement; rawType?: string } | null
     >();
     for (const header of grid.querySelectorAll('[role="columnheader"]')) {
-      if (performance.now() - started >= 45) return;
+      if (performance.now() - scan.started >= collectMs) return;
       const id = header.getAttribute(columnId);
       if (!id || header.closest('[role="grid"]') !== grid) continue;
       const label = localField(
@@ -327,16 +378,33 @@
         id,
         headers.has(id) ||
           !label ||
-          !visible(label, true, ownActions) ||
+          !visible(label, scan, true, ownActions) ||
           !label.innerText.trim()
           ? null
-          : { label, rawType: iconType(label, rule) },
+          : { label, rawType: iconType(label, rule, scan) },
       );
     }
+    let previousRow: Element | null = null;
+    let skipRow = false;
     for (const cell of grid.querySelectorAll('[role="gridcell"]')) {
-      if (performance.now() - started >= 45) return;
+      if (performance.now() - scan.started >= collectMs) return;
       const header = headers.get(cell.getAttribute(columnId) ?? "");
-      if (!header || cell.closest('[role="grid"]') !== grid) continue;
+      if (!header) continue;
+      const row = cell.parentElement;
+      if (row !== previousRow) {
+        previousRow = row;
+        skipRow = false;
+        if (row?.matches('[role="row"]')) {
+          const bounds = row.getBoundingClientRect();
+          const clip = parentClip(row, scan.clips);
+          skipRow =
+            !clip ||
+            (bounds.height > 0 &&
+              bounds.width > 0 &&
+              !intersects(bounds, clip));
+        }
+      }
+      if (skipRow || cell.closest('[role="grid"]') !== grid) continue;
       const value = localField(cell, rule.value, '[role="gridcell"]', grid);
       if (value && singleCellValue(value))
         pairs.push({
@@ -349,7 +417,7 @@
     }
   }
 
-  function iconType(label: Element, rule: Profile) {
+  function iconType(label: Element, rule: Profile, scan: Scan) {
     if (!rule.typeIcon) return;
     const boundary = 'td, th, [role="gridcell"], [role="columnheader"]';
     const container = label.closest(boundary);
@@ -359,7 +427,7 @@
     if (
       icons.length !== 1 ||
       icon.closest(boundary) !== container ||
-      !visible(icon)
+      !visible(icon, scan)
     )
       return;
     const name = icon.getAttribute("aria-label")?.trim();
@@ -378,6 +446,7 @@
   function profilePair(
     field: Element,
     rule: Profile,
+    scan: Scan,
   ): Association<HTMLElement> | undefined {
     const container = field.closest(rule.container);
     if (!container || !(field instanceof HTMLElement)) return;
@@ -392,7 +461,7 @@
       !(label instanceof HTMLElement) ||
       !label.matches(rule.label) ||
       label === value ||
-      !visible(label, true) ||
+      !visible(label, scan, true) ||
       !label.innerText.trim()
     )
       return;
@@ -401,7 +470,7 @@
       value,
       priority: -1,
       profile: true,
-      rawType: iconType(label, rule),
+      rawType: iconType(label, rule, scan),
     };
   }
 
@@ -424,22 +493,22 @@
   function collectProfiles(
     tree: Document | ShadowRoot,
     rules: readonly Profile[],
-    started: number,
+    scan: Scan,
     pairs: Association<HTMLElement>[],
   ) {
     const matched = new Set<Element>();
     for (const rule of rules) {
       if (rule.columnId) {
         for (const grid of tree.querySelectorAll(rule.container)) {
-          if (performance.now() - started >= 45) return;
-          collectGrid(grid, rule, rule.columnId, started, pairs);
+          if (performance.now() - scan.started >= collectMs) return;
+          collectGrid(grid, rule, rule.columnId, scan, pairs);
         }
         continue;
       }
       for (const field of tree.querySelectorAll(rule.value)) {
-        if (performance.now() - started >= 45) return;
+        if (performance.now() - scan.started >= collectMs) return;
         if (matched.has(field)) continue;
-        const pair = profilePair(field, rule);
+        const pair = profilePair(field, rule, scan);
         if (pair) {
           pairs.push(pair);
           matched.add(pair.value);
@@ -511,7 +580,7 @@
     const values: Cell[] = [];
     let simpleGrid = true;
     for (const cell of cells) {
-      if (performance.now() - started >= 45) return [];
+      if (performance.now() - started >= collectMs) return [];
       if (cell.colSpan !== 1 || cell.rowSpan !== 1) simpleGrid = false;
       if (cell.tagName === "TD") {
         values.push(cell);
@@ -524,7 +593,7 @@
 
     const pairs: Association<HTMLElement>[] = [];
     for (const value of values) {
-      if (performance.now() - started >= 45) return [];
+      if (performance.now() - started >= collectMs) return [];
       if (value.hasAttribute("aria-labelledby")) continue;
       let label: Cell | null | undefined;
       if (value.hasAttribute("headers")) {
@@ -553,15 +622,16 @@
 
   function collectAssociations(
     root: Document,
-    started: number,
+    scan: Scan,
     rules: readonly Profile[],
     includeRoot: (tree: ShadowRoot) => boolean,
   ) {
+    const { started } = scan;
     const relations: Association<HTMLElement>[] = [];
     const tables = new Map<HTMLTableElement, Cell[]>();
     let visited = 0;
     function walk(tree: Document | ShadowRoot): boolean {
-      collectProfiles(tree, rules, started, relations);
+      collectProfiles(tree, rules, scan, relations);
       const walker = root.createTreeWalker(
         tree === root ? root.documentElement : tree,
         NodeFilter.SHOW_ELEMENT,
@@ -581,7 +651,7 @@
         },
       );
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (performance.now() - started >= 45 || ++visited > 10_000)
+        if (performance.now() - started >= collectMs || ++visited > 10_000)
           return false;
         if (!(node instanceof HTMLElement)) continue;
         const element = node;
@@ -634,7 +704,7 @@
     // A truncated walk can omit a competing header or another value for the same header.
     if (walk(root)) {
       for (const cells of tables.values()) {
-        if (performance.now() - started >= 45) break;
+        if (performance.now() - started >= collectMs) break;
         relations.push(...tableAssociations(cells, started));
       }
     }
@@ -646,29 +716,36 @@
     rules: readonly Profile[] = profiles,
     includeRoot: (tree: ShadowRoot) => boolean = () => true,
   ): Candidate[] {
-    const started = performance.now();
+    const scan: Scan = { started: performance.now(), clips: new Map() };
+    const { started } = scan;
     const relations = collectAssociations(
       root,
-      started,
+      scan,
       rulesFor(root, rules),
       includeRoot,
     );
     const result: Candidate[] = [];
+    const columns = new Map<HTMLElement, string>();
     for (const relation of resolveAssociations(relations)) {
-      if (performance.now() - started >= 50 || result.length >= 500) break;
+      if (performance.now() - started >= scanMs || result.length >= 500) break;
       if (
-        (!relation.profile && !visible(relation.label)) ||
-        !visible(relation.value, relation.profile)
+        (!relation.profile && !visible(relation.label, scan)) ||
+        !visible(relation.value, scan, relation.profile)
       )
         continue;
-      const key = caption(relation.label, relation.value, started);
+      const key =
+        columns.get(relation.label) ??
+        caption(relation.label, relation.value, started);
+      if (relation.column) columns.set(relation.label, key);
+      const displayKey = key.replace(/:$/u, "").trimEnd();
+      if (!validKey(displayKey)) continue;
       const text =
         relation.profile &&
         relation.value.childElementCount &&
         !(relation.value instanceof HTMLSelectElement)
           ? caption(relation.value, relation.label, started)
           : shownValue(relation.value).trim();
-      if (key && text) result.push({ ...relation, key, text });
+      if (text) result.push({ ...relation, key, displayKey, text });
     }
     return result;
   }
@@ -679,6 +756,7 @@
     resolveAssociations,
     detectCandidates,
     shownValue,
+    validKey,
     selectionType,
   };
 })();
