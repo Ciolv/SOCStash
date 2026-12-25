@@ -22,6 +22,19 @@ Ignore subpaths, queries and fragments.
 - **THEN** the same inactive owner is eligible for an offer and temporary suppression
 - **AND** different origins, base paths, spaces or UUIDs cannot match it
 
+#### Scenario: Return after leaving a case offer unanswered
+
+- **WHEN** an analyst leaves a resume offer unanswered and opens Attachments or Similar cases
+- **THEN** the view change withdraws the offer without starting a suppression timer
+- **AND** switching away and back offers the inactive case owner again
+- **AND** the active investigation does not receive a resume offer
+
+#### Scenario: A repeated history notification follows tab activation
+
+- **WHEN** a history notification identifies the same tab, document and exact URL as a pending or visible offer
+- **THEN** the offer keeps its original deadline without a second prompt
+- **AND** a different document or URL still withdraws the offer
+
 #### Scenario: Another session on the same record
 
 - **WHEN** a generic authorized document differs only in scheme, port, host case or non-identifying query parameters

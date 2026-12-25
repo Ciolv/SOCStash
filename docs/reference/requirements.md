@@ -2484,6 +2484,8 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    fragment and history changes too and MUST NOT be used alone (`GRP-01 §4 (e)`). Listeners MUST be
    registered at the top level of the background context so the event page is woken by them, and MUST
    be removed when the `GRP-01 §1` master switch is off so that no work is observable.
+   A repeated history notification for the same tab, document ID and exact URL MUST preserve
+   any pending or visible offer and its original deadline.
 5. **Banner host and focus.** Only the extension's sidebar document MAY render the offer.
    Actions MUST be keyboard accessible. Showing the offer MUST NOT move focus, open a dialog
    or alter the page. A response MUST apply only to the same active tab and authorized document.

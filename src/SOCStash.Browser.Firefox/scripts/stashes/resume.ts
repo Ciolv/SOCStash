@@ -310,10 +310,15 @@ export function observeResume(
     }
   }
 
-  function withdraw(tabId: number) {
-    hide(tabId);
+  function withdraw(tabId: number, history?: NavigationEvent) {
+    // A delayed history event can describe the exact location already checked on tab activation.
+    const unchanged = (entry?: Offer | Pending) =>
+      history?.documentId &&
+      history.documentId === entry?.documentId &&
+      history.url === entry.url;
+    if (!unchanged(offers.get(tabId))) hide(tabId);
     for (const [windowId, event] of pending)
-      if (event.tabId === tabId) pending.delete(windowId);
+      if (event.tabId === tabId && !unchanged(event)) pending.delete(windowId);
   }
 
   function committed(event: NavigationEvent) {
@@ -355,10 +360,10 @@ export function observeResume(
       withdraw(tabId);
       await session.remove(sessionKey(tabId));
     });
-  function navigated({ tabId, frameId }: NavigationEvent) {
-    if (frameId !== 0) return;
+  function navigated(event: NavigationEvent) {
+    if (event.frameId !== 0) return;
     return enqueue(async () => {
-      withdraw(tabId);
+      withdraw(event.tabId, event);
     });
   }
   function listen(on: boolean) {

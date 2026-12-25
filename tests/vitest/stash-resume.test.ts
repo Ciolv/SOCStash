@@ -5,6 +5,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type {
   FirefoxApi,
+  NavigationEvent,
   Port,
 } from "../../src/SOCStash.Browser.Firefox/scripts/activation/firefox.js";
 import {
@@ -50,7 +51,7 @@ function setup() {
   };
   const active = signal<typeof page>();
   const committed = signal<typeof page>();
-  const history = signal<typeof page>();
+  const history = signal<NavigationEvent>();
   const api = {
     storage: { local: storage, session: storage },
     tabs: {
@@ -403,6 +404,45 @@ it.each([true, false])(
       await connect();
       expect(postMessage).not.toHaveBeenCalled();
     }
+    expect(run).toHaveBeenCalledOnce();
+  },
+);
+
+it.each([true, false])(
+  "keeps a fresh tab activation when a history notification repeats its URL (connected %s)",
+  async (connected) => {
+    vi.useFakeTimers();
+    const { active, frame, history, run, connect, postMessage } = setup();
+    frame.url =
+      "https://host.test/app/security/cases/11111111-2222-4333-a444-555555555555/?tabId=attachments";
+    if (connected) await connect();
+    await history.fire(frame);
+    expect(run).not.toHaveBeenCalled();
+    await active.fire(frame);
+    vi.advanceTimersByTime(10000);
+    await history.fire({ ...frame });
+    if (!connected) await connect();
+    expect(postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: "resume-banner" }),
+    );
+    expect(run).toHaveBeenCalledTimes(connected ? 1 : 2);
+    expect(postMessage).toHaveBeenCalledOnce();
+    if (connected) {
+      vi.advanceTimersByTime(5001);
+      expect(postMessage).toHaveBeenLastCalledWith({ type: "resume-hide" });
+    }
+  },
+);
+
+it.each(["replacement", undefined])(
+  "withdraws on a same-URL history event without the original document ID (%s)",
+  async (documentId) => {
+    const { active, history, run, connect, answer, postMessage } = setup();
+    await connect();
+    await active.fire(page);
+    await history.fire({ ...page, documentId });
+    expect(postMessage).toHaveBeenLastCalledWith({ type: "resume-hide" });
+    await answer("activate");
     expect(run).toHaveBeenCalledOnce();
   },
 );

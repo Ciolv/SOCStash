@@ -526,11 +526,14 @@ For PLAT-02 §9 and STASH-10 §2, §6–7, [case tests](../../tests/SOCStash.Cor
 check one owner across tabs, origin and space separation, older URLs and full capture provenance.
 Observed Activity and Attachments URLs informed the synthetic Firefox fixture.
 The [Firefox workflow](../../tests/playwright/workflows/stash-resume.spec.ts) checks offer and
-acceptance against IndexedDB with a simulated runtime. No live alert data is required.
+acceptance against IndexedDB with a simulated runtime. It also checks two browser tabs with
+separate case stashes. Leaving a banner unanswered allows a new offer after switching back
+to Attachments or Similar cases. No live alert data is required.
 [Match tests](../../tests/SOCStash.Core.Tests/Stashes/StashResumeTests.cs) and
 [activation tests](../../tests/SOCStash.Sidebar.Tests/ResumeDispatchTests.cs) cover eligibility and
 transaction checks. [Adapter tests](../../tests/vitest/stash-resume.test.ts) exercise tab events,
-window routing, expiry, grants and suppression. For GRP-01 §2–7 and BIND-03 §4–5, these tests also
+window routing, expiry, grants and suppression. A history notification repeating the same
+document ID and URL leaves an existing offer in place. For GRP-01 §2–7 and BIND-03 §4–5, these tests also
 check that delayed delivery requires the original eligible stash and window within the pending
 deadline. Revoking access or muting a host clears the pending match.
 [Rendered tests](../../tests/playwright/workflows/stash-resume.spec.ts)
