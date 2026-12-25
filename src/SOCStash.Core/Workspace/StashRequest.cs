@@ -27,7 +27,7 @@ public sealed record StashRequest(
     LanguageEdit? Language = null,
     string? LabelFormat = null);
 
-public sealed record ResumeOffer(Guid Id, int Number, string? Name, int Count, DateTimeOffset Activity);
+public sealed record ResumeOffer(Guid Id, int Number, string? Name, int Count, DateTimeOffset Activity, string Key);
 
 public sealed record StashReply(
     StashState? State,

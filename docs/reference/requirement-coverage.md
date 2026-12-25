@@ -511,7 +511,15 @@ Full clipboard output was verified through the rendered adapter, not the native 
 Signed installation, other operating systems, and abrupt shutdown during a write were not verified.
 
 [Resume offers](../../openspec/specs/stash-resume/spec.md) use a separate record key.
-Exact URL owners may differ only by query, so an ambiguous record has no offer.
+Exact URL owners can share a record, so an ambiguous record has no offer.
+For PLAT-02 §8 and GRP-01 §3–4, §7 and §9, the match includes the index and document ID on supported
+Kibana Alerts flyouts. Live observation of two alerts confirmed that only `flyoutV2` changed.
+Synthetic cases cover encoded parameters, repeated filters, invalid flyouts and different spaces.
+For PLAT-02 §9 and STASH-10 §2, §6–7, [case tests](../../tests/SOCStash.Core.Tests/Stashes/StashUrlTests.cs)
+check one owner across tabs, origin and space separation, older URLs and full capture provenance.
+Observed Activity and Attachments URLs informed the synthetic Firefox fixture.
+The [Firefox workflow](../../tests/playwright/workflows/stash-resume.spec.ts) checks offer and
+acceptance against IndexedDB with a simulated runtime. No live alert data is required.
 [Match tests](../../tests/SOCStash.Core.Tests/Stashes/StashResumeTests.cs) and
 [activation tests](../../tests/SOCStash.Sidebar.Tests/ResumeDispatchTests.cs) cover eligibility and
 transaction checks. [Adapter tests](../../tests/vitest/stash-resume.test.ts) exercise tab events,

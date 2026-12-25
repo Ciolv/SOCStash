@@ -1056,15 +1056,14 @@ out its expiry, and pinning would make it effectively permanent.
    Automatic creation on first use, capture, expiry or deletion MUST leave both fields null.
    It MUST NOT claim an existing URL owner or infer a URL from the tab or a captured pair.
 2. **Normalisation.** A URL MUST be normalised before storage by removing userinfo (`user:password@`)
-   and preserving everything else - scheme, host, port, path, query, and fragment - verbatim.
+   and preserving the remaining URL verbatim except for Kibana case links (`PLAT-02 §9`).
+   For those links, keep the URL only through the case UUID.
    Normalisation MUST apply identically to every path that sets `creationUrl`: observation (§1),
    set-from-current-tab and manual entry (§6). It MUST be applied before validation (§3) and before
    the uniqueness comparison (§7). Where userinfo was removed, the UI MUST state that a credential
    was removed and MUST NOT display it. Userinfo MUST be removed because §6 lets the user paste a URL
    into this field and a credential MUST NOT reach storage, the UI, or a copied string, whatever the
-   source. The fragment MUST be preserved because hash-routed consoles carry the record identity
-   there; the query MUST be preserved because it carries filters and, in some consoles, the record
-   id.
+   source. Outside the case exception, fragments and queries can carry record IDs or filters.
 3. **Validation.** A value MUST be accepted only if (a) the platform's URL parser accepts it, and (b)
    its scheme is `http` or `https` (`CAP-01 §4`). There MUST NOT be a separate length cap: the stored
    value is bounded by the browser's own URL limit and by the origin's storage quota. Rejection MUST
@@ -1090,7 +1089,7 @@ out its expiry, and pinning would make it effectively permanent.
       notification and §5 to backfill.
    No other path may change it.
 7. **Uniqueness.** At most one stash MUST exist per non-null `creationUrl`, compared as the exact
-   normalised string including query and fragment.
+   normalised string after §2, including query and fragment outside the case exception.
    11. Explicitly creating a stash while the initiating tab's URL already equals an existing stash's
        `creationUrl` MUST activate that existing stash instead of creating a new one, and MUST state
        which stash was activated. `STASH-04 §4` is amended accordingly.
@@ -1099,7 +1098,9 @@ out its expiry, and pinning would make it effectively permanent.
    13. Stashes with `creationUrl = null` MUST NOT be compared, and the comparison MUST be made on the
        normalised value (§2) - so two inputs differing only in userinfo MUST be treated as the same
        URL and MUST NOT produce a second stash.
-   14. This rule MUST NOT be enforced by deleting or merging stashes.
+   14. This rule MUST NOT be enforced by deleting or merging stashes. When older case links
+       share an owner key, explicit creation MUST prefer an active owner, then an exact original
+       link, then the first retained owner. Do not rewrite existing stashes on load.
 8. **Visible.** The stash view MUST show the complete `creationUrl` in the stash header, truncated
    with an ellipsis where the width requires it, and MUST offer a copy action yielding the complete
    URL. The list entry MUST NOT show the full URL; it shows the group label (`GRP-02 §12`).
@@ -1122,6 +1123,8 @@ and an explicit user-set URL is the honest fallback where the extension cannot o
 the field is creatable-empty, never guessed, and never silently populated.
 
 **Parameters**
+
+Query and fragment defaults below have one exception for Kibana case links under `PLAT-02 §9`.
 
 | Parameter           | Default                                         | Reason                                                         |
 | ------------------- | ----------------------------------------------- | -------------------------------------------------------------- |
@@ -1162,15 +1165,15 @@ the field is creatable-empty, never guessed, and never silently populated.
 2. **Trigger.** On a tab activation and on a new-document navigation, the extension MUST compare the
    tab's URL match key (§3) against the match key of every stash and offer to activate the matching
    stash when one is eligible (§4).
-3. **Match key.** Host (case-insensitive) + path (case-sensitive) + fragment (case-sensitive). Scheme,
-   port, and query MUST be excluded. Query is excluded because it carries volatile session and filter
-   parameters; fragment is included because hash-routed applications carry the record identity there.
-   This deliberately differs from the allowlist's rule (`CAP-01 §3`), which includes the query:
-   activation asks _may I run here_, resumption asks _which record is this_.
+3. **Match key.** Match the host case-insensitively and the path and fragment case-sensitively.
+   Ignore scheme, port and query by default. Apply `PLAT-02 §8–9` for Kibana alert and case
+   identities, including the origin for case links. Apply the same rule to the offer,
+   acceptance and temporary suppression.
+   The allowlist (`CAP-01 §3`) still determines access independently of record identity.
 4. **Eligibility.** An offer MUST NOT be made when: (a) the matching stash is the active stash; (b)
    `creationUrl` is `null`; (c) the match key has no distinguishing path - path is `/` or empty and
    there is no fragment - since it would match every page of that site; (d) the tab was opened by the
-   extension itself via `STASH-10 §9`, until that tab's next new-document navigation; (e) the change
+   extension itself via `STASH-10 §9`, until a different URL commits in that tab; (e) the change
    was a same-document navigation, including a fragment change or a history update; (f) the user
    answered for this tab and match key within the suppression window (§9); (g) prompts are suppressed
    for that host (§8).
@@ -1182,9 +1185,10 @@ the field is creatable-empty, never guessed, and never silently populated.
 6. **Non-blocking.** The banner MUST leave keyboard focus and the website's tab order unchanged.
    It MUST disappear after 15 seconds, on navigation or when the tab ceases to be active.
 7. **Cardinality.** At most one offer MUST be outstanding per tab and per match key, and it MUST name
-   a single stash: its label (`STASH-06 §8`), its pair count, and its last activity. `STASH-10 §7`
-   guarantees at most one candidate. The banner MUST NOT display any pair key, value, or the full
-   `creationUrl`.
+   a single stash by its label (`STASH-06 §8`), pair count and last activity. Different exact URLs
+   under `STASH-10 §7` can share a match key. If multiple retained stashes match, including the
+   active stash, there MUST be no offer. The banner MUST NOT disclose any pair key, value,
+   match key or full `creationUrl`.
 8. **Answers.** Exactly two decline actions MUST exist:
    9. _Not now_ - dismisses the banner and suppresses further offers for that tab and match key for
       the suppression window (§9) only. It MUST NOT affect other tabs or the host.
@@ -1212,24 +1216,23 @@ around without permanently silencing a site they are still working in.
 
 **Parameters**
 
-| Parameter                | Default                                     | Reason                                                          |
-| ------------------------ | ------------------------------------------- | --------------------------------------------------------------- |
-| Enabled                  | yes, switchable in settings                 | A prompt-on-navigation feature needs a kill switch              |
-| Match key                | host + path + fragment                      | Record identity, not session state                              |
-| Record-id-less URLs      | never offered                               | A `/`-only key matches everything on the host                   |
-| Offered stashes          | exactly one                                 | `STASH-10 §7` makes more impossible                             |
-| Auto-dismiss             | ~15 s                                       | Long enough to notice, short enough not to linger               |
-| _Not now_                | tab + match key, for the suppression window | Stops the offer following the user around                       |
-| Suppression window       | 10 min, configurable 1–720 min              | Long enough to finish a thought, short enough to re-offer later |
-| _Don't ask on this site_ | per host, revocable in settings             | The blunt instrument for a noisy site                           |
-| Counts as activity       | only on accept                              | An ignored offer must not keep a stash alive                    |
-| Sidebar opening          | never                                       | `USE-01 §4`                                                     |
+| Parameter                | Default                                  | Reason                                 |
+| ------------------------ | ---------------------------------------- | -------------------------------------- |
+| Enabled                  | yes, switchable in settings              | Analysts can opt out                   |
+| Match key                | host, path, fragment, optional record ID | Ignore volatile filters                |
+| Record-id-less URLs      | never offered                            | A root path alone identifies no record |
+| Offered stashes          | exactly one                              | Skip an ambiguous record               |
+| Auto-dismiss             | 15 s                                     | Keep the banner temporary              |
+| _Not now_                | tab and match key                        | Postpone just this record              |
+| Suppression window       | 10 min, configurable 1–720 min           | Avoid repeated offers                  |
+| _Don't ask on this site_ | per host, revocable in settings          | Mute offers on a busy site             |
+| Counts as activity       | only on accept                           | Offers alone cannot extend retention   |
+| Sidebar opening          | never                                    | `USE-01 §4`                            |
 
 **Open points**
 
-1. **Query-encoded record ids.** Sites that put the record id in the query (`?alert=123`) collapse to
-   one match key per path, so offers fire on every record. _Suggested: accept in MVP; suppression is
-   the escape hatch, and a `PLAT-*` profile can refine the key later._
+1. **Other query-encoded record IDs.** Where no platform rule distinguishes records, unrelated
+   records can share one match key. Analysts can mute offers on the host and select a stash manually.
 
 ### GRP-02: Grouping stashes by URL pattern
 
@@ -2473,7 +2476,8 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    Actions MUST be keyboard accessible. Showing the offer MUST NOT move focus, open a dialog
    or alter the page. A response MUST apply only to the same active tab and authorized document.
 6. **Self-initiated tabs.** Tabs opened by `STASH-10 §9` MUST be recorded by the `tabId` returned from
-   `tabs.create`, and MUST be exempt from `GRP-01` until that tab reports a different URL.
+   `tabs.create`, and MUST be exempt from `GRP-01` until a different top-level URL commits.
+   A same-document change, an initial blank page or a reload at the original URL does not end this exemption.
 7. **Group rendering.** All three `GRP-04` modes are DOM and CSS in the panel document; no additional
    platform API is involved. The horizontal strip MUST be a `flex-wrap: wrap` container that grows in
    row count and MUST NOT set `overflow-x`, so that it cannot scroll horizontally (`GRP-04 §5`). The
@@ -2538,6 +2542,20 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    minus, ASCII digits without redundant leading zeros and an optional point followed by digits.
    Lucene MUST escape a leading minus. Preserve the digits exactly. Dates, IP addresses, unknown
    types and noncanonical values MUST use the string rules in §1–2. Do not invent a time zone.
+8. **Alert resume.** On paths ending in `/app/security/alerts` with an optional trailing slash,
+   a single `flyoutV2` query parameter MUST refine the `GRP-01 §3` key by index and document ID.
+   Recognize `!((documentId:<id>,indexName:<index>,kind:document))` after one URL decoding pass.
+   The ID MUST be 64 lowercase hexadecimal characters. Accept index names of 1–255 lowercase ASCII
+   letters, digits, dots, underscores or hyphens, excluding `.`, `..` and leading underscores or hyphens.
+   Unsupported or repeated flyouts MUST yield no offer. Without a flyout, ordinary list matching applies.
+   An alert MUST NOT match the list. Keep the full path, including any space prefix, and ignore filters.
+   This rule MUST NOT alter exact creation URL ownership under `STASH-10 §7` or eligibility triggers.
+9. **Case links.** For a path containing `/app/security/cases/<uuid>` as complete segments,
+   keep the URL through the UUID for `STASH-10` creation, editing and ownership. The UUID MUST
+   use hexadecimal groups of 8, 4, 4, 4 and 12 digits separated by hyphens. Discard the trailing
+   slash, later path, query and fragment. For `GRP-01`, match the origin and full case path
+   including any base and space prefix. Site authorization and captured pair sources MUST
+   continue to use the complete page location.
 
 ### Future backlog
 
