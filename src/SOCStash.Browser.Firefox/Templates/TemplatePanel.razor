@@ -38,7 +38,7 @@
                     <div class="template-results">
                         @foreach (var item in matches)
                         {
-                            var available = Languages.ContainsKey(item.LanguageId);
+                            var available = Available(item, Language).Any();
                             <button type="button" class="template-copy" disabled="@(!available || _busy)"
                                     @onclick="() => CopyAsync(item)" @key="item">
                                 <span class="template-symbol"><Icon Name="file-code" /></span>
@@ -49,7 +49,7 @@
                                 }
                                 else
                                 {
-                                    <small>@L("tplUnavailable") @item.LanguageId</small>
+                                    <small>@L("tplUnavailable") @Labels(item)</small>
                                 }
                             </button>
                         }
@@ -95,7 +95,7 @@
                                 <input type="checkbox" checked="@_selected.Contains(item)"
                                        @onchange="() => Toggle(item)" />
                                 <span>@item.Name
-                                    <small>@Languages.GetValueOrDefault(item.LanguageId, item.LanguageId)</small>
+                                    <small>@Labels(item)</small>
                                 </span>
                             </label>
                             <div class="template-actions">
@@ -118,39 +118,95 @@
                 }
                 @if (_editing)
                 {
-                    <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+                    var configured = _drafts.Keys.ToArray();
+                    <form @ref="_editorForm" @onsubmit="SaveAsync" @onsubmit:preventDefault>
                         <label>@L("tplName")
-                            <input id="tpl-name" @bind="_name" @bind:event="oninput" />
+                            <input id="tpl-name" @bind="_name" @bind:event="oninput" @bind:after="DraftChanged" />
                         </label>
-                        <label>@L("tplLanguage")
-                            <select id="tpl-language" @bind="_languageId">
-                                <option value="">@L("tplChoose")</option>
-                                @foreach (var language in Languages)
+                        <div>
+                            <label for="tpl-language">@L("tplLanguage")</label>
+                            <select id="tpl-language" @bind="_languageId" aria-describedby="tpl-versions">
+                                <option value="" disabled>@L("tplChoose")</option>
+                                @foreach (var id in Languages.Keys.Union(configured))
                                 {
-                                    <option value="@language.Key">@language.Value</option>
+                                    <option value="@id">@Label(id)</option>
                                 }
                             </select>
-                        </label>
-                        <label>@L("tplBody")
-                            <textarea id="tpl-body" rows="5" spellcheck="false"
-                                      @bind="_body" @bind:event="oninput"></textarea>
-                        </label>
-                        <p>@L("tplHint")</p>
+                            <div class="template-caption" id="tpl-versions">
+                                @if (Languages.Keys.Except(configured).Any())
+                                {
+                                    @L("tplVersions")
+                                }
+                                @if (configured.Length > 0)
+                                {
+                                    var labels = string.Join(", ", configured.Select(Label));
+                                    <div>@F("tplConfigured", configured.Length, labels)</div>
+                                }
+                            </div>
+                        </div>
+                        @if (_languageId.Length > 0)
+                        {
+                            <div>
+                                <div class="template-row">
+                                    <label for="@($"tpl-body-{_languageId}")">@L("tplBody")</label>
+                                    @if (_drafts.ContainsKey(_languageId))
+                                    {
+                                        <button type="button" class="danger" @onclick="RemoveBody">
+                                            @L("tplRemoveVersion")
+                                        </button>
+                                    }
+                                </div>
+                                @foreach (var id in Languages.Keys.Union(configured))
+                                {
+                                    var draft = _drafts.GetValueOrDefault(id);
+                                    <QueryEditor @key="id" Id="@($"tpl-body-{id}")" DescriptionId="tpl-hint"
+                                                 Active="@(id == _languageId)" Value="@(draft?.Body ?? "")"
+                                                 ValueChanged="value => UpdateBody(id, value)"
+                                                 Tokens="@(id == _languageId ? draft?.Analysis.Tokens ?? [] : [])" />
+                                }
+                                <div id="tpl-hint" class="template-caption">@L("tplHint")</div>
+                            </div>
+                        }
+                        @if (_warned is not null)
+                        {
+                            <div @ref="_warning" role="alert" class="query-warning" tabindex="-1">
+                                <strong>@L("tplWarnings")</strong>
+                                @foreach (var (id, draft) in _drafts)
+                                {
+                                    @if (draft.Analysis.Issue is { } issue)
+                                    {
+                                        <p>@F("tplLocation", Label(id), issue.Line, issue.Column)<br />
+                                            @L(issue.MessageKey)</p>
+                                    }
+                                }
+                            </div>
+                        }
                         <div class="site-actions">
                             <button type="submit" class="primary">@L("tplSave")</button>
+                            @if (_warned is not null)
+                            {
+                                <button type="button" @onclick="() => SaveDraftAsync(true)">
+                                    @L("tplSaveAnyway")
+                                </button>
+                            }
                             <button type="button" @onclick="Cancel">@L("tplCancel")</button>
                         </div>
                     </form>
                 }
-                @foreach (var id in Sorted.Select(t => t.LanguageId).Distinct().Where(id => !Languages.ContainsKey(id)))
+                @if (ShowingLibrary)
                 {
-                    <p>@L("tplUnavailable") @id</p>
-                    <button type="button" @onclick="() => AskRemoveLanguage(id)">@L("tplReviewDelete") @id</button>
+                    var ids = Sorted.SelectMany(item => item.Bodies).Select(body => body.LanguageId).Distinct();
+                    @foreach (var id in ids.Where(id => !Languages.ContainsKey(id)))
+                    {
+                        <p>@L("tplUnavailable") @id</p>
+                        <button type="button" @onclick="() => AskRemoveLanguage(id)">@L("tplReviewDelete") @id</button>
+                    }
                 }
                 @if (_deleting.Length != 0)
                 {
                     var names = string.Join(", ", _deleting.Select(t => t.Name));
-                    <DeleteConfirmation Prompt="@L("tplConfirmDelete")" Target="@($"{_removeLanguage} {names}".Trim())"
+                    <DeleteConfirmation Prompt="@L(_removeLanguage is null ? "tplConfirmDelete" : "tplConfirmVersions")"
+                                        Target="@($"{_removeLanguage} {names}".Trim())"
                                         CancelLabel="@L("tplCancel")" Cancel="Cancel"
                                         ActionLabel="@L(_removeLanguage is null ? "tplConfirm" : "tplDeleteOnly")"
                                         Confirm="() => DeleteAsync(false)">
@@ -162,7 +218,7 @@
                         }
                     </DeleteConfirmation>
                 }
-                <div class="file-actions">
+                <div class="file-actions" hidden="@_editing">
                     <label class="file-pick">
                         <Icon Name="upload" /> @L("tplImport")
                         <InputFile accept=".json,application/json" OnChange="ImportAsync" @key="_fileKey" />
@@ -175,7 +231,8 @@
                 @if (_review is { } review)
                 {
                     <ImportReview @key="review" Labels="_strings" Busy="_busy" Ready="review.Ready"
-                                  ApplyLabel="@L("tplConfirmImport")" Confirm="() => MergeAsync(review)" Cancel="Cancel">
+                                  ApplyLabel="@L("tplConfirmImport")"
+                                  Confirm="() => MergeAsync(review)" Cancel="Cancel">
                         <TemplateImportReview Labels="_strings" Review="review" Changed="StateHasChanged" />
                     </ImportReview>
                 }
@@ -196,41 +253,60 @@
     @if (_manual is not null)
     {
         <label class="workspace-only">@L("tplManual")<textarea readonly rows="4" value="@_manual"></textarea></label>
-        <button class="workspace-only template-action" @onclick="() => _manual = null">@L("tplClose")</button>
+        <button class="workspace-only template-action" @onclick="CloseManual">@L("tplClose")</button>
     }
     @if (_picker is { } picker)
     {
-        <dialog @ref="_dialog" aria-labelledby="tpl-pick" class="template-picker"
+        <dialog @key="picker" @ref="_dialog" aria-labelledby="tpl-pick" class="template-picker"
                 @onkeydown="PickerKeyDown">
             <h3 id="tpl-pick">@picker.Source.Name</h3>
-            <p>@L("tplPick")</p>
-            <div class="template-source">
-                @foreach (var part in picker.Parts)
-                {
-                    @if (part.Ambiguous)
+            @if (picker.Body is null)
+            {
+                <p>@L("tplPickLanguage")</p>
+                <div class="template-languages">
+                    @foreach (var body in Available(picker.Source, picker.Context))
                     {
-                        <label>
-                            <mark>@part.Source</mark>
-                            <select @bind="part.Choice" aria-label="@part.Source">
-                                <option value="">@L("tplChoose")</option>
-                                @foreach (var pair in part.Matches)
-                                {
-                                    <option value="@pair.Seq">@pair.Value</option>
-                                }
-                            </select>
-                        </label>
+                        <button disabled="@_busy" @onclick="() => CopyAsync(picker.Source, picker, body)">
+                            @F("tplCopyLanguage", Label(body.LanguageId))
+                        </button>
                     }
-                    else
+                </div>
+                <div class="site-actions">
+                    <button @onclick="CancelPicker">@L("tplCancel")</button>
+                </div>
+            }
+            else
+            {
+                <p>@L("tplPick")</p>
+                <div class="template-source">
+                    @foreach (var part in picker.Parts)
                     {
-                        <span>@part.Source</span>
+                        @if (part.Ambiguous)
+                        {
+                            <label>
+                                <mark>@part.Source</mark>
+                                <select @bind="part.Choice" aria-label="@part.Source">
+                                    <option value="">@L("tplChoose")</option>
+                                    @foreach (var pair in part.Matches)
+                                    {
+                                        <option value="@pair.Seq">@pair.Value</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                        else
+                        {
+                            <span>@part.Source</span>
+                        }
                     }
-                }
-            </div>
-            <div class="site-actions">
-                <button class="primary" disabled="@(_busy || picker.Parts.Any(p => p.Ambiguous && p.Choice is null))"
-                        @onclick="() => CopyAsync(picker.Source, picker)">@L("tplCopy")</button>
-                <button @onclick="CancelPicker">@L("tplCancel")</button>
-            </div>
+                </div>
+                <div class="site-actions">
+                    <button class="primary"
+                            disabled="@(_busy || picker.Parts.Any(p => p.Ambiguous && p.Choice is null))"
+                            @onclick="() => CopyAsync(picker.Source, picker)">@L("tplCopy")</button>
+                    <button @onclick="CancelPicker">@L("tplCancel")</button>
+                </div>
+            }
         </dialog>
     }
 </div>

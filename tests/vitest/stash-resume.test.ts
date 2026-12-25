@@ -72,7 +72,13 @@ function setup() {
   });
   const allowed = vi.fn().mockResolvedValue(true);
   const run = vi.fn().mockResolvedValue({
-    offer: { id: "secret", number: 3, count: 4, activity: "now" },
+    offer: {
+      id: "secret",
+      number: 3,
+      count: 4,
+      activity: "now",
+      key: "record",
+    },
   });
   const postMessage = vi.fn();
   const receive = signal<ResumeMessage>();
@@ -168,31 +174,36 @@ it("does no work for unavailable pages and detaches the listeners on disable", a
 });
 
 it("excludes self-opened tabs until a different committed URL", async () => {
-  const { frame, active, committed, connect, run, resume } = setup();
+  const { frame, active, committed, history, connect, run, resume } = setup();
   await connect();
   expect(await resume.open({ windowId: 1, active: true, url: page.url })).toBe(
     true,
   );
   await committed.fire(page);
   await active.fire(page);
-  expect(run).not.toHaveBeenCalled();
+  frame.documentId = "reload";
+  await committed.fire(frame);
   frame.url += "changed";
+  await history.fire(frame);
+  await active.fire(frame);
+  expect(run).not.toHaveBeenCalled();
+  frame.documentId = "different-page";
   await committed.fire(frame);
   expect(run).toHaveBeenCalledOnce();
 });
 
 it("suppresses the record across navigation for ten minutes and ignores query changes", async () => {
   vi.useFakeTimers();
-  const { frame, active, committed, connect, answer, run } = setup();
+  const { frame, active, committed, connect, answer, postMessage } = setup();
   await connect();
   await active.fire(page);
   await answer("later");
   frame.url = page.url.replace("q=1", "q=2");
   await committed.fire(frame);
-  expect(run).toHaveBeenCalledOnce();
+  expect(postMessage).toHaveBeenCalledOnce();
   vi.advanceTimersByTime(600000);
   await active.fire(frame);
-  expect(run).toHaveBeenCalledTimes(2);
+  expect(postMessage).toHaveBeenCalledTimes(2);
 });
 
 it("lets the analyst undo a host suppression and validates minute bounds", async () => {
@@ -351,3 +362,47 @@ it("checks the deadline again when the second lookup finishes", async () => {
   await connect();
   expect(postMessage).not.toHaveBeenCalled();
 });
+
+it("uses Core record keys privately to postpone one alert without suppressing another", async () => {
+  const { active, frame, run, connect, answer, postMessage } = setup();
+  const url = "https://host.test/app/security/alerts?flyoutV2=";
+  const preview = (key: string) => ({
+    offer: { id: "same-owner", key, number: 1, count: 2, activity: "now" },
+  });
+  await connect();
+  frame.url = url + "first";
+  run.mockResolvedValue(preview("private-first"));
+  await active.fire(frame);
+  await answer("later");
+  frame.url += "&filter=low";
+  await active.fire(frame);
+  expect(postMessage).toHaveBeenCalledOnce();
+  frame.url = url + "second";
+  run.mockResolvedValue(preview("private-second"));
+  await active.fire(frame);
+  expect(postMessage).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(postMessage.mock.calls)).not.toMatch(
+    /private|flyoutV2/,
+  );
+});
+
+it.each([true, false])(
+  "withdraws a changed alert without offering on history updates (connected %s)",
+  async (connected) => {
+    const { active, frame, history, run, connect, answer, postMessage } =
+      setup();
+    frame.url = "https://host.test/app/security/alerts?flyoutV2=first";
+    if (connected) await connect();
+    await active.fire(frame);
+    frame.url = frame.url.replace("first", "second");
+    await history.fire(frame);
+    if (connected) {
+      expect(postMessage).toHaveBeenLastCalledWith({ type: "resume-hide" });
+      await answer("activate");
+    } else {
+      await connect();
+      expect(postMessage).not.toHaveBeenCalled();
+    }
+    expect(run).toHaveBeenCalledOnce();
+  },
+);

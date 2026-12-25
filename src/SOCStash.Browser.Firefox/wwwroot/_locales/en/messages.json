@@ -892,6 +892,60 @@
   "tplHint": {
     "message": "Use {{field}} for a complete literal. Leave out surrounding quotes."
   },
+  "tplVersions": {
+    "message": "Switch languages to add another version."
+  },
+  "tplConfigured": {
+    "message": "Versions ({0}): {1}"
+  },
+  "tplRemoveVersion": {
+    "message": "Remove version"
+  },
+  "tplVersionsRemoved": {
+    "message": "Removed {0} language versions."
+  },
+  "tplConfirmVersions": {
+    "message": "Remove this language from the listed templates? Templates with no versions left will be deleted."
+  },
+  "tplPickLanguage": {
+    "message": "Choose the language for this copy."
+  },
+  "tplCopyLanguage": {
+    "message": "Copy in {0}"
+  },
+  "tplWarnings": {
+    "message": "Check the query before saving"
+  },
+  "tplLocation": {
+    "message": "{0}, line {1}, column {2}"
+  },
+  "tplSaveAnyway": {
+    "message": "Save anyway"
+  },
+  "tplQueryUnclosed": {
+    "message": "Close the string, comment or escape sequence."
+  },
+  "tplQueryDelimiter": {
+    "message": "Check the matching brackets or parentheses."
+  },
+  "tplQueryOperand": {
+    "message": "Expected a field, value or expression."
+  },
+  "tplQueryOperator": {
+    "message": "Check the operator between terms."
+  },
+  "tplQuerySource": {
+    "message": "Start with an ES|QL source command such as FROM or ROW."
+  },
+  "tplQueryCommand": {
+    "message": "Expected an ES|QL processing command after the pipe."
+  },
+  "tplQueryRange": {
+    "message": "Use a lower and upper bound separated by TO."
+  },
+  "tplQueryLiteral": {
+    "message": "Place the placeholder outside quotes. SOCStash formats the complete value."
+  },
   "tplSave": {
     "message": "Save template"
   },

@@ -7,10 +7,11 @@ import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/
 
 export async function installTemplateBrowser(
   context: BrowserContext,
-  state: unknown,
+  state: { stashes: { id: string; languageOverrideId?: string | null }[] },
+  members: string[] = [],
 ) {
   await context.addInitScript(
-    ({ strings, state }) => {
+    ({ strings, state, members }) => {
       Object.defineProperty(navigator, "clipboard", {
         value: {
           writeText: async (text: string) => {
@@ -28,12 +29,48 @@ export async function installTemplateBrowser(
           getMessage: (key: keyof typeof strings) =>
             strings[key]?.message ?? "",
         },
-        storage: { onChanged: listeners, local: { get: async () => ({}) } },
+        storage: {
+          onChanged: listeners,
+          local: {
+            get: async () => ({
+              socstashSettings: {
+                version: 1,
+                groups: [],
+                mode: "horizontal-tabs",
+                selected: "",
+                pools: members.length
+                  ? [
+                      {
+                        id: "elastic",
+                        name: "Elastic",
+                        members,
+                        defaultId: null,
+                      },
+                    ]
+                  : [],
+              },
+            }),
+          },
+        },
         permissions: { onAdded: listeners, onRemoved: listeners },
         windows: { getCurrent: async () => ({ id: 1 }) },
         runtime: {
           onMessage: listeners,
-          sendMessage: async ({ type }: { type: string }) => {
+          sendMessage: async ({
+            type,
+            id,
+            language,
+          }: {
+            type: string;
+            id: string;
+            language: { id: string | null };
+          }) => {
+            if (type === "stash-language") {
+              const stash = state.stashes.find((item) => item.id === id);
+              if (!stash) return { status: "Failed" };
+              stash.languageOverrideId = language.id;
+              return { status: "Saved" };
+            }
             if (type === "activation-list") return [];
             if (type === "stash-read") return { state };
             return null;
@@ -41,6 +78,6 @@ export async function installTemplateBrowser(
         },
       });
     },
-    { strings: messages, state },
+    { strings: messages, state, members },
   );
 }

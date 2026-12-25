@@ -1,0 +1,22 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Languages
+
+<div class="query-editor" hidden="@(!Active)">
+    <pre aria-hidden="true">@foreach (var token in Tokens)
+        {
+            <span data-token="@token.Kind">@token.Text</span>
+        }</pre>
+    <textarea id="@Id" rows="6" spellcheck="false" aria-describedby="@DescriptionId"
+              @bind:get="Value" @bind:set="ValueChanged.InvokeAsync" @bind:event="oninput"></textarea>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string? DescriptionId { get; set; }
+    [Parameter] public bool Active { get; set; } = true;
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter, EditorRequired] public QueryToken[] Tokens { get; set; } = [];
+}

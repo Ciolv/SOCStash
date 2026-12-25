@@ -21,18 +21,18 @@ public sealed class QueryTemplateTests
     [InlineData("{{\"x}}")]
     [InlineData("{{a{b}}")]
     public void MalformedSourceBlocksSaving(string body) =>
-        Assert.Equal("tplSyntax", (Saved with { Body = body }).Error([], Languages));
+        Assert.Equal("tplSyntax", (Saved.Bodies[0] with { Body = body }).Error(Languages));
 
     [Fact]
     public void ValidationPreservesSourceAndUsesUtf8Limits()
     {
         Assert.Equal("tplNameError", (Saved with { Name = " hOST " }).Error([Saved], Languages));
         Assert.Equal("tplNameError", (Saved with { Name = "a\nb" }).Error([], Languages));
-        Assert.Equal("tplBodyError", (Saved with { Body = " " }).Error([], Languages));
+        Assert.Equal("tplBodyError", (Saved.Bodies[0] with { Body = " " }).Error(Languages));
         Assert.Equal("tplLanguageError", Saved.Error([], []));
-        var full = Saved with { Body = new string('é', 32768) };
-        Assert.Null(full.Error([], Languages));
-        Assert.Equal("tplBodyError", (full with { Body = full.Body + "!" }).Error([], Languages));
+        var full = Saved.Bodies[0] with { Body = new string('é', 32768) };
+        Assert.Null(full.Error(Languages));
+        Assert.Equal("tplBodyError", (full with { Body = full.Body + "!" }).Error(Languages));
         Assert.False(Saved.Eligible([]));
         Assert.True(Saved.Eligible(null));
         Assert.True(Saved.Eligible(["lucene", "kql"]));
@@ -41,7 +41,7 @@ public sealed class QueryTemplateTests
     [Fact]
     public void ResolvesIndependentChoicesInSourceOrder()
     {
-        var query = Saved with { Body = "\\{{x}} {{\"a}b\"}} {{x}} {{x}} {{X}} {{ x }}" };
+        var query = Saved.Bodies[0] with { Body = "\\{{x}} {{\"a}b\"}} {{x}} {{x}} {{X}} {{ x }}" };
         var parts = query.Bind([Pair("x", "old", 1), Pair("x", "new", 2), Pair("a}b", "0\"7", 3)]);
         var choices = parts.Where(part => part.Ambiguous).ToArray();
         Assert.Equal(2, choices.Length);
@@ -67,7 +67,7 @@ public sealed class QueryTemplateTests
     [InlineData("esql")]
     public void EachPlaceholderUsesTheChosenPairsDeclaration(string language)
     {
-        var query = new QueryTemplate("Typed", language, "{{x}} {{x}} {{flag}} {{date}} {{ip}}");
+        var query = new TemplateBody(language, "{{x}} {{x}} {{flag}} {{date}} {{ip}}");
         var parts = query.Bind([
             Pair("x", "42", 1) with { DeclaredType = new("Number", "number") },
             Pair("x", "12", 2) with { DeclaredType = new("String", "text") },
@@ -96,12 +96,12 @@ public sealed class QueryTemplateTests
     {
         var json = TemplateDocument.Export([Saved]);
         Assert.Equal(Saved, Assert.Single(TemplateDocument.Read(json, Languages).Items));
-        Assert.Equal("tplNewer", TemplateDocument.Read(json.Replace(":1,", ":2,", StringComparison.Ordinal),
+        Assert.Equal("tplNewer", TemplateDocument.Read(json.Replace(":1,", ":3,", StringComparison.Ordinal),
             Languages).Error);
         Assert.Equal("tplFile", TemplateDocument.Read("{\"bad\":1}", Languages).Error);
         Assert.Equal("tplFile", TemplateDocument.Read("?", Languages).Error);
         var invalid = TemplateDocument.Read(TemplateDocument.Export([Saved, Saved with { Name = " host " },
-            Saved with { Name = "ok", Body = "{{" }]), Languages);
+            new("ok", "esql", "{{")]), Languages);
         Assert.Empty(invalid.Items);
         Assert.Equal(2, invalid.Invalid);
     }
@@ -109,7 +109,7 @@ public sealed class QueryTemplateTests
     [Fact]
     public void StaleReviewKeepsOnlyStillValidDecisions()
     {
-        var incoming = Saved with { Body = "new" };
+        var incoming = new QueryTemplate("Host", "kql", "new");
         var other = Saved with { Name = "Other" };
         var review = new TemplateReview([Saved], [incoming, other]);
         Assert.False(review.Ready);
@@ -124,11 +124,65 @@ public sealed class QueryTemplateTests
         Assert.Equal(ConflictAction.Rename, updated.Rows[0].Decision);
         Assert.Equal(1, updated.Duplicates);
         Assert.False(updated.Refresh([Saved, other with { Name = "third" }]).Ready);
-        Assert.False(updated.Refresh([Saved with { LanguageId = "esql" }]).Ready);
+        Assert.False(updated.Refresh([new("Host", "esql", "host: {{ip}}")]).Ready);
         row.Decision = ConflictAction.Replace;
         Assert.Equal([incoming, other], review.Result());
         row.Decision = ConflictAction.Ignore;
         Assert.Equal([Saved, other], review.Result());
+    }
+
+    private static readonly QueryTemplate Mixed =
+        new("Host", [Saved.Bodies[0], new("esql", "FROM logs | WHERE host == {{ip}}")]);
+
+    [Fact]
+    public void EffectiveLanguageSelectsOnlyEligibleBodies()
+    {
+        Assert.Null(Mixed.Error([], Languages));
+        Assert.False(Mixed.Eligible(["lucene"]));
+        Assert.True(Mixed.Eligible(["esql"]));
+        Assert.Null(Mixed.SelectBody(new("lucene", ["kql", "lucene"])));
+        Assert.Null(Mixed.SelectBody(new("esql", ["kql"])));
+        Assert.Null(Mixed.SelectBody(new(null, null)));
+        Assert.Equal(Mixed.Bodies[1], Mixed.SelectBody(new("esql", null)));
+        Assert.Equal(Mixed.Bodies[0], Mixed.SelectBody(new(null, ["kql"])));
+        Assert.Equal(Saved, Mixed.Without("esql"));
+        Assert.Null(Saved.Without("kql"));
+    }
+
+    [Fact]
+    public void TransferPreservesWholeTemplatesAndIgnoresOrderInReview()
+    {
+        var other = Saved with { Name = "Other" };
+        var json = TemplateDocument.Export([Mixed, other]);
+        Assert.Contains("\"schemaVersion\":2", json, StringComparison.Ordinal);
+        Assert.Equal([Mixed, other], TemplateDocument.Read(json, Languages).Items);
+        var reordered = Mixed with { Name = "host", Bodies = [.. Mixed.Bodies.Reverse()] };
+        Assert.Equal(1, new TemplateReview([Mixed], [reordered]).Duplicates);
+        var review = new TemplateReview([Saved], [Mixed]);
+        Assert.False(review.Ready);
+        review.Rows[0].Decision = ConflictAction.Replace;
+        Assert.Equal(Mixed, Assert.Single(review.Result()));
+        Assert.False(review.Refresh([new("Host", "esql", "FROM logs")]).Ready);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("[null]")]
+    [InlineData("[{\"languageId\":\"kql\",\"body\":\"x\",\"other\":0}]")]
+    [InlineData("[{\"languageId\":\"kql\",\"body\":\"x\"},{\"languageId\":\"kql\",\"body\":\"y\"}]")]
+    [InlineData("[{\"languageId\":\"kql\",\"body\":\"x\"},{\"languageId\":\"esql\",\"body\":\"{{\"}]")]
+    public void RejectsEntireDocumentOnInvalidBodies(string bodies)
+    {
+        var text = $$"""
+            {"documentType":"socstash-query-templates","schemaVersion":2,"templates":[
+                {"name":"valid","bodies":[{"languageId":"lucene","body":"*"}]},
+                {"name":"invalid","bodies":{{bodies}}}
+            ]}
+            """;
+        var file = TemplateDocument.Read(text, Languages);
+        Assert.Empty(file.Items);
+        Assert.Equal(2, file.Entry);
+        Assert.Equal(1, file.Invalid);
     }
 
     private static CapturedPair Pair(string key, string value, int seq) =>

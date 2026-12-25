@@ -45,6 +45,7 @@ type Trigger = {
 };
 type Pending = Required<Trigger>;
 type Offer = {
+  key: string;
   token: string;
   port: Port;
   windowId: number;
@@ -197,9 +198,8 @@ export function observeResume(
     const settings = await readResumeSettings(api.storage.local);
     if (!settings.enabled || settings.hosts.includes(parsed.hostname)) return;
     const data = await load(tabId);
-    const key = parsed.hostname + parsed.pathname + parsed.hash;
-    if (data.opened || data.later[key] > Date.now()) return;
-    return { url, documentId, windowId };
+    if (data.opened) return;
+    return { document: { url, documentId, windowId }, later: data.later };
   }
 
   function waitForSidebar(match: Pending) {
@@ -211,8 +211,9 @@ export function observeResume(
   }
 
   async function offer(event: Trigger) {
-    const document = await eligibleDocument(event);
-    if (!document) return;
+    const eligible = await eligibleDocument(event);
+    if (!eligible) return;
+    const { document, later } = eligible;
     const { tabId, until, stashId } = event;
     const { url, documentId, windowId } = document;
     const port = sidebars.get(windowId);
@@ -232,6 +233,7 @@ export function observeResume(
     });
     if (
       !offer ||
+      later[offer.key] > Date.now() ||
       (stashId !== undefined && stashId !== offer.id) ||
       until <= Date.now()
     )
@@ -263,6 +265,7 @@ export function observeResume(
       windowId,
       documentId,
       id: offer.id,
+      key: offer.key,
       url,
       until: Date.now() + offerLifetime,
     });
@@ -285,7 +288,7 @@ export function observeResume(
       (await current(tabId, offer)) && offer.until > Date.now();
     if (!(await authorized())) return;
     const settings = await readResumeSettings(api.storage.local);
-    const { hostname, pathname, hash } = new URL(url);
+    const { hostname } = new URL(url);
     if (!settings.enabled || settings.hosts.includes(hostname)) return;
     if (reply.action === "activate") {
       await retention.run(
@@ -296,8 +299,7 @@ export function observeResume(
       const data = await load(tabId);
       for (const [key, until] of Object.entries(data.later))
         if (until <= Date.now()) delete data.later[key];
-      data.later[hostname + pathname + hash] =
-        Date.now() + settings.minutes * 60000;
+      data.later[offer.key] = Date.now() + settings.minutes * 60000;
       await session.set({ [sessionKey(tabId)]: data });
     } else if (reply.action === "mute") {
       await navigator.locks.request(resumeKey, async () => {

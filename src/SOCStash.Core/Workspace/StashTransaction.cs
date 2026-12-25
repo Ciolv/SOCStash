@@ -105,10 +105,12 @@ public sealed class StashTransaction(TimeProvider clock)
 
     private StashReply Resume(StashState? state, StashRequest command)
     {
-        var stash = StashResume.Find(state, command.CreationUrl);
-        if (stash is null || state is null) return new(state, "Missing");
+        if (state is null || StashResume.Find(state, command.CreationUrl) is not { } match)
+            return new(state, "Missing");
+        var stash = match.Stash;
         if (command.Type == "stash-offer")
-            return new(state, Offer: new(stash.Id, stash.Number, stash.Name, stash.Pairs.Count, stash.LastActivityAt));
+            return new(state, Offer: new(stash.Id, stash.Number, stash.Name, stash.Pairs.Count,
+                stash.LastActivityAt, match.Key));
 
         return stash.Id == command.Id ? new(_commands.Select(state, stash.Id), "Saved") : new(state, "Missing");
     }

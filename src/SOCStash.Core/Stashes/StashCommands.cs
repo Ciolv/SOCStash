@@ -64,7 +64,12 @@ public sealed class StashCommands(TimeProvider clock)
 
     public (StashState State, Stash Stash, bool Reused) CreateOrSelect(StashState? state, string? url)
     {
-        var owner = state?.Stashes.FirstOrDefault(stash => url is not null && stash.CreationUrl == url);
+        var original = url;
+        url = KibanaCase.Normalize(url);
+        // Older libraries can contain one owner per case tab. Never merge those investigations.
+        var owner = state?.Stashes.Where(stash => Owns(stash, url))
+            .OrderByDescending(stash => stash.Id == state.ActiveId)
+            .ThenByDescending(stash => stash.CreationUrl == original).FirstOrDefault();
         if (state is not null && owner is not null)
         {
             var selected = Select(state, owner.Id);
@@ -74,6 +79,9 @@ public sealed class StashCommands(TimeProvider clock)
         var created = CreateNew(state, url);
         return (created, created.Stashes[^1], false);
     }
+
+    private static bool Owns(Stash stash, string? url) =>
+        url is not null && KibanaCase.Normalize(stash.CreationUrl) == url;
 
     private StashState CreateNew(StashState? state, string? url)
     {
@@ -93,7 +101,8 @@ public sealed class StashCommands(TimeProvider clock)
         if (stash.CreationUrl != expectedUrl || stash.CreationUrlSource != expectedSource)
             return new(state, StashUrlStatus.Conflict);
 
-        var owner = state.Stashes.FirstOrDefault(item => url is not null && item.Id != id && item.CreationUrl == url);
+        url = KibanaCase.Normalize(url);
+        var owner = state.Stashes.FirstOrDefault(item => item.Id != id && Owns(item, url));
         if (owner is not null) return new(state, StashUrlStatus.Owned, owner);
 
         var updated = stash with { CreationUrl = url, CreationUrlSource = url is null ? null : "user" };

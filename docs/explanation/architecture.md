@@ -122,8 +122,10 @@ same change so its dependency boundaries are checked alongside the implementatio
   and saved template management and interchange. These workflows produce output without mutating
   the source stash.
 - **Language Pools (`LANG-*`):** owns pool membership and defaults, group-to-pool assignment,
-  and effective stash language. This slice supplies language eligibility rules. Templates
-  applies them to its list and copy actions without changing the saved template language.
+  and effective stash language. Templates uses this context to choose one eligible source per copy.
+  The placeholder parser supplies boundaries to the language registry, keeping dialect-specific
+  syntax checks and highlighting in the same adapter as literal formatting. These checks use
+  source text alone and never receive stash data.
 
 [Resume](../reference/requirements.md#grp-01-offer-to-resume-a-stash-on-return-to-its-site)
 belongs to Stashes: a tab switch or new document can trigger a non-modal offer to activate the

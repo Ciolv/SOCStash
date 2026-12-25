@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, it } from "vitest";
+import Ajv2020 from "ajv/dist/2020";
+import preferencesSchema from "../../src/SOCStash.Browser.Firefox/wwwroot/preferences-v1.schema.json";
+import single from "../../src/SOCStash.Browser.Firefox/wwwroot/query-templates-v1.schema.json";
+import multi from "../../src/SOCStash.Browser.Firefox/wwwroot/query-templates-v2.schema.json";
 import { appearance } from "../../src/SOCStash.Browser.Firefox/scripts/activation/theme";
 import {
   parsePreferences,
@@ -31,6 +35,33 @@ const file = {
     templates: [],
   },
 };
+
+it("embeds either version of the template document unchanged", () => {
+  const valid = new Ajv2020()
+    .addSchema(single, "query-templates-v1.schema.json")
+    .addSchema(multi, "query-templates-v2.schema.json")
+    .compile(preferencesSchema.properties.templates);
+  const name = "Host";
+  const kql = { languageId: "kql", body: "host: {{ip}}" };
+  const bodies = [kql, { languageId: "lucene", body: "host:{{ip}}" }];
+  const first = { ...file.templates, templates: [{ name, ...kql }] };
+  const second = {
+    ...file.templates,
+    schemaVersion: 2,
+    templates: [{ name, bodies }],
+  };
+  for (const templates of [first, second]) {
+    expect(valid(templates)).toBe(true);
+    const parsed = parsePreferences(JSON.stringify({ ...file, templates }));
+    expect(JSON.parse(parsed.templates)).toEqual(templates);
+  }
+  expect(valid({ ...first, schemaVersion: 2 })).toBe(false);
+  expect(valid({ ...second, schemaVersion: 1 })).toBe(false);
+  expect(valid({ ...second, templates: [{ name, bodies: [] }] })).toBe(false);
+  expect(
+    valid({ ...second, templates: [{ name, bodies, resolved: "private" }] }),
+  ).toBe(false);
+});
 
 it.each(["system", "light", "dark"])(
   "accepts the same %s theme from storage and an imported preference",

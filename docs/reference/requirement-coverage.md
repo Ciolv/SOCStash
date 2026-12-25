@@ -235,9 +235,13 @@ for whole-stash copy and [query templates](#query-templates) for formatted queri
 
 Evidence includes the [query template contract](../../openspec/specs/query-templates/spec.md),
 [shared rules tests](../../tests/SOCStash.Core.Tests/QueryTemplateTests.cs),
+[syntax tests](../../tests/SOCStash.Core.Tests/QuerySyntaxTests.cs),
 [sidebar tests](../../tests/SOCStash.Sidebar.Tests/TemplatePanelTests.cs),
 [rendered workflows](../../tests/playwright/workflows/templates.spec.ts) and
 [download checks](../../tests/vitest/template-download.test.ts).
+Core tests exercise body selection, duplicate languages and order-independent review. The
+[preferences workflow](../../tests/playwright/workflows/preferences-transfer.spec.ts) changes one
+language during review and verifies all sources survive a complete preferences round trip.
 The [template guide](../how-to-guides/use-query-templates.md) describes the local file and clipboard flows.
 Sidebar tests cover the three session shortcuts, ten-result name search, copy ranking and independent
 library filter. Browser workflows check downloaded JSON for a single checked entry and the whole library,
@@ -245,10 +249,10 @@ including templates hidden by filtering and pagination. They also cover returnin
 
 | Requirement | Clauses | Status      | Coverage                                                                |
 | ----------- | ------- | ----------- | ------------------------------------------------------------------------|
-| TPL-01      | §1–10   | Implemented | Local sources, occurrence picker, formatted copy and manual fallback    |
+| TPL-01      | §1–10   | Implemented | Language drafts, syntax feedback, occurrence picker and formatted copy  |
 | TPL-02      | §1–6    | Implemented | Active pool filtering, full settings library and copy-time checks       |
 | TPL-03      | §1–8    | Implemented | Versioned source files, atomic review and confirmed download on removal |
-| LANG-04     | §6      | Implemented | Initial selection follows the active language until the draft opens     |
+| LANG-04     | §6–7    | Implemented | Effective language preselects new drafts and chooses a saved body       |
 
 Browser tests use rendered Firefox with fixture stash data. The download completion checks simulate Firefox
 events. Native permission prompts, signed package restarts and live SIEM behavior were not verified.
@@ -514,7 +518,15 @@ Full clipboard output was verified through the rendered adapter, not the native 
 Signed installation, other operating systems, and abrupt shutdown during a write were not verified.
 
 [Resume offers](../../openspec/specs/stash-resume/spec.md) use a separate record key.
-Exact URL owners may differ only by query, so an ambiguous record has no offer.
+Exact URL owners can share a record, so an ambiguous record has no offer.
+For PLAT-02 §8 and GRP-01 §3–4, §7 and §9, the match includes the index and document ID on supported
+Kibana Alerts flyouts. Live observation of two alerts confirmed that only `flyoutV2` changed.
+Synthetic cases cover encoded parameters, repeated filters, invalid flyouts and different spaces.
+For PLAT-02 §9 and STASH-10 §2, §6–7, [case tests](../../tests/SOCStash.Core.Tests/Stashes/StashUrlTests.cs)
+check one owner across tabs, origin and space separation, older URLs and full capture provenance.
+Observed Activity and Attachments URLs informed the synthetic Firefox fixture.
+The [Firefox workflow](../../tests/playwright/workflows/stash-resume.spec.ts) checks offer and
+acceptance against IndexedDB with a simulated runtime. No live alert data is required.
 [Match tests](../../tests/SOCStash.Core.Tests/Stashes/StashResumeTests.cs) and
 [activation tests](../../tests/SOCStash.Sidebar.Tests/ResumeDispatchTests.cs) cover eligibility and
 transaction checks. [Adapter tests](../../tests/vitest/stash-resume.test.ts) exercise tab events,

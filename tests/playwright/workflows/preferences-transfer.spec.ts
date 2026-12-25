@@ -113,12 +113,17 @@ test("review, cancel, reject stale changes and publish complete settings togethe
     },
     templates: {
       documentType: "socstash-query-templates",
-      schemaVersion: 1,
+      schemaVersion: 2,
       templates: [
         {
           name: "Endpoint lookup",
-          languageId: "kql",
-          body: "host.name: {{host}}",
+          bodies: [
+            { languageId: "kql", body: "host.name: {{host}}" },
+            {
+              languageId: "esql",
+              body: "FROM logs | WHERE host.name == {{host}}",
+            },
+          ],
         },
       ],
     },
@@ -237,7 +242,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   file.settings.pools[0].id = "other";
   file.settings.groups[0].poolId = "other";
   file.settings.groups[0].alias = "Discarded";
-  file.templates.templates[0].body = "new text";
+  file.templates.templates[0].bodies[1].body = "new text";
   await review(file);
   await expect(apply).toBeDisabled();
   const kept = preview
@@ -262,7 +267,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await second.evaluate(async () => {
     const { exchange } = await import("/js/templates/library.js");
     const { library } = await exchange();
-    library.items[0].body = "concurrent edit";
+    library.items[0].bodies[0].body = "concurrent edit";
     await exchange(library);
   });
   await apply.click();
