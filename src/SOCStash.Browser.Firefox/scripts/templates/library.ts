@@ -6,7 +6,28 @@ import { writer } from "../transfer-lock.js";
 export { translate } from "../activation/controls.js";
 export { writePairText } from "../stashes/sidebar.js";
 
-type Source = { name: string; languageId: string; body: string };
+type Body = { languageId: string; body: string };
+type Source = { name: string; bodies: Body[] };
+type Stored = {
+  revision: number;
+  items: (Source | ({ name: string } & Body))[];
+};
+
+// Keep the existing revision until a successful compare-and-replace.
+function normalize({ revision, items }: Stored): Library {
+  return {
+    revision,
+    items: items.map((item) =>
+      "bodies" in item
+        ? item
+        : {
+            name: item.name,
+            bodies: [{ languageId: item.languageId, body: item.body }],
+          },
+    ),
+  };
+}
+
 export type Library = { revision: number; items: Source[] };
 const key = "socstash-query-templates";
 let channel: BroadcastChannel | undefined;
@@ -63,12 +84,17 @@ export async function readOrSave(address: string, next?: Library) {
         let library: Library;
         let saved = false;
         request.onsuccess = () => {
-          library = (request.result as Library | undefined) ?? {
-            revision: 0,
-            items: [],
-          };
+          library = normalize(
+            (request.result as Stored | undefined) ?? {
+              revision: 0,
+              items: [],
+            },
+          );
           if (next && next.revision === library.revision) {
-            library = { revision: library.revision + 1, items: next.items };
+            library = normalize({
+              revision: library.revision + 1,
+              items: next.items,
+            });
             store.put(library, address);
             saved = true;
           }

@@ -23,13 +23,19 @@ public sealed partial class TemplatePanel : IAsyncDisposable
 
     public sealed record Library(int Revision, QueryTemplate[] Items);
     public sealed record Exchange(bool Saved, Library Library);
-    private sealed record Picker(QueryTemplate Source, Stash Initial, QueryPart[] Parts);
+    private sealed record Picker(QueryTemplate Source, Stash Initial, LanguageContext Context,
+        TemplateBody? Body, QueryPart[] Parts);
 
     private static IReadOnlyDictionary<string, string> Languages => LanguageRegistry.Labels;
     private static readonly string[] TextKeys =
     [
         "tplTitle", "tplEmpty", "tplEmptyPool", "tplNoMatch", "tplSettings", "tplLibrary", "tplEdit", "tplDelete",
         "tplNew", "tplName", "tplLanguage", "tplChoose", "tplBody", "tplHint", "tplSave", "tplCancel",
+        "tplVersions", "tplConfigured", "tplRemoveVersion", "tplVersionsRemoved",
+        "tplConfirmVersions", "tplPickLanguage", "tplCopyLanguage", "tplWarnings",
+        "tplLocation", "tplSaveAnyway", "tplQueryUnclosed", "tplQueryDelimiter",
+        "tplQueryOperand", "tplQueryOperator", "tplQuerySource", "tplQueryCommand",
+        "tplQueryRange", "tplQueryLiteral",
         "tplUnavailable", "tplReviewDelete", "tplConfirmDelete", "tplConfirm", "tplExportDelete", "tplDeleteOnly",
         "tplSelectAll", "tplExport", "tplImport", "tplSaved", "tplIncoming",
         "tplConflict", "tplRename", "tplReplace", "tplIgnore", "tplNameError", "tplSkip", "tplAdd", "tplConfirmImport",
@@ -74,6 +80,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private string? _error;
     private string? _notice;
     private string? _manual;
+    private Picker? _manualRequest;
     private Picker? _picker;
     private ElementReference _dialog;
     private ElementReference _newTemplate;
@@ -82,6 +89,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) await InitializeAsync();
+        if (_editing) await SetupEditorAsync();
         if (!ShowingLibrary) _mixed = false;
         var mixed = _selected.Count > 0 && !AllSelected;
         if (ShowingLibrary && _module is not null && _mixed != mixed)
@@ -190,15 +198,12 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     protected override void OnParametersSet()
     {
         CheckPicker();
-        if (_lastActive != Active.Id) _manual = null;
-        _lastActive = Active.Id;
     }
-
-    private Guid _lastActive;
 
     private void CheckPicker()
     {
         if (_picker is { } pending && !Current(pending, Language)) CancelPicker();
+        if (_manualRequest is { } manual && !Current(manual, Language)) CloseManual();
     }
 
     private bool Current(Picker pending, LanguageContext language)
@@ -207,8 +212,11 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         if (!_library.Items.Contains(item) || pending.Initial.Id != Active.Id ||
             !pending.Initial.Pairs.SequenceEqual(Active.Pairs))
             _error = L("tplChanged");
-        else if (!Languages.ContainsKey(item.LanguageId)) _error = L("tplUnavailable");
         else if (!item.Eligible(language.PoolMembers)) _error = L("tplIneligible");
+        else if (!Available(item, language).Any()) _error = L("tplUnavailable");
+        else if (pending.Context.EffectiveId != language.EffectiveId ||
+            !Available(item, pending.Context).SequenceEqual(Available(item, language)))
+            _error = L("tplChanged");
         else return true;
         return false;
     }
@@ -220,21 +228,47 @@ public sealed partial class TemplatePanel : IAsyncDisposable
 
     private void CancelPicker() => _picker = null;
 
-    private async Task CopyAsync(QueryTemplate source, Picker? pending = null)
+    private void CloseManual()
+    {
+        _manualRequest = null;
+        _manual = null;
+    }
+
+    private static IEnumerable<TemplateBody> Available(QueryTemplate item, LanguageContext context) =>
+        item.EligibleBodies(context.PoolMembers).Where(body => Languages.ContainsKey(body.LanguageId));
+
+    private async Task CopyAsync(QueryTemplate source, Picker? pending = null, TemplateBody? choice = null)
     {
         if (_busy || _module is null) return;
         _busy = true;
-        _notice = _manual = _error = null;
+        CloseManual();
+        _notice = _error = null;
         try
         {
-            var request = pending ?? new Picker(source, Active, source.Bind(Active.Pairs));
+            var request = pending ?? new Picker(source, Active, Language, null, []);
             await ReadAsync();
             var language = await ReadLanguage();
             if (_disposed || pending is not null && _picker != pending) return;
-            if (!Current(request, language))
+            if (!Current(request, language) || !Current(request, Language))
             {
                 CancelPicker();
                 return;
+            }
+            if (request.Body is null)
+            {
+                var body = choice ?? source.SelectBody(language);
+                if (body is null)
+                {
+                    _picker = request;
+                    return;
+                }
+                if (!Available(source, language).Contains(body))
+                {
+                    CancelPicker();
+                    _error = L("tplUnavailable");
+                    return;
+                }
+                request = request with { Body = body, Parts = body.Bind(request.Initial.Pairs) };
             }
             if (request.Parts.Any(part => part.Ambiguous && part.Choice is null))
             {
@@ -242,9 +276,9 @@ public sealed partial class TemplatePanel : IAsyncDisposable
                 return;
             }
             CancelPicker();
-            var (text, missing) = source.Resolve(request.Parts);
+            var (text, missing) = request.Body.Resolve(request.Parts);
             if (string.IsNullOrWhiteSpace(text)) _error = L("tplBlank");
-            else await WriteAsync(source, text, missing);
+            else await WriteAsync(request, text, missing);
         }
         catch (Exception ex) when (ex is JSException or FormatException or InvalidOperationException)
         {
@@ -257,8 +291,9 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         }
     }
 
-    private async Task WriteAsync(QueryTemplate item, string text, string[] missing)
+    private async Task WriteAsync(Picker request, string text, string[] missing)
     {
+        var item = request.Source;
         try
         {
             await _module!.InvokeVoidAsync("writePairText", text);
@@ -269,7 +304,11 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         }
         catch (JSException)
         {
-            _manual = text;
+            if (Current(request, Language))
+            {
+                _manualRequest = request;
+                _manual = text;
+            }
         }
     }
 
@@ -283,6 +322,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
             {
                 await _module.InvokeVoidAsync("unobserve");
                 await _module.DisposeAsync();
+                if (_editor is not null) await _editor.DisposeAsync();
             }
             catch (JSDisconnectedException)
             {

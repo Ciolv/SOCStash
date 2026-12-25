@@ -26,11 +26,12 @@ test.beforeEach(async ({ context }) => {
     pageTitle: "",
     captureMethod: "selection",
   }));
+  pairs.push({ ...pairs[0], key: "port", value: "80", seq: 3, position: 3 });
   const state = {
     activeId: id,
     stashes: [{ id, number: 1, lastActivityAt: now, pairs }],
   };
-  await installTemplateBrowser(context, state);
+  await installTemplateBrowser(context, state, ["kql", "lucene", "esql"]);
 });
 
 test("save and edit announce success briefly in the same live region", async ({
@@ -87,7 +88,9 @@ test("copies independent occurrences and keeps source after reload", async ({
   await panel.getByText("Save template").click();
   await expect(panel.getByRole("alert")).toContainText("braces");
   await expect(page.locator(".toast-announcement")).toBeEmpty();
-  await panel.getByLabel("Query source").fill("a:{{ip}} b:{{ip}} {{unknown}}");
+  await panel
+    .getByLabel("Query source")
+    .fill("a:{{ip}} AND b:{{ip}} AND {{unknown}}");
   await panel.getByText("Save template").click();
   await expect(panel.locator(".template-entry")).toHaveCount(1);
   await panel.locator(".template-entry button.danger").click();
@@ -125,7 +128,7 @@ test("copies independent occurrences and keeps source after reload", async ({
   await dialog.getByRole("button", { name: "Copy" }).click();
   await expect(page.locator(".toast-announcement")).toContainText("unknown");
   expect(await page.evaluate(() => sessionStorage.getItem("copied"))).toBe(
-    'a:"new" b:"old" ',
+    'a:"new" AND b:"old" AND ',
   );
   await copy.click();
   await expect(dialog).toBeVisible();
@@ -360,4 +363,171 @@ test("template downloads contain exactly the selection across filters and pages"
   await expect(button).toBeDisabled();
   await panel.getByRole("searchbox").clear();
   await expect(rows.locator(":checked")).toHaveCount(0);
+});
+
+test("authored languages survive edits and a one-off copy resolves only the chosen source", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 196, height: 700 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openStashSidebar(page);
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-templates").click();
+  const panel = page.locator(".template-settings");
+  await panel.getByText("New template").click();
+  await panel.getByLabel("Template name").fill("Address");
+  const language = panel.locator("#tpl-language");
+  const editor = panel.getByLabel("Query source");
+  const save = panel.getByText("Save template");
+  const mirror = panel.locator(".query-editor:visible pre");
+  for (const [id, source] of [
+    ["kql", "ip: {{ip}}"],
+    ["lucene", 'source:{{ip}} AND tag:"<b>example</b>"'],
+    ["esql", "FROM logs | WHERE ip == {{ip}} |"],
+  ]) {
+    await language.selectOption(id);
+    await editor.fill(source);
+    await expect(mirror).toBeVisible();
+    await expect(mirror).toHaveText(source);
+    await expect(mirror.locator('[data-token="Placeholder"]')).toHaveText(
+      "{{ip}}",
+    );
+    await expect(mirror.locator("b")).toHaveCount(0);
+  }
+  await language.selectOption("kql");
+  await expect(editor).toHaveValue("ip: {{ip}}");
+  await save.click();
+  const warning = panel.locator(".query-warning");
+  await expect(warning).toBeFocused();
+  await expect(warning).toContainText("ES|QL");
+  await expect(warning).toContainText("line 1");
+  await expect(language).toHaveValue("esql");
+  const anyway = panel.getByRole("button", { name: "Save anyway" });
+  await expect(anyway).toBeVisible();
+  await editor.press("Control+End");
+  await editor.press("Space");
+  await expect(anyway).toHaveCount(0);
+  await editor.press("Control+z");
+  await expect(editor).toHaveValue("FROM logs | WHERE ip == {{ip}} |");
+  await save.click();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(196);
+  await anyway.press("Enter");
+  await expect(panel.locator(".template-entry")).toHaveCount(1);
+  await panel.getByRole("button", { name: "Edit template Address" }).click();
+  await language.selectOption("esql");
+  await expect(editor).toHaveValue("FROM logs | WHERE ip == {{ip}} |");
+  await panel.getByRole("button", { name: "Remove version" }).click();
+  await save.click();
+  await expect(panel.locator(".template-entry")).toHaveCount(1);
+  await page.locator("#workspace-back").click();
+  await page.locator(".template-copy").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: /Copy in/ })).toHaveCount(2);
+  await dialog.getByRole("button", { name: "Copy in Lucene" }).press("Enter");
+  await dialog.getByRole("combobox").selectOption("1");
+  await dialog.getByRole("button", { name: "Copy" }).click();
+  await expect(page.locator(".toast-announcement")).toContainText("Copied");
+  expect(await page.evaluate(() => sessionStorage.getItem("copied"))).toBe(
+    'source:"old" AND tag:"<b>example</b>"',
+  );
+});
+
+test("native source stays readable when highlighting cannot load", async ({
+  page,
+}) => {
+  await page.route("**/js/templates/editor.js", (route) => route.abort());
+  await openStashSidebar(page);
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-templates").click();
+  const panel = page.locator(".template-settings");
+  await panel.getByText("New template").click();
+  await panel.getByLabel("Template name").fill("Offline");
+  await panel.locator("#tpl-language").selectOption("kql");
+  const editor = panel.getByLabel("Query source");
+  await editor.fill("ip: {{ip}}");
+  await expect(editor).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await expect(panel.locator(".query-editor:visible pre")).toBeHidden();
+  await panel.getByText("Save template").click();
+  await expect(panel.locator(".template-entry")).toHaveCount(1);
+});
+
+test("one template follows the active stash language on every copy", async ({
+  page,
+}) => {
+  await openStashSidebar(page);
+  await page.evaluate(async () => {
+    const { exchange } = await import("/js/templates/library.js");
+    const result = await exchange({
+      revision: 0,
+      items: [
+        {
+          name: "By port",
+          bodies: [
+            { languageId: "kql", body: "source.port: {{port}}" },
+            { languageId: "lucene", body: "source.port:{{port}}" },
+            {
+              languageId: "esql",
+              body: "FROM logs | WHERE source.port == {{port}}",
+            },
+          ],
+        },
+      ],
+    });
+    new BroadcastChannel("socstash-query-templates").postMessage(
+      result.library.revision,
+    );
+  });
+  const selector = page.locator("#stash-language");
+  const button = page.getByRole("button", { name: "By port", exact: true });
+  for (const [id, expected] of [
+    ["kql", 'source.port: "80"'],
+    ["lucene", 'source.port:"80"'],
+    ["esql", 'FROM logs | WHERE source.port == "80"'],
+  ]) {
+    await selector.selectOption(id);
+    await expect(selector).toBeEnabled();
+    await expect(selector).toHaveValue(id);
+    await button.click();
+    await expect
+      .poll(() => page.evaluate(() => sessionStorage.getItem("copied")))
+      .toBe(expected);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  await page.evaluate(() => sessionStorage.setItem("reject", "1"));
+  await button.click();
+  const manual = page.getByLabel("Select and copy manually");
+  await expect(manual).toHaveValue('FROM logs | WHERE source.port == "80"');
+  await selector.selectOption("lucene");
+  await expect(manual).toHaveCount(0);
+});
+
+test("query source keeps native editing, scrolling and forced-color text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 660 });
+  await openStashSidebar(page);
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-templates").click();
+  const panel = page.locator(".template-settings");
+  await panel.getByText("New template").press("Enter");
+  await panel.locator("#tpl-language").selectOption("esql");
+  const source = panel.getByLabel("Query source");
+  const mirror = panel.locator(".query-editor:visible pre");
+  const long = "FROM logs-*\n" + "| WHERE source.ip == {{ip}}\n".repeat(12);
+  await source.fill(long);
+  await source.press("Control+End");
+  await source.pressSequentially("| LIMIT 5");
+  await expect(mirror).toHaveText(long + "| LIMIT 5");
+  const top = await source.evaluate((field) => field.scrollTop);
+  expect(top).toBeGreaterThan(0);
+  await expect(mirror).toHaveJSProperty("scrollTop", top);
+  await source.press("Control+Home");
+  await expect(mirror).toHaveJSProperty("scrollTop", 0);
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(mirror).toBeHidden();
+  await expect(source).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await source.press("Tab");
+  await expect(panel.getByText("Save template")).toBeFocused();
 });

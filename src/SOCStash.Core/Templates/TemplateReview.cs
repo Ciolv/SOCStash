@@ -11,7 +11,7 @@ public sealed class ImportRow(QueryTemplate source, QueryTemplate? target)
     public QueryTemplate Source { get; } = source;
     public QueryTemplate? Target { get; } = target;
     public bool Conflict => Target is not null && !Duplicate;
-    public bool Duplicate => Target is not null && Target.LanguageId == Source.LanguageId && Target.Body == Source.Body;
+    public bool Duplicate => Target is not null && Target.SameBodies(Source);
     public ConflictAction Decision { get; set; }
     public string Rename { get; set; } = source.Name;
 }

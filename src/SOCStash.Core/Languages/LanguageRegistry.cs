@@ -7,7 +7,8 @@ using SOCStash.Core.Languages.Elastic;
 
 namespace SOCStash.Core.Languages;
 
-internal sealed record QueryOutput(string Id, string Label, Func<string, string?, string> Render);
+internal sealed record QueryOutput(string Id, string Label, Func<string, string?, string> Render,
+    Func<string, int[], QueryAnalysis>? Analyze = null);
 
 internal sealed class OutputRegistry
 {
@@ -30,6 +31,9 @@ internal sealed class OutputRegistry
 
     public IReadOnlyDictionary<string, string> Labels { get; }
 
+    public QueryAnalysis Analyze(string id, string body, int[] placeholders) =>
+        _outputs.GetValueOrDefault(id)?.Analyze?.Invoke(body, placeholders) ?? QueryAnalysis.Plain(body);
+
     public string Format(string id, string value, string? category = null) =>
         _outputs.TryGetValue(id, out var output) ? output.Render(value, category) : throw new FormatException();
 }
@@ -39,6 +43,9 @@ public static class LanguageRegistry
     private static readonly OutputRegistry Outputs = new(ElasticOutput.Formats());
 
     public static IReadOnlyDictionary<string, string> Labels => Outputs.Labels;
+
+    internal static QueryAnalysis Analyze(string id, string body, int[] placeholders) =>
+        Outputs.Analyze(id, body, placeholders);
 
     public static string Format(string id, string value, string? category = null) =>
         Outputs.Format(id, value, category);

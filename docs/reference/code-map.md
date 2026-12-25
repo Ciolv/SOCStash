@@ -51,11 +51,16 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   handler, C# dispatch and IndexedDB across history changes with a simulated Firefox sender.
 - **Query output.** Core `Languages/LanguageRegistry.cs` validates built-in formats for pools and templates.
   `Stashes/CaptureDraft.cs` normalizes declarations for detected fields and manual selections.
-  `Templates/QueryTemplate.cs` passes the selected category to the formatter for each occurrence.
+  `Templates/TemplateBody.cs` passes the selected category to the formatter for each occurrence.
   `Languages/Elastic/ElasticOutput.cs` owns the `kql`, `lucene` and `esql` literal rules.
   See `QueryAdapterTests.cs` for conformance and `DependencyTests.cs` for provider boundaries.
 - **Languages and templates.** Start in Core `Languages/LanguageContext.cs` for eligibility and
-  `Templates/QueryTemplate.cs` for templates. Firefox `Templates/TemplatePanel.razor` displays results.
+  `Templates/QueryTemplate.cs` for choosing a language body. `Templates/QuerySyntax.cs` reuses
+  `TemplateBody` placeholder boundaries for the local check in `Languages/Elastic`.
+  Firefox `Templates/TemplatePanel.razor` hosts `SOCStash.Browser.Common/QueryEditor.razor`.
+  Firefox `scripts/templates/editor.ts` aligns the highlights to the native textarea and
+  `scripts/templates/library.ts` reads older records. Core `Templates/TemplateDocument.cs`
+  handles both JSON versions.
   See `languages.spec.ts` and `TemplatePanelTests.cs`.
 
 Edit Firefox TypeScript in `scripts/`. The build generates `wwwroot/js/` and builds

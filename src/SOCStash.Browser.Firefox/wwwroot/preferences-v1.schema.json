@@ -20,6 +20,11 @@
       "required": ["pools", "idleMinutes", "resume"]
     },
     "sites": { "$ref": "allowlist-v1.schema.json" },
-    "templates": { "$ref": "query-templates-v1.schema.json" }
+    "templates": {
+      "oneOf": [
+        { "$ref": "query-templates-v1.schema.json" },
+        { "$ref": "query-templates-v2.schema.json" }
+      ]
+    }
   }
 }

@@ -98,15 +98,73 @@ public sealed class TemplatePanelTests : BunitContext
     [Fact]
     public void RejectsChangedEligibilityJustBeforeCopy()
     {
-        Setup(Host with { Body = "literal" });
+        Setup(new QueryTemplate(Host.Name, "kql", "literal"));
         var panel = Render<TemplatePanel>(builder => builder.Add(p => p.Active, Active)
             .Add(p => p.Language, Pool).Add(p => p.ReadLanguage, () => Task.FromResult(new LanguageContext(null, []))));
         panel.Find(".template-copy").Click();
         Assert.Contains("tplIneligible", panel.Markup, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void EffectiveLanguageSelectsOneBodyAndCancelsPendingValuePickerOnSwitch()
+    {
+        Setup(new QueryTemplate("Both", [new("kql", "ip:{{ip}}"), new("lucene", "second")]));
+        var current = Pool;
+        var panel = Render<TemplatePanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.Language, current).Add(p => p.ReadLanguage, () => Task.FromResult(current)));
+        Assert.Single(panel.FindAll(".template-copy")).Click();
+        Assert.Single(panel.FindAll("dialog select"));
+        current = new("lucene", Pool.PoolMembers);
+        panel.Render(builder => builder.Add(p => p.Language, current));
+        Assert.Empty(panel.FindAll("dialog"));
+        Assert.Empty(JSInterop.Invocations["writePairText"]);
+        panel.Find(".template-copy").Click();
+        Assert.Equal("second", Assert.Single(JSInterop.Invocations["writePairText"]).Arguments[0]);
+    }
+
+    [Fact]
+    public void MissingEffectiveVersionRequestsOnlyEligibleBodiesAndRechecksOnChoice()
+    {
+        Setup(new QueryTemplate("Both", [new("esql", "ROW x = 1"), new("lucene", "second")]));
+        var current = Pool;
+        var panel = Render<TemplatePanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.Language, current).Add(p => p.ReadLanguage, () => Task.FromResult(current)));
+        panel.Find(".template-copy").Click();
+        var choice = Assert.Single(panel.FindAll("dialog .template-languages button"));
+        Assert.DoesNotContain("ES|QL", panel.Find("dialog").TextContent, StringComparison.Ordinal);
+        current = new("kql", ["kql"]);
+        choice.Click();
+        Assert.Empty(panel.FindAll("dialog"));
+        Assert.Empty(JSInterop.Invocations["writePairText"]);
+        Assert.Contains("tplIneligible", panel.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EveryDraftIsCheckedAndStructuralErrorsNeverOfferOverride()
+    {
+        Setup(Host);
+        var panel = Render<TemplatePanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.Language, Pool).Add(p => p.ReadLanguage, () => Task.FromResult(Pool)));
+        panel.Find("[data-edit-template]").Click();
+        panel.Find("#tpl-language").Change("esql");
+        panel.Find("#tpl-body-esql").Input("FROM events |");
+        panel.Find("#tpl-language").Change("kql");
+        panel.Find("form").Submit();
+        Assert.Contains("tplSaveAnyway", panel.Markup, StringComparison.Ordinal);
+        Assert.Equal("esql", panel.Find("#tpl-language").GetAttribute("value"));
+        panel.Find("#tpl-name").Input("Edited");
+        Assert.DoesNotContain("tplSaveAnyway", panel.Markup, StringComparison.Ordinal);
+        panel.Find("#tpl-body-esql").Input("FROM events | WHERE id == {{");
+        panel.Find("form").Submit();
+        Assert.DoesNotContain("tplSaveAnyway", panel.Markup, StringComparison.Ordinal);
+        Assert.Contains("tplSyntax", panel.Markup, StringComparison.Ordinal);
+        Assert.Single(JSInterop.Invocations["exchange"]);
+    }
+
     private void Setup(params QueryTemplate[] items)
     {
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
+        JSInterop.SetupModule("./js/templates/editor.js").SetupVoid("setupEditor", _ => true).SetVoidResult();
         var module = JSInterop.SetupModule("./js/templates/library.js");
         module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult([]);
         module.SetupVoid("observe", _ => true).SetVoidResult();

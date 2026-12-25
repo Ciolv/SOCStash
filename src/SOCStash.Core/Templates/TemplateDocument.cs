@@ -13,19 +13,28 @@ public sealed record TemplateDocument(QueryTemplate[] Items, string? Error = nul
 
     public static string Export(IEnumerable<QueryTemplate> templates)
     {
+        var items = templates.ToArray();
+        bool multiple = items.Any(item => item.Bodies.Length != 1);
         using var buffer = new MemoryStream();
         using (var json = new Utf8JsonWriter(buffer))
         {
             json.WriteStartObject();
             json.WriteString("documentType", DocumentType);
-            json.WriteNumber("schemaVersion", 1);
+            json.WriteNumber("schemaVersion", multiple ? 2 : 1);
             json.WriteStartArray("templates");
-            foreach (var template in templates)
+            foreach (var template in items)
             {
                 json.WriteStartObject();
                 json.WriteString("name", template.Name);
-                json.WriteString("languageId", template.LanguageId);
-                json.WriteString("body", template.Body);
+                if (multiple) json.WriteStartArray("bodies");
+                foreach (var body in template.Bodies)
+                {
+                    if (multiple) json.WriteStartObject();
+                    json.WriteString("languageId", body.LanguageId);
+                    json.WriteString("body", body.Body);
+                    if (multiple) json.WriteEndObject();
+                }
+                if (multiple) json.WriteEndArray();
                 json.WriteEndObject();
             }
             json.WriteEndArray();
@@ -43,11 +52,11 @@ public sealed record TemplateDocument(QueryTemplate[] Items, string? Error = nul
             if (root.ValueKind != JsonValueKind.Object || Field(root, "documentType") != DocumentType ||
                 !root.TryGetProperty("schemaVersion", out var version) || version.ValueKind != JsonValueKind.Number ||
                 !version.TryGetInt32(out int number)) return new([], "tplFile");
-            if (number > 1) return new([], "tplNewer");
-            if (number != 1 || root.EnumerateObject().Count() != 3 ||
+            if (number > 2) return new([], "tplNewer");
+            if (number < 1 || root.EnumerateObject().Count() != 3 ||
                 !root.TryGetProperty("templates", out var templates) || templates.ValueKind != JsonValueKind.Array)
                 return new([], "tplFile");
-            return Validate(templates, supported);
+            return Validate(templates, number, supported);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
@@ -55,7 +64,7 @@ public sealed record TemplateDocument(QueryTemplate[] Items, string? Error = nul
         }
     }
 
-    private static TemplateDocument Validate(JsonElement templates, IEnumerable<string> supported)
+    private static TemplateDocument Validate(JsonElement templates, int version, IEnumerable<string> supported)
     {
         List<QueryTemplate> items = [];
         HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
@@ -64,7 +73,7 @@ public sealed record TemplateDocument(QueryTemplate[] Items, string? Error = nul
         foreach (var entry in templates.EnumerateArray())
         {
             index++;
-            var item = ParseEntry(entry);
+            var item = ParseEntry(entry, version);
             var issue = item is null ? "tplFile" : item.Error([], supported);
             if (item is not null && !names.Add(item.Name.Trim())) issue = "tplNameError";
             if (issue is not null)
@@ -77,10 +86,25 @@ public sealed record TemplateDocument(QueryTemplate[] Items, string? Error = nul
         return invalid == 0 ? new([.. items]) : new([], reason, invalid, first);
     }
 
-    private static QueryTemplate? ParseEntry(JsonElement entry) =>
-        entry.ValueKind == JsonValueKind.Object && entry.EnumerateObject().Count() == 3 &&
-        Field(entry, "name") is { } name && Field(entry, "languageId") is { } id && Field(entry, "body") is { } body
-            ? new(name, id, body) : null;
+    private static QueryTemplate? ParseEntry(JsonElement entry, int version)
+    {
+        if (entry.ValueKind != JsonValueKind.Object || Field(entry, "name") is not { } name) return null;
+        if (version == 1) return ParseBody(entry, 3) is { } single ? new(name, [single]) : null;
+
+        if (entry.EnumerateObject().Count() != 2 || !entry.TryGetProperty("bodies", out var bodies) ||
+            bodies.ValueKind != JsonValueKind.Array || bodies.GetArrayLength() == 0) return null;
+        List<TemplateBody> sources = [];
+        foreach (var value in bodies.EnumerateArray())
+        {
+            if (ParseBody(value, 2) is not { } source) return null;
+            sources.Add(source);
+        }
+        return new(name, [.. sources]);
+    }
+
+    private static TemplateBody? ParseBody(JsonElement entry, int fields) =>
+        entry.ValueKind == JsonValueKind.Object && entry.EnumerateObject().Count() == fields &&
+        Field(entry, "languageId") is { } id && Field(entry, "body") is { } body ? new(id, body) : null;
 
     private static string? Field(JsonElement entry, string property) =>
         entry.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
