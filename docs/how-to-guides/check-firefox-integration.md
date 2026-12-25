@@ -69,3 +69,36 @@ Choose **Severity** from the keyboard chooser to save **High**. Use selection fo
 Press F2 on a field. Test Enter to save, Escape to cancel and Tab or Shift+Tab to save and move.
 Try a duplicate and check **Discard change** and **Delete this pair**. Deletion is permanent.
 Save before closing the sidebar because an unfinished edit can be lost.
+
+## Check typed Kibana templates
+
+Run the [Firefox workflow](run-browser-tests.md#run-the-firefox-workflows) with
+`npm run test:browser -- kibana-persistence.spec.ts`. It uses local Kibana fixtures, Firefox API
+stand-ins and a test clipboard. It checks persistence in IndexedDB and copies three templates from
+the sidebar. No Elastic login is needed for this test.
+
+For an installed add-on check, use a test project and enable SOCStash only on its Kibana origin.
+Start with an empty stash. Open **Discover** or **Timeline**, switch to ES|QL and run the query below.
+
+```text
+ROW `event.id` = "007", delta = -42, ok = false
+```
+
+1. Expand the row. Capture the individual values beside the typed field names in the document details.
+   Use Ctrl-click for `event.id`, the keyboard chooser for `ok` and Ctrl+Shift+X on the full `-42` for `delta`.
+   A compact Summary without type markers cannot supply these declarations.
+2. [Create a template](use-query-templates.md) for each language. Start with
+   `event.id:{{event.id}} and delta:{{delta}} and ok:{{ok}}` for KQL. Use uppercase `AND` for Lucene.
+   For ES|QL use `FROM logs-* | WHERE event.id == {{event.id}} AND delta == {{delta}} AND ok == {{ok}}`.
+3. Copy each template into a text editor. Compare it with the corresponding line below, in order.
+   The text keeps its leading zeros, the Boolean remains unquoted and Lucene escapes the minus sign.
+
+```text
+event.id:"007" and delta:-42 and ok:false
+event.id:"007" AND delta:\-42 AND ok:false
+FROM logs-* | WHERE event.id == "007" AND delta == -42 AND ok == false
+```
+
+To test the ES|QL filter without an index, replace `FROM logs-*` with the `ROW` clause above.
+Run it and check that one row matches. To check **Alerts**, open an alert in the same tab, capture
+a field from its details and verify that the sidebar shows the new pair in the active stash.
