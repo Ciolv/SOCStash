@@ -55,28 +55,17 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private IJSObjectReference? _module;
     private DotNetObjectReference<TemplatePanel>? _reference;
     private Library _library = new(0, []);
-    private IEnumerable<QueryTemplate> Sorted =>
-        _library.Items.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase);
-    private IEnumerable<QueryTemplate> Eligible => Sorted.Where(item => item.Eligible(Language.PoolMembers));
+    private IEnumerable<QueryTemplate> Sorted => TemplateDiscovery.ByName(_library.Items);
+    private IEnumerable<QueryTemplate> Eligible => _library.Items.Where(item => item.Eligible(Language.PoolMembers));
     private readonly Dictionary<QueryTemplate, int> _copies = [];
     private string _search = "";
     private string _libraryFilter = "";
     private bool Grouped => GroupId is { Length: > 0 } and not "ungrouped";
 
-    private QueryTemplate[] Discover()
-    {
-        var term = _search.Trim();
-        if (term.Length == 0 && Grouped && GroupId is { } group)
-            return QueryRecommendations.Suggest(Eligible, Language, Active, Insights, group);
-        if (term.Length == 0)
-            return Eligible.OrderByDescending(item => _copies.GetValueOrDefault(item)).Take(3).ToArray();
-
-        const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
-        return Eligible.Where(item => item.Name.Contains(term, comparison))
-            .OrderByDescending(item => item.Name.Equals(term, comparison))
-            .ThenByDescending(item => item.Name.StartsWith(term, comparison))
-            .Take(10).ToArray();
-    }
+    private QueryTemplate[] Discover() =>
+        string.IsNullOrWhiteSpace(_search) && Grouped && GroupId is { } group
+            ? QueryRecommendations.Suggest(Eligible, Language, Active, Insights, group)
+            : TemplateDiscovery.Search(Eligible, _search, _copies);
 
     private bool _busy;
     private bool _loaded;
@@ -94,20 +83,6 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     {
         if (firstRender) await InitializeAsync();
         if (_editing) await SetupEditorAsync();
-        if (!ShowingLibrary) _mixed = false;
-        var mixed = _selected.Count > 0 && !AllSelected;
-        if (ShowingLibrary && _module is not null && _rows is not null && _mixed != mixed)
-        {
-            try
-            {
-                await _module.InvokeVoidAsync("setIndeterminate", _rows.Selection, mixed);
-                _mixed = mixed;
-            }
-            catch (JSException)
-            {
-                // The selected count still describes the scope if the native indicator is unavailable.
-            }
-        }
         if (_focusAfterSave is { } name && _module is not null)
         {
             _focusAfterSave = null;

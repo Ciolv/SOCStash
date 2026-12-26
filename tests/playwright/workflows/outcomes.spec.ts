@@ -271,7 +271,18 @@ test("bookmark and report workflows persist in the active stash without enabling
   await reports.getByRole("searchbox").fill("follow");
   await expect(reports.locator(".template-entry")).toHaveCount(1);
   await reports.getByRole("searchbox").fill("");
-  await reports.getByLabel(/Select all templates/).check();
+  const all = reports.getByLabel(/Select all templates/);
+  const followUp = reports.getByRole("checkbox", { name: /Follow-up/ });
+  await all.check();
+  await followUp.uncheck();
+  await expect(all).toHaveJSProperty("indeterminate", true);
+  await reports
+    .getByRole("button", { name: "Edit template Follow-up" })
+    .click();
+  await reports.getByText("Cancel").click();
+  await expect(all).toHaveJSProperty("indeterminate", true);
+  await all.check();
+  await expect(all).toHaveJSProperty("indeterminate", false);
   await expect(reports.getByRole("checkbox", { checked: true })).toHaveCount(3);
   await reports
     .getByRole("button", { name: "Edit template Follow-up" })

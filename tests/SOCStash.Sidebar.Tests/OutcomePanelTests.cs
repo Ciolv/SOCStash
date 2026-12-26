@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Bunit;
+using Microsoft.JSInterop;
 using SOCStash.Browser.Firefox.Stashes;
 using SOCStash.Core.Stashes;
 using SOCStash.Core.Templates;
@@ -15,6 +16,21 @@ public sealed class OutcomePanelTests : BunitContext
     {
         Notes = Notebook.Literal("Existing")
     };
+
+    [Fact]
+    public void RejectedCopyOffersTheResolvedTextUntilClosed()
+    {
+        var module = Setup(new OutcomeTemplate("Report", "Case {{stash.name}}", []));
+        module.SetupVoid("writePairText", "Case A").SetException(new JSException("Denied"));
+        var panel = Render<OutcomePanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.Groups, []).Add(p => p.ActiveName, "A")
+            .Add(p => p.SaveNotes, (_, _) => throw new InvalidOperationException()));
+
+        panel.Find("[aria-label='tplCopy Report']").Click();
+        Assert.Equal("Case A", panel.Find("textarea[readonly]").GetAttribute("value"));
+        panel.FindAll("button").Single(button => button.TextContent.Trim() == "tplClose").Click();
+        Assert.Empty(panel.FindAll("textarea[readonly]"));
+    }
 
     [Fact]
     public void StashSwitchWithdrawsPendingOverwriteAndHidesRestrictedOutcomes()

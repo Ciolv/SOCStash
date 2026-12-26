@@ -1,0 +1,25 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2
+*@
+
+<button type="button" class="template-copy" aria-label="@Label"
+        disabled="@(Busy || Unavailable is not null)" @onclick="Copy">
+    <span class="template-symbol"><Icon Name="file-code" /></span>
+    <span>@Name</span>
+    @if (Unavailable is null)
+    {
+        <Icon Name="copy" />
+    }
+    else
+    {
+        <small>@Unavailable</small>
+    }
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback Copy { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Unavailable { get; set; }
+    [Parameter] public bool Busy { get; set; }
+}

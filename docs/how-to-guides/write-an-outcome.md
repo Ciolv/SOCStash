@@ -47,6 +47,8 @@ the link immediately. New links display their URL until you rename them. Existin
 ## Copy a report or insert it into notes
 
 1. Return to the workspace. Under **Analysis templates**, search for a word in the template name.
+   Search ignores case and shows up to ten results, with exact matches first, then names that start with
+   your search text, then other matches. Clear the search to see up to three names in alphabetical order.
    The list only offers templates available to the active stash.
 2. Select the template name to copy the finished Markdown report. Choose **Insert to notes** to edit it instead.
 3. If notes already contain text, choose **Append**, **Overwrite** or **Cancel**.

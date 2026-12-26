@@ -19,15 +19,10 @@ public sealed record QueryTemplate(string Name, TemplateBody[] Bodies) : ITempla
 
     public QueryTemplate(string name, string languageId, string body) : this(name, [new(languageId, body)]) { }
 
-    public static bool SameName(string left, string right) =>
-        string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
-
-    public static bool ValidName(string name) =>
-        name.Trim().EnumerateRunes().Count() is >= 1 and <= 64 && name == name.ReplaceLineEndings("");
-
     public string? Error(IEnumerable<QueryTemplate> others, IEnumerable<string> supported)
     {
-        if (!ValidName(Name) || others.Any(other => SameName(Name, other.Name))) return "tplNameError";
+        if (!TemplateName.IsValid(Name) || others.Any(other => TemplateName.Same(Name, other.Name)))
+            return "tplNameError";
         if (Bodies.Length == 0) return "tplLanguageError";
         HashSet<string> ids = new(StringComparer.Ordinal);
         foreach (var body in Bodies)

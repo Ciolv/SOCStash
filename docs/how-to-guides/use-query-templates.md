@@ -93,7 +93,8 @@ With the sample fields and the original KQL version, expect `host.name: "web-01"
 
 ![The Host and IP shortcut appears above the two fields used to fill the query](../images/user/templates.png)
 
-Search by name for up to ten matches. Clear the search for up to three suggestions.
+Search by name for up to ten matches. Search ignores case and lists exact matches first, then names that
+start with your search text, then other matches. Clear the search for up to three suggestions.
 In a URL group, SOCStash considers available field values, the preferred language and
 [local usage history](configure-capture-assistance.md#review-or-clear-counts).
 Outside a group the list uses successful copies in this sidebar session.

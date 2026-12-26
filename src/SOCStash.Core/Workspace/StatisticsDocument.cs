@@ -156,7 +156,7 @@ public static class StatisticsDocument
             id == Guid.Empty || row.Group != id.ToString("D")) return false;
         if (row.Alert is { } alert && (alert.Length is 0 or > 256 || alert.Trim() != alert)) return false;
         if (row.Query) return !row.Automatic && Opaque(row.Key) &&
-            (row.TemplateName is null || QueryTemplate.ValidName(row.TemplateName));
+            (row.TemplateName is null || TemplateName.IsValid(row.TemplateName));
         return row.TemplateName is null && row.Key.Length is > 0 and <= 128 && row.Key.Trim() == row.Key &&
             !row.Key.Any(character => char.IsWhiteSpace(character) && character != ' ');
     }

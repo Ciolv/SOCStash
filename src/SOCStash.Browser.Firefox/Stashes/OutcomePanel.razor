@@ -91,7 +91,8 @@
                 <button @ref="_create" type="button" class="primary" @onclick="() => Edit(null)">
                     <Icon Name="plus" /> @T("tplNew")
                 </button>
-                <TemplateLibrary TItem="OutcomeTemplate" @ref="_rows" Labels="Labels" Items="Sorted.ToArray()"
+                <TemplateLibrary TItem="OutcomeTemplate" Labels="Labels" Items="Sorted.ToArray()"
+                                 SetMixed="Module.SetMixedAsync"
                                  Describe="Describe" @bind-Filter="_libraryFilter" Selected="IsSelected"
                                  SelectedCount="_selected.Count" SelectAll="SelectAll" Toggle="Toggle"
                                  Edit="Edit" Remove="Remove" />
@@ -116,12 +117,7 @@
     else
     {
         var matches = Matches();
-        <label class="template-search">
-            <Icon Name="search" />
-            <input @ref="_searchField" id="analysis-search" type="search" autocomplete="off" spellcheck="false"
-                   aria-label="@T("outcomeSearch")" placeholder="@T("outcomeSearch")"
-                   @bind="_search" @bind:event="oninput" />
-        </label>
+        <TemplateSearch @ref="_searchField" Id="analysis-search" Label="@T("outcomeSearch")" @bind-Value="_search" />
         <p class="template-caption" aria-live="polite">
             @(Saved.Items.Length == 0 ? T("tplEmpty") : !Eligible.Any() ? T("outcomeEmpty") :
                 matches.Length == 0 ? T("tplNoResults") : T("tplResults", matches.Length))
@@ -132,12 +128,8 @@
                 @foreach (var report in matches)
                 {
                     <div class="analysis-result" @key="report.Name">
-                        <button type="button" class="template-copy" aria-label="@($"{T("tplCopy")} {report.Name}")"
-                                disabled="@Busy" @onclick="() => Copy(report)">
-                            <span class="template-symbol"><Icon Name="file-code" /></span>
-                            <span>@report.Name</span>
-                            <Icon Name="copy" />
-                        </button>
+                        <TemplateCopy Name="@report.Name" Label="@($"{T("tplCopy")} {report.Name}")"
+                                      Busy="Busy" Copy="() => Copy(report)" />
                         <button type="button" class="template-action" disabled="@Busy"
                                 aria-label="@($"{T("outcomeInsert")} {report.Name}")"
                                 @onclick="() => Insert(report)">@T("outcomeInsert")</button>
@@ -147,8 +139,8 @@
         }
         @if (_manual is not null)
         {
-            <label>@T("tplManual") <textarea readonly rows="6" value="@_manual"></textarea></label>
-            <button type="button" @onclick="CancelInsertion">@T("tplClose")</button>
+            <ManualCopy Label="@T("tplManual")" Text="@_manual" Rows="6"
+                        CloseLabel="@T("tplClose")" Close="CancelInsertion" />
         }
     }
 </section>

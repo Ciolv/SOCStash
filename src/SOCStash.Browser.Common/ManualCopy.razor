@@ -1,0 +1,14 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2
+*@
+
+<label class="workspace-only">@Label<textarea readonly rows="@Rows" value="@Text"></textarea></label>
+<button type="button" class="workspace-only template-action" @onclick="Close">@CloseLabel</button>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter, EditorRequired] public string CloseLabel { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback Close { get; set; }
+    [Parameter] public int Rows { get; set; } = 4;
+}

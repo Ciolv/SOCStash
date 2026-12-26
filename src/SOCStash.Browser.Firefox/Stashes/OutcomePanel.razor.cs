@@ -22,14 +22,13 @@ public partial class OutcomePanel
     [
         ("notes", "analysisNotes"), .. NoteFields.All
     ];
-    private IEnumerable<OutcomeTemplate> Sorted =>
-        Saved.Items.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase);
-    private IEnumerable<OutcomeTemplate> Eligible => Sorted.Where(item => item.Eligible(GroupPattern));
+    private IEnumerable<OutcomeTemplate> Sorted => TemplateDiscovery.ByName(Saved.Items);
+    private IEnumerable<OutcomeTemplate> Eligible => Saved.Items.Where(item => item.Eligible(GroupPattern));
     private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
     private string _search = "", _libraryFilter = "";
-    private TemplateLibrary<OutcomeTemplate>? _rows;
-    private ElementReference _create, _nameField, _searchField, _append, _groupChoice;
-    private bool _focusName, _mixed, _focusInsertion;
+    private TemplateSearch? _searchField;
+    private ElementReference _create, _nameField, _append, _groupChoice;
+    private bool _focusName, _focusInsertion;
     private string? _focusAfterSave;
     private HashSet<string> _scope = new(StringComparer.Ordinal);
     private bool _editing, _all;
@@ -88,15 +87,7 @@ public partial class OutcomePanel
         _manual = Error = null;
     }
 
-    private OutcomeTemplate[] Matches()
-    {
-        var term = _search.Trim();
-        const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
-        return Eligible.Where(item => item.Name.Contains(term, comparison))
-            .OrderByDescending(item => item.Name.Equals(term, comparison))
-            .ThenByDescending(item => item.Name.StartsWith(term, comparison))
-            .Take(term.Length == 0 ? 3 : 10).ToArray();
-    }
+    private OutcomeTemplate[] Matches() => TemplateDiscovery.Search(Eligible, _search);
 
     private bool IsSelected(OutcomeTemplate item) => _selected.Contains(item.Name);
 
@@ -136,7 +127,6 @@ public partial class OutcomePanel
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!Management || _editing || _remove is not null || _review is not null) _mixed = false;
         if (Module is null) return;
         try
         {
@@ -145,7 +135,8 @@ public partial class OutcomePanel
                 if (_focusInsertion && !Busy)
                 {
                     _focusInsertion = false;
-                    await (_insert is null ? _searchField : _append).FocusAsync();
+                    if (_insert is null) await _searchField!.FocusAsync();
+                    else await _append.FocusAsync();
                 }
                 return;
             }
@@ -154,20 +145,14 @@ public partial class OutcomePanel
                 _focusName = false;
                 await _nameField.FocusAsync();
             }
-            if (_editing || _remove is not null || _review is not null || _rows is null) return;
-            var mixed = _selected.Count > 0 && _selected.Count != Saved.Items.Length;
-            if (_mixed != mixed)
-            {
-                await Module.InvokeVoidAsync("setIndeterminate", _rows.Selection, mixed);
-                _mixed = mixed;
-            }
+            if (_editing || _remove is not null || _review is not null) return;
             if (_focusAfterSave is { } name)
             {
                 _focusAfterSave = null;
                 await Module.InvokeVoidAsync("restoreTemplateFocus", _create, name);
             }
         }
-        catch (JSException) { /* Focus and native mixed state are enhancements. */ }
+        catch (JSException) { /* Focus is an enhancement. */ }
     }
 
     private void Edit(OutcomeTemplate? item)
@@ -186,9 +171,8 @@ public partial class OutcomePanel
     {
         OutcomeTemplate item = new(_name.Trim(), _body, _all ? [] : [.. _scope]);
         if (!_all && _scope.Count == 0) { Error = T("outcomeLimit"); return; }
-        if (item.Error() is { } error) { Error = T(error); return; }
         var rest = Saved.Items.Where(x => x.Name != _original?.Name).ToArray();
-        if (rest.Any(x => QueryTemplate.SameName(item.Name, x.Name))) { Error = T("tplNameError"); return; }
+        if (item.Error(rest) is { } error) { Error = T(error); return; }
         if (await Update(_revision, [.. rest, item]))
         {
             _selected.Clear();
