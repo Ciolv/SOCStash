@@ -7,7 +7,8 @@
         <input id="@InputId" type="file" accept="@Accept" @ref="_file" aria-describedby="@DescribedBy"
                disabled="@Disabled" @onchange="() => Import.InvokeAsync(_file)" />
     </label>
-    <button id="@ExportId" type="button" aria-describedby="@DescribedBy" disabled="@Disabled" @onclick="Export">
+    <button id="@ExportId" type="button" aria-describedby="@DescribedBy"
+            disabled="@(Disabled || ExportDisabled)" @onclick="Export">
         <Icon Name="download" /> @ExportLabel
     </button>
 </div>
@@ -21,6 +22,7 @@
     [Parameter] public string? ExportId { get; set; }
     [Parameter] public string? DescribedBy { get; set; }
     [Parameter] public string Accept { get; set; } = ".json";
+    [Parameter] public bool ExportDisabled { get; set; }
     [Parameter] public bool Disabled { get; set; }
 
     private ElementReference _file;

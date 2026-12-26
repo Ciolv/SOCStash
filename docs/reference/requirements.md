@@ -2273,7 +2273,7 @@ choice survives pool-default changes without affecting which templates the analy
    independent import and export controls, including template selection under `TPL-03`.
 2. **Complete file.** Export MUST produce one local UTF-8 JSON file with a shipped, versioned
    schema. Version 1 MUST contain `documentType` = `"socstash-preferences"`, `schemaVersion` = `1`
-   and the four original sections below. Also export the outcome library and bookmark prompt
+   and the four original sections below. Also export the analysis template library and bookmark prompt
    under `WF-03` and `WF-05`, plus the complete `STAT-06` statistics document.
    Preserve existing data when older files omit these sections.
    Export MUST work on a fresh profile. Use effective
@@ -2331,7 +2331,7 @@ choice survives pool-default changes without affecting which templates the analy
 | `settings`       | Full settings under `GRP-03 §11`, including retention, resume rules and all language pools   |
 | `sites`          | Managed sites export under `CAP-01 §12`, including site patterns only                        |
 | `templates`      | Full `TPL-03` library with names, language IDs and source bodies, regardless of selection    |
-| `outcomes`       | Reusable outcome definitions under `WF-03`, without any resolved report text                 |
+| `outcomes`       | Analysis template definitions under `WF-03`, without any resolved report text                |
 | `statistics`     | Retained field and query counts under `STAT-06`                                              |
 | `bookmarkPrompt` | Whether to request a bookmark name at creation (`WF-05`)                                     |
 
@@ -2597,7 +2597,7 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    including any base and space prefix. Site authorization and captured pair sources MUST
    continue to use the complete page location.
 
-### WF-01: Keep an investigation notebook
+### WF-01: Keep investigation notes
 
 **Release:** v1.1 · **MoSCoW:** Must · **Depends on:** `CAP-07`, `STASH-07` · **Trace:** item 30
 
@@ -2611,6 +2611,9 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 2. **Editing.** Offer undo and redo for the current editing session. Do not retain a revision
    history after closing the editor. Typing `{{` MUST display matching captures, with keyboard
    access and their key, value and position. The picker MUST work without typing a prefix.
+   **Notes** MUST open expanded immediately below **Analysis templates**. Let the analyst
+   collapse and reopen it. While expanded, place preview and copy on the right of the heading
+   and show save status. Keep undo, redo and capture insertion together below the editor.
 3. **References.** Insert only a token such as `{{host.name#2}}` for the second pair in the entire
    stash, regardless of earlier keys. Bind each reference to the original `seq`. Refresh the
    displayed key and position after edits, removals and restorations. Resolve the current value.
@@ -2634,7 +2637,7 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 
 These companion documents are normative parts of this specification.
 
-- [Analysis outcomes and bookmarks](outcome-workflows.md) defines `WF-02` through `WF-05` (items 31–34).
+- [Analysis templates and bookmarks](outcome-workflows.md) defines `WF-02` through `WF-05` (items 31–34).
 - [Capture statistics](capture-statistics.md) defines `STAT-01` through `STAT-06` (items 35–40).
 
 ### Future backlog

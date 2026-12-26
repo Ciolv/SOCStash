@@ -13,7 +13,7 @@ The background serializes stash writes. Only authorized document instruments can
 ## Goals / Non-Goals
 
 Keep group counts across stash removal, respect capture permissions and make rules inspectable.
-No cross-device sharing, transfer of statistics, or reading hidden data.
+Exclude background synchronization and hidden data. STAT-06 covers explicit statistics transfer.
 
 ## Decisions
 
@@ -21,6 +21,8 @@ Persist daily UTC buckets and group rules in the existing stash database for ato
 Scope deduplication digests and editable alert names to individual stashes.
 Use the existing URL group resolver, resume identity, template parser and capture commands.
 Only return eligible field names and a transient plan identifier to authorized documents.
+Use a separate Capture assistance page alongside managed sites. Reuse an accessible named-item list in
+preferences and the collapsed alert editor. Keep the existing group save and alert concurrency checks.
 
 ## Risks / Trade-offs
 

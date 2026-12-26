@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2026 Ciolv
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-# Analysis outcomes and bookmarks
+# Analysis templates and bookmarks
 
 ## Why
 
@@ -12,7 +12,8 @@ Coverage for TPL-03 and PREF-01 handles query sources. Analysts still assemble r
 
 ## What Changes
 
-- Add reusable Markdown outcomes, direct copy and insertion into notes.
+- Add reusable Markdown analysis templates, direct copy and insertion into notes.
+- Place search, copy and insertion above Notes. Manage both template types in Preferences.
 - Add ordered stash bookmarks and reviewed transfer of reusable settings.
 
 ## Capabilities

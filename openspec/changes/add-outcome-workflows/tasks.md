@@ -16,3 +16,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 - [x] 2.1 Verify with automated tests including Firefox workflows.
 - [x] 2.2 Document requirements, usage, transfer and screenshots.
+
+## 3. Analysis template workspace
+
+- [x] 3.1 Separate analysis search and insertion from settings, with shared library controls and scope selection.
+- [x] 3.2 Verify keyboard access, narrow layouts and terminology, then update screenshots and guides.

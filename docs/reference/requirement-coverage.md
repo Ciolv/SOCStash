@@ -672,8 +672,8 @@ and refreshed previews after another import or a change to Firefox access.
 
 | Requirement | Scope                        | Status      | Evidence                                                  |
 | ----------- | ---------------------------- | ----------- | --------------------------------------------------------- |
-| WF-01       | Notebook                     | Implemented | [Core][notes-tests], [UI][notes-ui], [Tests][notes-panel] |
-| WF-02–05    | [Outcomes][report-scope]     | Implemented | [Workflow][report-ui], [Review][report-tests]             |
+| WF-01       | Notes                        | Implemented | [Core][notes-tests], [UI][notes-ui], [Tests][notes-panel] |
+| WF-02–05    | [Analysis][report-scope]     | Implemented | [Workflow][report-ui], [Review][report-tests]             |
 | STAT-01–05  | [Capture][stats-scope]       | Implemented | [Counters][counters], [Firefox][signals]                  |
 | STAT-06     | Statistics transfer, PREF-01 | Implemented | [Codec][codec], [Firefox][transfer]                       |
 

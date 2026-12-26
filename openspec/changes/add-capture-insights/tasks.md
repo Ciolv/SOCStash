@@ -15,3 +15,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 ## 2. Verification
 
 - [x] 2.1 Update reference and guide, verify focused tests and check architecture.
+
+## 3. Capture assistance preferences
+
+- [x] 3.1 Separate navigation and share explicit field and alert list controls.
+- [x] 3.2 Verify keyboard, narrow layout, persistence and history. Refresh guide and screenshots.

@@ -14,7 +14,17 @@ test("bookmark and report workflows persist in the active stash without enabling
   const copies = await observeClipboard(context);
   await context.addInitScript(() => {
     const browser = Reflect.get(globalThis, "browser");
-    const saved = () => JSON.parse(localStorage.getItem("saved") ?? "{}");
+    const saved = () => ({
+      socstashSettings: {
+        version: 1,
+        mode: "horizontal-tabs",
+        groups: [
+          { id: "siem", pattern: "siem.example.org", alias: "Operations" },
+          { id: "other", pattern: "other.example" },
+        ],
+      },
+      ...JSON.parse(localStorage.getItem("saved") ?? "{}"),
+    });
     const tab = {
       title: "Incident timeline",
       url: "https://outside.test/incident",
@@ -96,6 +106,7 @@ test("bookmark and report workflows persist in the active stash without enabling
   await links
     .getByRole("button", { name: "Rename bookmark https://reports.test/jan" })
     .click();
+  await expect(name).toBeFocused();
   await name.fill("Analyst report");
   await links.getByText("Save bookmark").click();
   await links
@@ -110,14 +121,62 @@ test("bookmark and report workflows persist in the active stash without enabling
   });
   expect((await read()).bookmarks[0].name).toBe("Analyst report");
   const reports = page.locator(".outcome-panel");
-  await reports.locator(":scope > summary").press("Enter");
-  await reports.getByText("New outcome").click();
+  await expect(reports.getByRole("heading")).toHaveText("Analysis templates");
+  await expect(reports.getByText("New template")).toHaveCount(0);
+  await expect(reports.locator("input[type=file]")).toHaveCount(0);
+  await page.setViewportSize({ width: 424, height: 1100 });
+  await page.locator("#application-menu").press("Enter");
+  await expect(page.locator("#manage-templates")).toHaveText(
+    "Manage query templates",
+  );
+  await expect(page.locator("#manage-outcomes")).toHaveText(
+    "Manage analysis templates",
+  );
+  await page.locator("#manage-outcomes").press("Enter");
+  const create = reports.getByText("New template");
+  await expect(create.locator("svg")).toBeVisible();
+  await create.press("Enter");
+  await expect(reports.getByLabel("Template name")).toBeFocused();
   await reports.getByLabel("Template name").fill("Incident summary");
   const body = "## {{user.name}} · {{timestamp#1}}\n{{notes}}\n{{bookmarks}}";
   await reports.getByLabel("Markdown source").fill(body);
+  await expect(reports.getByText("Captured fields")).toBeVisible();
+  await reports.getByText("Special placeholders").press("Enter");
+  await expect(reports.locator("code")).toHaveCount(7);
+  await reports
+    .getByLabel("Available to")
+    .selectOption({ label: "Selected URL groups" });
+  const addGroup = reports.getByLabel("Add URL group");
+  await addGroup.focus();
+  await addGroup.selectOption("siem.example.org");
+  await expect(addGroup).toBeFocused();
+  await expect(addGroup).toHaveValue("");
+  await addGroup.selectOption("other.example");
+  await reports
+    .getByRole("button", { name: "Remove group other.example" })
+    .click();
+  await expect(addGroup).toBeFocused();
+  await expect(
+    reports.getByRole("button", { name: /Remove group Operations/ }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 196, height: 900 });
+  expect(await reports.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   await reports.getByText("Save template").click();
   await expect(reports.getByRole("alert")).toHaveCount(0);
-  await reports.getByRole("button", { name: "Copy Incident summary" }).click();
+  await expect(
+    reports.getByRole("button", { name: "Edit template Incident summary" }),
+  ).toBeVisible();
+  await expect(reports.getByText("Export templates")).toBeDisabled();
+  await page.locator("#workspace-back").click();
+  const search = reports.getByRole("searchbox");
+  await search.fill("missing");
+  await expect(reports.getByText("No matching templates.")).toBeVisible();
+  await search.fill("incident");
+  await reports
+    .getByRole("button", { name: "Copy Incident summary" })
+    .press("Enter");
   await expect
     .poll(() => copies[0])
     .toBe(
@@ -134,9 +193,12 @@ test("bookmark and report workflows persist in the active stash without enabling
       ).toBe(true);
     }
   }
-  const insert = reports.getByText("Insert into notes");
+
+  const insert = reports.getByText("Insert to notes");
   await insert.click();
+  await expect(reports.getByText("Append")).toBeFocused();
   await reports.getByText("Cancel").click();
+  await expect(search).toBeFocused();
   expect((await read()).notes?.source).toBe("Reviewed");
   await insert.click();
   await reports.getByText("Append").click();
@@ -151,14 +213,14 @@ test("bookmark and report workflows persist in the active stash without enabling
   await page.locator("#application-menu").click();
   await page.locator("#manage-outcomes").click();
   await expect(page.locator("main")).toHaveAttribute("data-view", "outcomes");
-  await reports.getByRole("checkbox").check();
+  await reports.getByRole("checkbox", { name: /Incident summary/ }).check();
   const download = page.waitForEvent("download");
-  await reports.getByText("Export selected").click();
+  await reports.getByText("Export templates").click();
   const file = JSON.parse(
     await readFile(await (await download).path(), "utf8"),
   );
   expect(file.templates).toEqual([
-    { name: "Incident summary", body, groups: [] },
+    { name: "Incident summary", body, groups: ["siem.example.org"] },
   ]);
   await reports.locator("#outcome-file").setInputFiles({
     name: "future.json",
@@ -179,10 +241,32 @@ test("bookmark and report workflows persist in the active stash without enabling
   await reports.getByLabel("Resolve conflict").selectOption("Rename");
   await reports.getByLabel("Template name").fill("Follow-up");
   await confirm.click();
-  await expect(reports.getByText("Follow-up", { exact: true })).toBeVisible();
+  await expect(
+    reports.getByRole("button", { name: "Edit template Follow-up" }),
+  ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);
+  await reports.getByRole("searchbox").fill("follow");
+  await expect(reports.locator(".template-entry")).toHaveCount(1);
+  await reports.getByRole("searchbox").fill("");
+  await reports.getByLabel(/Select all templates/).check();
+  await expect(reports.getByRole("checkbox", { checked: true })).toHaveCount(3);
+  await reports
+    .getByRole("button", { name: "Edit template Follow-up" })
+    .click();
+  await reports.getByLabel("Template name").fill("Analysis".repeat(8));
+  await reports.getByText("Save template").click();
+  await expect(
+    reports.getByRole("button", {
+      name: "Edit template " + "Analysis".repeat(8),
+    }),
+  ).toBeVisible();
+  await page.locator("#workspace-back").click();
+  await search.fill("");
+  expect(await reports.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   expect(
     await page.evaluate(() => JSON.parse(localStorage.saved).siteActivation),
   ).toBeUndefined();

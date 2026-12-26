@@ -22,7 +22,7 @@ public sealed class OutcomePanelTests : BunitContext
         Setup(new OutcomeTemplate("Only here", "Template", ["test.site"]));
         var writes = 0;
         var panel = Render<OutcomePanel>(builder => builder.Add(p => p.Active, Active)
-            .Add(p => p.Groups, ["test.site"]).Add(p => p.GroupPattern, "test.site")
+            .Add(p => p.Groups, [new("example", "test.site", "", null, [])]).Add(p => p.GroupPattern, "test.site")
             .Add(p => p.ActiveName, "A")
             .Add(p => p.SaveNotes, (_, _) => Task.FromResult(++writes > 0)));
         panel.Find("[aria-label='outcomeInsert Only here']").Click();
@@ -32,6 +32,23 @@ public sealed class OutcomePanelTests : BunitContext
         Assert.DoesNotContain("outcomeOverwrite", panel.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("Only here", panel.Markup, StringComparison.Ordinal);
         Assert.Equal(0, writes);
+    }
+
+    [Fact]
+    public void WorkspaceSearchOnlyOffersEligibleTemplatesWithoutManagement()
+    {
+        Setup(new("Case summary", "Notes", []), new("Restricted", "Private", ["other.test"]),
+            new("Case review", "Context", ["test.site"]));
+        var panel = Render<OutcomePanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.Groups, [new("example", "test.site", "", null, [])])
+            .Add(p => p.GroupPattern, "test.site").Add(p => p.ActiveName, "A")
+            .Add(p => p.SaveNotes, (_, _) => throw new InvalidOperationException()));
+        Assert.Equal(2, panel.FindAll(".template-copy").Count);
+        Assert.Empty(panel.FindAll("input[type=file], .template-settings, details"));
+        panel.Find("#analysis-search").Input(" REVIEW ");
+        Assert.Equal("Case review", Assert.Single(panel.FindAll(".template-copy")).TextContent.Trim());
+        panel.Find("#analysis-search").Input("restricted");
+        Assert.Empty(panel.FindAll(".template-copy"));
     }
 
     [Fact]
@@ -66,6 +83,7 @@ public sealed class OutcomePanelTests : BunitContext
 
     private BunitJSModuleInterop Setup(params OutcomeTemplate[] items)
     {
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
         var module = JSInterop.SetupModule("./js/templates/outcomes.js");
         module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult([]);
         module.Setup<int>("observeOutcomes", _ => true).SetResult(1);

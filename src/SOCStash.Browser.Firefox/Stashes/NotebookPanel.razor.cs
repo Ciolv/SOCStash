@@ -32,7 +32,9 @@ public sealed partial class NotebookPanel
     private Notebook _draft = Notebook.Literal("");
     private Notebook _saved = Notebook.Literal("");
     private long _version = -1;
-    private bool _saving, _failed, _open, _preview, _picker, _attach;
+    private bool _open = true;
+    private bool _attach = true;
+    private bool _saving, _failed, _preview, _picker;
     private string? _manual;
     private Stash? _last;
     private int? _position, _start;

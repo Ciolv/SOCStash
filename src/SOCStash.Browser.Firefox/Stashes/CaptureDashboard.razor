@@ -5,7 +5,7 @@
 @using SOCStash.Core.Templates
 
 <section class="capture-dashboard">
-    <h2>@Label("insightTitle")</h2>
+    <h2><Icon Name="sparkles" /> @Label("insightTitle")</h2>
     <fieldset disabled="@_saving">
         <label><input type="checkbox" checked="@Insights.Enabled" @onchange="CollectAsync" />
             @Label("insightCollect")
@@ -27,10 +27,19 @@
             </label>
             <label><input type="checkbox" @bind="_automatic" /> @Label("insightAuto")</label>
             <small>@Label("insightHelp")</small>
-            <label>@Label("insightExclude")<textarea rows="2" @bind="_exclude"></textarea></label>
-            <label>@Label("insightAlways")<textarea rows="2" @bind="_always"></textarea></label>
-            <label>@Label("insightManual")<textarea rows="2" @bind="_auto"></textarea></label>
-            <button type="button" @onclick="SavePolicyAsync">@Label("insightSave")</button>
+            <div class="capture-rules" @key="_group">
+                @foreach (var list in _rules)
+                {
+                    <NameListEditor Id="@list.Title" Title="@Label(list.Title)" MaxLength="128"
+                                    AddLabel="@Label("insightAdd")" RemoveLabel="@Label("insightRemove")"
+                                    DuplicateLabel="@Label("insightDuplicate")" InvalidLabel="@Label("insightInvalid")"
+                                    @bind-Items="list.Items" PendingChanged="pending => list.Pending = pending" />
+                }
+            </div>
+            <div class="site-actions">
+                <button type="button" class="primary" disabled="@_rules.Any(item => item.Pending)"
+                        @onclick="SavePolicyAsync">@Label("insightSave")</button>
+            </div>
         }
     </fieldset>
     <details>
@@ -47,13 +56,16 @@
             var description = Describe(row);
             <div class="usage-day" @key="row">
                 <span>@description</span>
-                <button type="button" disabled="@_saving" aria-label="@(Label("insightDelete") + " " + description)"
-                        @onclick="() => DeleteAsync(row)">@Label("insightDelete")</button>
+                <button type="button" class="icon-button danger" disabled="@_saving" title="@Label("insightDelete")"
+                        aria-label="@(Label("insightDelete") + " " + description)"
+                        @onclick="() => DeleteAsync(row)">
+                    <Icon Name="trash" />
+                </button>
             </div>
         }
         @if (Entries.Skip(_limit).Any())
         {
-            <button type="button" @onclick="() => _limit += 30">@Label("tplMore")</button>
+            <button type="button" @onclick="() => _limit += 30">@Label("insightMore")</button>
         }
         @if (_confirm)
         {
@@ -63,7 +75,7 @@
         }
         else if (Insights.Counts.Length > 0)
         {
-            <button type="button" @onclick="() => _confirm = true">@Label("insightReset")</button>
+            <button type="button" class="danger" @onclick="() => _confirm = true">@Label("insightReset")</button>
         }
         <StatisticsTransfer Label="Label" Module="Module" />
     </details>
@@ -76,7 +88,17 @@
     [Parameter, EditorRequired] public IJSObjectReference Module { get; set; } = default!;
     [CascadingParameter] private ToastCenter? Toasts { get; set; }
     private CaptureInsights Insights => State.Insights ?? CaptureInsights.Empty;
-    private string _group = "", _exclude = "", _always = "", _auto = "", _search = "";
+    private string _group = "", _search = "";
+    private sealed class RuleList(string title)
+    {
+        internal string Title { get; } = title;
+        internal string[] Items { get; set; } = [];
+        internal bool Pending { get; set; }
+    }
+
+    private readonly RuleList _exclude = new("insightExclude"), _always = new("insightAlways"),
+        _auto = new("insightManual");
+    private RuleList[] _rules = [];
     private bool _saving, _automatic, _confirm;
     private int _limit = 30;
     private Dictionary<string, string> _templates = [];
@@ -87,12 +109,12 @@
 
     internal static readonly string[] Keys =
     [
-        .. StatisticsTransfer.Keys,
+        .. StatisticsTransfer.Keys, "insightAdd", "insightRemove", "insightDuplicate", "insightAlertName",
         "insightTitle", "insightPrivacy", "insightCollect", "insightAuto", "insightGroup", "insightExclude",
         "insightAlways", "insightManual", "insightHelp", "insightFilter", "insightHistory", "insightEmpty",
         "insightAutoCount", "insightManualCount", "insightQuery", "insightDelete", "insightReset", "insightConfirm",
         "insightSaved", "insightFailed", "insightGroupNeeded", "insightAlerts", "insightAlertHelp", "insightSave",
-        "insightCancel", "insightInvalid", "insightAlertSaved", "tplMore"
+        "insightCancel", "insightInvalid", "insightAlertSaved", "insightMore"
     ];
 
     private string Describe(UsageDay row)
@@ -129,22 +151,16 @@
     {
         var policy = Insights.ForGroup(_group);
         _automatic = policy.Enabled;
-        _exclude = string.Join("\n", policy.Exclude);
-        _always = string.Join("\n", policy.Always);
-        _auto = string.Join("\n", policy.Auto);
+        _rules = [_exclude, _always, _auto];
+        _exclude.Items = policy.Exclude;
+        _always.Items = policy.Always;
+        _auto.Items = policy.Auto;
+        foreach (var list in _rules) list.Pending = false;
     }
-
-    internal static string[] Lines(string text) => text.ReplaceLineEndings("\n")
-        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
 
     private Task SavePolicyAsync()
     {
-        var policy = new CapturePolicy(_group, _automatic, Lines(_exclude), Lines(_always), Lines(_auto));
-        if (policy.Always.Concat(policy.Exclude).Concat(policy.Auto).Any(key => key.Length > 128))
-        {
-            Toasts?.Show(Label("insightInvalid"), failed: true);
-            return Task.CompletedTask;
-        }
+        var policy = new CapturePolicy(_group, _automatic, _exclude.Items, _always.Items, _auto.Items);
         return ChangeAsync(new("policy", _group, policy));
     }
 

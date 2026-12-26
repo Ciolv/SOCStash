@@ -4,18 +4,30 @@
 @using SOCStash.Core.Stashes
 @implements IDisposable
 
+@{
+    var resolved = _open ? _draft.Resolve(Active.Pairs, key => NoteMacros.Resolve(key, Active, ActiveName)) : null;
+    var view = Label(_preview ? "noteEdit" : "notePreview");
+}
 <section class="workspace-only notebook-panel" aria-label="@Label("noteTitle")">
-    <button type="button" aria-expanded="@(_open ? "true" : "false")" aria-controls="note-body"
-            @onclick="Toggle">@Label("noteTitle")</button>
+    <div class="note-header">
+        <button type="button" class="note-toggle" aria-expanded="@(_open ? "true" : "false")"
+                aria-controls="note-body" @onclick="Toggle">
+            @Label("noteTitle")
+        </button>
+        @if (_open)
+        {
+            <button type="button" class="icon-button" aria-label="@view" title="@view" @onclick="SwitchView">
+                <Icon Name='@(_preview ? "pencil" : "eye")' />
+            </button>
+            <button type="button" class="icon-button" aria-label="@Label("noteCopy")" title="@Label("noteCopy")"
+                    disabled="@(_draft.Source.Length == 0 || resolved is null)" @onclick="CopyAsync">
+                <Icon Name="copy" />
+            </button>
+        }
+    </div>
     <div id="note-body" hidden="@(!_open)">
         @if (_open)
         {
-            var resolved = _draft.Resolve(Active.Pairs, key => NoteMacros.Resolve(key, Active, ActiveName));
-            <div class="note-actions">
-                <button type="button" @onclick="SwitchView">@Label(_preview ? "noteEdit" : "notePreview")</button>
-                <button type="button" disabled="@(_draft.Source.Length == 0 || resolved is null)"
-                        @onclick="CopyAsync">@Label("noteCopy")</button>
-            </div>
             @if (_preview)
             {
                 @if (resolved is not null)
@@ -25,33 +37,47 @@
             }
             else
             {
-                <label for="notebook">@Label("noteSource")</label>
-                <p id="note-help">@Label("noteHelp")</p>
-                <textarea id="notebook" rows="7" @ref="_field" value="@_draft.Source"
-                          aria-describedby="note-help" @onblur="Complete"></textarea>
-                <div class="note-actions">
-                    <button type="button" disabled="@(_undo.Count == 0)"
-                            @onclick="() => History(false)">@Label("noteUndo")</button>
-                    <button type="button" disabled="@(_redo.Count == 0)"
-                            @onclick="() => History(true)">@Label("noteRedo")</button>
-                    <button type="button" aria-expanded="@(_picker ? "true" : "false")"
-                            disabled="@(Active.Pairs.Count == 0)" @onclick="TogglePicker">
-                        @Label("notePicker")
-                    </button>
-                </div>
-                @if (_picker)
+                <label for="notebook" class="sr-only">@Label("noteSource")</label>
+                <p id="note-help" class="sr-only">@Label("noteHelp")</p>
+                <textarea id="notebook" rows="5" @ref="_field" value="@_draft.Source"
+                          placeholder="@Label("noteHelp")" aria-describedby="note-help" @onblur="Complete"></textarea>
+            }
+            <div class="note-actions">
+                @if (!_preview)
                 {
-                    <ul class="note-values" aria-label="@Label("notePicker")">
-                        @foreach (var pair in Suggestions())
-                        {
-                            <li>
-                                <button type="button" @onclick="() => InsertAsync(pair)">
-                                    @pair.Position. @pair.Key = @pair.Value
-                                </button>
-                            </li>
-                        }
-                    </ul>
+                    <button type="button" class="icon-button" disabled="@(_undo.Count == 0)"
+                            aria-label="@Label("noteUndo")" title="@Label("noteUndo")" @onclick="() => History(false)">
+                        <Icon Name="undo-2" />
+                    </button>
+                    <button type="button" class="icon-button" disabled="@(_redo.Count == 0)"
+                            aria-label="@Label("noteRedo")" title="@Label("noteRedo")" @onclick="() => History(true)">
+                        <Icon Name="redo-2" />
+                    </button>
+                    <button type="button" class="primary note-insert" aria-expanded="@(_picker ? "true" : "false")"
+                            disabled="@(Active.Pairs.Count == 0)" @onclick="TogglePicker"
+                            aria-label="@Label("notePicker")" title="@Label("notePicker")">
+                        <Icon Name="plus" /> <span>@Label("notePicker")</span>
+                    </button>
                 }
+                @if (!_failed)
+                {
+                    <small role="status">
+                        <Icon Name='@(_saving ? "timer" : "check")' /> @Label(_saving ? "noteSaving" : "noteSaved")
+                    </small>
+                }
+            </div>
+            @if (!_preview && _picker)
+            {
+                <ul class="note-values" aria-label="@Label("notePicker")">
+                    @foreach (var pair in Suggestions())
+                    {
+                        <li>
+                            <button type="button" @onclick="() => InsertAsync(pair)">
+                                @pair.Position. @pair.Key = @pair.Value
+                            </button>
+                        </li>
+                    }
+                </ul>
             }
             @if (resolved is null)
             {
@@ -65,10 +91,6 @@
             {
                 <Notification Inline Alert Message="@Label("noteFailure")" />
                 <button type="button" @onclick="RetryAsync">@Label("noteRetry")</button>
-            }
-            else
-            {
-                <small role="status">@Label(_saving ? "noteSaving" : "noteSaved")</small>
             }
             @if (_manual is not null)
             {

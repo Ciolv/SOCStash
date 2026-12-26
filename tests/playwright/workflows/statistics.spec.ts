@@ -31,7 +31,7 @@ test("statistics transfer replaces all groups only after a current review", asyn
     });
   await capture("host.name");
   const page = await fixture.open(900);
-  await preferences(page, "groups");
+  await preferences(page, "assistance");
   const dashboard = page.locator(".capture-dashboard");
   await dashboard.locator("summary").press("Enter");
   await expect(

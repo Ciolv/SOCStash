@@ -23,7 +23,8 @@ These rules cover items 35–40. Use the existing URL groups, capture permission
    Statistics MUST NOT include captured field values, source URLs, rendered queries or page titles.
 3. Retain the current UTC date and preceding three calendar months, pruning older days on the next transaction.
    Stash deletion and expiry MUST leave usage intact. Transfer only by local files under STAT-06.
-4. Preferences MUST provide a collection switch, inspection, text filtering, selective deletion and confirmed reset.
+4. Preferences MUST present Capture assistance separately from Stash groups. Include a collection switch,
+   inspection, text filtering, selective deletion and confirmed reset.
    Pausing collection and resetting counts MUST preserve group controls.
 
 **Rationale**
@@ -40,6 +41,8 @@ for recommendations without retaining copies of investigation values.
 
 Rank exact field names across all alerts and capture modes in the URL group by descending count, then ordinal name.
 Exclude blocked fields before taking ten. Add explicit highlight names. Exclusions win over all overrides.
+Each override list MUST show individual names and support adding by button or Enter and removing by name.
+Blank or duplicate additions MUST leave the list unchanged. Save the rules for the selected group.
 The Ctrl overlay MUST distinguish these names by shape and colour. The keyboard chooser MUST announce them in text.
 
 **Rationale**
@@ -75,6 +78,7 @@ templates with similar coverage. Local IDs keep that history through renames.
 Detect visible alert names at creation and as the authorized foreground document changes.
 Use explicit alert-name fields and Kibana Security rule fields recognized by the capture profiles.
 The active stash MUST support multiple distinct names in an initially collapsed editor.
+Offer the same individual add and remove controls as field lists, with Save and Cancel.
 A removed name MUST stay suppressed in that stash unless explicitly restored.
 Attribute usage to the matching row or an unambiguous single alert. Never infer alert identity from hidden data.
 

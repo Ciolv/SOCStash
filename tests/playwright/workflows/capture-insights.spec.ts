@@ -37,13 +37,22 @@ test("inspect and delete local counts and edit the active alert list", async ({
   const sidebar = await fixture.open(900);
   const names = sidebar.locator(".alert-names");
   await expect(names.locator("summary")).toContainText("Alert names (1)");
-  await expect(names.locator("textarea")).toBeHidden();
+  const alert = names.getByRole("textbox", { name: "Alert name" });
+  await expect(alert).toBeHidden();
   await names.locator("summary").click();
-  await expect(names.locator("textarea")).toHaveValue("Unusual sign-in");
-  await names.locator("textarea").fill("Unusual sign-in\nAccess review");
+  await expect(names.locator("li")).toHaveText("Unusual sign-in");
+  await alert.fill("Access review");
+  await alert.press("Enter");
+  await names.getByRole("button", { name: "Remove Access review" }).click();
+  await expect(alert).toBeFocused();
+  await alert.fill("Access review");
+  await names.getByRole("button", { name: "Add" }).click();
   await names.getByRole("button", { name: "Save", exact: true }).click();
   await expect(names.locator("summary")).toContainText("Alert names (2)");
   await preferences(sidebar, "groups");
+  await expect(sidebar.locator(".capture-dashboard")).toBeHidden();
+  await preferences(sidebar, "assistance");
+  await expect(sidebar.locator(".group-settings")).toBeHidden();
   const dashboard = sidebar.locator(".capture-dashboard");
   await expect(
     dashboard.getByRole("combobox", { name: "URL group" }),
@@ -56,8 +65,22 @@ test("inspect and delete local counts and edit the active alert list", async ({
       exact: false,
     }),
   ).toBeChecked();
-  await dashboard.getByLabel("Always highlight").fill("host.name");
-  await dashboard.getByLabel("Always capture when").fill("source.ip");
+  const excluded = dashboard.getByRole("textbox", { name: /Never recommend/ });
+  await excluded.fill("message");
+  await excluded.press("Enter");
+  await excluded.fill("message");
+  await expect(
+    dashboard.getByText("This name is already in the list."),
+  ).toBeVisible();
+  await excluded.fill("");
+  await dashboard.getByRole("button", { name: "Remove message" }).click();
+  await expect(excluded).toBeFocused();
+  const always = dashboard.getByRole("textbox", { name: "Always highlight" });
+  await always.fill("host.name");
+  await always.press("Enter");
+  const auto = dashboard.getByRole("textbox", { name: /Always capture when/ });
+  await auto.fill("source.ip");
+  await auto.press("Enter");
   await dashboard.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
     sidebar.locator(".toast").filter({ hasText: "Capture settings updated" }),
@@ -66,6 +89,14 @@ test("inspect and delete local counts and edit the active alert list", async ({
     await dashboard.evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
   await sidebar.setViewportSize({ width: 405, height: 1150 });
+  const restored = await fixture.open();
+  await preferences(restored, "assistance");
+  await expect(restored.locator(".capture-rules li")).toHaveText([
+    "host.name",
+    "source.ip",
+  ]);
+  await restored.close();
+  await sidebar.bringToFront();
   await dashboard.getByRole("searchbox").fill("source.ip");
   await expect(dashboard.locator(".usage-day")).toHaveCount(1);
   await dashboard.getByRole("button", { name: /Delete count/ }).click();

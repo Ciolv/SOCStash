@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Use the [two sample fields](../tutorials/first-investigation.md) or adapt the names to your stash.
 
-1. Open **Application menu → Manage templates → New template**.
+1. Open **Application menu → Manage query templates → New template**.
 2. Name it `Host and IP` and choose **Kibana Query Language**.
 3. Enter `host.name: {{host.name}} AND source.ip: {{source.ip}}` in **Query source**.
    Leave the placeholders unquoted so each formatter can render a complete value.
@@ -97,7 +97,7 @@ In a URL group, SOCStash considers available field values, the preferred languag
 [local usage history](configure-capture-assistance.md#review-or-clear-counts).
 Outside a group the list uses successful copies in this sidebar session.
 If a [language pool](use-stash-workspace.md#choose-a-query-language) hides a template,
-**Manage templates** still shows the full library.
+**Manage query templates** still shows the full library.
 
 Each template appears once. SOCStash uses the version matching the active stash language.
 With no language set, it uses the only eligible version if there is just one. Otherwise, or

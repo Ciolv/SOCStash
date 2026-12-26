@@ -12,7 +12,7 @@ Choose **Export settings**. Check that Firefox downloaded `socstash-preferences-
 ![Transfer all settings offers separate buttons for importing and exporting settings](../images/user/preferences.png)
 
 Keep this file private. It contains literal template text, managed site patterns, URL queries,
-aliases, muted hosts, Markdown outcome sources, the bookmark naming preference and usage statistics.
+aliases, muted hosts, Markdown analysis templates, the bookmark naming preference and usage statistics.
 The statistics section identifies groups by UUID and can reveal field, alert and template names.
 Group patterns and managed site addresses are still present in other sections.
 It excludes stashes, captured pairs, notebook entries, bookmarked URLs, unsaved drafts and browser grants.
@@ -37,7 +37,7 @@ If the file is rejected, check the reported section and field. A newer format ma
 ## Transfer just one section
 
 Use **Stash groups**, [Managed sites](transfer-managed-sites.md), [Query templates](use-query-templates.md),
-[Outcome templates](write-an-outcome.md) or
+[Analysis templates](write-an-outcome.md) or
 [Usage statistics](configure-capture-assistance.md#transfer-usage-statistics).
 Each accepts its own file.
 

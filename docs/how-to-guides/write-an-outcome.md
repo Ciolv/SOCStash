@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2026 Ciolv
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-# Write an investigation outcome
+# Use analysis templates and bookmark evidence
 
 ## Keep useful links
 
@@ -17,9 +17,13 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ![Two named bookmarks with controls to rename or reorder them](../images/user/bookmarks.png)
 
-## Assemble a report
+## Create an analysis template
 
-1. Expand **Outcome templates** and choose **New outcome**.
+1. Open **Application menu → Manage analysis templates** and choose **New template**.
+   You can also find **Analysis templates** in Preferences.
+
+   ![Application menu with separate query and analysis template actions](../images/user/application-menu.png)
+
 2. Name the template and write Markdown. For example, try this with a stash that contains
    `user.name` and `timestamp`.
 
@@ -31,13 +35,21 @@ SPDX-License-Identifier: CC-BY-SA-4.0
    {{bookmarks}}
    ```
 
-3. Keep **All groups** for general use or clear it and select the URL groups that should offer this report.
-   Choose **Save template**.
-4. Use **Copy** to place the finished report on the clipboard, or **Insert into notes** to continue editing.
-   If your notes already contain text, choose **Append**, **Overwrite** or **Cancel**.
+3. Open **Special placeholders** to see how to include notes, stash details, alerts, bookmarks or the current time.
+4. Under **Available to**, keep **All groups** or choose **Selected URL groups**.
+   Use **Add URL group** for each group that should offer this template. Choose **Save template**.
+
+![Markdown editor with separate placeholder help and Operations selected](../images/user/analysis-editor.png)
+
+## Copy a report or insert it into notes
+
+1. Return to the workspace. Under **Analysis templates**, search for a word in the template name.
+   The list only offers templates available to the active stash.
+2. Select the template name to copy the finished Markdown report. Choose **Insert to notes** to edit it instead.
+3. If notes already contain text, choose **Append**, **Overwrite** or **Cancel**.
    A template containing `{{notes}}` already includes the current notes. Choose overwrite to avoid duplicating them.
 
-![Outcome templates with direct copy and insertion into notes](../images/user/outcomes.png)
+![Analysis template search with copy and Insert to notes actions](../images/user/outcomes.png)
 
 In a template, `{{timestamp#1}}` picks the first timestamp in display order.
 When inserted, it may become `{{timestamp#2}}` if that timestamp occupies the second row in the stash.
@@ -48,9 +60,8 @@ The date and time use your local clock. Review the copied text before sharing se
 
 ## Move templates to another profile
 
-Open **Application menu → Manage outcomes**. Use **Export templates** next to one source,
-or select several and choose
-**Export selected**. The top export action saves the whole library if nothing is selected.
+Open **Application menu → Manage analysis templates**. Select one or more templates or choose
+**Select all templates** to include the whole library. Choose **Export templates**.
 Use **Import templates** in the destination and resolve each name conflict before **Confirm import**.
 Restrictions stay in place even if the destination currently has no matching URL group.
 

@@ -25,6 +25,10 @@ without storing document history or rendering arbitrary HTML.
 - Render Markdown through escaped Razor content. Resolve captured text only as data.
   Confine selection and browser keyboard handling to a small browser adapter.
 
+- Separate the disclosure button from preview and copy so keyboard users can reach each
+  action independently. Reuse the sidebar icons, labels and focus treatment. Keep editing
+  controls and save feedback together below the source.
+
 ## Risks / Trade-offs
 
 Automatic matching can surprise analysts. A separate undo step recovers literal input.

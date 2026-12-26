@@ -15,7 +15,9 @@
         {
             @if (_index < 0)
             {
-                <label>@T("bookmarkUrl") <input type="url" @bind="_url" @bind:event="oninput" /></label>
+                <label>@T("bookmarkUrl")
+                    <input @ref="_urlField" type="url" @bind="_url" @bind:event="oninput" />
+                </label>
             }
             else
             {
@@ -23,7 +25,9 @@
             }
             @if (_index >= 0 || Saved.Prompt)
             {
-                <label>@T("bookmarkName") <input @bind="_name" @bind:event="oninput" /></label>
+                <label>@T("bookmarkName")
+                    <input @ref="_nameField" @bind="_name" @bind:event="oninput" />
+                </label>
             }
             <div class="workflow-actions">
                 <button type="button" class="primary" @onclick="Save">@T("bookmarkSave")</button>
@@ -47,18 +51,30 @@
                     <li @key="item.Url">
                         <button type="button" class="bookmark-link" title="@item.Url"
                                 aria-label="@($"{T("bookmarkOpen")} {label}")" @onclick="() => Open(item)">
-                            @label <span aria-hidden="true">↗</span>
+                            @label <Icon Name="external-link" />
                         </button>
                         <div class="workflow-actions">
-                            <button type="button" aria-label="@($"{T("bookmarkUp")} {label}")" disabled="@(index == 0)"
-                                    title="@T("bookmarkUp")" @onclick="() => Move(index, -1)">↑</button>
-                            <button type="button" aria-label="@($"{T("bookmarkDown")} {label}")"
+                            <button type="button" class="icon-button"
+                                    aria-label="@($"{T("bookmarkUp")} {label}")" disabled="@(index == 0)"
+                                    title="@T("bookmarkUp")" @onclick="() => Move(index, -1)">
+                                <Icon Name="arrow-up" />
+                            </button>
+                            <button type="button" class="icon-button"
+                                    aria-label="@($"{T("bookmarkDown")} {label}")"
                                     disabled="@(index == Active.Bookmarks.Length - 1)"
-                                    title="@T("bookmarkDown")" @onclick="() => Move(index, 1)">↓</button>
-                            <button type="button" aria-label="@($"{T("bookmarkRename")} {label}")"
-                                    @onclick="() => Begin(index)">@T("tplRename")</button>
-                            <button type="button" class="danger" aria-label="@($"{T("bookmarkRemove")} {label}")"
-                                    @onclick="() => Remove(index)">@T("bookmarkRemove")</button>
+                                    title="@T("bookmarkDown")" @onclick="() => Move(index, 1)">
+                                <Icon Name="arrow-down" />
+                            </button>
+                            <button type="button" class="icon-button"
+                                    aria-label="@($"{T("bookmarkRename")} {label}")"
+                                    title="@T("bookmarkRename")" @onclick="() => Begin(index)">
+                                <Icon Name="pencil" />
+                            </button>
+                            <button type="button" class="danger icon-button"
+                                    aria-label="@($"{T("bookmarkRemove")} {label}")"
+                                    title="@T("bookmarkRemove")" @onclick="() => Remove(index)">
+                                <Icon Name="trash" />
+                            </button>
                         </div>
                     </li>
                 }
@@ -70,6 +86,8 @@
 @code {
     [Parameter, EditorRequired] public Func<Guid, BookmarkEdit, Task<bool>> SaveBookmarks { get; set; } = null!;
     private string _url = "", _name = "";
+    private ElementReference _urlField, _nameField;
+    private bool _focusEditor;
     private int _index;
     private Stash? _expected;
     private Guid _id;
@@ -80,8 +98,18 @@
         _id = Active.Id;
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusEditor || _expected is null || Busy) return;
+        _focusEditor = false;
+        var field = _index >= 0 || (_url.Length > 0 && Saved.Prompt) ? _nameField : _urlField;
+        try { await field.FocusAsync(); }
+        catch (JSException) { /* The sidebar closed. */ }
+    }
+
     private void Cancel()
     {
+        _focusEditor = false;
         _expected = null;
         Error = null;
     }
@@ -90,6 +118,7 @@
     {
         Error = null;
         _expected = Active;
+        _focusEditor = true;
         _index = index;
         var item = index < 0 ? current : Active.Bookmarks[index];
         _url = item?.Url ?? "";

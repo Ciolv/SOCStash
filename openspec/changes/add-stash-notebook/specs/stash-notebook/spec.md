@@ -15,6 +15,14 @@ Record findings alongside investigation evidence and preserve a verifiable conne
 Each stash SHALL own one automatically saved Markdown notebook under WF-01.
 Saved content changes SHALL count as activity. Undo and redo SHALL remain local to the edit session.
 
+#### Scenario: Open and collapse Notes
+
+- **WHEN** a stash opens
+- **THEN** Notes starts expanded directly below Analysis templates
+- **AND** preview and copy appear at the right of the heading while expanded
+- **AND** editing offers undo, redo, captured-value insertion and save status at narrow sidebar widths
+- **AND** the analyst can collapse and reopen Notes by keyboard without losing the saved text
+
 #### Scenario: Return after switching stashes
 
 - **WHEN** an analyst edits a notebook, switches to another stash and returns

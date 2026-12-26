@@ -34,10 +34,11 @@
 .activation:not([data-view="sites"]) .managed-sites,
 .activation:not([data-view="resume"]) .resume-settings,
 .activation:not([data-view="retention"]) .stash-retention,
-.activation:not([data-view="groups"]) :is(.group-settings, .capture-dashboard, .group-feedback),
+.activation:not([data-view="groups"]) :is(.group-settings, .group-feedback),
+.activation:not([data-view="assistance"]) .capture-dashboard,
 .activation:not([data-view="groups"], [data-view="pools"], [data-view="workspace"]) .language-feedback,
 .activation:not([data-view="pools"]) .pool-settings,
-.activation:not([data-view="templates"]) .template-settings,
+.activation:not([data-view="templates"]) .query-library .template-settings,
 .activation:not([data-view="workspace"]) .workspace-only,
 .activation:not([data-view="workspace"]) .detached-edit,
 .activation:not([data-view="workspace"], [data-view="templates"]) .query-library,
@@ -121,7 +122,7 @@
 .activation .managed-sites form { margin-block: 1rem; }
 
 /* Management controls stay recognizable without hover, including the native file chooser. */
-:is(.managed-sites, .group-settings, .capture-dashboard, .pool-settings, .template-settings, .transfer,
+:is(.managed-sites, .group-settings, .capture-dashboard, .alert-names, .pool-settings, .template-settings, .transfer,
     .resume-settings, .stash-retention, .shortcut-offer) {
   :is(button, .file-pick) {
     display: inline-flex;
@@ -231,8 +232,8 @@
   .managed-sites [data-state="active"] .site-actions { grid-row: 1; }
 }
 
-.activation:is([data-view="templates"], [data-view="retention"], [data-view="groups"], [data-view="pools"])
-  .stash-panel { display: block; min-inline-size: 0; }
+.activation:is([data-view="templates"], [data-view="retention"], [data-view="groups"], [data-view="pools"],
+    [data-view="assistance"]) .stash-panel { display: block; min-inline-size: 0; }
 .activation:not([data-view="workspace"])
   .stash-panel > :is(.group-settings, .capture-dashboard, .pool-settings, .stash-retention) {
   max-inline-size: 100%;

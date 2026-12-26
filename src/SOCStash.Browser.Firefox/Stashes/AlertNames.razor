@@ -5,12 +5,21 @@
 
 <details class="workspace-only alert-names">
     <summary>@Label("insightAlerts") (@(Active.Signals?.Alerts.Length ?? 0))</summary>
-    <label>
-        @Label("insightAlertHelp")
-        <textarea rows="3" @bind="Draft" @bind:event="oninput"></textarea>
-    </label>
-    <button type="button" disabled="@(_draft is null || _saving)" @onclick="SaveAsync">@Label("insightSave")</button>
-    <button type="button" disabled="@(_draft is null || _saving)" @onclick="Cancel">@Label("insightCancel")</button>
+    <fieldset disabled="@_saving">
+        <small>@Label("insightAlertHelp")</small>
+        <NameListEditor @key="_revision" Id="alert-name" Title="@Label("insightAlertName")" MaxLength="256"
+                        AddLabel="@Label("insightAdd")" RemoveLabel="@Label("insightRemove")"
+                        DuplicateLabel="@Label("insightDuplicate")" InvalidLabel="@Label("insightInvalid")"
+                        @bind-Items="Draft" PendingChanged="pending => _pending = pending" />
+        <div class="site-actions">
+            <button type="button" class="primary" disabled="@(_draft is null || _pending)" @onclick="SaveAsync">
+                @Label("insightSave")
+            </button>
+            <button type="button" disabled="@(_draft is null && !_pending)" @onclick="Cancel">
+                @Label("insightCancel")
+            </button>
+        </div>
+    </fieldset>
 </details>
 
 @code {
@@ -18,12 +27,13 @@
     [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
     [Parameter, EditorRequired] public IJSObjectReference Module { get; set; } = default!;
     [CascadingParameter] private ToastCenter? Toasts { get; set; }
-    private bool _saving;
-    private string? _draft;
+    private bool _saving, _pending;
+    private int _revision;
+    private string[]? _draft;
     private string[]? _original;
-    private string Draft
+    private string[] Draft
     {
-        get => _draft ?? string.Join("\n", Active.Signals?.Alerts ?? []);
+        get => _draft ?? Active.Signals?.Alerts ?? [];
         set
         {
             _original ??= Active.Signals?.Alerts ?? [];
@@ -34,21 +44,17 @@
     private void Cancel()
     {
         _draft = null;
+        _revision++;
+        _pending = false;
         _original = null;
     }
 
     private async Task SaveAsync()
     {
-        var names = CaptureDashboard.Lines(Draft);
-        if (names.Any(name => name.Length > 256))
-        {
-            Toasts?.Show(Label("insightInvalid"), failed: true);
-            return;
-        }
         try
         {
             _saving = true;
-            var change = new InsightRequest("alerts", Alerts: names, Expected: _original);
+            var change = new InsightRequest("alerts", Alerts: Draft, Expected: _original);
             await Module.InvokeVoidAsync("updateInsights", change, Active.Id);
             Cancel();
             Toasts?.Show(Label("insightAlertSaved"));

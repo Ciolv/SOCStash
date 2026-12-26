@@ -15,6 +15,7 @@ can reduce repetition while keeping field values out of the usage history.
 
 Count grouped captures and template uses locally, highlight likely fields and suggest eligible templates.
 Track visible alert names and collect visible fields for the active record with per-group controls.
+Give Capture assistance its own preference page and edit field overrides and alert names as individual items.
 
 ## Capabilities
 

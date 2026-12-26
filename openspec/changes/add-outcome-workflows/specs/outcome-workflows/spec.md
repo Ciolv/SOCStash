@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2026 Ciolv
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-# Analysis outcomes
+# Analysis templates
 
 ## Purpose
 
@@ -12,9 +12,20 @@ Assemble repeatable Markdown reports and maintain investigation links without ex
 
 ## ADDED Requirements
 
-### Requirement: Reusable outcome templates
+### Requirement: Reusable analysis templates
 
 The sidebar SHALL support named global and URL-group Markdown templates under WF-02.
+
+#### Scenario: Choose from the workspace
+
+- **WHEN** an analyst searches above Notes
+- **THEN** eligible analysis templates offer copy and insertion without management controls
+
+#### Scenario: Manage templates
+
+- **WHEN** an analyst chooses Manage analysis templates in the application menu or opens the preference page
+- **THEN** the library immediately offers creation, search, editing, deletion, import and selection for export
+- **AND** the editor distinguishes captured fields from special placeholders and supports multiple URL groups
 
 #### Scenario: Distinguish repeated values
 
@@ -22,12 +33,12 @@ The sidebar SHALL support named global and URL-group Markdown templates under WF
 - **THEN** append, overwrite and cancel are available
 - **AND** insertion binds the specified occurrence and expands notes once
 
-#### Scenario: Copy an eligible outcome
+#### Scenario: Copy an eligible analysis
 
 - **WHEN** the analyst chooses direct copy
 - **THEN** the selected source resolves against the current stash and local clock without editing notes
 
-### Requirement: Portable outcomes
+### Requirement: Portable analysis templates
 
 Transfer SHALL review conflicts and preserve URL-group restrictions under WF-03.
 

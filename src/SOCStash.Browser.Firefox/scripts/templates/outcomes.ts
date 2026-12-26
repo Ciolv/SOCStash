@@ -3,7 +3,13 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { writer } from "../transfer-lock.js";
-export { translate, writePairText, exportFile } from "./library.js";
+export {
+  translate,
+  writePairText,
+  exportFile,
+  setIndeterminate,
+  restoreTemplateFocus,
+} from "./library.js";
 
 export const outcomeKey = "outcomeLibrary";
 export type Outcome = { name: string; body: string; groups: string[] };

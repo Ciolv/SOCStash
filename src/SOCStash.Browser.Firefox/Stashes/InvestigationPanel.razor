@@ -3,12 +3,12 @@
 
 @using SOCStash.Core.Stashes
 
-<NotebookPanel Active="Active" ActiveName="@ActiveName" Label="Label" Module="Module" SaveNotes="SaveNotesAsync" />
-<BookmarkPanel Active="Active" SaveBookmarks="SaveBookmarksAsync" />
 <OutcomePanel Active="Active" ActiveName="@ActiveName"
-              Groups="@Groups.Where(g => g.Pattern.Length > 0).Select(g => g.Pattern).ToArray()"
+              Groups="@Groups.Where(g => g.Pattern.Length > 0).ToArray()"
               GroupPattern="@(Groups.FirstOrDefault(g => g.Id == GroupId)?.Pattern)"
               SaveNotes="SaveNotesAsync" />
+<NotebookPanel Active="Active" ActiveName="@ActiveName" Label="Label" Module="Module" SaveNotes="SaveNotesAsync" />
+<BookmarkPanel Active="Active" SaveBookmarks="SaveBookmarksAsync" />
 
 @code {
     [Parameter, EditorRequired] public Stash Active { get; set; } = null!;

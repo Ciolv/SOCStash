@@ -11,7 +11,6 @@
     @if (_loaded)
     {
         var matches = Discover();
-        var library = Filtered.ToArray();
         <div class="workspace-only">
             <label class="template-search">
                 <Icon Name="search" />
@@ -71,50 +70,10 @@
                     <button @ref="_newTemplate" type="button" class="primary" @onclick="() => Edit(null)">
                         <Icon Name="plus" /> @L("tplNew")
                     </button>
-                    <label class="template-search">
-                        <Icon Name="search" />
-                        <input type="search" autocomplete="off" spellcheck="false"
-                               aria-label="@L("tplLibrarySearch")" placeholder="@L("tplLibrarySearch")"
-                               @bind="_libraryFilter" @bind:event="oninput" />
-                    </label>
-                    <div class="template-row template-selection">
-                        <label>
-                            <input type="checkbox" @ref="_selectAll" disabled="@(_library.Items.Length == 0)"
-                                   checked="@AllSelected" @onchange="SelectAll" />
-                            @F("tplSelectAll", _selected.Count, _library.Items.Length)
-                        </label>
-                    </div>
-                    @if (library.Length == 0)
-                    {
-                        <p>@L(_library.Items.Length == 0 ? "tplEmpty" : "tplNoResults")</p>
-                    }
-                    @foreach (var item in library.Take(_limit))
-                    {
-                        <div class="template-entry template-row" @key="item">
-                            <label>
-                                <input type="checkbox" checked="@_selected.Contains(item)"
-                                       @onchange="() => Toggle(item)" />
-                                <span>@item.Name
-                                    <small>@Labels(item)</small>
-                                </span>
-                            </label>
-                            <div class="template-actions">
-                                <button class="icon-button" type="button" @onclick="() => Edit(item)"
-                                        data-edit-template="@item.Name"
-                                        aria-label="@($"{L("tplEdit")} {item.Name}")" title="@L("tplEdit")">
-                                    <Icon Name="pencil" />
-                                </button>
-                                <button class="icon-button danger" type="button" @onclick="() => AskDelete(item)"
-                                        aria-label="@($"{L("tplDelete")} {item.Name}")" title="@L("tplDelete")">
-                                    <Icon Name="trash" />
-                                </button>
-                            </div>
-                        </div>
-                    }
-                    @if (library.Length > _limit)
-                    {
-                        <button type="button" @onclick="() => _limit += 10">@L("tplMore")</button>
-                    }
+                    <TemplateLibrary TItem="QueryTemplate" @ref="_rows" Labels="_strings" Items="Sorted.ToArray()"
+                                     Describe="Labels" @bind-Filter="_libraryFilter" Selected="_selected.Contains"
+                                     SelectedCount="_selected.Count" SelectAll="SelectAll" Toggle="Toggle"
+                                     Edit="Edit" Remove="AskDelete" />
                 }
                 @if (_editing)
                 {

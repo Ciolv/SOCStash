@@ -39,7 +39,7 @@ ES2024 for this browser baseline.
 | ------------------ | --------------------------------- | ---------------------------------------------------------- |
 | State management   | In-memory state container service | Non-authoritative view state, in-process                   |
 | Persistence        | IndexedDB                         | Stashes, active-stash pointer, query templates, statistics |
-| Extension settings | `storage.local`                   | Settings, outcomes, query library and statistics pointers  |
+| Extension settings | `storage.local`                   | Settings, templates and local statistics pointers          |
 
 The active-stash pointer is stored in the same IndexedDB database as the stashes, so operations
 that change both can commit them in one transaction. See

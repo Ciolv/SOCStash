@@ -61,10 +61,6 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private readonly Dictionary<QueryTemplate, int> _copies = [];
     private string _search = "";
     private string _libraryFilter = "";
-    private int _limit = 10;
-    private IEnumerable<QueryTemplate> Filtered => Sorted.Where(item =>
-        item.Name.Contains(_libraryFilter.Trim(), StringComparison.OrdinalIgnoreCase));
-
     private bool Grouped => GroupId is { Length: > 0 } and not "ungrouped";
 
     private QueryTemplate[] Discover()
@@ -100,11 +96,11 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         if (_editing) await SetupEditorAsync();
         if (!ShowingLibrary) _mixed = false;
         var mixed = _selected.Count > 0 && !AllSelected;
-        if (ShowingLibrary && _module is not null && _mixed != mixed)
+        if (ShowingLibrary && _module is not null && _rows is not null && _mixed != mixed)
         {
             try
             {
-                await _module.InvokeVoidAsync("setIndeterminate", _selectAll, mixed);
+                await _module.InvokeVoidAsync("setIndeterminate", _rows.Selection, mixed);
                 _mixed = mixed;
             }
             catch (JSException)

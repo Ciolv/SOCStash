@@ -17,6 +17,8 @@ Support portable reports and ordered links. Exclude automatic submission and per
 ## Decisions
 
 - Bind per-key occurrences to notebook references using the current displayed order and stable pair sequence.
+- Reuse the query library list and file controls. Show captured keys separately from special placeholders.
+- Keep the version 1 outcome format and storage keys so the presentation rename does not invalidate libraries.
 - Store URL group patterns, preserving unresolved restrictions during transfer.
 - Commit bookmark edits through existing stash transactions. Keep reusable templates separate from evidence.
 - Include settings in the existing preference review and publication lock.

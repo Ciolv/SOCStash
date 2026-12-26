@@ -26,6 +26,24 @@ public sealed class NotebookPanelTests : BunitContext
     }
 
     [Fact]
+    public async Task ExpandedNotesExposeIndependentHeaderActionsAndCollapseWithoutLosingText()
+    {
+        var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, []) { Notes = Notebook.Literal("text") };
+        var panel = await OpenAsync(stash, (_, _) => Task.FromResult(true));
+        var toggle = panel.Find("button[aria-controls='note-body']");
+        Assert.Equal("true", toggle.GetAttribute("aria-expanded"));
+        Assert.NotNull(panel.Find(".note-header button[aria-label='noteCopy'] use[href$='#copy']"));
+        panel.Find(".note-header button[aria-label='notePreview']").Click();
+        Assert.Equal("text", panel.Find(".markdown-preview").TextContent.Trim());
+        panel.Find(".note-header button[aria-label='noteEdit']").Click();
+        toggle.Click();
+        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
+        Assert.Single(panel.FindAll("button"));
+        toggle.Click();
+        Assert.Equal("text", panel.Find("textarea").GetAttribute("value"));
+    }
+
+    [Fact]
     public async Task RapidEditsCoalesceAndStayWithTheOriginalOwner()
     {
         var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -59,7 +77,7 @@ public sealed class NotebookPanelTests : BunitContext
         Assert.Contains("noteFailure", panel.Markup, StringComparison.Ordinal);
         panel.FindAll("button").Single(button => button.TextContent == "noteRetry").Click();
         Assert.Equal(2, count);
-        Assert.Equal("noteSaved", panel.Find("small").TextContent);
+        Assert.Equal("noteSaved", panel.Find("small").TextContent.Trim());
     }
 
     private async Task<IRenderedComponent<NotebookPanel>> OpenAsync(Stash stash, Func<Stash, Notebook, Task<bool>> save)
@@ -69,7 +87,6 @@ public sealed class NotebookPanelTests : BunitContext
         var reference = await JSInterop.SidebarReferenceAsync();
         var panel = Render<NotebookPanel>(p => p.Add(c => c.Active, stash).Add(c => c.ActiveName, "Fixture")
             .Add(c => c.Label, key => key).Add(c => c.Module, reference).Add(c => c.SaveNotes, save));
-        panel.Find("button").Click();
         return panel;
     }
 }

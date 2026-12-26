@@ -43,13 +43,19 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
         catch (JSException) { Error = T("tplReadError"); }
     }
 
+    protected virtual void LibraryChanged() { }
+
     [JSInvokable]
     public Task ReloadOutcomes() => InvokeAsync(async () =>
     {
         try
         {
             var latest = await Module.InvokeAsync<Library>("savedOutcomes");
-            if (latest.Revision > Saved.Revision) Saved = latest;
+            if (latest.Revision > Saved.Revision)
+            {
+                Saved = latest;
+                LibraryChanged();
+            }
             StateHasChanged();
         }
         catch (JSException) { /* Check the revision again at save time. */ }
@@ -94,10 +100,13 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
     }
 
     private static readonly string[] Keys = """
-        outcomeTitle outcomeNew outcomeBody outcomeHint outcomeGlobal
+        outcomeTitle outcomeSearch outcomeBody outcomeHint outcomeGlobal outcomeFields
+        outcomeScope outcomeAddGroup outcomeNoGroups outcomeRemoveGroup
+        analysisNotes analysisName analysisUrl analysisAlerts analysisBookmarks analysisDate analysisDateTime
+        tplMore tplNew tplLibrarySearch tplNoResults tplResults tplSelectAll
         outcomeGroups outcomeEmpty outcomeFile outcomeSyntax outcomeIssue
         outcomeMissing outcomeBlank outcomeInsert outcomeChoose outcomeAppend
-        outcomeOverwrite outcomeInserted outcomeManage outcomeExport outcomeSelect
+        outcomeOverwrite outcomeInserted
         outcomeUnavailable outcomeRemove outcomeTokens outcomeReview outcomeLimit
         bookmarkTitle bookmarkCurrent bookmarkManual bookmarkUrl bookmarkName
         bookmarkPrompt bookmarkRename bookmarkOpen bookmarkRemove bookmarkUp

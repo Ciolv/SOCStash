@@ -38,3 +38,14 @@ The application SHALL implement STAT-04 and STAT-05.
 
 - **WHEN** the current document loses authorization or no longer matches the active investigation
 - **THEN** no automatic observations are saved
+
+### Requirement: Manage capture assistance separately
+
+The sidebar SHALL give Capture assistance its own preference page, separate from URL group management.
+
+#### Scenario: Add and remove names
+
+- **WHEN** an analyst configures any field override or edits alert names
+- **THEN** each name has an accessible remove control and the analyst can add names by button or keyboard
+- **AND** duplicates or blank additions do not change the list
+- **AND** local history and statistics controls remain available on the Capture assistance page

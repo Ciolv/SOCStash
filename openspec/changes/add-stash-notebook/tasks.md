@@ -19,3 +19,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 ## 3. Integration
 
 - [x] 3.1 Run .NET, architecture, Vitest, Firefox workflows and strict OpenSpec validation.
+
+## 4. Notes controls
+
+- [x] 4.1 Verify the initial disclosure state, collapse, preview and save status in component tests.
+- [x] 4.2 Align controls with the workspace, keep Notes directly below Analysis templates and update WF-01.
+- [x] 4.3 Check reflow, keyboard access and themes in Firefox. Refresh guides and screenshots.

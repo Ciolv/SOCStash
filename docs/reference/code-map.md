@@ -40,19 +40,21 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Common `StatisticsReview.razor` serves Firefox `Stashes/StatisticsTransfer.razor` and `PreferenceTransfer.razor`.
   Firefox `scripts/stashes/statistics.ts`, `store.ts` and `preferences.ts` coordinate reviewed writes.
   See `StatisticsDocumentTests.cs`, `preferences.test.ts`, `statistics.spec.ts` and `stash-transactions.spec.ts`.
-- **[Notebook](../how-to-guides/write-investigation-notes.md).** Core `Stashes/Notebook.cs` binds by sequence.
+- **[Notes](../how-to-guides/write-investigation-notes.md).** Core `Stashes/Notebook.cs` binds by sequence.
   `Notebook.Conversion.cs` matches literal values. `Workspace/StashTransaction.cs` checks versions before writes
   and removals. Firefox `Stashes/InvestigationPanel.razor` coordinates saves. `Stashes/NotebookPanel.razor`
   and `scripts/stashes/notebook.ts` handle the editor. Common `MarkdownPreview.razor` renders encoded text.
-  See `NotebookTests.cs` and `notebook.spec.ts`.
-- **[Outcomes and bookmarks](outcome-workflows.md).** Core `Templates/OutcomeTemplate.cs` binds reports.
+  See `NotebookTests.cs`, `NotebookPanelTests.cs` and `notebook.spec.ts`.
+- **[Analysis templates and bookmarks](outcome-workflows.md).** Core `Templates/OutcomeTemplate.cs` binds reports.
   `Stashes/Bookmark.cs` validates ordered links. Firefox `Stashes/OutcomePanel.razor`,
   `Stashes/BookmarkPanel.razor` and `scripts/templates/outcomes.ts` own editing and transfer.
-  See [Write an outcome](../how-to-guides/write-an-outcome.md) and `outcomes.spec.ts`.
+  Common `TemplateLibrary.razor` shares search, selection and editing actions with query templates.
+  See [Use analysis templates](../how-to-guides/write-an-outcome.md) and `outcomes.spec.ts`.
 - **[Capture statistics](capture-statistics.md).** Core `Workspace/InsightTransaction.cs` counts events.
   Firefox `scripts/capture/insights.ts` observes fields and `Stashes/CaptureDashboard.razor` manages settings.
+  Common `NameListEditor.razor` serves the dashboard and `Stashes/AlertNames.razor`.
   See [Configure capture assistance](../how-to-guides/configure-capture-assistance.md),
-  `CaptureInsightsTests.cs` and `kibana-persistence.spec.ts`.
+  `CaptureInsightsTests.cs`, `capture-insights.spec.ts`, `statistics.spec.ts` and `kibana-persistence.spec.ts`.
 - **Stash commands and expiry.** Core `Stashes/StashCommands.cs` owns eligibility. `Workspace/StashTransaction.cs`
   applies commands and computes the next expiry. Firefox `scripts/stashes/time-settings.ts` validates settings
   and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashExpiry.cs` schedules expiry in the open

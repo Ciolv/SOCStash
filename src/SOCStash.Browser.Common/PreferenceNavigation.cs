@@ -22,7 +22,8 @@ public static class PreferenceNavigation
         Outcomes,
         Templates,
         new("queries", "pools", "languages", "languagePools", "poolsHint"),
-        Sites
+        Sites,
+        new("captureSettings", "assistance", "sparkles", "insightTitle", "insightHint")
     ];
 
     public static IReadOnlyList<Shortcut> Shortcuts { get; } =

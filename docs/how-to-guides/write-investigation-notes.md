@@ -6,25 +6,27 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Write investigation notes
 
-Open the sidebar and select the stash for your investigation. Choose **Investigation notebook**.
+Select the stash for your investigation. **Notes** opens below **Analysis templates**.
+Select the **Notes** heading to collapse or reopen it.
 Write Markdown in the editor. Changes save automatically and count as activity for that stash.
 Wait for **Saved** before closing Firefox. Pin the stash if you need to keep it beyond the idle period.
 
 ## Refer to evidence
 
 1. Place the caret where you want the captured value to appear.
-2. Choose **Insert a captured value**, or type `{{` followed by part of the key.
+2. Choose **Insert a captured value** (+), or type `{{` followed by part of the key.
 3. Choose a capture by number, key and value. For example, `{{host.name#2}}` points to the second
    row of the stash, even if it is the first row with that key.
-4. Choose **Preview** to check the resolved report. Choose **Copy Markdown** to copy the Markdown
-   with the actual values. Check the destination before pasting sensitive evidence.
+4. Choose **Preview** (eye) beside the heading to check the result. Choose **Edit notes** (pencil)
+   to return to the editor. **Copy Markdown** copies the source with the actual values in place
+   of references. Check the destination before pasting sensitive evidence.
 
-![Notebook with field references in the Markdown source](../images/user/notebook.png)
+![Notes with capture references, preview and editing controls](../images/user/notebook.png)
 
 Typing a captured value such as `server-03` and then a space creates the reference automatically.
 A complete match takes priority over a shorter prefix. For identical values the first matching
 row wins. Use the picker to select another row. Use **Undo edit** to keep the literal or
-**Redo edit** to restore the reference. The edit history lasts only while this notebook is open.
+**Redo edit** to restore the reference. The edit history lasts only while Notes stays open.
 
 The preview supports headings, emphasis, lists and code. HTML stays text. Previewing a report
 does not fetch linked content. Copied Markdown contains values exactly as captured.
@@ -41,4 +43,4 @@ A failed save leaves the draft visible. **Retry save** after a temporary failure
 sidebar saved newer text, copy your draft manually before reloading and reconcile both versions.
 Deleting the stash or letting it expire removes the notebook. Settings exports exclude it.
 
-See [Write an outcome](write-an-outcome.md) to reuse report structures across investigations.
+See [Use analysis templates](write-an-outcome.md) to reuse report structures across investigations.

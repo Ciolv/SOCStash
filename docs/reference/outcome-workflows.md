@@ -4,11 +4,11 @@ SPDX-FileCopyrightText: 2026 Ciolv
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-# Outcomes and stash bookmarks
+# Analysis templates and stash bookmarks
 
 These requirements cover workflow items 31–34. They extend the notebook, TPL-03, PREF-01 and CAP-07.
 
-## WF-02 Analysis outcome templates
+## WF-02 Analysis templates
 
 **Release:** v1.1 · **MoSCoW:** Must · **Depends on:** WF-01, GRP-01, TPL-01, CAP-07 · **Trace:** item 31
 
@@ -16,11 +16,14 @@ These requirements cover workflow items 31–34. They extend the notebook, TPL-0
 
 1. Analysts can create, edit and delete named Markdown templates. Names follow TPL-01 uniqueness and length rules.
    The source must contain non-whitespace text and fit in 64 KiB of UTF-8.
+   Preferences provides a searchable library and distinguishes captured fields from special placeholders.
+   The application menu provides separate **Manage query templates** and **Manage analysis templates** actions.
 2. Templates apply globally or to one or more configured URL group patterns. Match the active stash's owning group
    exactly. A missing group remains in the editable definition and never silently becomes a global scope.
-3. **Copy** produces plain Markdown directly without collecting extra inputs or creating a second report draft.
+3. Above Notes, search eligible templates by name and select one to copy its Markdown.
+   Keep creation, editing and transfer in Preferences. Copying needs no extra inputs or separate report draft.
    Keep the source unchanged. On clipboard failure provide a selectable manual copy.
-4. **Insert into notes** inserts into the active notebook. When notes are nonempty, offer append with a blank line,
+4. **Insert to notes** inserts into the active notebook. When notes are nonempty, offer append with a blank line,
    overwrite and cancel. A changed stash or notebook invalidates a pending choice. Preserve existing notebook
    references when appending or expanding notes. Expand `{{notes}}` once and never parse substituted values again.
 5. The template syntax follows the query placeholder delimiters and escape convention. Resolve exact keys without
@@ -45,7 +48,7 @@ These requirements cover workflow items 31–34. They extend the notebook, TPL-0
 
 A report can reuse evidence without silently choosing the wrong repeated value.
 
-## WF-03 Transfer of outcome templates
+## WF-03 Transfer of analysis templates
 
 **Release:** v1.1 · **MoSCoW:** Must · **Depends on:** WF-02, PREF-01, TPL-03 · **Trace:** item 32
 
@@ -98,7 +101,7 @@ Analysts can save links quickly and decide later which ones need labels.
 
 ## Evidence
 
-- [Outcome rules](../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs)
+- [Analysis template rules](../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs)
   and [bookmark edits](../../tests/SOCStash.Core.Tests/Stashes/BookmarkTests.cs)
 - [Panel state](../../tests/SOCStash.Sidebar.Tests/OutcomePanelTests.cs)
 - [Firefox workflows](../../tests/playwright/workflows/outcomes.spec.ts)
