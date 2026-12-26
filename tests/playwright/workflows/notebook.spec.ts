@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { controlOffset, expectBesideCaret } from "./completion";
 import { expect, test } from "@playwright/test";
 import { observeClipboard, sidebarFixture } from "./sidebar-fixture";
 
@@ -37,7 +38,8 @@ test("notebook binds picker, typed values and undo to original sequences across 
   await expect(notes.getByRole("button")).toHaveCount(1);
   await title.press("Space");
   await field.fill("# Triage\nHost {{hos");
-  await notes.getByRole("button", { name: "2. host.name = server-02" }).click();
+  await page.getByRole("option", { name: "2. host.name = server-02" }).click();
+  await expect(field).toBeFocused();
   const base = "# Triage\nHost {{host.name#2}}";
   await expect(field).toHaveValue(base);
   await field.pressSequentially(" contacted server-03 ");
@@ -176,4 +178,72 @@ test("Notes keeps header actions beside the disclosure and fits short workspaces
     await notes.getByRole("button", { name: "Edit notes" }).press("Enter");
     await expect(field).toBeVisible();
   }
+});
+
+test("Notes keeps typed suggestions at the caret without moving the toolbar", async ({
+  context,
+}) => {
+  test.setTimeout(60_000);
+  const fixture = await sidebarFixture(context);
+  await fixture.send({
+    type: "stash-append",
+    draft: {
+      key: "source.ip",
+      value: "192.0.2.42",
+      sourceUrl: "https://fixture.test/",
+      pageTitle: "Fixture",
+    },
+  });
+  await fixture.send({
+    type: "stash-append",
+    draft: {
+      key: "host.name",
+      value: "web-01",
+      sourceUrl: "https://fixture.test/",
+      pageTitle: "Fixture",
+    },
+  });
+  const page = await fixture.open(900);
+  await page.setViewportSize({ width: 540, height: 900 });
+  const notes = page.locator(".notebook-panel");
+  const field = notes.locator("#notebook");
+  const list = page.locator("#note-matches");
+  const actions = notes.locator(".note-actions");
+  await field.fill("Source: ");
+  await notes.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const offset = await controlOffset(field, actions);
+  await field.pressSequentially("{{");
+  await expectBesideCaret(field, list);
+  await expect(list.getByRole("option")).toHaveCount(2);
+  expect(await controlOffset(field, actions)).toEqual(offset);
+  await field.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(field).toHaveValue("Source: {{");
+  await field.pressSequentially("s");
+  await expect(list).toBeVisible();
+  await field.press("ArrowLeft");
+  await expect(list).toBeHidden();
+  await field.press("End");
+  await field.pressSequentially("ou");
+  await expect(list.getByRole("option")).toHaveCount(1);
+  await field.press("ArrowDown");
+  await expect(field).toHaveAttribute("aria-activedescendant", /.+/);
+  await field.press("Enter");
+  await expect(field).toHaveValue("Source: {{source.ip#1}}");
+  await expect(field).toBeFocused();
+  await expect(list).toBeHidden();
+  await field.press("Control+z");
+  await expect(field).toHaveValue("Source: {{sou");
+  await page.setViewportSize({ width: 196, height: 390 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  const lead = "Observed repeated activity. ".repeat(18) + "\n";
+  await field.fill(lead);
+  await field.press("Control+End");
+  await field.pressSequentially("{{ho");
+  await expectBesideCaret(field, list, "wrapped");
+  await field.evaluate((el) => el.scrollIntoView({ block: "end" }));
+  await expectBesideCaret(field, list, "above");
+  await list.getByRole("option", { name: /host.name/ }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(lead + "{{host.name#2}}");
 });

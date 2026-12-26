@@ -15,6 +15,7 @@ text can leave a stale account after correction or removal.
 - Present it as **Notes**, initially expanded immediately below Analysis templates.
 - Insert references using a picker, autocomplete or exact value recognition. Keep them attached
   to their original captures. Warn before removing evidence.
+- Show typed suggestions beside the caret. Keep the explicit insertion picker in the editor controls.
 - Resolve live values for safe preview and copying. Keep undo and redo only in the open editor.
 
 ## Capabilities

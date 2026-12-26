@@ -39,8 +39,12 @@
             {
                 <label for="notebook" class="sr-only">@Label("noteSource")</label>
                 <p id="note-help" class="sr-only">@Label("noteHelp")</p>
-                <textarea id="notebook" rows="5" @ref="_field" value="@_draft.Source"
+                <textarea aria-autocomplete="list" aria-controls="note-matches" data-context="@_context"
+                          id="notebook" rows="5" @ref="_field" value="@_draft.Source"
                           placeholder="@Label("noteHelp")" aria-describedby="note-help" @onblur="Complete"></textarea>
+                <div hidden popover="manual" id="note-matches" class="completion-list"
+                     role="listbox" aria-label="@Label("notePicker")"></div>
+                <span aria-live="polite" class="sr-only"></span>
             }
             <div class="note-actions">
                 @if (!_preview)
@@ -69,7 +73,7 @@
             @if (!_preview && _picker)
             {
                 <ul class="note-values" aria-label="@Label("notePicker")">
-                    @foreach (var pair in Suggestions())
+                    @foreach (var pair in Active.Pairs)
                     {
                         <li>
                             <button type="button" @onclick="() => InsertAsync(pair)">

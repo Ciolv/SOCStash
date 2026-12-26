@@ -1775,8 +1775,12 @@ exists to remove.
     nonempty prefix without regard to case and include exact matches. Never expose values in suggestions.
     Choosing `source.ip` after typing `sou` MUST insert `source.ip : {{source.ip}}` in KQL or Lucene and
     `source.ip == {{source.ip}}` in ES|QL. Preserve existing comparisons and respect placeholder delimiters.
-    Escape the identifier and placeholder separately. Allow keyboard and pointer selection, dismissal,
-    native undo and free typing. No edit may occur without explicit acceptance.
+    Escape the identifier and placeholder separately. Show matches beside the caret without moving the editor
+    or covering the typed line. Keep the list inside the sidebar, above the line when needed. Track wrapping,
+    scrolling and resizing while the caret is visible. Keep focus in the editor. Up and Down MUST highlight
+    a choice, Enter MUST accept a highlighted choice and a click MUST accept the clicked choice. Dismiss on
+    Escape, caret movement, focus loss or a change of editing context. Preserve native undo and free typing.
+    No edit may occur without explicit acceptance.
 
 **Rationale:** Local templates turn captured values into reusable queries without changing stash
 data. Requiring a choice for each ambiguous occurrence lets an analyst use different captures under
@@ -2609,8 +2613,10 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    Stash switching MUST preserve the correct owner of any pending write. Conflicts MUST be reported
    without overwriting newer edits. The notebook MUST stay out of preference and template files.
 2. **Editing.** Offer undo and redo for the current editing session. Do not retain a revision
-   history after closing the editor. Typing `{{` MUST display matching captures, with keyboard
-   access and their key, value and position. The picker MUST work without typing a prefix.
+   history after closing the editor. Typing `{{` MUST display matching captures at the caret with
+   their key, value and position. Use the same placement, keyboard, pointer and dismissal behavior
+   as `TPL-01 §11`. Choosing a capture MUST insert its reference and keep focus in Notes.
+   **Insert a captured value** MUST still open an inline picker without typing a prefix.
    **Notes** MUST open expanded immediately below **Analysis templates**. Let the analyst
    collapse and reopen it. While expanded, place preview and copy on the right of the heading
    and show save status. Keep undo, redo and capture insertion together below the editor.

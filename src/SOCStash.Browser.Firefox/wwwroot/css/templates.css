@@ -208,16 +208,27 @@
     .query-editor [data-token="Placeholder"] { color: var(--brand); background: var(--soft); }
 }
 
-.query-matches {
-    max-block-size: 10rem;
+.completion-list {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 18%);
+    max-height: 12rem;
+    max-width: 22rem;
+    width: max-content;
+    overscroll-behavior: contain;
     overflow: auto;
     border: 1px solid var(--quiet);
     border-radius: 0.4rem;
 }
-.query-matches [role="option"] {
+.completion-list [role="option"] {
     padding: 0.375rem 0.5rem;
     overflow-wrap: anywhere;
     cursor: pointer;
 }
-.query-matches [role="option"]:hover { background: var(--soft); }
-.query-matches [aria-selected="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.completion-list [role="option"]:hover { background: var(--soft); }
+.completion-list [aria-selected="true"] { outline: 2px solid currentColor; outline-offset: -2px; }

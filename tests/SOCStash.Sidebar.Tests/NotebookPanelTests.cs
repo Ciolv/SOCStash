@@ -44,6 +44,33 @@ public sealed class NotebookPanelTests : BunitContext
     }
 
     [Fact]
+    public async Task TypedSuggestionsCheckTheDraftAndBindTheChosenSequence()
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var pair = new CapturedPair("host", "web", 7, 1, now, "https://example.test", "", "selection");
+        var stash = new Stash(Guid.NewGuid(), 1, now, [pair, pair with { Seq = 11, Position = 2 }]);
+        Notebook? saved = null;
+        var panel = await OpenAsync(stash, (_, note) =>
+        {
+            saved = note;
+            return Task.FromResult(true);
+        });
+        await panel.InvokeAsync(() => panel.Instance.Input("at {{ho", 7, false));
+        Assert.Empty(panel.FindAll(".note-values"));
+        Assert.Equal("note-matches", panel.Find("textarea").GetAttribute("aria-controls"));
+        Assert.Empty(panel.Instance.SuggestNotes("at {{ho", 6));
+        Assert.Empty(panel.Instance.SuggestNotes("at {{xx", 7));
+        Assert.Equal(2, panel.Instance.SuggestNotes("at {{ho", 7).Length);
+        await panel.InvokeAsync(() => panel.Instance.CompleteNote("at {{ho", 7, 11));
+        Assert.Equal("at {{host#2}}", saved!.Source);
+        Assert.Equal(11, Assert.Single(saved.References).Seq);
+        await panel.InvokeAsync(() => panel.Instance.CompleteNote("at {{ho", 7, 7));
+        Assert.Equal(11, Assert.Single(saved.References).Seq);
+        await panel.InvokeAsync(() => panel.Instance.History(false));
+        Assert.Equal("at {{ho", saved.Source);
+    }
+
+    [Fact]
     public async Task RapidEditsCoalesceAndStayWithTheOriginalOwner()
     {
         var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -84,6 +111,7 @@ public sealed class NotebookPanelTests : BunitContext
     {
         var module = JSInterop.SetupModule("./sidebar");
         module.SetupVoid("attachNotebook", _ => true).SetVoidResult();
+        module.SetupVoid("positionNotebook", _ => true).SetVoidResult();
         var reference = await JSInterop.SidebarReferenceAsync();
         var panel = Render<NotebookPanel>(p => p.Add(c => c.Active, stash).Add(c => c.ActiveName, "Fixture")
             .Add(c => c.Label, key => key).Add(c => c.Module, reference).Add(c => c.SaveNotes, save));

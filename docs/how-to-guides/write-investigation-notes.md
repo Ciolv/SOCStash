@@ -14,12 +14,18 @@ Wait for **Saved** before closing Firefox. Pin the stash if you need to keep it 
 ## Refer to evidence
 
 1. Place the caret where you want the captured value to appear.
-2. Choose **Insert a captured value** (+), or type `{{` followed by part of the key.
-3. Choose a capture by number, key and value. For example, `{{host.name#2}}` points to the second
-   row of the stash, even if it is the first row with that key.
+2. Type `{{` to see captures beside the caret. Type part of a key to narrow the list.
+   You can also choose **Insert a captured value** (+) to browse captures below the editor.
+3. Check the number, key and value. Click a suggestion, or press **Up** or **Down** and then **Enter**.
+   Press **Escape** to dismiss suggestions and keep the text you typed.
 4. Choose **Preview** (eye) beside the heading to check the result. Choose **Edit notes** (pencil)
    to return to the editor. **Copy Markdown** copies the source with the actual values in place
    of references. Check the destination before pasting sensitive evidence.
+
+![Notes suggests source.ip and host.name at the caret after two opening braces](../images/user/note-completion.png)
+
+Choosing `host.name` in the second row inserts `{{host.name#2}}`. The number is its position in the
+whole stash, even if it is the first row with that key.
 
 ![Notes with capture references, preview and editing controls](../images/user/notebook.png)
 

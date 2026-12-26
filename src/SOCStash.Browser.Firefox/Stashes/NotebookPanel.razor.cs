@@ -38,13 +38,14 @@ public sealed partial class NotebookPanel
     private string? _manual;
     private Stash? _last;
     private int? _position, _start;
-    private int _caret, _convertFrom;
+    private int _caret, _convertFrom, _context;
     private bool _pending;
 
     protected override void OnParametersSet()
     {
         if (!ReferenceEquals(_last, Active))
         {
+            if (_last is not null && !_last.Pairs.SequenceEqual(Active.Pairs)) _context++;
             _manual = null;
             _last = Active;
         }
@@ -52,6 +53,7 @@ public sealed partial class NotebookPanel
         {
             if (_version != -1 && !_draft.Refresh(Active.Pairs).SameContent(Active.Notes ?? Notebook.Literal("")))
                 ClearHistory();
+            _context++;
             _version = Active.NoteVersion;
             _saved = _draft = Active.Notes ?? Notebook.Literal("");
             _pending = false;
@@ -123,8 +125,8 @@ public sealed partial class NotebookPanel
         Change(_draft.Edit(text, Active.Pairs, caret));
         var open = text[..caret].LastIndexOf("{{", StringComparison.Ordinal);
         _start = open >= 0 && !text.AsSpan(open + 2, caret - open - 2).ContainsAny('{', '}', '\n') ? open : null;
-        _picker = _start.HasValue;
-        if (!_picker) Convert(pasted, true);
+        _picker = false;
+        if (!_start.HasValue) Convert(pasted, true);
         StateHasChanged();
     }
 
@@ -152,10 +154,27 @@ public sealed partial class NotebookPanel
         _start = null;
     }
 
-    private IEnumerable<CapturedPair> Suggestions()
+    public sealed record NoteChoice(int Seq, string Label);
+
+    [JSInvokable]
+    public NoteChoice[] SuggestNotes(string text, int caret) =>
+        Suggestions(text, caret).Select(p => new NoteChoice(p.Seq, $"{p.Position}. {p.Key} = {p.Value}")).ToArray();
+
+    private IEnumerable<CapturedPair> Suggestions(string text, int caret)
     {
-        var filter = _start is { } start ? _draft.Source[(start + 2).._caret] : "";
+        if (_start is not { } start || text != _draft.Source || caret != _caret) return [];
+        var filter = text[(start + 2)..caret];
         return Active.Pairs.Where(pair => pair.Key.Contains(filter, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [JSInvokable]
+    public void CompleteNote(string text, int caret, int seq)
+    {
+        if (_start is { } start && Suggestions(text, caret).FirstOrDefault(p => p.Seq == seq) is { } pair)
+        {
+            Insert(pair, start, caret);
+            StateHasChanged();
+        }
     }
 
     private IEnumerable<NoteReference> Broken() => _draft.References.Where(r => r.Seq is { } seq
@@ -174,8 +193,11 @@ public sealed partial class NotebookPanel
             Toasts.Show(Label("stashFailed"), failed: true);
             return;
         }
-        int start = _start ?? selection[0];
-        int end = _start.HasValue ? _caret : selection[1];
+        Insert(pair, selection[0], selection[1]);
+    }
+
+    private void Insert(CapturedPair pair, int start, int end)
+    {
         if (start < 0 || end < start || end > _draft.Source.Length) return;
         if (!Active.Pairs.Contains(pair)) return;
         _position = start + Notebook.Token(pair).Length;

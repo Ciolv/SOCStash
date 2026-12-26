@@ -34,6 +34,15 @@ Saved content changes SHALL count as activity. Undo and redo SHALL remain local 
 Picker, autocomplete after `{{` and automatic exact value recognition SHALL insert source
 references by key and visible position. Internally each binding SHALL track capture sequence.
 
+#### Scenario: Choose evidence at the caret
+
+- **WHEN** an analyst types `{{` in Notes with matching captures
+- **THEN** the matching positions, keys and values SHALL appear next to the caret without moving the editor
+- **AND** the list SHALL fit the sidebar, follow wrapping and scrolling, and open above the line when needed
+- **AND** Up and Down followed by Enter or a click SHALL insert the chosen reference with focus in Notes
+- **AND** Escape, moving the caret or leaving Notes SHALL dismiss the suggestions without inserting a reference
+- **AND** the explicit insertion picker SHALL remain available inline without typing
+
 #### Scenario: Renumber or remove evidence
 
 - **WHEN** an earlier field is removed or a referenced key changes

@@ -72,6 +72,9 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   See `activation-coordinator.test.ts`, `detection.test.ts`, `kibana.test.ts`, `capture.spec.ts`
   and `detected-capture.spec.ts`. The `kibana-persistence.spec.ts` workflow exercises the background message
   handler, C# dispatch and IndexedDB across history changes with a simulated Firefox sender.
+- **Suggestions at the caret.** Firefox `scripts/completion.ts` handles keyboard and pointer choices for
+  query source and Notes. `scripts/caret.ts` measures wrapped text and positions the popup as the editor scrolls.
+  See `query-completion.spec.ts` and `notebook.spec.ts`.
 - **Manual field suggestions.** Core `Stashes/FieldKeys.cs` filters retained keys.
   Firefox `scripts/capture/field-suggestions.ts` checks the active URL group and source access.
   `scripts/activation/instrumentation.ts` owns the private prompt. See `field-suggestions.test.ts`,

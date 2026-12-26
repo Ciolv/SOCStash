@@ -13,7 +13,8 @@
                   aria-autocomplete="list" aria-controls="@(Id + "-matches")"
                   @bind:get="Value" @bind:set="ValueChanged.InvokeAsync" @bind:event="oninput"></textarea>
     </div>
-    <div hidden id="@(Id + "-matches")" role="listbox" aria-label="@ChoicesLabel" class="query-matches"></div>
+    <div hidden popover="manual" id="@(Id + "-matches")" role="listbox"
+         aria-label="@ChoicesLabel" class="completion-list query-matches"></div>
     <span role="status" class="sr-only"></span>
 </div>
 

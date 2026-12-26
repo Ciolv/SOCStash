@@ -11,7 +11,7 @@ Analysts repeat field names and placeholder spelling while creating and editing 
 ## What Changes
 
 Suggest retained field names for the active group and insert an editable language-specific comparison on request.
-Keep typing, native undo and free-form source text available.
+Show choices beside the caret without moving the editor. Keep typing, native undo and free-form source text available.
 
 ## Capabilities
 

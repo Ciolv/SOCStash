@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { attachCompletion } from "../completion.js";
+
+type Choice = { seq: number; label: string };
+
 export function attachNotebook(
   field: HTMLTextAreaElement,
-  listener: { invokeMethod(name: string, ...args: unknown[]): void },
+  listener: { invokeMethod(name: string, ...args: unknown[]): unknown },
 ) {
   // Synchronous WASM calls keep caret offsets paired with the exact input event.
   const input = (pasted = false) =>
@@ -12,6 +16,15 @@ export function attachNotebook(
     if (event instanceof InputEvent && !event.isComposing)
       input(event.inputType === "insertFromPaste");
   });
+  attachCompletion(
+    field,
+    (text, caret) =>
+      listener.invokeMethod("SuggestNotes", text, caret) as Choice[],
+    (choice) => choice.label,
+    (a, b) => a.seq === b.seq && a.label === b.label,
+    (choice, text, caret) =>
+      listener.invokeMethod("CompleteNote", text, caret, choice.seq),
+  );
   field.addEventListener("compositionend", () => input());
   field.addEventListener("beforeinput", (event) => {
     if (event.inputType !== "historyUndo" && event.inputType !== "historyRedo")

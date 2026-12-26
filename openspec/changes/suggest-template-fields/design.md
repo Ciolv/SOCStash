@@ -18,6 +18,9 @@ Share ordinal prefix filtering with manual capture. Use C# tokens and provider-s
 Support partial placeholders, operators and exact keys. Apply one native undoable insertion only on explicit
 selection in the same editing context. Use text content and an accessible list for pointer and keyboard choices.
 
+Share the Firefox listbox and caret measurement with Notes. Mirror the native textarea's wrapping and scroll offsets,
+position the popup within the sidebar and release positioning listeners on close. Keep the manual key prompt separate.
+
 ## Risks / Trade-offs
 
 - A slow callback may return stale suggestions. Discard changed input, selection, context or focus.

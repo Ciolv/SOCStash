@@ -24,10 +24,11 @@ JSON string inside the placeholder, such as `{{"a}b"}}`. Type `\{{` to emit lite
 Type `sou` in **Query source** to find fields such as `source.ip` from stashes in the active URL group.
 For an ungrouped stash, suggestions come only from that stash. You can also type a field name in full.
 
-Choose the field with a click or use **Up** or **Down** and **Enter**.
+Matches appear beside the caret, above the line if space below is limited.
+Click a field, or press **Up** or **Down** to highlight one and **Enter** to insert it.
 Press **Escape** to keep typing without inserting a suggestion. Use **Ctrl+Z** to undo an insertion.
 
-![Field suggestions for sou in the KQL template editor](../images/user/query-completion.png)
+![The query editor suggests source.ip beside the typed prefix sou](../images/user/query-completion.png)
 
 Choosing `source.ip` inserts `source.ip : {{source.ip}}` for KQL or Lucene, or
 `source.ip == {{source.ip}}` for ES|QL. If you have already typed `host: sou`, selecting the same field
