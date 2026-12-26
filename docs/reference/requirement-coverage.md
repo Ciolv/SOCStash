@@ -87,6 +87,9 @@ These rows cover only this slice, not full requirements.
 | [USE-01][use-01]     | §1–9, §11–14 | Partial | Inline active stash details, no full action set or groups             |
 | [BIND-02][bind-02]   | §1–6, §9–10  | Partial | Sidebar and rehydration for this slice, no clipboard operations       |
 
+The [selection workflows][rendered-tests] exercise CAP-02 §11 private field suggestions, trusted input,
+keyboard and pointer selection, stale group changes and free entry.
+
 The [selection workflows][rendered-tests] now exercise CAP-02 §1–6 and §12 for Ctrl drags in live fields,
 disjoint Firefox selections with controls and recovery of an unsent prompt after renewed authorization.
 The reconnect tests simulate port events. They do not verify native Firefox idle timing or arbitrary widgets.
@@ -233,6 +236,9 @@ for whole-stash copy and [query templates](#query-templates) for formatted queri
 
 ## Query templates
 
+[Core](../../tests/SOCStash.Core.Tests/QueryCompletionTests.cs) and
+[Firefox](../../tests/playwright/workflows/query-completion.spec.ts) cover TPL-01 §11 field completion.
+
 Evidence includes the [query template contract](../../openspec/specs/query-templates/spec.md),
 [shared rules tests](../../tests/SOCStash.Core.Tests/QueryTemplateTests.cs),
 [syntax tests](../../tests/SOCStash.Core.Tests/QuerySyntaxTests.cs),
@@ -249,7 +255,7 @@ including templates hidden by filtering and pagination. They also cover returnin
 
 | Requirement | Clauses | Status      | Coverage                                                                |
 | ----------- | ------- | ----------- | ------------------------------------------------------------------------|
-| TPL-01      | §1–10   | Implemented | Language drafts, syntax feedback, occurrence picker and formatted copy  |
+| TPL-01      | §1–11   | Implemented | Language drafts, syntax feedback, occurrence picker and formatted copy  |
 | TPL-02      | §1–6    | Implemented | Active pool filtering, full settings library and copy-time checks       |
 | TPL-03      | §1–8    | Implemented | Versioned source files, atomic review and confirmed download on removal |
 | LANG-04     | §6–7    | Implemented | Effective language preselects new drafts and chooses a saved body       |
@@ -661,3 +667,31 @@ Firefox workflows check [Groups](../../tests/playwright/workflows/settings-error
 [Templates](../../tests/playwright/workflows/templates.spec.ts).
 [Coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover CAP-01 §11 confirmation
 and refreshed previews after another import or a change to Firefox access.
+
+## Investigation workflows
+
+| Requirement | Scope                        | Status      | Evidence                                                  |
+| ----------- | ---------------------------- | ----------- | --------------------------------------------------------- |
+| WF-01       | Notes                        | Implemented | [Core][notes-tests], [UI][notes-ui], [Tests][notes-panel] |
+| WF-02–05    | [Analysis][report-scope]     | Implemented | [Workflow][report-ui], [Review][report-tests]             |
+| STAT-01–05  | [Capture][stats-scope]       | Implemented | [Counters][counters], [Firefox][signals]                  |
+| STAT-06     | Statistics transfer, PREF-01 | Implemented | [Codec][codec], [Firefox][transfer]                       |
+
+WF-01 covers §1–6, the CAP-07 §2–4 exceptions and STASH-07 §3.
+
+[report-scope]: outcome-workflows.md
+[stats-scope]: capture-statistics.md
+[notes-tests]: ../../tests/SOCStash.Core.Tests/Stashes/NotebookTests.cs
+[notes-ui]: ../../tests/playwright/workflows/notebook.spec.ts
+[notes-panel]: ../../tests/SOCStash.Sidebar.Tests/NotebookPanelTests.cs
+[report-ui]: ../../tests/playwright/workflows/outcomes.spec.ts
+[report-tests]: ../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs
+[counters]: ../../tests/SOCStash.Core.Tests/Stashes/CaptureInsightsTests.cs
+[signals]: ../../tests/playwright/workflows/kibana-persistence.spec.ts
+
+[codec]: ../../tests/SOCStash.Core.Tests/Stashes/StatisticsDocumentTests.cs
+[transfer]: ../../tests/playwright/workflows/statistics.spec.ts
+
+See [storage transactions](../../tests/playwright/workflows/stash-transactions.spec.ts) and
+[complete transfer](../../tests/playwright/workflows/preferences-transfer.spec.ts) for replacement safety.
+Browser workflows use local fixtures.

@@ -81,7 +81,8 @@ public sealed record TemplateDocument(QueryTemplate[] Items, string? Error = nul
                 if (invalid++ == 0) first = index;
                 reason ??= issue;
             }
-            else if (item is not null) items.Add(item with { Name = item.Name.Trim() });
+            else if (item is not null)
+                items.Add(item with { Name = item.Name.Trim(), LocalId = Guid.NewGuid().ToString("N") });
         }
         return invalid == 0 ? new([.. items]) : new([], reason, invalid, first);
     }

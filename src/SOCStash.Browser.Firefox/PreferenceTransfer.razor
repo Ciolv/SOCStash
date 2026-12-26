@@ -1,6 +1,7 @@
 @* SPDX-FileCopyrightText: 2026 Ciolv
    SPDX-License-Identifier: EUPL-1.2 *@
 @using SOCStash.Core.Templates
+@using SOCStash.Core.Workspace
 @using SOCStash.Core.Languages
 @using SOCStash.Core.Stashes
 @using SOCStash.Browser.Firefox.Stashes
@@ -23,11 +24,16 @@
     @if (_preview is { } p && _templates is { } templates)
     {
         <ImportReview @key="templates" Labels="_labels" ApplyLabel="@T("prefApply")" Busy="_busy"
-                      Ready="@(p.Complete && templates.Ready && (!p.Destructive || _ack))"
+                      Ready="@(p.Complete && templates.Ready && _reports?.Ready != false && Accepted(p))"
                       Cancel="Cancel" Confirm="Confirm">
             <section class="transfer-panel">
                 <ReviewHeading Symbol="sun-moon" Title="@T("appearance")" />
                 @Change("prefTheme", Theme(p.Previous), Theme(p.Theme))
+                @if (p.Prompt is { } prompt)
+                {
+                    @Change("bookmarkPrompt", T(p.PreviousPrompt ? "prefActive" : "prefInactive"),
+                        T(prompt ? "prefActive" : "prefInactive"))
+                }
                 @Change("toastPosition", CornerLabel(p.PreviousCorner), CornerLabel(p.Corner))
             </section>
             <GroupImportReview Labels="_labels" Patterns="p.Patterns" Rows="p.Rows" Notices="p.Notices"
@@ -59,7 +65,17 @@
                 </div>
             </section>
             <SiteImportReview Labels="_labels" Counts="p.Counts" Sites="p.Sites" />
-            <TemplateImportReview Labels="_labels" Review="templates" Changed="StateHasChanged" />
+            <TemplateImportReview TItem="QueryTemplate" Labels="_labels" Review="templates" Changed="StateHasChanged" />
+            @if (_reports is { } plan)
+            {
+                <TemplateImportReview TItem="OutcomeTemplate" Labels="_labels" Review="plan"
+                                      Changed="StateHasChanged" />
+            }
+            @if (_incomingRows is int rows)
+            {
+                <StatisticsReview Labels="_labels" Saved="p.Insights.Counts.Length" Incoming="rows"
+                                  @bind-Accepted="_replace" />
+            }
         </ImportReview>
     }
 </section>
@@ -72,14 +88,19 @@
         GroupImportReview.PoolRow[] Rows,
         PoolNotice[] Notices, bool Complete, string[] Lost,
         int Expired, bool Destructive, SiteImportReview.SiteCounts Counts, SiteImportReview.Site[] Sites,
-        string Templates, QueryTemplate[] Items, string? PoolConflict, string PreviousCorner, string Corner);
+        string Templates, QueryTemplate[] Items, string? PoolConflict, string PreviousCorner, string Corner,
+        string? Outcomes, OutcomeTemplate[] Reports, bool? Prompt, bool PreviousPrompt,
+        string? Statistics, CaptureInsights Insights, Dictionary<string, string> GroupIds);
 
     private Dictionary<string, string> _labels = [];
     private IJSObjectReference _js = null!;
     private DotNetObjectReference<PreferenceTransfer> _self = null!;
-    private bool _busy = true, _ack;
+    private bool _busy = true, _ack, _replace;
+    private int? _incomingRows;
+    private bool Accepted(Preview p) => (!p.Destructive || _ack) && (p.Statistics is null || _replace);
     private Preview? _preview;
     private TemplateReview? _templates;
+    private ImportPlan<OutcomeTemplate>? _reports;
     private string? _error, _status;
     private TransferNotice.Result? _success;
 
@@ -146,8 +167,8 @@
 
     private Task Export() => Run(async () =>
     {
-        var items = await Call<QueryTemplate[]>("savedTemplates");
-        await Call<object?>("download", TemplateDocument.Export(items));
+        var current = await Call<StatisticsTransfer.Snapshot>("statisticsSnapshot");
+        await Call<object?>("download", TemplateDocument.Export(current.Items), current.Export());
         _success = new(T("sitesDownload"));
     });
 
@@ -165,7 +186,8 @@
 
     private void Show(Preview? preview)
     {
-        _ack = false;
+        _ack = _replace = false;
+        _incomingRows = null;
         _preview = null;
         if (preview is null) return;
         if (preview.Field is not null)
@@ -181,8 +203,41 @@
             _error = "/templates" + (doc.Entry > 0 ? $"/templates/{doc.Entry - 1}" : "") + " · " + T(doc.Error);
             return;
         }
+        _reports = null;
+        if (preview.Outcomes is { } text)
+        {
+            var reports = OutcomeDocument.Read(text);
+            if (reports is null)
+            {
+                _error = OutcomeDocument.IsNewer(text)
+                    ? T("prefNewer", "/outcomes/schemaVersion")
+                    : "/outcomes · " + T("outcomeFile");
+                return;
+            }
+            _reports = new(preview.Reports, reports.Templates);
+        }
         _templates = new(preview.Items, doc.Items);
+        if (preview.Statistics is not null)
+        {
+            _incomingRows = ReadStatistics(preview, _templates)?.Length;
+            if (_incomingRows is null) return;
+        }
         _preview = preview;
+    }
+
+    private UsageDay[]? ReadStatistics(Preview preview, TemplateReview templates)
+    {
+        if (preview.Statistics is not { } source) return null;
+        var text = StatisticsDocument.Extract(source) ?? "";
+        var rows = StatisticsDocument.Read(text, StatisticsTransfer.Today,
+            StatisticsDocument.Destinations(templates), preview.GroupIds);
+        if (rows is null)
+        {
+            _error = StatisticsDocument.IsNewer(text)
+                ? T("prefNewer", "/statistics/schemaVersion")
+                : "/statistics · " + T("statisticsInvalid");
+        }
+        return rows;
     }
 
     private Task Decide(string id, object? decision) => Run(async () =>
@@ -191,8 +246,11 @@
     private Task Confirm() => Run(async () =>
     {
         if (_preview is not { Complete: true } p || _templates is not { Ready: true } t ||
-            p.Destructive && !_ack) return;
-        var refreshed = await Call<Preview?>("confirm", _self, t.Result(), _ack);
+            _reports?.Ready == false || !Accepted(p)) return;
+        var counts = ReadStatistics(p, t);
+        if (p.Statistics is not null && counts is null) return;
+        var refreshed = await Call<Preview?>("confirm", _self, t.Result(), _ack || _replace,
+            _reports?.Result(), counts);
         if (refreshed is not null)
         {
             Show(refreshed);
@@ -203,7 +261,8 @@
         _success = new(T("prefDone", Theme(p.Theme), p.Patterns.Count(g => !g.Unchanged),
             p.Rows.Count(r => r.Action is "add" or "update" || r.Decision == "override")) + " " +
             T("managedSites") + " · " + T("sitesCounts", p.Counts.Imported, p.Counts.Skipped, p.Counts.Duplicates)
-            + " " + T("tplLibrary") + " · " + T("tplImported", t.Additions, t.Replacements));
+            + " " + T("tplLibrary") + " · " + T("tplImported", t.Additions, t.Replacements)
+            + (counts is null ? "" : " " + T("statisticsDone")));
     });
 
     public async ValueTask DisposeAsync()
@@ -219,6 +278,7 @@
     }
 
     private static readonly string[] Keys = """
+        outcomeTitle outcomeGlobal outcomeFile bookmarkPrompt statisticsInvalid statisticsDone
         prefExport prefImport sitesDownload settingsError appearance groups groupMode
         groupHorizontal groupVertical groupAll prefReview poolSkipped poolImportOmitted
         poolActionreuse poolActionupdate poolActionadd poolActionchoose poolActioncollision poolDecide
@@ -230,5 +290,5 @@
         prefMinutes prefExpire prefAck prefSites poolDuplicate
         prefActive prefInactive prefApply prefOn prefOff prefFailed prefInvalid prefNewer prefStale prefDone
         """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Concat(ThemeOption.TitleKeys).Concat(ToastCorner.TitleKeys).ToArray();
+            .Concat(StatisticsReview.Keys).Concat(ThemeOption.TitleKeys).Concat(ToastCorner.TitleKeys).ToArray();
 }

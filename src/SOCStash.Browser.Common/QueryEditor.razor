@@ -4,16 +4,23 @@
 @using SOCStash.Core.Languages
 
 <div class="query-editor" hidden="@(!Active)">
-    <pre aria-hidden="true">@foreach (var token in Tokens)
-        {
-            <span data-token="@token.Kind">@token.Text</span>
-        }</pre>
-    <textarea id="@Id" rows="6" spellcheck="false" aria-describedby="@DescriptionId"
-              @bind:get="Value" @bind:set="ValueChanged.InvokeAsync" @bind:event="oninput"></textarea>
+    <div class="query-source">
+        <pre aria-hidden="true">@foreach (var token in Tokens)
+            {
+                <span data-token="@token.Kind">@token.Text</span>
+            }</pre>
+        <textarea id="@Id" rows="6" spellcheck="false" aria-describedby="@DescriptionId"
+                  aria-autocomplete="list" aria-controls="@(Id + "-matches")"
+                  @bind:get="Value" @bind:set="ValueChanged.InvokeAsync" @bind:event="oninput"></textarea>
+    </div>
+    <div hidden popover="manual" id="@(Id + "-matches")" role="listbox"
+         aria-label="@ChoicesLabel" class="completion-list query-matches"></div>
+    <span role="status" class="sr-only"></span>
 </div>
 
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string? ChoicesLabel { get; set; }
     [Parameter] public string? DescriptionId { get; set; }
     [Parameter] public bool Active { get; set; } = true;
     [Parameter, EditorRequired] public string Value { get; set; } = "";

@@ -113,7 +113,9 @@
             <PreferenceTransfer />
         }
     }
-    <SOCStash.Browser.Firefox.Stashes.StashPanel OpenTemplates="OpenTemplates" />
+    <CascadingValue Name="OutcomeManagement" Value="@(_view == PreferenceNavigation.Outcomes.View)">
+        <SOCStash.Browser.Firefox.Stashes.StashPanel OpenTemplates="OpenTemplates" />
+    </CascadingValue>
     <Notification Failed="_shortcutFailed" Message="@ShortcutNotice" />
     @if (Offer is { } offer)
     {

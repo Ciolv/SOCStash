@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-using System.Globalization;
 using Microsoft.JSInterop;
 using SOCStash.Core.Stashes;
 
@@ -10,7 +9,7 @@ namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class StashPanel
 {
-    private CancellationTokenSource? _copyLifetime;
+    private int _copyVersion;
     private string? _pairShortcuts;
     private Guid? _copyStash;
     private int _copyRequest;
@@ -79,9 +78,9 @@ public partial class StashPanel
         };
         await WriteCopyAsync(module, stashId, text, () => target switch
         {
-            "key" => Format("pairNameCopied", CopyValuePreview(text)),
-            "value" => Format("pairValueCopied", CopyValuePreview(text)),
-            _ => Format("pairCopied", pair.Key, CopyValuePreview(pair.Value))
+            "key" => Format("pairNameCopied", PairClipboardText.Preview(text)),
+            "value" => Format("pairValueCopied", PairClipboardText.Preview(text)),
+            _ => Format("pairCopied", pair.Key, PairClipboardText.Preview(pair.Value))
         }, Label("pairCopyFailed"));
     }
 
@@ -90,8 +89,7 @@ public partial class StashPanel
     {
         CancelCopyFeedback();
         _copyStash = stashId;
-        _copyLifetime = new CancellationTokenSource();
-        var lifetime = _copyLifetime.Token;
+        var version = _copyVersion;
         StateHasChanged();
 
         try
@@ -100,28 +98,20 @@ public partial class StashPanel
         }
         catch (JSException)
         {
-            if (lifetime.IsCancellationRequested) return;
+            if (version != _copyVersion) return;
             Toasts.Show(error, "pair-copy-error", stashId, alert: true);
             CancelCopyFeedback();
             return;
         }
 
-        if (lifetime.IsCancellationRequested) return;
+        if (version != _copyVersion) return;
         Toasts.Show(notice(), owner: stashId);
         CancelCopyFeedback();
     }
 
-    private static string CopyValuePreview(string value)
-    {
-        const int maxElements = 48;
-        var text = new StringInfo(value);
-        return text.LengthInTextElements <= maxElements ? value : text.SubstringByTextElements(0, maxElements) + "…";
-    }
-
     private void CancelCopyFeedback()
     {
-        _copyLifetime?.Cancel();
-        _copyLifetime?.Dispose();
-        _copyLifetime = null;
+        _copyVersion++;
+        _copyStash = null;
     }
 }

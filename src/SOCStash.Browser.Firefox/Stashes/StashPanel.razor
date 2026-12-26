@@ -51,6 +51,7 @@
             <div class="workspace-only active-rename">@StashNameEditor(editing)</div>
         }
         <div class="workspace-only stash-source">@StashUrl(activeStash)</div>
+        <AlertNames Label="Label" Module="_module!" @key="@($"alerts-{activeStash.Id}")" Active="activeStash" />
     }
     <Notification Alert Message="@_error" />
     @if (_edit is { } draft && !IsInlineEdit(draft))
@@ -311,6 +312,8 @@
                 <SettingsError Heading="@Label("settingsError")" Message="@_groupError" />
             </div>
         }
+        <CaptureDashboard Label="Label" Module="_module!" State="state"
+                          Groups="@_groups.Where(g => g.Pattern.Length > 0).ToDictionary(g => g.Id, GroupName)" />
         <div id="stash-navigation" class="group-layout workspace-only @_mode @(_switcher ? "expanded" : "compact")"
              @onkeydown="SwitcherKey">
             <nav aria-label="@Label("groups")" class="group-tabs">
@@ -477,6 +480,7 @@
         {
             var language = ActiveLanguage;
             <SOCStash.Browser.Firefox.Templates.TemplatePanel Active="languageTarget" Language="language"
+                    Insights="_state?.Insights" GroupId="@_activeGroup" KeySuggestions="_keySuggestions"
                     ReadLanguage="ReadLanguageAsync" OpenSettings="OpenTemplates">
                 <LanguageSelector>
                     <div class="language-settings">
@@ -517,6 +521,9 @@
                     </div>
                 </LanguageSelector>
             </SOCStash.Browser.Firefox.Templates.TemplatePanel>
+            <InvestigationPanel @key="languageTarget.Id" Active="languageTarget"
+                                ActiveName="@DisplayLabel(languageTarget)" Groups="_groups" GroupId="@_activeGroup"
+                                Label="Label" Module="_module!" Refreshed="RefreshStashes" />
         }
     }
     <div id="pair-actions" popover="auto" role="group" aria-label="@Label("pairActions")">
@@ -541,6 +548,24 @@
             <Icon Name="trash" /> @Label("pairDelete")
         </button>
     </div>
+    @if (_removeReferenced is { } removal && FindStash(_warnedStash) is { } warned &&
+        warned.Pairs.FirstOrDefault(p => p.Seq == _warnedSequence) is { } referenced)
+    {
+        <div class="clear-confirmation delete-confirmation" role="group" aria-labelledby="note-warning"
+             data-stash-owner="@_warnedStash" @onkeydown="WarningKeyDown">
+            <strong id="note-warning" role="alert">
+                @RemovalWarning(warned, referenced)
+            </strong>
+            <div class="delete-actions">
+                <button type="button" id="cancel-referenced"
+                        @onclick="CancelWarning">@Label("stashCancel")</button>
+                <button type="button" id="remove-referenced" class="destructive-action" disabled="@_busy"
+                        @onclick="async () => { _removeReferenced = null; await removal(); }">
+                    @Label("noteContinue")
+                </button>
+            </div>
+        </div>
+    }
     @if (_confirmClear is { } confirmation)
     {
         <div class="clear-confirmation delete-confirmation" role="group" aria-labelledby="clear-message"
@@ -548,6 +573,10 @@
             @{ var name = DisplayLabel(FindStash(confirmation.Id) ?? confirmation); }
             <strong><Icon Name="trash" /><span id="clear-message">@Format("stashClearConfirm",
                     confirmation.Pairs.Count, name)</span></strong>
+            @if (confirmation.Pairs.Any(p => confirmation.Notes?.Uses(p.Seq) == true))
+            {
+                <strong role="alert">@Label("noteClearWarning")</strong>
+            }
             <div class="delete-actions">
                 <button type="button" id="cancel-clear" @onclick="CancelClear">@Label("stashCancel")</button>
                 <button type="button" class="destructive-action" disabled="@_busy"
@@ -743,6 +772,7 @@
 
     private static readonly string[] TextKeys =
     [
+        .. CaptureDashboard.Keys, .. NotebookPanel.Keys,
         "poolLanguages", "poolUnassigned", "poolOverrideFailed",
         "poolEdit", "poolSave", "poolNoMembers", "languagePools", "poolName", "poolNew", "poolDefault",
         "poolNoDefault", "poolUnavailable", "poolRequired", "poolInvalid", "poolDelete", "poolConfirm",
@@ -840,6 +870,10 @@
         {
             <div class="delete-confirmation" role="group" aria-label="@Label("editDuplicate")" data-edit-interruption>
                 <strong role="alert"><Icon Name="trash" />@Label("editDuplicate")</strong>
+                @if (FindStash(edit.StashId) is { } owner && owner.Notes?.Uses(edit.Pair.Seq) == true)
+                {
+                    <strong role="alert">@RemovalWarning(owner, edit.Pair)</strong>
+                }
                 <div class="delete-actions">
                     <button type="button" @onclick="CancelEditAsync">@Label("editDiscard")</button>
                     <button type="button" class="destructive-action" @onclick="DeleteDuplicateAsync">
@@ -923,8 +957,11 @@
                 seq = edit.Pair.Seq, expectedKey = edit.Pair.Key, expectedValue = edit.Pair.Value,
                 key = edit.Key ? edit.Text : edit.Pair.Key, value = edit.Key ? edit.Pair.Value : edit.Text
             };
-            var result = await module.InvokeAsync<Snapshot>(delete ? "deleteDuplicate" : "edit",
-                edit.StashId.ToString(), draft);
+            var result = delete && FindStash(edit.StashId) is { Notes: not null } current
+                ? await module.InvokeAsync<Snapshot>("deleteDuplicate", edit.StashId.ToString(),
+                    draft, current.NoteVersion)
+                : await module.InvokeAsync<Snapshot>(delete ? "deleteDuplicate" : "edit",
+                    edit.StashId.ToString(), draft);
             if (result.Status == "Saved")
             {
                 _edit = null;
@@ -1077,7 +1114,7 @@
             ApplySnapshot(result.State);
             RefreshGroups(result.GroupView);
             ReadRetention(result.IdleMinutes);
-            ScheduleExpiry(result.NextExpiry);
+            _expiry.Schedule(result.NextExpiry, Clock, () => InvokeAsync(RefreshStashes));
             if (result.Initialized || (!knownActive && oldActive is { } id && FindStash(id) is null &&
                 FindStash(result.State.ActiveId) is not null))
                 AnnounceCreation(result.State);
@@ -1101,6 +1138,9 @@
             _inspectedStash = null;
         if (_state?.ActiveId != state.ActiveId || !state.Stashes.Any(s => s.Id == _menuOwner))
             _menuOwner = null;
+        if (_removeReferenced is not null &&
+            (state.ActiveId != _state?.ActiveId || state.Stashes.All(s => s.Id != _warnedStash)))
+            _removeReferenced = null;
         _state = state;
         if (_edit is { } edit && FindStash(edit.StashId)?.Pairs.Any(pair => pair.Seq == edit.Pair.Seq) != true)
         {
@@ -1172,7 +1212,7 @@
 
     public async ValueTask DisposeAsync()
     {
-        StopExpiryRefresh();
+        _expiry.Dispose();
         CancelCopyFeedback();
         if (_module is { } module)
         {

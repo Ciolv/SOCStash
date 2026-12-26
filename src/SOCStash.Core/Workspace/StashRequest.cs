@@ -25,7 +25,11 @@ public sealed record StashRequest(
     string? CreationUrl = null,
     UrlEditDraft? UrlEdit = null,
     LanguageEdit? Language = null,
-    string? LabelFormat = null);
+    string? LabelFormat = null,
+    InsightRequest? Insight = null,
+    BookmarkEdit? Bookmarks = null,
+    Notebook? Notes = null,
+    long? NoteVersion = null);
 
 public sealed record ResumeOffer(Guid Id, int Number, string? Name, int Count, DateTimeOffset Activity, string Key);
 
@@ -40,4 +44,5 @@ public sealed record StashReply(
     int IdleMinutes = 0,
     DateTimeOffset? NextExpiry = null,
     string? CreationUrl = null,
-    ResumeOffer? Offer = null);
+    ResumeOffer? Offer = null,
+    CapturePlan? Plan = null);

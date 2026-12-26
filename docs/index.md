@@ -17,6 +17,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - [Switch investigations, edit fields and group stashes](how-to-guides/use-stash-workspace.md)
 - [Keep a stash and save its URL](how-to-guides/keep-an-investigation-stash.md)
 - [Resume an investigation](how-to-guides/resume-an-investigation.md)
+- [Write investigation notes](how-to-guides/write-investigation-notes.md)
+- [Use analysis templates and bookmark evidence](how-to-guides/write-an-outcome.md)
+- [Configure capture assistance](how-to-guides/configure-capture-assistance.md)
 - [Fill and copy a query template](how-to-guides/use-query-templates.md)
 - [Transfer settings between Firefox profiles](how-to-guides/transfer-preferences.md)
 
@@ -39,6 +42,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 - [Code map](reference/code-map.md) and [tech stack](reference/tech-stack-reference.md)
 - [Requirements](reference/requirements.md) and [requirement coverage](reference/requirement-coverage.md)
+- [Analysis templates and bookmarks](reference/outcome-workflows.md)
+- [Capture statistics](reference/capture-statistics.md)
 
 ### Project explanation
 

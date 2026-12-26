@@ -11,7 +11,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   context,
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 196, height: 700 });
   await context.addInitScript((strings) => {
     const signal = { addListener() {}, removeListener() {} };
@@ -79,6 +79,13 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await expectTransferNotice(panel, "Download requested.");
   expect(empty.appearance.toastPosition).toBe("bottom-right");
   expect(empty.templates.templates).toEqual([]);
+  expect(empty.statistics).toEqual({
+    documentType: "socstash-statistics",
+    schemaVersion: 1,
+    counts: [],
+  });
+  expect(empty.outcomes.templates).toEqual([]);
+  expect(empty.bookmarkPrompt).toBe(true);
   expect(empty.settings.pools).toEqual([]);
   const file = {
     documentType: "socstash-preferences",
@@ -111,6 +118,14 @@ test("review, cancel, reject stale changes and publish complete settings togethe
       schemaVersion: 1,
       entries: ["https://siem.example.org/investigations/*"],
     },
+    bookmarkPrompt: false,
+    outcomes: {
+      documentType: "socstash-outcome-templates",
+      schemaVersion: 1,
+      templates: [
+        { name: "Summary", body: "{{notes}}", groups: ["siem.example.org"] },
+      ],
+    },
     templates: {
       documentType: "socstash-query-templates",
       schemaVersion: 2,
@@ -135,6 +150,28 @@ test("review, cancel, reject stale changes and publish complete settings togethe
       buffer: Buffer.from(JSON.stringify(data)),
     });
   const apply = panel.getByText("Apply settings");
+  await review({
+    ...file,
+    statistics: { ...empty.statistics, schemaVersion: 2 },
+  });
+  await expect(panel.getByRole("alert")).toContainText(
+    "Newer file version at /statistics/schemaVersion",
+  );
+  await review({
+    ...file,
+    statistics: { ...empty.statistics, counts: [null] },
+  });
+  await expect(panel.getByRole("alert")).toContainText(
+    "/statistics · Choose a valid",
+  );
+  await review({ ...file, outcomes: { ...file.outcomes, schemaVersion: 2 } });
+  await expect(panel.getByRole("alert")).toContainText(
+    "Newer file version at /outcomes/schemaVersion",
+  );
+  await review({ ...file, outcomes: { ...file.outcomes, templates: null } });
+  await expect(panel.getByRole("alert")).toContainText(
+    "/outcomes · Choose a valid",
+  );
   await review({ ...file, templates: { ...file.templates, schemaVersion: 9 } });
   await expect(panel.getByRole("alert")).toContainText("/templates");
   await review({ ...file, settings: { ...file.settings, pools: [{}] } });
@@ -156,10 +193,10 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await expect(apply).toBeEnabled();
   await expect(panel).toContainText("Operations (siem.example.org)");
   const preview = panel.getByRole("group", { name: "Review changes" });
-  await expect(preview.locator("h3 .preference-symbol")).toHaveCount(7);
-  await expect(preview.locator(".review-change")).toHaveCount(2);
+  await expect(preview.locator("h3 .preference-symbol")).toHaveCount(8);
+  await expect(preview.locator(".review-change")).toHaveCount(3);
   await expect(preview).toContainText("Top right");
-  await expect(preview.getByText("Inactive")).toBeVisible();
+  await expect(preview.getByText("Inactive", { exact: true })).toBeVisible();
   for (const width of [196, 574, 940]) {
     await page.setViewportSize({ width, height: 700 });
     expect(
@@ -194,6 +231,8 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   const saved = await download();
   expect(saved.appearance).toEqual(file.appearance);
   expect(saved.templates).toEqual(file.templates);
+  expect(saved.outcomes).toEqual(file.outcomes);
+  expect(saved.bookmarkPrompt).toBe(false);
   expect(saved.settings.resume.hosts).toEqual([
     "local.test",
     "lab.example.org",
@@ -243,7 +282,26 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   file.settings.groups[0].poolId = "other";
   file.settings.groups[0].alias = "Discarded";
   file.templates.templates[0].bodies[1].body = "new text";
-  await review(file);
+  // This group will map to the previously saved Operations group on the same pattern.
+  const source = "8f609ef7-249e-473f-a9f6-838f2b1ad364";
+  file.settings.selected = source;
+  file.settings.groups[0].id = source;
+  const statistics = {
+    ...empty.statistics,
+    counts: [
+      {
+        day: new Date().toISOString().slice(0, 10),
+        group: source,
+        key: "a".repeat(32),
+        query: true,
+        automatic: false,
+        alert: "Access review",
+        total: 4,
+        templateName: "Endpoint lookup",
+      },
+    ],
+  };
+  await review({ ...file, statistics });
   await expect(apply).toBeDisabled();
   const kept = preview
     .locator("article")
@@ -251,7 +309,12 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await expect(kept.locator("strong")).toHaveText(
     "Operations (siem.example.org)",
   );
-  await expect(preview.locator(".warning").getByRole("checkbox")).toBeVisible();
+  const expiry = preview
+    .locator(".warning")
+    .filter({ hasText: "expiring immediately" })
+    .getByRole("checkbox");
+  const replace = preview.getByLabel("Replace statistics for every group");
+  await expect(expiry).toBeVisible();
   await expect(panel.getByLabel("Choose an action")).toHaveValue("");
   await expect(panel).toContainText("Kibana Query Language");
   await expect(panel).not.toContainText("(kql)");
@@ -259,7 +322,9 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await panel.getByLabel("Choose an action").selectOption("override");
   await expect(panel).toContainText("expiring immediately · 1");
   await expect(apply).toBeDisabled();
-  await panel.getByRole("checkbox").check();
+  await expiry.check();
+  await expect(apply).toBeDisabled();
+  await replace.check();
   await expect(apply).toBeEnabled();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -275,8 +340,25 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await expect(apply).toBeDisabled();
   await panel.getByLabel("Resolve conflict").selectOption("Replace");
   await panel.getByLabel("Choose an action").selectOption("override");
-  await panel.getByRole("checkbox").check();
+  await expect(replace).not.toBeChecked();
+  await replace.check();
+  await expect(apply).toBeDisabled();
+  await expiry.check();
   await apply.click();
   await expect(apply).toBeHidden();
-  expect((await download()).templates).toEqual(file.templates);
+  const result = await download();
+  expect(result.templates).toEqual(file.templates);
+  expect(result.statistics.counts[0]).toMatchObject({
+    templateName: "Endpoint lookup",
+    total: 4,
+  });
+  expect(result.statistics.counts[0].group).not.toEqual(source);
+  expect(result.statistics.counts[0].key).not.toEqual(statistics.counts[0].key);
+  await review({ ...result, statistics: empty.statistics });
+  await expect(preview).toContainText("clears all saved statistics");
+  await expect(apply).toBeDisabled();
+  await replace.check();
+  await apply.click();
+  await expect(apply).toBeHidden();
+  expect((await download()).statistics).toEqual(empty.statistics);
 });

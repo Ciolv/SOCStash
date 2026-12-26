@@ -2,16 +2,23 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-// Never change the textarea value or replace its selection. Use native text
-// until the rendered tokens match the current edit, including during IME.
+import { attachChoices, type CompletionSource } from "./choices.js";
+
+// Use native text until the rendered tokens match the current edit, including during IME.
 const connected = new WeakSet<HTMLTextAreaElement>();
 const composing = new WeakSet<HTMLTextAreaElement>();
 
-export function setupEditor(form: HTMLFormElement) {
+export function setupEditor(
+  form: HTMLFormElement,
+  source?: CompletionSource,
+  changed = false,
+) {
   const box = form.querySelector(".query-editor:not([hidden])");
   const field = box?.querySelector("textarea");
   const mirror = box?.querySelector("pre");
   if (!box || !field || !mirror) return;
+
+  if (changed) field.dispatchEvent(new Event("contextchanged"));
 
   const align = () => {
     mirror.scrollTop = field.scrollTop;
@@ -39,6 +46,7 @@ export function setupEditor(form: HTMLFormElement) {
       composing.delete(field);
       refresh();
     });
+    if (source) attachChoices(field, source);
     connected.add(field);
   }
   refresh();

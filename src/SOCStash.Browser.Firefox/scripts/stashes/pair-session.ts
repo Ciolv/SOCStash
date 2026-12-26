@@ -44,9 +44,9 @@ export function createPairSessions(
         port.disconnect();
       }
       if (message.type === "pair-submit" && draft) {
-        const { id, edit, type } = message.command;
+        const { id, edit, type, noteVersion } = message.command;
         if (type !== "stash-edit" && type !== "stash-delete-duplicate") return;
-        pending = save({ type, id, edit });
+        pending = save({ type, id, edit, noteVersion });
         void pending.then((result) => {
           if (closed) return;
           pending = undefined;

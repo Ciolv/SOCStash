@@ -597,3 +597,197 @@ test("localized fallback survives a rename, another read and a cleared name", as
   });
   expect(result).toEqual(["Fall 2", 3, 3]);
 });
+
+test("statistics publish atomically and survive read-only reviews and aborts", async ({
+  page,
+}) => {
+  await page.route("**/statistics-fixture", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Statistics</title>",
+    }),
+  );
+  await page.goto("/statistics-fixture");
+  const result = await page.evaluate(async () => {
+    let saved: Record<string, string> = {};
+    Reflect.set(globalThis, "browser", {
+      storage: { local: { get: async () => saved } },
+    });
+    const { transact, withStatisticsReplacement, peekStoredState } =
+      await import("/js/stashes/store.js");
+    const peek = async () => JSON.parse(await peekStoredState());
+    const snapshots = [];
+    await withStatisticsReplacement(["first"], async (pointer) => {
+      snapshots.push(await peek());
+      saved = pointer;
+    });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("socstash-stashes");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    let aborted = false;
+    try {
+      await transact(
+        db,
+        () => {
+          throw new Error("test");
+        },
+        { type: "stash-read" },
+      );
+    } catch {
+      aborted = true;
+    }
+    snapshots.push(await peek(), await peek());
+    let failed = false;
+    try {
+      await withStatisticsReplacement(["unpublished"], async () => {
+        snapshots.push(await peek());
+        throw new Error("test");
+      });
+    } catch {
+      failed = true;
+    }
+    snapshots.push(await peek());
+    await transact(
+      db,
+      (raw) => {
+        const state = JSON.parse(raw);
+        state.insights.enabled = false;
+        state.insights.policies = ["keep"];
+        state.stashes = ["untouched"];
+        return JSON.stringify({ state, changed: true });
+      },
+      { type: "stash-read" },
+    );
+    db.close();
+    await withStatisticsReplacement(["next"], async (pointer) => {
+      saved = pointer;
+    });
+    await withStatisticsReplacement([], async (pointer) => {
+      snapshots.push(await peek());
+      saved = pointer;
+    });
+    snapshots.push(await peek());
+    return { aborted, failed, snapshots, saved };
+  });
+  expect(result.aborted).toBe(true);
+  expect(result.failed).toBe(true);
+  expect(result.saved).toEqual({
+    statisticsSnapshot: expect.stringMatching(/^[\da-f-]{36}$/),
+  });
+  const first = expect.objectContaining({
+    stashes: [],
+    insights: { enabled: true, policies: [], counts: ["first"] },
+  });
+  const existing = (counts: string[]) =>
+    expect.objectContaining({
+      stashes: ["untouched"],
+      insights: { enabled: false, policies: ["keep"], counts },
+    });
+  expect(result.snapshots).toEqual([
+    null,
+    first,
+    first,
+    first,
+    first,
+    existing(["next"]),
+    existing([]),
+  ]);
+});
+
+test("field suggestions expose only live active-group keys to the current document", async ({
+  page,
+}) => {
+  await page.route("**/key-fixture", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>Keys</title>" }),
+  );
+  await page.goto("/key-fixture");
+  const results = await page.evaluate(async () => {
+    const sourceUrl = "https://alerts.example/view";
+    const tab = { id: 1, windowId: 1, url: sourceUrl, active: true };
+    const settings = { groups: [{ id: "alerts", pattern: "alerts.example" }] };
+    const api = {
+      storage: {
+        local: {
+          get: async () => ({
+            socstashSettings: settings,
+            siteActivation: {
+              entries: [{ pattern: "https://alerts.example/*" }],
+            },
+          }),
+        },
+      },
+      permissions: { contains: async () => true },
+      tabs: { get: async () => tab },
+      windows: { getCurrent: async () => ({ id: 1, focused: true }) },
+      runtime: {
+        id: "unit",
+        getURL: (path: string) => new URL(path, location.origin).href,
+      },
+      webNavigation: {
+        getFrame: async () => ({ documentId: "doc", url: sourceUrl }),
+      },
+    };
+    Reflect.set(globalThis, "browser", api);
+    const { dispatch, transact } = await import("/js/stashes/store.js");
+    const { createStashRetention } = await import("/js/stashes/retention.js");
+    const { createCoordinator } = await import("/js/activation/coordinator.js");
+    const { fieldSuggestions } =
+      await import("/js/capture/field-suggestions.js");
+    const coordinator = createCoordinator(api);
+    const retention = createStashRetention(
+      api.storage.local,
+      dispatch,
+      () => undefined,
+    );
+    const lookup = () =>
+      fieldSuggestions(
+        api,
+        coordinator,
+        retention,
+        { tab, frameId: 0, documentId: "doc", url: sourceUrl, id: "unit" },
+        { type: "field-suggestions", sourceUrl, prefix: "host" },
+      );
+    const add = async (url: string, key: string) => {
+      await dispatch({ type: "stash-create", creationUrl: url });
+      await dispatch({
+        type: "stash-append",
+        draft: {
+          key,
+          value: "host.secret",
+          sourceUrl: url,
+          pageTitle: "Private",
+        },
+      });
+    };
+    await add(sourceUrl + "/1", "host.expired");
+    await add(sourceUrl + "/2", "host.peer");
+    await add("https://other.example/", "host.unrelated");
+    const unrelated = await lookup();
+    await add(sourceUrl, "host");
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("socstash-stashes");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    await transact(
+      db,
+      (raw) => {
+        const state = JSON.parse(raw);
+        state.stashes[0].lastActivityAt = "2000-01-01T00:00:00Z";
+        return JSON.stringify({ state, changed: true });
+      },
+      { type: "stash-read" },
+    );
+    db.close();
+    const keys = await lookup();
+    settings.groups = [];
+    return { unrelated, keys, noGroup: await lookup() };
+  });
+  expect(results).toEqual({
+    unrelated: [],
+    keys: ["host", "host.peer"],
+    noGroup: [],
+  });
+});

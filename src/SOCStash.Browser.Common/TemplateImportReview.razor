@@ -1,15 +1,17 @@
 @* SPDX-FileCopyrightText: 2026 Ciolv
    SPDX-License-Identifier: EUPL-1.2 *@
 @using SOCStash.Core.Templates
+@typeparam TItem where TItem : class, ITemplate<TItem>
 
 <section class="transfer-panel">
-    <ReviewHeading Symbol="file-code" Title="@T("tplLibrary")" />
+    <ReviewHeading Symbol="file-code"
+                   Title="@T(typeof(TItem) == typeof(OutcomeTemplate) ? "outcomeTitle" : "tplLibrary")" />
     <p>@Counts(Review)</p>
     @foreach (var row in Review.Rows)
     {
         <article>
             <div class="review-line">
-                <strong>@row.Source.Name · @string.Join(", ", row.Source.Bodies.Select(b => b.LanguageId))</strong>
+                <strong>@row.Source.Name · @Scope(row.Source)</strong>
                 @if (!row.Conflict)
                 {
                     <span class="review-tag" data-change="@(row.Duplicate ? null : "yes")">
@@ -19,16 +21,8 @@
             </div>
             @if (row.Conflict)
             {
-                @foreach (var body in row.Target!.Bodies)
-                {
-                    <p>@T("tplSaved") · @body.LanguageId</p>
-                    <pre>@body.Body</pre>
-                }
-                @foreach (var body in row.Source.Bodies)
-                {
-                    <p>@T("tplIncoming") · @body.LanguageId</p>
-                    <pre>@body.Body</pre>
-                }
+                @Version(row.Target!, "tplSaved")
+                @Version(row.Source, "tplIncoming")
                 <label>@T("tplConflict")
                     <select @bind="row.Decision" @bind:after="Notify">
                         <option value="Undecided">@T("tplChoose")</option>
@@ -55,9 +49,32 @@
     private string T(string key, params object[] args) =>
         string.Format(Labels.GetValueOrDefault(key, key), args);
 
-    [Parameter, EditorRequired] public TemplateReview Review { get; set; } = null!;
+    [Parameter, EditorRequired] public ImportPlan<TItem> Review { get; set; } = null!;
     [Parameter, EditorRequired] public EventCallback Changed { get; set; }
+    private string Scope(TItem source) => source switch
+    {
+        QueryTemplate query => string.Join(", ", query.Bodies.Select(b => b.LanguageId)),
+        OutcomeTemplate outcome => outcome.Groups.Length == 0 ? T("outcomeGlobal") : string.Join(", ", outcome.Groups),
+        _ => ""
+    };
+
+    private RenderFragment Version(TItem source, string label) => @<text>
+        @if (source is QueryTemplate query)
+        {
+            @foreach (var body in query.Bodies)
+            {
+                <p>@T(label) · @body.LanguageId</p>
+                <pre>@body.Body</pre>
+            }
+        }
+        else if (source is OutcomeTemplate outcome)
+        {
+            <p>@T(label) · @Scope(source)</p>
+            <pre>@outcome.Body</pre>
+        }
+    </text>;
+
     private Task Notify() => Changed.InvokeAsync();
-    private string Counts(TemplateReview t) =>
+    private string Counts(ImportPlan<TItem> t) =>
         T("prefCounts", t.Additions, t.Replacements, t.Duplicates, t.Ignored, t.Conflicts);
 }

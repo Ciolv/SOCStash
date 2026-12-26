@@ -83,6 +83,7 @@ export type CapturePreference =
   | { type: "capture-position"; position: ToastPosition }
   | { type: "capture-theme"; theme: Appearance };
 type PortMessage =
+  | { type: "refresh-fields" }
   | import("../stashes/resume.js").ResumeMessage
   | {
       type: "capture-ready";
@@ -174,7 +175,7 @@ export interface FirefoxApi {
       removeListener?(listener: StorageChanged): void;
     };
   };
-  windows: { getCurrent(): Promise<{ id?: number }> };
+  windows: { getCurrent(): Promise<{ id?: number; focused?: boolean }> };
   tabs: {
     get(tabId: number): Promise<Tab>;
     query(query: {
@@ -234,6 +235,8 @@ export interface FirefoxApi {
             | FileRequest
             | ToolbarRequest
             | ActivationRequest
+            | import("../capture/field-suggestions.js").FieldRequest
+            | import("../capture/insights.js").Observation
             | StashRequest
             | UrlTabRequest
             | ShortcutMessage
@@ -264,6 +267,8 @@ export interface FirefoxApi {
     ): Promise<EntryView[]>;
     sendMessage(
       message:
+        | import("../capture/field-suggestions.js").FieldRequest
+        | import("../capture/insights.js").Observation
         | StashRequest
         | UrlTabRequest
         | ShortcutMessage

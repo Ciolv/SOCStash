@@ -3,143 +3,14 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expectDeletion } from "./preferences";
-import { expect, test, type BrowserContext } from "@playwright/test";
-import type {
-  CapturedPair,
-  StashRequest,
-} from "../../../src/SOCStash.Browser.Firefox/scripts/stashes/store.js";
+import { expect, test } from "@playwright/test";
+import {
+  sidebarWidth,
+  observeClipboard,
+  sidebarFixture,
+} from "./sidebar-fixture";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
-
-const sidebarWidth = 196;
-
-type Snapshot = {
-  activeId: string;
-  stashes: {
-    id: string;
-    number: number;
-    captureCount: number;
-    pairs: CapturedPair[];
-  }[];
-};
-
-async function sidebarFixture(
-  context: BrowserContext,
-  missingLabels: (keyof typeof messages)[] = [],
-) {
-  // Give the real background dispatch its own Wasm runtime and IndexedDB, separate from the Blazor views.
-  const background = await context.newPage();
-  await background.route("**/pair-removal-adapter", (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: "<title>Removal adapter fixture</title>",
-    }),
-  );
-  await background.goto("/pair-removal-adapter");
-  await background.evaluate(() => {
-    Object.assign(globalThis, {
-      browser: {
-        runtime: {
-          getURL: (path: string) => new URL(path, location.origin).href,
-        },
-      },
-      changedChannel: new BroadcastChannel("pair-removal"),
-    });
-  });
-  const send = (request: StashRequest) =>
-    background.evaluate(async (command) => {
-      const { dispatch } = await import("/js/stashes/store.js");
-      const reply = await dispatch(command);
-      if (reply.changed)
-        Reflect.get(globalThis, "changedChannel").postMessage({
-          type: "stash-changed",
-        });
-      return reply as {
-        state: Snapshot;
-        status?: string;
-        creationUrl?: string;
-      };
-    }, request);
-
-  await context.exposeBinding(
-    "sendStashCommand",
-    async (_source, request: StashRequest | { type: "activation-list" }) => {
-      if (request.type === "activation-list") return [];
-      const reply = await send(request);
-      return request.type === "stash-url-read" ? reply.creationUrl : reply;
-    },
-  );
-  await context.addInitScript(
-    ({ strings, missingLabels }) => {
-      const listeners = new Set<(message: { type: string }) => void>();
-      const channel = new BroadcastChannel("pair-removal");
-      channel.onmessage = ({ data }) =>
-        listeners.forEach((listener) => listener(data));
-      Object.assign(globalThis, {
-        browser: {
-          i18n: {
-            getMessage: (key: keyof typeof strings) =>
-              missingLabels.includes(key) ? "" : (strings[key]?.message ?? ""),
-          },
-          storage: { onChanged: { addListener() {} } },
-          permissions: {
-            onAdded: { addListener() {} },
-            onRemoved: { addListener() {} },
-          },
-          runtime: {
-            onMessage: {
-              addListener: (listener: (message: { type: string }) => void) =>
-                listeners.add(listener),
-              removeListener: (listener: (message: { type: string }) => void) =>
-                listeners.delete(listener),
-            },
-            sendMessage: Reflect.get(globalThis, "sendStashCommand"),
-          },
-        },
-      });
-    },
-    { strings: messages, missingLabels },
-  );
-
-  return {
-    send,
-    capture: (key: string, sourceUrl = "original") =>
-      send({
-        type: "stash-append",
-        draft: { key, value: "fixture-value", sourceUrl, pageTitle: "Fixture" },
-      }),
-    open: async (height = 640) => {
-      const page = await context.newPage();
-      await page.setViewportSize({ width: sidebarWidth, height });
-      await openStashSidebar(page);
-      return page;
-    },
-  };
-}
-
-async function observeClipboard(
-  context: BrowserContext,
-  rejectWrite = () => false,
-) {
-  const copies: string[] = [];
-  await context.exposeBinding("writePairFixture", (_source, text: string) => {
-    copies.push(text);
-    if (rejectWrite()) throw new Error("Fixture clipboard denied the write");
-  });
-  await context.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: Reflect.get(globalThis, "writePairFixture") },
-    });
-    document.addEventListener("copy", (event) => {
-      if (event.isTrusted) {
-        document.documentElement.dataset.nativeCopies = String(
-          Number(document.documentElement.dataset.nativeCopies ?? "0") + 1,
-        );
-      }
-    });
-  });
-  return copies;
-}
 
 test("bulk copy follows the active stash without changing committed state", async ({
   context,

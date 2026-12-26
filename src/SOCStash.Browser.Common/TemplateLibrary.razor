@@ -1,0 +1,70 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+@using SOCStash.Core.Templates
+@typeparam TItem where TItem : class, ITemplate<TItem>
+
+@{
+    var visible = Items.Where(item => item.Name.Contains(Filter.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+}
+<label class="template-search">
+    <Icon Name="search" />
+    <input type="search" autocomplete="off" spellcheck="false"
+           aria-label="@T("tplLibrarySearch")" placeholder="@T("tplLibrarySearch")"
+           @bind:get="Filter" @bind:set="FilterChanged.InvokeAsync" @bind:event="oninput" />
+</label>
+<div class="template-row template-selection">
+    <label>
+        <input type="checkbox" @ref="_selectAll" disabled="@(Items.Length == 0)"
+               checked="@(SelectedCount > 0 && SelectedCount == Items.Length)" @onchange="SelectAll" />
+        @string.Format(T("tplSelectAll"), SelectedCount, Items.Length)
+    </label>
+</div>
+@if (visible.Length == 0)
+{
+    <p>@T(Items.Length == 0 ? "tplEmpty" : "tplNoResults")</p>
+}
+@foreach (var item in visible.Take(_limit))
+{
+    <div class="template-entry template-row" @key="item.Name">
+        <label>
+            <input type="checkbox" checked="@Selected(item)" @onchange="() => Toggle.InvokeAsync(item)" />
+            <span>@item.Name
+                <small>@Describe(item)</small>
+            </span>
+        </label>
+        <div class="template-actions">
+            <button class="icon-button" type="button" @onclick="() => Edit.InvokeAsync(item)"
+                    data-edit-template="@item.Name"
+                    aria-label="@($"{T("tplEdit")} {item.Name}")" title="@T("tplEdit")">
+                <Icon Name="pencil" />
+            </button>
+            <button class="icon-button danger" type="button" @onclick="() => Remove.InvokeAsync(item)"
+                    aria-label="@($"{T("tplDelete")} {item.Name}")" title="@T("tplDelete")">
+                <Icon Name="trash" />
+            </button>
+        </div>
+    </div>
+}
+@if (visible.Length > _limit)
+{
+    <button type="button" @onclick="() => _limit += 10">@T("tplMore")</button>
+}
+
+@code {
+    [Parameter, EditorRequired] public Dictionary<string, string> Labels { get; set; } = [];
+    [Parameter, EditorRequired] public TItem[] Items { get; set; } = [];
+    [Parameter, EditorRequired] public Func<TItem, string> Describe { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<TItem, bool> Selected { get; set; } = null!;
+    [Parameter] public int SelectedCount { get; set; }
+    [Parameter] public string Filter { get; set; } = "";
+    [Parameter] public EventCallback<string> FilterChanged { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> SelectAll { get; set; }
+    [Parameter] public EventCallback<TItem> Toggle { get; set; }
+    [Parameter] public EventCallback<TItem> Edit { get; set; }
+    [Parameter] public EventCallback<TItem> Remove { get; set; }
+
+    public ElementReference Selection => _selectAll;
+    private ElementReference _selectAll;
+    private int _limit = 10;
+    private string T(string key) => Labels.GetValueOrDefault(key, key);
+}

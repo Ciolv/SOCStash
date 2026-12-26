@@ -45,7 +45,7 @@ public sealed record TemplateBody(string LanguageId, string Body)
         return (output.ToString(), [.. missing]);
     }
 
-    private List<(string Source, string? Key)>? Parse()
+    internal List<(string Source, string? Key)>? Parse()
     {
         var parts = ReadParts(out int length);
         return length == Body.Length ? parts : null;

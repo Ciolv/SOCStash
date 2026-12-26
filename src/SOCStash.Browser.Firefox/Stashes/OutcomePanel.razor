@@ -1,0 +1,154 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+@using SOCStash.Core.Templates
+@inherits WorkflowPanel
+
+<section class="outcome-panel @(Management ? "template-settings" : "workspace-only")" aria-labelledby="analysis-title">
+    <div class="@(Management ? null : "template-heading")">
+        <h2 id="analysis-title">@T("outcomeTitle")</h2>
+    </div>
+    @if (Error is not null)
+    {
+        <SettingsError Heading="@T("settingsError")" Message="@Error" />
+    }
+    @if (Management)
+    {
+        <fieldset disabled="@Busy">
+            <legend class="sr-only">@T("outcomeTitle")</legend>
+            @if (_editing)
+            {
+                <form @onsubmit="Save" @onsubmit:preventDefault>
+                    <label>@T("tplName") <input @ref="_nameField" @bind="_name" @bind:event="oninput" /></label>
+                    <label>@T("outcomeBody")
+                        <textarea rows="7" @bind="_body" @bind:event="oninput" spellcheck="false"
+                                  aria-describedby="analysis-fields"></textarea>
+                    </label>
+                    <div class="template-caption" id="analysis-fields">
+                        <strong>@T("outcomeFields")</strong> @T("outcomeHint")
+                    </div>
+                    <details class="analysis-help">
+                        <summary><Icon Name="info" /> @T("outcomeTokens")</summary>
+                        <dl>
+                            @foreach (var (token, description) in Tokens)
+                            {
+                                <dt><code>@($"{{{{{token}}}}}")</code></dt>
+                                <dd>@T(description)</dd>
+                            }
+                        </dl>
+                    </details>
+                    <label>@T("outcomeScope")
+                        <select @bind="Availability">
+                            <option value="all">@T("outcomeGlobal")</option>
+                            <option value="selected">@T("outcomeGroups")</option>
+                        </select>
+                    </label>
+                    @if (!_all)
+                    {
+                        <label>@T("outcomeAddGroup")
+                            <select @ref="_groupChoice" @bind="SelectedGroup">
+                                <option value="">@T("tplChoose")</option>
+                                @foreach (var group in Groups.Where(item => !_scope.Contains(item.Pattern)))
+                                {
+                                    <option value="@group.Pattern">@GroupName(group.Pattern)</option>
+                                }
+                            </select>
+                        </label>
+                        @if (Groups.Length == 0) { <small>@T("outcomeNoGroups")</small> }
+                        @foreach (var pattern in _scope)
+                        {
+                            var label = GroupName(pattern);
+                            <div class="analysis-group" @key="pattern">
+                                <span>@label</span>
+                                <button type="button" class="icon-button" title="@T("outcomeRemoveGroup")"
+                                        aria-label="@($"{T("outcomeRemoveGroup")} {label}")"
+                                        @onclick="() => RemoveGroup(pattern)"><Icon Name="x" /></button>
+                            </div>
+                        }
+                    }
+                    <div class="site-actions">
+                        <button type="button" @onclick="Reset">@T("tplCancel")</button>
+                        <button type="submit" class="primary">@T("tplSave")</button>
+                    </div>
+                </form>
+            }
+            else if (_review is { } plan)
+            {
+                <ImportReview Labels="Labels" ApplyLabel="@T("tplConfirmImport")" Ready="plan.Ready"
+                              Cancel="Reset" Confirm="() => Import(plan)">
+                    <p>@T("outcomeReview")</p>
+                    <TemplateImportReview TItem="OutcomeTemplate" Labels="Labels" Review="plan"
+                                          Changed="StateHasChanged" />
+                </ImportReview>
+            }
+            else if (_remove is { } item)
+            {
+                <DeleteConfirmation Prompt="@T("outcomeRemove")" Target="@item.Name" CancelLabel="@T("tplCancel")"
+                                    ActionLabel="@T("tplConfirm")" Busy="Busy" Cancel="Reset"
+                                    Confirm="() => Delete(item)" />
+            }
+            else
+            {
+                <button @ref="_create" type="button" class="primary" @onclick="() => Edit(null)">
+                    <Icon Name="plus" /> @T("tplNew")
+                </button>
+                <TemplateLibrary TItem="OutcomeTemplate" @ref="_rows" Labels="Labels" Items="Sorted.ToArray()"
+                                 Describe="Describe" @bind-Filter="_libraryFilter" Selected="IsSelected"
+                                 SelectedCount="_selected.Count" SelectAll="SelectAll" Toggle="Toggle"
+                                 Edit="Edit" Remove="Remove" />
+                <JsonTransferActions InputId="outcome-file" ImportLabel="@T("tplImport")" ExportLabel="@T("tplExport")"
+                                     ExportDisabled="@(_selected.Count == 0)" Import="Read" Export="Export" />
+            }
+        </fieldset>
+    }
+    else if (_insert is { } pending)
+    {
+        <div class="template-results">
+            <p><strong>@pending.Name</strong> · @T("outcomeChoose")</p>
+            <div class="workflow-actions">
+                <button type="button" class="template-action primary" @ref="_append" disabled="@Busy"
+                        @onclick="() => Insert(pending, true)">@T("outcomeAppend")</button>
+                <button type="button" class="template-action" disabled="@Busy"
+                        @onclick="() => Insert(pending, false)">@T("outcomeOverwrite")</button>
+                <button type="button" disabled="@Busy" @onclick="CancelInsertion">@T("tplCancel")</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        var matches = Matches();
+        <label class="template-search">
+            <Icon Name="search" />
+            <input @ref="_searchField" id="analysis-search" type="search" autocomplete="off" spellcheck="false"
+                   aria-label="@T("outcomeSearch")" placeholder="@T("outcomeSearch")"
+                   @bind="_search" @bind:event="oninput" />
+        </label>
+        <p class="template-caption" aria-live="polite">
+            @(Saved.Items.Length == 0 ? T("tplEmpty") : !Eligible.Any() ? T("outcomeEmpty") :
+                matches.Length == 0 ? T("tplNoResults") : T("tplResults", matches.Length))
+        </p>
+        @if (matches.Length > 0)
+        {
+            <div class="template-results">
+                @foreach (var report in matches)
+                {
+                    <div class="analysis-result" @key="report.Name">
+                        <button type="button" class="template-copy" aria-label="@($"{T("tplCopy")} {report.Name}")"
+                                disabled="@Busy" @onclick="() => Copy(report)">
+                            <span class="template-symbol"><Icon Name="file-code" /></span>
+                            <span>@report.Name</span>
+                            <Icon Name="copy" />
+                        </button>
+                        <button type="button" class="template-action" disabled="@Busy"
+                                aria-label="@($"{T("outcomeInsert")} {report.Name}")"
+                                @onclick="() => Insert(report)">@T("outcomeInsert")</button>
+                    </div>
+                }
+            </div>
+        }
+        @if (_manual is not null)
+        {
+            <label>@T("tplManual") <textarea readonly rows="6" value="@_manual"></textarea></label>
+            <button type="button" @onclick="CancelInsertion">@T("tplClose")</button>
+        }
+    }
+</section>

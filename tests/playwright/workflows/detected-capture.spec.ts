@@ -31,7 +31,8 @@ async function prepare(
           },
           onDisconnect: { addListener() {} },
         }),
-        sendMessage: (request: unknown) => {
+        sendMessage: (request: { type: string }) => {
+          if (request.type === "field-suggestions") return Promise.resolve([]);
           Reflect.get(globalThis, "captured").push(request);
           if (Reflect.get(globalThis, "captureFailure"))
             return Promise.reject(new Error("fixture failure"));
@@ -123,9 +124,7 @@ for (const cell of ["th", "td"]) {
     await page.keyboard.down("Control");
     await page.locator(cell).click();
     await page.keyboard.up("Control");
-    await expect(page.getByRole("textbox", { name: "Field name" })).toHaveCount(
-      0,
-    );
+    await expect(page.locator("html > div:focus")).toHaveCount(0);
     expect(
       await page.evaluate(() => Reflect.get(globalThis, "captured")),
     ).toMatchObject([
@@ -152,13 +151,11 @@ for (const target of ["label", "td"]) {
     });
     await page.mouse.up();
     await page.keyboard.up("Control");
-    await expect(
-      page.getByRole("textbox", { name: "Field name" }),
-    ).toBeVisible();
+    await expect(page.locator("html > div:focus")).toBeVisible();
     expect(
       await page.evaluate(() => Reflect.get(globalThis, "captured").length),
     ).toBe(0);
-    await page.getByRole("textbox", { name: "Field name" }).press("Escape");
+    await page.keyboard.press("Escape");
   });
 }
 
@@ -1103,9 +1100,8 @@ test("Kibana Summary lists expose their individual fields without a compound val
     .getByText("sample")
     .evaluate((node) => document.getSelection()!.selectAllChildren(node));
   await page.keyboard.press("Control+Shift+x");
-  const field = page.getByRole("textbox", { name: "Field name" });
-  await field.fill("user");
-  await field.press("Enter");
+  await page.keyboard.insertText("user");
+  await page.keyboard.press("Enter");
   expect(
     await page.evaluate(() => Reflect.get(globalThis, "captured").at(-1)),
   ).toMatchObject({

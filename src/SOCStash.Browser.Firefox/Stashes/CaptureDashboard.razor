@@ -1,0 +1,189 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+@using SOCStash.Core.Templates
+
+<section class="capture-dashboard">
+    <h2><Icon Name="sparkles" /> @Label("insightTitle")</h2>
+    <fieldset disabled="@_saving">
+        <label><input type="checkbox" checked="@Insights.Enabled" @onchange="CollectAsync" />
+            @Label("insightCollect")
+        </label>
+        <small>@Label("insightPrivacy")</small>
+        @if (Groups.Count == 0)
+        {
+            <p>@Label("insightGroupNeeded")</p>
+        }
+        else
+        {
+            <label>@Label("insightGroup")
+                <select @bind="_group" @bind:after="LoadPolicy">
+                    @foreach (var group in Groups)
+                    {
+                        <option value="@group.Key">@group.Value</option>
+                    }
+                </select>
+            </label>
+            <label><input type="checkbox" @bind="_automatic" /> @Label("insightAuto")</label>
+            <small>@Label("insightHelp")</small>
+            <div class="capture-rules" @key="_group">
+                @foreach (var list in _rules)
+                {
+                    <NameListEditor Id="@list.Title" Title="@Label(list.Title)" MaxLength="128"
+                                    AddLabel="@Label("insightAdd")" RemoveLabel="@Label("insightRemove")"
+                                    DuplicateLabel="@Label("insightDuplicate")" InvalidLabel="@Label("insightInvalid")"
+                                    @bind-Items="list.Items" PendingChanged="pending => list.Pending = pending" />
+                }
+            </div>
+            <div class="site-actions">
+                <button type="button" class="primary" disabled="@_rules.Any(item => item.Pending)"
+                        @onclick="SavePolicyAsync">@Label("insightSave")</button>
+            </div>
+        }
+    </fieldset>
+    <details>
+        <summary>@Label("insightHistory")</summary>
+        <label>@Label("insightFilter")
+            <input type="search" @bind="_search" @bind:event="oninput" />
+        </label>
+        @if (!Entries.Any())
+        {
+            <p>@Label("insightEmpty")</p>
+        }
+        @foreach (var row in Entries.Take(_limit))
+        {
+            var description = Describe(row);
+            <div class="usage-day" @key="row">
+                <span>@description</span>
+                <button type="button" class="icon-button danger" disabled="@_saving" title="@Label("insightDelete")"
+                        aria-label="@(Label("insightDelete") + " " + description)"
+                        @onclick="() => DeleteAsync(row)">
+                    <Icon Name="trash" />
+                </button>
+            </div>
+        }
+        @if (Entries.Skip(_limit).Any())
+        {
+            <button type="button" @onclick="() => _limit += 30">@Label("insightMore")</button>
+        }
+        @if (_confirm)
+        {
+            <p>@Label("insightConfirm")</p>
+            <button type="button" disabled="@_saving" @onclick="ResetAsync">@Label("insightReset")</button>
+            <button type="button" @onclick="() => _confirm = false">@Label("insightCancel")</button>
+        }
+        else if (Insights.Counts.Length > 0)
+        {
+            <button type="button" class="danger" @onclick="() => _confirm = true">@Label("insightReset")</button>
+        }
+        <StatisticsTransfer Label="Label" Module="Module" />
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public StashState State { get; set; } = default!;
+    [Parameter, EditorRequired] public Dictionary<string, string> Groups { get; set; } = [];
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
+    [Parameter, EditorRequired] public IJSObjectReference Module { get; set; } = default!;
+    [CascadingParameter] private ToastCenter? Toasts { get; set; }
+    private CaptureInsights Insights => State.Insights ?? CaptureInsights.Empty;
+    private string _group = "", _search = "";
+    private sealed class RuleList(string title)
+    {
+        internal string Title { get; } = title;
+        internal string[] Items { get; set; } = [];
+        internal bool Pending { get; set; }
+    }
+
+    private readonly RuleList _exclude = new("insightExclude"), _always = new("insightAlways"),
+        _auto = new("insightManual");
+    private RuleList[] _rules = [];
+    private bool _saving, _automatic, _confirm;
+    private int _limit = 30;
+    private Dictionary<string, string> _templates = [];
+    private int _queryCount;
+    private IEnumerable<UsageDay> Entries => Insights.Counts.OrderByDescending(row => row.Day)
+        .ThenByDescending(row => row.Total)
+        .Where(row => Describe(row).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    internal static readonly string[] Keys =
+    [
+        .. StatisticsTransfer.Keys, "insightAdd", "insightRemove", "insightDuplicate", "insightAlertName",
+        "insightTitle", "insightPrivacy", "insightCollect", "insightAuto", "insightGroup", "insightExclude",
+        "insightAlways", "insightManual", "insightHelp", "insightFilter", "insightHistory", "insightEmpty",
+        "insightAutoCount", "insightManualCount", "insightQuery", "insightDelete", "insightReset", "insightConfirm",
+        "insightSaved", "insightFailed", "insightGroupNeeded", "insightAlerts", "insightAlertHelp", "insightSave",
+        "insightCancel", "insightInvalid", "insightAlertSaved", "insightMore"
+    ];
+
+    private string Describe(UsageDay row)
+    {
+        var category = Label(row.Query ? "insightQuery" : row.Automatic ? "insightAutoCount" : "insightManualCount");
+        var name = row.Query ? _templates.GetValueOrDefault(row.Key, row.TemplateName ?? row.Key) : row.Key;
+        var group = Groups.GetValueOrDefault(row.Group, row.Group);
+        var alert = row.Alert is null ? "" : $" · {row.Alert}";
+        return $"{row.Day:d} · {group}{alert} · {category} · {name} × {row.Total}";
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Groups.ContainsKey(_group))
+        {
+            _group = Groups.Keys.FirstOrDefault() ?? "";
+            LoadPolicy();
+        }
+        var count = Insights.Counts.Count(row => row.Query);
+        if (count == _queryCount) return;
+        _queryCount = count;
+        try
+        {
+            var items = await Module.InvokeAsync<QueryTemplate[]>("querySources");
+            _templates = items.DistinctBy(item => item.LocalId).ToDictionary(item => item.LocalId, item => item.Name);
+        }
+        catch (JSException)
+        {
+            _templates.Clear();
+        }
+    }
+
+    private void LoadPolicy()
+    {
+        var policy = Insights.ForGroup(_group);
+        _automatic = policy.Enabled;
+        _rules = [_exclude, _always, _auto];
+        _exclude.Items = policy.Exclude;
+        _always.Items = policy.Always;
+        _auto.Items = policy.Auto;
+        foreach (var list in _rules) list.Pending = false;
+    }
+
+    private Task SavePolicyAsync()
+    {
+        var policy = new CapturePolicy(_group, _automatic, _exclude.Items, _always.Items, _auto.Items);
+        return ChangeAsync(new("policy", _group, policy));
+    }
+
+    private Task CollectAsync(ChangeEventArgs args) => ChangeAsync(new("collect", Enabled: args.Value is true));
+    private Task DeleteAsync(UsageDay row) => ChangeAsync(new("remove", Entry: row));
+    private Task ResetAsync() => ChangeAsync(new("reset"));
+
+    private async Task ChangeAsync(InsightRequest request)
+    {
+        try
+        {
+            _saving = true;
+            await Module.InvokeVoidAsync("updateInsights", request);
+            _confirm = false;
+            Toasts?.Show(Label("insightSaved"));
+        }
+        catch (JSException)
+        {
+            Toasts?.Show(Label("insightFailed"), failed: true);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

@@ -36,9 +36,30 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Localize labels in `wwwroot/_locales/en/messages.json`. See `preferences.spec.ts` and `popup.spec.ts`.
 - **Import and export.** Common `JsonTransferActions` and the import review components handle shared UI.
   Firefox `PreferenceTransfer.razor` coordinates full preferences. See `preferences-transfer.spec.ts`.
+- **Statistics transfer.** Core `Workspace/StatisticsDocument.cs` validates counts and maps identities.
+  Common `StatisticsReview.razor` serves Firefox `Stashes/StatisticsTransfer.razor` and `PreferenceTransfer.razor`.
+  Firefox `scripts/stashes/statistics.ts`, `store.ts` and `preferences.ts` coordinate reviewed writes.
+  See `StatisticsDocumentTests.cs`, `preferences.test.ts`, `statistics.spec.ts` and `stash-transactions.spec.ts`.
+- **[Notes](../how-to-guides/write-investigation-notes.md).** Core `Stashes/Notebook.cs` binds by sequence.
+  `Notebook.Conversion.cs` matches literal values. `Stashes/NoteMacros.cs` defines the live placeholders shared
+  with analysis templates. `Workspace/StashTransaction.cs` checks versions before writes and removals.
+  Firefox `Stashes/NoteFields.cs` maps placeholders to localized descriptions and display order.
+  `Stashes/InvestigationPanel.razor` coordinates saves. `Stashes/NotebookPanel.razor`
+  and `scripts/stashes/notebook.ts` handle the editor. Common `MarkdownPreview.razor` renders encoded text.
+  See `NotebookTests.cs`, `NotebookPanelTests.cs` and `notebook.spec.ts`.
+- **[Analysis templates and bookmarks](outcome-workflows.md).** Core `Templates/OutcomeTemplate.cs` binds reports.
+  `Stashes/Bookmark.cs` validates ordered links. Firefox `Stashes/OutcomePanel.razor`,
+  `Stashes/BookmarkPanel.razor` and `scripts/templates/outcomes.ts` own editing and transfer.
+  Common `TemplateLibrary.razor` shares search, selection and editing actions with query templates.
+  See [Use analysis templates](../how-to-guides/write-an-outcome.md) and `outcomes.spec.ts`.
+- **[Capture statistics](capture-statistics.md).** Core `Workspace/InsightTransaction.cs` counts events.
+  Firefox `scripts/capture/insights.ts` observes fields and `Stashes/CaptureDashboard.razor` manages settings.
+  Common `NameListEditor.razor` serves the dashboard and `Stashes/AlertNames.razor`.
+  See [Configure capture assistance](../how-to-guides/configure-capture-assistance.md),
+  `CaptureInsightsTests.cs`, `capture-insights.spec.ts`, `statistics.spec.ts` and `kibana-persistence.spec.ts`.
 - **Stash commands and expiry.** Core `Stashes/StashCommands.cs` owns eligibility. `Workspace/StashTransaction.cs`
   applies commands and computes the next expiry. Firefox `scripts/stashes/time-settings.ts` validates settings
-  and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashPanel.razor` schedules expiry in the open
+  and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashExpiry.cs` schedules expiry in the open
   sidebar. See `StashTransactionTests.cs`, `StashDispatchTests.cs`, `stash-retention.test.ts` and
   `stash-transactions.spec.ts`. See [transaction flow](../explanation/architecture.md#durable-state-and-capture-flow).
 - **Resume offers.** Core `Stashes/StashResume.cs` resolves a unique match. `Stashes/KibanaAlert.cs`
@@ -53,6 +74,13 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   See `activation-coordinator.test.ts`, `detection.test.ts`, `kibana.test.ts`, `capture.spec.ts`
   and `detected-capture.spec.ts`. The `kibana-persistence.spec.ts` workflow exercises the background message
   handler, C# dispatch and IndexedDB across history changes with a simulated Firefox sender.
+- **Suggestions at the caret.** Firefox `scripts/completion.ts` handles keyboard and pointer choices for
+  query source and Notes. `scripts/caret.ts` measures wrapped text and positions the popup as the editor scrolls.
+  See `query-completion.spec.ts` and `notebook.spec.ts`.
+- **Manual field suggestions.** Core `Stashes/FieldKeys.cs` filters retained keys.
+  Firefox `scripts/capture/field-suggestions.ts` checks the active URL group and source access.
+  `scripts/activation/instrumentation.ts` owns the private prompt. See `field-suggestions.test.ts`,
+  `stash-transactions.spec.ts`, `capture.spec.ts` and `url-gate.spec.ts`.
 - **Query output.** Core `Languages/LanguageRegistry.cs` validates built-in formats for pools and templates.
   `Stashes/CaptureDraft.cs` normalizes declarations for detected fields and manual selections.
   `Templates/TemplateBody.cs` passes the selected category to the formatter for each occurrence.
@@ -65,7 +93,9 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Firefox `scripts/templates/editor.ts` aligns the highlights to the native textarea and
   `scripts/templates/library.ts` reads older records. Core `Templates/TemplateDocument.cs`
   handles both JSON versions.
-  See `languages.spec.ts` and `TemplatePanelTests.cs`.
+  Core `Templates/QueryCompletion.cs` uses `FieldKeys.cs` and the registry provider `ElasticField.cs`.
+  Firefox `scripts/templates/choices.ts` inserts the selected edit in the native textarea.
+  See `languages.spec.ts`, `TemplatePanelTests.cs`, `QueryCompletionTests.cs` and `query-completion.spec.ts`.
 
 Edit Firefox TypeScript in `scripts/`. The build generates `wwwroot/js/` and builds
 `scripts/activation/validate-allowlist.js` from `wwwroot/allowlist-v1.schema.json`.

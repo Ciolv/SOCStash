@@ -35,6 +35,7 @@
       root: Document,
       rules: undefined,
       includeRoot: (tree: ShadowRoot) => boolean,
+      requireUncovered?: boolean,
     ): Candidate[];
     selectionType(element: Element, text: string): string | undefined;
     shownValue(element: HTMLElement): string;
@@ -281,6 +282,160 @@
     };
   }
 
+  type Plan = import("../capture/insights.js").CapturePlan;
+  let plan: Plan | undefined;
+  let clearFields: (() => void) | undefined;
+  let refreshFields: (() => void) | undefined;
+
+  function alertField(item: Candidate) {
+    if (
+      /^(?:kibana\.alert\.rule\.name|alert\.name|alert name)$/iu.test(
+        item.displayKey,
+      )
+    )
+      return true;
+    if (
+      !item.profile ||
+      !/\/app\/security\/(?:alerts|cases|timelines)(?:\/|$)/u.test(
+        location.pathname,
+      )
+    )
+      return false;
+    return /^(?:rule|rule name|rule\.name)$/iu.test(item.displayKey);
+  }
+
+  function rowAlerts(items: Candidate[]) {
+    const rows = new Map<Element, string | undefined>();
+    const names = new Set<string>();
+    for (const item of items) {
+      if (!alertField(item) || item.text.length > 256) continue;
+      names.add(item.text);
+      const row = item.value.closest('tr,[role="row"]');
+      if (row) rows.set(row, rows.has(row) ? undefined : item.text);
+    }
+    return {
+      names: [...names],
+      forField(item: Candidate) {
+        const row = item.value.closest('tr,[role="row"]');
+        return row ? rows.get(row) : undefined;
+      },
+    };
+  }
+
+  function monitorFields(signal: AbortSignal) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let revision = 0;
+    let requested = false;
+    const visible = () => !signal.aborted && !document.hidden && allowed();
+    const changes = new MutationObserver(schedule);
+    const observeTree = (node: Node) =>
+      changes.observe(node, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["hidden", "class", "style", "aria-hidden"],
+      });
+
+    function schedule() {
+      if (!plan?.token || timer !== undefined || !visible()) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        void sample();
+      }, 300);
+    }
+
+    async function sample() {
+      if (!visible() || !plan?.token) return;
+      const detector = scope.socstashDetection as Detector | undefined;
+      if (!detector) return;
+      changes.disconnect();
+      observeTree(document.documentElement);
+      const visibleFields = detector.detectCandidates(
+        document,
+        undefined,
+        (tree) => {
+          if (surfaces.has(tree.host)) return false;
+          observeTree(tree);
+          return true;
+        },
+        true,
+      );
+      const { automatic, token } = plan;
+      const alerts = rowAlerts(visibleFields);
+      const fields: NonNullable<
+        import("../capture/insights.js").Observation["fields"]
+      > = [];
+      for (const item of visibleFields) {
+        if (automatic.includes(item.displayKey) && item.text.length <= 8192) {
+          fields.push({
+            key: item.displayKey,
+            alert: alerts.forField(item),
+            value: item.text,
+            pageTitle: document.title,
+            ...typeFor(item.value, item.rawType),
+          });
+        }
+      }
+      if ((!fields.length && !alerts.names.length) || !visible()) return;
+      const url = location.href;
+      try {
+        const saved = (await browser.runtime.sendMessage({
+          type: "observe-fields",
+          url,
+          token,
+          alerts: alerts.names,
+          fields,
+        })) as Plan | undefined;
+        if (saved?.added && visible() && location.href === url)
+          showStatus(
+            label("automaticSaved").replace("{0}", String(saved.added)),
+            "success",
+          );
+      } catch {
+        // Authorization may have ended while a document was switching.
+      }
+    }
+
+    async function refresh() {
+      requested = true;
+      const turn = ++revision;
+      changes.disconnect();
+      plan = undefined;
+      if (!visible()) return;
+      const url = location.href;
+      try {
+        const next = (await browser.runtime.sendMessage({
+          type: "observe-fields",
+          url,
+        })) as Plan | undefined;
+        if (turn !== revision || location.href !== url || !visible()) return;
+        plan = next;
+        renderHighlights();
+        schedule();
+      } catch {
+        // A permission change invalidates the plan.
+      }
+    }
+
+    refreshFields = () => void refresh();
+    const refocus = () => {
+      if (requested) void refresh();
+    };
+    window.addEventListener("focus", refocus, { signal });
+    window.addEventListener("hashchange", refocus, { signal });
+    document.addEventListener("visibilitychange", refocus, { signal });
+    window.addEventListener("scroll", schedule, { signal, capture: true });
+    window.addEventListener("resize", schedule, { signal });
+    document.addEventListener("input", schedule, { signal, capture: true });
+    signal.addEventListener("abort", () => {
+      changes.disconnect();
+      clearTimeout(timer);
+      refreshFields = undefined;
+      plan = undefined;
+    });
+  }
+
   function renderHighlights() {
     if (!overlay) return;
     const root = overlay.shadowRoot!;
@@ -322,6 +477,10 @@
           "box-shadow:0 0 0 1px light-dark(#fff,#101a17);" +
           `left:${rect.left - inset}px;top:${rect.top - inset}px;` +
           `width:${rect.right - rect.left + 2 * inset}px;height:${rect.bottom - rect.top + 2 * inset}px`;
+        if (plan?.highlight.includes(candidate.displayKey)) {
+          outline.style.borderStyle = "dashed";
+          outline.style.borderColor = "light-dark(#4a3da0,#c6beff)";
+        }
         root.append(outline);
       }
     }
@@ -470,12 +629,12 @@
     if (!allowed()) return;
     const activeGeneration = generation;
     const detector = scope.socstashDetection as Detector | undefined;
-    const current = detector
-      ?.detectCandidates(document, undefined, includeRoot)
-      .find(
-        (item) =>
-          item.label === candidate.label && item.value === candidate.value,
-      );
+    const live =
+      detector?.detectCandidates(document, undefined, includeRoot) ?? [];
+    const current = live.find(
+      (item) =>
+        item.label === candidate.label && item.value === candidate.value,
+    );
     if (
       !current ||
       (candidate.profile &&
@@ -489,6 +648,7 @@
     }
     const draft = {
       key: current.key,
+      alert: rowAlerts(live).forField(current),
       value: current.text,
       sourceUrl: location.href,
       pageTitle: document.title,
@@ -539,6 +699,8 @@
       key.textContent = candidate.displayKey + ":";
       const preview = document.createElement("span");
       preview.append(key, " ", candidate.text);
+      if (plan?.highlight.includes(candidate.displayKey))
+        button.append(label("recommendedField") + " ");
       button.append(preview);
       button.addEventListener("click", (event) => {
         if (!allowed()) return;
@@ -754,7 +916,9 @@
     rect?: DOMRect,
   ) {
     const host = overlayHost();
-    const shadow = host.attachShadow({ mode: "open" });
+    const shadow = host.attachShadow({
+      mode: panel instanceof HTMLFormElement ? "closed" : "open",
+    });
     host.style.colorScheme = scheme;
     panels.add(host);
 
@@ -865,6 +1029,22 @@
       }
 
       h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--brand); }
+      #capture-fields {
+        max-height: min(30vh, 12rem);
+        overflow: auto;
+        overscroll-behavior: contain;
+        border: 1px solid var(--quiet);
+        border-radius: 8px;
+      }
+      #capture-fields [role="option"] {
+        user-select: none;
+        padding: 6px 10px;
+        cursor: pointer;
+        white-space: pre-wrap;
+        unicode-bidi: isolate;
+      }
+      #capture-fields [role="option"]:hover { background: var(--soft); }
+      #capture-fields [aria-selected="true"] { outline: 2px solid var(--brand); outline-offset: -2px; }
       .capture-preview {
         padding: 8px 10px;
         border-radius: 8px;
@@ -940,6 +1120,133 @@
     return host;
   }
 
+  // The input and its active descendant share the prompt's private shadow tree.
+  function fieldList(
+    key: HTMLInputElement,
+    signal: AbortSignal,
+    accept: (name: string) => void,
+  ) {
+    const list = document.createElement("div");
+    list.id = "capture-fields";
+    list.role = "listbox";
+    list.ariaLabel = label("captureFieldName");
+    list.hidden = true;
+    key.role = "combobox";
+    key.ariaAutoComplete = "list";
+    key.ariaExpanded = "false";
+    key.setAttribute("aria-controls", list.id);
+    let version = 0;
+    let active = -1;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let confirming = false;
+
+    function clear() {
+      version++;
+      clearTimeout(timer);
+      active = -1;
+      confirming = false;
+      list.hidden = true;
+      list.replaceChildren();
+      key.ariaExpanded = "false";
+      key.removeAttribute("aria-activedescendant");
+    }
+    clearFields = clear;
+    signal.addEventListener("abort", () => {
+      clear();
+      clearFields = undefined;
+    });
+    key.addEventListener("blur", clear, { signal });
+    key.addEventListener("compositionstart", clear, { signal });
+
+    function request(choice?: string) {
+      const prefix = key.value;
+      const sourceUrl = location.href;
+      clear();
+      if (!prefix.trim() || !allowed() || key.readOnly) return;
+      const ticket = version;
+      confirming = choice !== undefined;
+      function current() {
+        return (
+          ticket === version &&
+          !signal.aborted &&
+          allowed() &&
+          location.href === sourceUrl &&
+          key.matches(":focus") &&
+          key.value === prefix &&
+          !key.readOnly
+        );
+      }
+      async function lookup() {
+        try {
+          if (!current()) return;
+          const names: unknown = await browser.runtime.sendMessage({
+            type: "field-suggestions",
+            prefix,
+            sourceUrl,
+          });
+          if (!current() || !Array.isArray(names) || !names.length) return;
+          if (choice !== undefined) {
+            if (names.includes(choice)) accept(choice);
+            return;
+          }
+          for (const name of names) {
+            const option = document.createElement("div");
+            option.role = "option";
+            option.ariaSelected = "false";
+            option.id = "field-choice-" + list.childElementCount;
+            option.textContent = name;
+            option.addEventListener("mousedown", (event) =>
+              event.preventDefault(),
+            );
+            option.addEventListener("click", (event) => {
+              if (event.isTrusted && current()) request(name);
+            });
+            list.append(option);
+          }
+          list.hidden = false;
+          key.ariaExpanded = "true";
+        } catch {
+          // A failed suggestion request must never block free entry.
+        } finally {
+          if (ticket === version) confirming = false;
+        }
+      }
+      if (confirming) void lookup();
+      else timer = setTimeout(() => void lookup(), 90);
+    }
+
+    function handle(event: KeyboardEvent) {
+      if (list.hidden) return confirming && event.key === "Enter";
+      const items = list.children;
+      if (event.key === "Escape") clear();
+      else if (event.key === "Enter" && active !== -1)
+        request(items[active].textContent!);
+      else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey)
+          return false;
+        const down = event.key === "ArrowDown";
+        if (active !== -1) items[active].ariaSelected = "false";
+        if (active === -1) active = down ? 0 : items.length - 1;
+        else active = (active + (down ? 1 : -1) + items.length) % items.length;
+        const item = items[active];
+        item.ariaSelected = "true";
+        key.setAttribute("aria-activedescendant", item.id);
+        item.scrollIntoView({ block: "nearest" });
+      } else {
+        if (
+          event.key === "Home" ||
+          event.key === "End" ||
+          event.key === "ArrowLeft" ||
+          event.key === "ArrowRight"
+        )
+          clear();
+        return false;
+      }
+      return true;
+    }
+    return { list, request, handle, clear };
+  }
+
   function renderPrompt(
     value: string,
     rect: DOMRect,
@@ -982,7 +1289,11 @@
     if (tooLarge) error.textContent = label("captureValueTooLarge");
     const actions = document.createElement("footer");
     actions.append(cancel, save);
-    prompt.append(heading, preview, field, error, actions);
+    const fields = fieldList(key, events.signal, (name) => {
+      enteredKey = key.value = name;
+      error.textContent = "";
+    });
+    prompt.append(heading, preview, field, fields.list, error, actions);
     const host = mountCapture(prompt, events.signal, rect);
 
     function close() {
@@ -1004,7 +1315,10 @@
         if (!allowed()) return;
         if (event.isTrusted) {
           enteredKey = key.value;
-          if (!tooLarge) error.textContent = "";
+          if (!tooLarge) {
+            error.textContent = "";
+            if (!(event as InputEvent).isComposing) fields.request();
+          }
         }
       },
       options,
@@ -1014,12 +1328,13 @@
       (event) => {
         if (!allowed()) return;
         event.stopPropagation();
-        if (event.isTrusted && event.key === "Escape" && !pending) close();
-        if (
-          event.isTrusted &&
-          event.key === "Enter" &&
-          event.composedPath()[0] === key
-        ) {
+        if (event.isComposing || !event.isTrusted) return;
+        if (event.target === key && fields.handle(event)) {
+          event.preventDefault();
+          return;
+        }
+        if (event.key === "Escape" && !pending) close();
+        if (event.key === "Enter" && event.composedPath()[0] === key) {
           event.preventDefault();
           submit();
         }
@@ -1065,6 +1380,7 @@
 
     function sendCapture(trimmedKey: string) {
       if (!allowed()) return;
+      fields.clear();
       pending = true;
       prompt.ariaBusy = "true";
       save.textContent = label("captureSaving");
@@ -1120,6 +1436,7 @@
       listeners = new AbortController();
       toasts = createToastStack(listeners.signal);
       listenForSelection(listeners.signal);
+      monitorFields(listeners.signal);
     }
   }
 
@@ -1337,6 +1654,10 @@
   scope.socstashCapture = {
     setTheme,
     setPosition,
+    refreshFields() {
+      clearFields?.();
+      refreshFields?.();
+    },
     start(check: () => boolean) {
       allowed = check;
       if (!allowed()) return;

@@ -17,7 +17,7 @@ public sealed partial class TemplatePanel
     private TransferNotice.Result? _transferSuccess;
     private string? _settingsError;
     private readonly HashSet<QueryTemplate> _selected = [];
-    private ElementReference _selectAll;
+    private TemplateLibrary<QueryTemplate>? _rows;
     private bool _mixed;
     private bool ShowingLibrary => !_editing && _deleting.Length == 0 && _review is null;
     private bool AllSelected => _selected.Count > 0 && _selected.Count == _library.Items.Length;

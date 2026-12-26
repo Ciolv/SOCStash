@@ -44,6 +44,19 @@ type. If a Discover or Timeline column lacks a type icon, try expanding a result
 [templates](use-query-templates.md#check-how-values-will-appear) quote the value.
 Copying a value directly from the sidebar always keeps its text unchanged.
 
+## Reuse a field name
+
+Select text on an enabled page and press **Ctrl+Shift+X**. Start typing in **Field name**.
+If the page and active stash belong to the same configured URL group, up to ten matching field names
+from saved stashes in that group appear. Suggestions contain only names, even with collection paused.
+
+- Click a name or highlight it with **↑** or **↓** and press **Enter** to insert it.
+  Check the name, then press **Enter** again to save.
+- To use your own spelling, press **Escape** to close the list and continue typing.
+  **Enter** saves your text when no name is highlighted. **Escape** with the list closed cancels capture.
+
+![Field name suggestions with source.port highlighted](../images/user/field-suggestions.png)
+
 ## Copy, edit or remove a captured field
 
 Click a name or value to copy it. **Copy pair** copies both as `name: value`.

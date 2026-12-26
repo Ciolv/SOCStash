@@ -1,0 +1,214 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+@using SOCStash.Core.Stashes
+@inherits WorkflowPanel
+
+<details class="workspace-only workflow bookmark-panel">
+    <summary>@T("bookmarkTitle") (@Active.Bookmarks.Length)</summary>
+    <fieldset disabled="@Busy">
+        <legend class="sr-only">@T("bookmarkTitle")</legend>
+        @if (Error is not null)
+        {
+            <SettingsError Heading="@T("settingsError")" Message="@Error" />
+        }
+        @if (_expected is not null)
+        {
+            @if (_index < 0)
+            {
+                <label>@T("bookmarkUrl")
+                    <input @ref="_urlField" type="url" @bind="_url" @bind:event="oninput" />
+                </label>
+            }
+            else
+            {
+                <small>@_url</small>
+            }
+            @if (_index >= 0 || Saved.Prompt)
+            {
+                <label>@T("bookmarkName")
+                    <input @ref="_nameField" @bind="_name" @bind:event="oninput" />
+                </label>
+            }
+            <div class="workflow-actions">
+                <button type="button" class="primary" @onclick="Save">@T("bookmarkSave")</button>
+                <button type="button" @onclick="Cancel">@T("tplCancel")</button>
+            </div>
+        }
+        else
+        {
+            <div class="workflow-actions">
+                <button type="button" class="primary" @onclick="Current">@T("bookmarkCurrent")</button>
+                <button type="button" @onclick="() => Begin(-1)">@T("bookmarkManual")</button>
+            </div>
+            <ol>
+                @foreach (var entry in Active.Bookmarks.Select((item, index) => (item, index)))
+                {
+                    var (item, index) = entry;
+                    var label = item.Name ?? item.Url;
+                    <li @key="item.Url">
+                        <button type="button" class="bookmark-link" title="@item.Url"
+                                aria-label="@($"{T("bookmarkOpen")} {label}")" @onclick="() => Open(item)">
+                            @label <Icon Name="external-link" />
+                        </button>
+                        <div class="workflow-actions">
+                            <button type="button" class="icon-button"
+                                    aria-label="@($"{T("bookmarkUp")} {label}")" disabled="@(index == 0)"
+                                    title="@T("bookmarkUp")" @onclick="() => Move(index, -1)">
+                                <Icon Name="arrow-up" />
+                            </button>
+                            <button type="button" class="icon-button"
+                                    aria-label="@($"{T("bookmarkDown")} {label}")"
+                                    disabled="@(index == Active.Bookmarks.Length - 1)"
+                                    title="@T("bookmarkDown")" @onclick="() => Move(index, 1)">
+                                <Icon Name="arrow-down" />
+                            </button>
+                            <button type="button" class="icon-button"
+                                    aria-label="@($"{T("bookmarkRename")} {label}")"
+                                    title="@T("bookmarkRename")" @onclick="() => Begin(index)">
+                                <Icon Name="pencil" />
+                            </button>
+                            <button type="button" class="danger icon-button"
+                                    aria-label="@($"{T("bookmarkRemove")} {label}")"
+                                    title="@T("bookmarkRemove")" @onclick="() => Remove(index)">
+                                <Icon Name="trash" />
+                            </button>
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+    </fieldset>
+</details>
+
+<section class="workflow bookmark-settings" aria-labelledby="bookmark-title">
+    <h2 id="bookmark-title">@T("bookmarkTitle")</h2>
+    <label class="workflow-check">
+        <input type="checkbox" disabled="@Busy" aria-describedby="bookmark-prompt-info"
+               @bind:get="Saved.Prompt" @bind:set="Preference" /> @T("bookmarkPrompt")
+    </label>
+    <small id="bookmark-prompt-info">@T("bookmarkPromptInfo")</small>
+    @if ((_preferenceError ?? (Busy ? Error : null)) is { } problem)
+    {
+        <SettingsError Heading="@T("settingsError")" Message="@problem" />
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Func<Guid, BookmarkEdit, Task<bool>> SaveBookmarks { get; set; } = null!;
+    private string _url = "", _name = "";
+    private ElementReference _urlField, _nameField;
+    private bool _focusEditor;
+    private int _index;
+    private Stash? _expected;
+    private Guid _id;
+
+    protected override void OnParametersSet()
+    {
+        if (_id != Active.Id) Cancel();
+        _id = Active.Id;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusEditor || _expected is null || Busy) return;
+        _focusEditor = false;
+        var field = _index >= 0 || (_url.Length > 0 && Saved.Prompt) ? _nameField : _urlField;
+        try { await field.FocusAsync(); }
+        catch (JSException) { /* The sidebar closed. */ }
+    }
+
+    private void Cancel()
+    {
+        _focusEditor = false;
+        _expected = null;
+        Error = null;
+    }
+
+    private void Begin(int index, Bookmark? current = null)
+    {
+        Error = null;
+        _expected = Active;
+        _focusEditor = true;
+        _index = index;
+        var item = index < 0 ? current : Active.Bookmarks[index];
+        _url = item?.Url ?? "";
+        _name = item?.Name ?? "";
+    }
+
+    private string? _preferenceError;
+
+    protected override void LibraryChanged() => _preferenceError = null;
+
+    private Task Preference(bool prompt) => Run(async () =>
+    {
+        _preferenceError = null;
+        if (await Update(Saved.Revision, prompt: prompt))
+            Toasts?.Show(T("bookmarkStored"));
+        else
+            _preferenceError = Error;
+        Error = null;
+    });
+
+    private Task Current() => Run(async () =>
+    {
+        var original = Active.Id;
+        Bookmark? current;
+        try { current = await Module.InvokeAsync<Bookmark?>("currentLink"); }
+        catch (JSException) { current = null; }
+        if (original != Active.Id) return;
+        if (current is not { Valid: true })
+        {
+            Begin(-1);
+            Error = T("bookmarkUnavailable");
+            return;
+        }
+        Begin(-1, current);
+        if (!Saved.Prompt) await Submit();
+    });
+
+    private Task Save() => Run(Submit);
+
+    private async Task Submit()
+    {
+        if (_expected is not { } expected) return;
+        var name = _index < 0 && !Saved.Prompt ? "" : _name.Trim();
+        var item = new Bookmark(_url.Trim(), name.Length > 0 ? name : null);
+        if (!item.Valid) { Error = T("bookmarkInvalid"); return; }
+        if (_index < 0 && expected.Bookmarks.Any(other => other.Url == item.Url))
+        {
+            Error = T("bookmarkDuplicate");
+            return;
+        }
+        var next = expected.Bookmarks.ToList();
+        if (_index < 0) next.Add(item);
+        else next[_index] = item;
+        await Commit(expected, [.. next]);
+    }
+
+    private Task Move(int index, int delta) => Run(() =>
+    {
+        var next = Active.Bookmarks.ToArray();
+        (next[index], next[index + delta]) = (next[index + delta], next[index]);
+        return Commit(Active, next);
+    });
+
+    private Task Remove(int index) => Run(() =>
+        Commit(Active, Active.Bookmarks.Where((_, i) => i != index).ToArray()));
+
+    private async Task Commit(Stash stash, Bookmark[] next)
+    {
+        if (await SaveBookmarks(stash.Id, new(stash.Bookmarks, next)))
+        {
+            Cancel();
+            Toasts?.Show(T("bookmarkDone"));
+        }
+        else Error = T("bookmarkChanged");
+    }
+
+    private Task Open(Bookmark item) => Run(async () =>
+    {
+        if (!item.Valid) { Error = T("bookmarkInvalid"); return; }
+        try { await Module.InvokeVoidAsync("openLink", item.Url); }
+        catch (JSException) { Error = T("bookmarkFailure"); }
+    });
+}

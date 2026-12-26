@@ -1,0 +1,126 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+@using SOCStash.Core.Templates
+@using SOCStash.Core.Workspace
+
+<section class="statistics-transfer review-container" aria-labelledby="statistics-title">
+    <h3 id="statistics-title">@Label("statisticsTitle")</h3>
+    <div class="transfer-panel">
+        <p id="statistics-privacy">@Label("statisticsPrivacy")</p>
+        <JsonTransferActions InputId="statistics-file" DescribedBy="statistics-privacy"
+                             ImportLabel="@Label("statisticsImport")" ExportLabel="@Label("statisticsExport")"
+                             Disabled="_busy" Import="Read" Export="Export" />
+    </div>
+    @if (_error is not null)
+    {
+        <SettingsError Heading="@Label("settingsError")" Message="@_error" />
+    }
+    <TransferNotice Success="_success" Status="@_status" />
+    @if (_review is { } review)
+    {
+        <ImportReview Labels="_labels" ApplyLabel="@Label("statisticsApply")" Busy="_busy"
+                      Ready="_accepted" Cancel="Cancel" Confirm="Confirm">
+            <StatisticsReview Labels="_labels" Saved="review.Current.Insights.Counts.Length"
+                              Incoming="review.Rows.Length" @bind-Accepted="_accepted" />
+        </ImportReview>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
+    [Parameter, EditorRequired] public IJSObjectReference Module { get; set; } = default!;
+    public sealed record Snapshot(string Stamp, CaptureInsights Insights, QueryTemplate[] Items,
+        Dictionary<string, string> Groups, string? Text)
+    {
+        public string Export() => StatisticsDocument.Export(Insights, Today, Items);
+    }
+
+    private sealed record Review(Snapshot Current, string Source, UsageDay[] Rows);
+    private Dictionary<string, string> _labels = [];
+    private Review? _review;
+    private bool _accepted, _busy;
+    private string? _error, _status;
+    private TransferNotice.Result? _success;
+
+    internal static readonly string[] Keys =
+    [
+        .. StatisticsReview.Keys, "statisticsImport", "statisticsExport", "statisticsPrivacy", "statisticsApply",
+        "statisticsInvalid", "statisticsDone", "statisticsFailed", "prefReview", "tplCancel", "settingsError",
+        "sitesDownload", "prefStale", "prefNewer"
+    ];
+
+    internal static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    protected override void OnParametersSet() =>
+        _labels = Keys.ToDictionary(key => key, Label);
+
+    private async Task<T> Call<T>(string method, params object?[] args)
+    {
+        try { return await Module.InvokeAsync<T>(method, args); }
+        catch (JSException ex) { throw new InvalidOperationException(Label("statisticsFailed"), ex); }
+    }
+
+    private async Task Run(Func<Task> action)
+    {
+        if (_busy) return;
+        _busy = true;
+        _error = _status = null;
+        _success = null;
+        try { await action(); }
+        catch (InvalidOperationException)
+        {
+            _error = Label("statisticsFailed");
+        }
+        finally { _busy = false; }
+    }
+
+    private Task Export() => Run(async () =>
+    {
+        var current = await Call<Snapshot>("statisticsSnapshot");
+        await Call<object?>("exportStatistics", current.Export());
+        _success = new(Label("sitesDownload"));
+    });
+
+    private Task Read(ElementReference file) => Run(async () =>
+    {
+        Cancel();
+        var current = await Call<Snapshot?>("readStatistics", file);
+        if (current?.Text is { } text) Show(current, text);
+    });
+
+    private void Cancel()
+    {
+        _review = null;
+        _accepted = false;
+        _status = _error = null;
+    }
+
+    private void Show(Snapshot current, string text)
+    {
+        var rows = StatisticsDocument.Read(text, Today, current.Items, current.Groups);
+        if (rows is null)
+        {
+            _error = StatisticsDocument.IsNewer(text)
+                ? string.Format(Label("prefNewer"), "/schemaVersion")
+                : Label("statisticsInvalid");
+            return;
+        }
+        _review = new(current, text, rows);
+    }
+
+    private Task Confirm() => Run(async () =>
+    {
+        if (!_accepted || _review is not { } review) return;
+        var changed = await Call<Snapshot?>("replaceStatistics", review.Current.Stamp, review.Rows);
+        Cancel();
+        if (changed is not null)
+        {
+            Show(changed, review.Source);
+            _status = Label("prefStale");
+            return;
+        }
+        _success = new(Label("statisticsDone"));
+    });
+}

@@ -1,0 +1,25 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<section class="transfer-panel statistics-review">
+    <ReviewHeading Symbol="layers" Title="@(Labels["statisticsTitle"])" />
+    <p>@string.Format(Labels["statisticsRows"], Saved, Incoming)</p>
+    <div class="warning">
+        <p>@Labels[Incoming == 0 ? "statisticsClear" : "statisticsReplace"]</p>
+        <label class="review-ack">
+            <input type="checkbox" @bind:get="Accepted" @bind:set="AcceptedChanged.InvokeAsync" />
+            @Labels["statisticsAck"]
+        </label>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Dictionary<string, string> Labels { get; set; } = [];
+    [Parameter] public int Saved { get; set; }
+    [Parameter] public int Incoming { get; set; }
+    [Parameter] public bool Accepted { get; set; }
+    [Parameter] public EventCallback<bool> AcceptedChanged { get; set; }
+
+    public static IEnumerable<string> Keys =>
+        ["statisticsTitle", "statisticsRows", "statisticsClear", "statisticsReplace", "statisticsAck"];
+}

@@ -1,0 +1,72 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<div class="name-list" role="group" aria-labelledby="@Id">
+    <label id="@Id" for="@(Id + "-input")">@Title</label>
+    @if (Items.Length > 0)
+    {
+        <ul>
+            @foreach (var item in Items)
+            {
+                var remove = $"{RemoveLabel} {item}";
+                <li @key="item">
+                    <span>@item</span>
+                    <button class="icon-button danger" type="button" aria-label="@remove" title="@remove"
+                            @onclick="() => RemoveAsync(item)">
+                        <Icon Name="trash" />
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+    <form @onsubmit="AddAsync" @onsubmit:preventDefault>
+        <input id="@(Id + "-input")" @ref="_input" autocomplete="off" spellcheck="false"
+               aria-invalid="@(Error is null ? "false" : "true")" aria-describedby="@(Id + "-feedback")"
+               @bind:get="_draft" @bind:set="SetDraftAsync" @bind:event="oninput" />
+        <button type="submit" aria-label="@($"{AddLabel} · {Title}")"
+                disabled="@(Error is not null || Name.Length == 0)">
+            <Icon Name="plus" /> @AddLabel
+        </button>
+    </form>
+    <small id="@(Id + "-feedback")" role="status">@Error</small>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string AddLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string RemoveLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string DuplicateLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string InvalidLabel { get; set; } = "";
+    [Parameter, EditorRequired] public int MaxLength { get; set; }
+    [Parameter, EditorRequired] public string[] Items { get; set; } = [];
+    [Parameter] public EventCallback<string[]> ItemsChanged { get; set; }
+    [Parameter] public EventCallback<bool> PendingChanged { get; set; }
+
+    private ElementReference _input;
+    private string _draft = "";
+    private string Name => _draft.Trim();
+    private string? Error => Name.Length > MaxLength || Name.Any(char.IsControl) ? InvalidLabel :
+        Items.Contains(Name, StringComparer.Ordinal) ? DuplicateLabel : null;
+
+    private Task SetDraftAsync(string value)
+    {
+        _draft = value;
+        return PendingChanged.InvokeAsync(Name.Length > 0);
+    }
+
+    private async Task AddAsync()
+    {
+        if (Name.Length == 0 || Error is not null) return;
+        var name = Name;
+        await SetDraftAsync("");
+        await ItemsChanged.InvokeAsync([.. Items, name]);
+        await _input.FocusAsync();
+    }
+
+    private async Task RemoveAsync(string item)
+    {
+        await ItemsChanged.InvokeAsync([.. Items.Where(name => name != item)]);
+        await _input.FocusAsync();
+    }
+}

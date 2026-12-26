@@ -6,21 +6,29 @@ namespace SOCStash.Core.Templates;
 
 public enum ConflictAction { Undecided, Ignore, Rename, Replace }
 
-public sealed class ImportRow(QueryTemplate source, QueryTemplate? target)
+public interface ITemplate<T>
 {
-    public QueryTemplate Source { get; } = source;
-    public QueryTemplate? Target { get; } = target;
+    string Name { get; }
+    T Renamed(string name);
+    bool SameBodies(T other);
+}
+
+public sealed class ImportRow<T>(T source, T? target) where T : class, ITemplate<T>
+{
+    public T Source { get; } = source;
+    public T? Target { get; } = target;
     public bool Conflict => Target is not null && !Duplicate;
     public bool Duplicate => Target is not null && Target.SameBodies(Source);
     public ConflictAction Decision { get; set; }
     public string Rename { get; set; } = source.Name;
 }
 
-public sealed class TemplateReview(QueryTemplate[] library, QueryTemplate[] incoming)
+public class ImportPlan<T>(T[] library, T[] incoming) where T : class, ITemplate<T>
 {
-    private readonly QueryTemplate[] _library = library;
-    public ImportRow[] Rows { get; } = incoming.Select(item =>
-        new ImportRow(item, library.FirstOrDefault(saved => QueryTemplate.SameName(item.Name, saved.Name)))).ToArray();
+    private readonly T[] _library = library;
+    public ImportRow<T>[] Rows { get; } = incoming.Select(item =>
+        new ImportRow<T>(item,
+            library.FirstOrDefault(saved => QueryTemplate.SameName(item.Name, saved.Name)))).ToArray();
 
     public int Additions => Rows.Count(row => row.Target is null || row.Decision == ConflictAction.Rename);
     public int Replacements => Rows.Count(row => row.Decision == ConflictAction.Replace);
@@ -29,12 +37,29 @@ public sealed class TemplateReview(QueryTemplate[] library, QueryTemplate[] inco
     public int Conflicts => Rows.Count(row => row.Conflict);
     public bool Ready => Rows.All(row => !row.Conflict || row.Decision != ConflictAction.Undecided && ValidRename(row));
 
-    public bool ValidRename(ImportRow row) => row.Decision != ConflictAction.Rename ||
+    public bool ValidRename(ImportRow<T> row) => row.Decision != ConflictAction.Rename ||
         QueryTemplate.ValidName(row.Rename) &&
         !_library.Any(saved => QueryTemplate.SameName(saved.Name, row.Rename)) &&
         !Rows.Any(other => other != row && QueryTemplate.SameName(row.Rename,
             other.Decision == ConflictAction.Rename ? other.Rename : other.Source.Name));
 
+    public T[] Result()
+    {
+        if (!Ready) throw new InvalidOperationException();
+        var result = _library.ToList();
+        foreach (var row in Rows)
+        {
+            if (row.Target is null) result.Add(row.Source);
+            else if (row.Decision == ConflictAction.Replace) result[result.IndexOf(row.Target)] = row.Source;
+            else if (row.Decision == ConflictAction.Rename) result.Add(row.Source.Renamed(row.Rename.Trim()));
+        }
+        return [.. result];
+    }
+}
+
+public sealed class TemplateReview(QueryTemplate[] library, QueryTemplate[] incoming)
+    : ImportPlan<QueryTemplate>(library, incoming)
+{
     public TemplateReview Refresh(QueryTemplate[] saved)
     {
         var next = new TemplateReview(saved, Rows.Select(row => row.Source).ToArray());
@@ -47,18 +72,5 @@ public sealed class TemplateReview(QueryTemplate[] library, QueryTemplate[] inco
         foreach (var row in next.Rows.Where(row => !next.ValidRename(row)).ToArray())
             row.Decision = ConflictAction.Undecided;
         return next;
-    }
-
-    public QueryTemplate[] Result()
-    {
-        if (!Ready) throw new InvalidOperationException();
-        var result = _library.ToList();
-        foreach (var row in Rows)
-        {
-            if (row.Target is null) result.Add(row.Source);
-            else if (row.Decision == ConflictAction.Replace) result[result.IndexOf(row.Target)] = row.Source;
-            else if (row.Decision == ConflictAction.Rename) result.Add(row.Source with { Name = row.Rename.Trim() });
-        }
-        return [.. result];
     }
 }

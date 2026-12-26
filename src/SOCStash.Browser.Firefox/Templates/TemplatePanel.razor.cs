@@ -17,6 +17,9 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     [Parameter, EditorRequired] public Stash Active { get; set; } = default!;
     [Parameter, EditorRequired] public LanguageContext Language { get; set; } = default!;
     [Parameter, EditorRequired] public Func<Task<LanguageContext>> ReadLanguage { get; set; } = default!;
+    [Parameter] public CaptureInsights? Insights { get; set; }
+    [Parameter] public string? GroupId { get; set; }
+    [Parameter] public string[] KeySuggestions { get; set; } = [];
     [Parameter] public RenderFragment? LanguageSelector { get; set; }
     [Parameter] public EventCallback OpenSettings { get; set; }
     [Inject] private IJSRuntime Js { get; set; } = default!;
@@ -30,8 +33,8 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private static readonly string[] TextKeys =
     [
         "tplTitle", "tplEmpty", "tplEmptyPool", "tplNoMatch", "tplSettings", "tplLibrary", "tplEdit", "tplDelete",
-        "tplNew", "tplName", "tplLanguage", "tplChoose", "tplBody", "tplHint", "tplSave", "tplCancel",
-        "tplVersions", "tplConfigured", "tplRemoveVersion", "tplVersionsRemoved",
+        "tplNew", "tplName", "tplLanguage", "tplChoose", "tplBody", "tplHint", "tplChoices", "tplSave",
+        "tplCancel", "tplVersions", "tplConfigured", "tplRemoveVersion", "tplVersionsRemoved",
         "tplConfirmVersions", "tplPickLanguage", "tplCopyLanguage", "tplWarnings",
         "tplLocation", "tplSaveAnyway", "tplQueryUnclosed", "tplQueryDelimiter",
         "tplQueryOperand", "tplQueryOperator", "tplQuerySource", "tplQueryCommand",
@@ -43,7 +46,8 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         "tplFile", "tplNewer", "tplInvalid", "tplImported", "tplStale", "tplRemoved", "tplWriteError", "tplReadError",
         "tplChanged", "tplIneligible", "tplFormat", "tplBlank", "tplCopied", "tplMissing", "tplRejected",
         "tplExportError", "sitesDownload", "prefCounts", "prefReview", "settingsError",
-        "tplSuccess", "tplZero", "tplSearch", "tplFrequent", "tplResults", "tplNoResults", "tplLibrarySearch", "tplMore"
+        "tplSuccess", "tplZero", "tplSearch", "tplFrequent", "tplSuggested",
+        "tplResults", "tplNoResults", "tplLibrarySearch", "tplMore"
     ];
     private Dictionary<string, string> _strings = [];
     private string L(string key) => _strings.GetValueOrDefault(key, key);
@@ -57,13 +61,13 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private readonly Dictionary<QueryTemplate, int> _copies = [];
     private string _search = "";
     private string _libraryFilter = "";
-    private int _limit = 10;
-    private IEnumerable<QueryTemplate> Filtered => Sorted.Where(item =>
-        item.Name.Contains(_libraryFilter.Trim(), StringComparison.OrdinalIgnoreCase));
+    private bool Grouped => GroupId is { Length: > 0 } and not "ungrouped";
 
     private QueryTemplate[] Discover()
     {
         var term = _search.Trim();
+        if (term.Length == 0 && Grouped && GroupId is { } group)
+            return QueryRecommendations.Suggest(Eligible, Language, Active, Insights, group);
         if (term.Length == 0)
             return Eligible.OrderByDescending(item => _copies.GetValueOrDefault(item)).Take(3).ToArray();
 
@@ -92,11 +96,11 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         if (_editing) await SetupEditorAsync();
         if (!ShowingLibrary) _mixed = false;
         var mixed = _selected.Count > 0 && !AllSelected;
-        if (ShowingLibrary && _module is not null && _mixed != mixed)
+        if (ShowingLibrary && _module is not null && _rows is not null && _mixed != mixed)
         {
             try
             {
-                await _module.InvokeVoidAsync("setIndeterminate", _selectAll, mixed);
+                await _module.InvokeVoidAsync("setIndeterminate", _rows.Selection, mixed);
                 _mixed = mixed;
             }
             catch (JSException)
@@ -297,10 +301,22 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         try
         {
             await _module!.InvokeVoidAsync("writePairText", text);
-            _copies[item] = _copies.GetValueOrDefault(item) + 1;
+            if (!Grouped) _copies[item] = _copies.GetValueOrDefault(item) + 1;
             _notice = F("tplCopied", item.Name);
             if (missing.Length > 0) _notice += " " + F("tplMissing", string.Join(", ", missing));
             Toasts?.Show(_notice);
+            if (GroupId is { Length: > 0 } group && group != "ungrouped" && Insights?.Enabled != false)
+            {
+                try
+                {
+                    await _module!.InvokeVoidAsync("updateInsights",
+                        new InsightRequest("query", group, Key: item.LocalId), request.Initial.Id);
+                }
+                catch (JSException)
+                {
+                    // Recording usage must never turn a completed clipboard write into a failed copy.
+                }
+            }
         }
         catch (JSException)
         {

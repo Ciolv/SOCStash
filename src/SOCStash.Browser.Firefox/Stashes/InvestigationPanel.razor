@@ -1,0 +1,41 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+
+<OutcomePanel Active="Active" ActiveName="@ActiveName"
+              Groups="@Groups.Where(g => g.Pattern.Length > 0).ToArray()"
+              GroupPattern="@(Groups.FirstOrDefault(g => g.Id == GroupId)?.Pattern)"
+              SaveNotes="SaveNotesAsync" />
+<NotebookPanel Active="Active" ActiveName="@ActiveName" Label="Label" Module="Module" SaveNotes="SaveNotesAsync" />
+<BookmarkPanel Active="Active" SaveBookmarks="SaveBookmarksAsync" />
+
+@code {
+    [Parameter, EditorRequired] public Stash Active { get; set; } = null!;
+    [Parameter, EditorRequired] public string ActiveName { get; set; } = "";
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = null!;
+    [Parameter, EditorRequired] public IJSObjectReference Module { get; set; } = null!;
+    [Parameter, EditorRequired] public StashPanel.Group[] Groups { get; set; } = [];
+    [Parameter, EditorRequired] public string GroupId { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback Refreshed { get; set; }
+
+    private Task<bool> SaveNotesAsync(Stash expected, Notebook note) =>
+        SaveInvestigationAsync("saveNotes", expected.Id.ToString(), expected.NoteVersion, note);
+
+    private Task<bool> SaveBookmarksAsync(Guid id, BookmarkEdit bookmarks) =>
+        SaveInvestigationAsync("saveBookmarks", id.ToString(), bookmarks);
+
+    private async Task<bool> SaveInvestigationAsync(string action, params object[] args)
+    {
+        try
+        {
+            var result = await Module.InvokeAsync<StashPanel.Snapshot?>(action, args);
+            await Refreshed.InvokeAsync();
+            return result?.Status == "Saved";
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+}

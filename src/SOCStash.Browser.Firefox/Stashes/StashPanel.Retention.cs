@@ -16,7 +16,7 @@ public partial class StashPanel
     private string? _retentionError;
     private TransferNotice.Result? _retentionSuccess;
     private bool _retentionDirty;
-    private CancellationTokenSource? _expiryRefresh;
+    private readonly StashExpiry _expiry = new();
 
     private string[] RemoveUnavailableStashControls(StashState state)
     {
@@ -45,39 +45,6 @@ public partial class StashPanel
         }
 
         return removed.Select(id => id.ToString()).ToArray();
-    }
-
-    private void ScheduleExpiry(DateTimeOffset? expiresAt)
-    {
-        StopExpiryRefresh();
-        if (expiresAt is not { } deadline) return;
-
-        _expiryRefresh = new CancellationTokenSource();
-        var lifetime = _expiryRefresh.Token;
-        // The last instant of the configured duration is still eligible.
-        var delay = deadline - Clock.GetUtcNow() + TimeSpan.FromMilliseconds(1);
-        var milliseconds = Math.Clamp(delay.TotalMilliseconds, 1, TimeSpan.FromDays(1).TotalMilliseconds);
-        _ = RefreshAtExpiryAsync(TimeSpan.FromMilliseconds(milliseconds), lifetime);
-    }
-
-    private async Task RefreshAtExpiryAsync(TimeSpan delay, CancellationToken lifetime)
-    {
-        try
-        {
-            await Task.Delay(delay, Clock, lifetime);
-            if (!lifetime.IsCancellationRequested) await InvokeAsync(RefreshStashes);
-        }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
-        {
-            // A newer snapshot or a closed sidebar replaces this deadline.
-        }
-    }
-
-    private void StopExpiryRefresh()
-    {
-        _expiryRefresh?.Cancel();
-        _expiryRefresh?.Dispose();
-        _expiryRefresh = null;
     }
 
     private static string PinControlId(Guid id) => $"pin-{id}";

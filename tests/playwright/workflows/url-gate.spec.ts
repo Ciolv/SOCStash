@@ -33,7 +33,8 @@ test("only the current authorized route can start capture, scan or submit", asyn
           onDisconnect: { addListener() {} },
           postMessage() {},
         }),
-        sendMessage: async () => {
+        sendMessage: async (request: { type: string }) => {
+          if (request.type === "field-suggestions") return [];
           fixture.writes++;
           return { status: "Saved" };
         },
@@ -86,8 +87,9 @@ test("only the current authorized route can start capture, scan or submit", asyn
   await check();
   await page.locator("#ip").selectText();
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
-  await input.fill("source");
+  const input = page.locator("html > div:focus");
+  await expect(input).toHaveCount(1);
+  await page.keyboard.insertText("source");
   await page.evaluate(() => history.pushState({}, "", "/private"));
   await page.keyboard.press("Enter");
   await expect(input).toHaveCount(0);

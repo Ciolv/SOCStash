@@ -23,6 +23,8 @@ public sealed partial class TemplatePanel
     private bool _focusWarning;
     private IJSObjectReference? _editor;
     private bool _plainText;
+    private string[] _editorKeys = [];
+    private string? _editorGroup;
 
     private static string Label(string id) => Languages.GetValueOrDefault(id, id);
 
@@ -59,6 +61,12 @@ public sealed partial class TemplatePanel
         _drafts.Remove(_languageId);
     }
 
+    [JSInvokable]
+    public QueryCompletion[] SuggestFields(string id, string source, int caret) =>
+        _editing && !_disposed && id == $"tpl-body-{_languageId}" && KeySuggestions.Length > 0
+            ? QueryCompletion.Suggest(_languageId, source, caret, KeySuggestions)
+            : [];
+
     private async Task SetupEditorAsync()
     {
         if (!_plainText)
@@ -66,7 +74,10 @@ public sealed partial class TemplatePanel
             try
             {
                 _editor ??= await Js.InvokeAsync<IJSObjectReference>("import", "./js/templates/editor.js");
-                await _editor.InvokeVoidAsync("setupEditor", _editorForm);
+                bool changed = _editorGroup != GroupId || !_editorKeys.SequenceEqual(KeySuggestions);
+                _editorGroup = GroupId;
+                _editorKeys = KeySuggestions;
+                await _editor.InvokeVoidAsync("setupEditor", _editorForm, _reference, changed);
             }
             catch (JSException)
             {
@@ -93,7 +104,10 @@ public sealed partial class TemplatePanel
         }
         var rest = _library.Items.Where(item => item != _original).ToArray();
         var bodies = _drafts.Select(entry => new TemplateBody(entry.Key, entry.Value.Body)).ToArray();
-        var draft = new QueryTemplate(_name, bodies);
+        var draft = new QueryTemplate(_name, bodies)
+        {
+            LocalId = _original?.LocalId ?? Guid.NewGuid().ToString("N")
+        };
         if (draft.Error(rest, Languages.Keys) is { } error)
         {
             _warned = null;

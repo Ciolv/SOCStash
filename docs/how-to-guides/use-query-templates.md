@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 Use the [two sample fields](../tutorials/first-investigation.md) or adapt the names to your stash.
 
-1. Open **Application menu → Manage templates → New template**.
+1. Open **Application menu → Manage query templates → New template**.
 2. Name it `Host and IP` and choose **Kibana Query Language**.
 3. Enter `host.name: {{host.name}} AND source.ip: {{source.ip}}` in **Query source**.
    Leave the placeholders unquoted so each formatter can render a complete value.
@@ -18,6 +18,21 @@ Use the [two sample fields](../tutorials/first-investigation.md) or adapt the na
 
 Keys match exactly, including whitespace and case. To reference a key containing braces, use a
 JSON string inside the placeholder, such as `{{"a}b"}}`. Type `\{{` to emit literal opening braces.
+
+## Insert a field comparison
+
+Type `sou` in **Query source** to find fields such as `source.ip` from stashes in the active URL group.
+For an ungrouped stash, suggestions come only from that stash. You can also type a field name in full.
+
+Matches appear beside the caret, above the line if space below is limited.
+Click a field, or press **Up** or **Down** to highlight one and **Enter** to insert it.
+Press **Escape** to keep typing without inserting a suggestion. Use **Ctrl+Z** to undo an insertion.
+
+![The query editor suggests source.ip beside the typed prefix sou](../images/user/query-completion.png)
+
+Choosing `source.ip` inserts `source.ip : {{source.ip}}` for KQL or Lucene, or
+`source.ip == {{source.ip}}` for ES|QL. If you have already typed `host: sou`, selecting the same field
+completes just the placeholder, giving `host: {{source.ip}}`. Copy still uses only the active stash's values.
 
 ## Choose the template language
 
@@ -78,9 +93,12 @@ With the sample fields and the original KQL version, expect `host.name: "web-01"
 
 ![The Host and IP shortcut appears above the two fields used to fill the query](../images/user/templates.png)
 
-Search by name for up to ten matches. Clear the search for the three most used in this sidebar session.
+Search by name for up to ten matches. Clear the search for up to three suggestions.
+In a URL group, SOCStash considers available field values, the preferred language and
+[local usage history](configure-capture-assistance.md#review-or-clear-counts).
+Outside a group the list uses successful copies in this sidebar session.
 If a [language pool](use-stash-workspace.md#choose-a-query-language) hides a template,
-**Manage templates** still shows the full library.
+**Manage query templates** still shows the full library.
 
 Each template appears once. SOCStash uses the version matching the active stash language.
 With no language set, it uses the only eligible version if there is just one. Otherwise, or

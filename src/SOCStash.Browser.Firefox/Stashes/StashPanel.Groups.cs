@@ -16,7 +16,15 @@ public partial class StashPanel
     public sealed record Group(string Id, string Pattern, string Label, string? Alias, Guid[] Members,
         string? PoolId = null);
     public sealed record GroupView(Group[] Groups, string Mode, string Selected, string Active, string Marker,
-        LanguagePool[]? Pools = null, PoolNotice[]? Notices = null, bool Failed = false);
+        LanguagePool[]? Pools = null, PoolNotice[]? Notices = null, bool Failed = false)
+    {
+        internal static string[] Suggestions(StashState state, Group[] groups, string active)
+        {
+            var members = groups.FirstOrDefault(group => group.Id == active && group.Pattern.Length > 0 &&
+                group.Members.Contains(state.ActiveId))?.Members.ToHashSet() ?? [state.ActiveId];
+            return FieldKeys.ForGroup(state.Stashes.Where(s => members.Contains(s.Id)));
+        }
+    }
     private sealed record Section(Group Group, Stash[] Rows)
     {
         public bool Pinned => Rows.Any(s => s.Pinned);
@@ -24,6 +32,7 @@ public partial class StashPanel
     private sealed record Preview(string Pattern, int Count);
     private sealed record Failure(string Key, string Conflict);
 
+    private string[] _keySuggestions = [];
     private Group[] _groups = [];
     private Section[] _sections = [];
     private string _mode = "horizontal-tabs";
@@ -59,6 +68,7 @@ public partial class StashPanel
             .OrderBy(s => s.Group.Pattern.Length == 0)
             .ThenByDescending(s => s.Pinned)
             .ThenByDescending(s => s.Rows.Max(r => r.LastActivityAt)).ToArray();
+        _keySuggestions = GroupView.Suggestions(state, _groups, _activeGroup);
     }
 
     private string GroupName(Group group) => group.Pattern.Length == 0 ? Label("groupNone") : group.Label;

@@ -58,6 +58,9 @@ test("preferences adapt to width, follow the OS and persist an explicit choice",
   await page.locator("#preferences-open").click();
   const categories = page.locator(".preference-nav");
   await expect(categories).toBeVisible();
+  await expect(
+    categories.locator('[data-destination="assistance"]'),
+  ).toContainText("Capture assistance");
   const file = page.locator("#preferences-file");
   await expect(file).toBeEnabled();
   await file.focus();

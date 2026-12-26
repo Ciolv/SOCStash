@@ -9,9 +9,10 @@ export async function installTemplateBrowser(
   context: BrowserContext,
   state: { stashes: { id: string; languageOverrideId?: string | null }[] },
   members: string[] = [],
+  groups: { id: string; pattern: string }[] = [],
 ) {
   await context.addInitScript(
-    ({ strings, state, members }) => {
+    ({ strings, state, members, groups }) => {
       Object.defineProperty(navigator, "clipboard", {
         value: {
           writeText: async (text: string) => {
@@ -35,7 +36,7 @@ export async function installTemplateBrowser(
             get: async () => ({
               socstashSettings: {
                 version: 1,
-                groups: [],
+                groups,
                 mode: "horizontal-tabs",
                 selected: "",
                 pools: members.length
@@ -78,6 +79,6 @@ export async function installTemplateBrowser(
         },
       });
     },
-    { strings: messages, state, members },
+    { strings: messages, state, members, groups },
   );
 }

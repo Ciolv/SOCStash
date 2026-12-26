@@ -17,7 +17,8 @@ internal static partial class ElasticOutput
     }
 
     private static QueryOutput Format(string id, string label, Func<string, string?, string> render) =>
-        new(id, label, render, (source, placeholders) => ElasticSyntax.Analyze(id, source, placeholders));
+        new(id, label, render, (source, placeholders) => ElasticSyntax.Analyze(id, source, placeholders),
+            key => Field(id, key));
 
     // Match the whole token without parsing or reformatting the captured digits.
     [GeneratedRegex(@"\A-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z")]

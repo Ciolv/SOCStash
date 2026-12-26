@@ -8,6 +8,7 @@ namespace SOCStash.Core.Workspace;
 
 public sealed class StashTransaction(TimeProvider clock)
 {
+    private readonly InsightTransaction _insights = new(clock);
     private readonly StashCommands _commands = new(clock);
 
     public StashReply Apply(StashState? state, StashRequest command)
@@ -21,6 +22,9 @@ public sealed class StashTransaction(TimeProvider clock)
             current = _commands.Read(current);
 
         var result = ResolveLabels(Execute(current, command), command.LabelFormat ?? "Stash {0}");
+        if (current is not null && BreaksUnconfirmedReference(current, command, result))
+            result = new(current, "Conflict");
+        result = _insights.Record(state, command, result);
         // A closed sidebar can miss an entire activation cycle. Persist its revision
         // in the same transaction, including active undo which leaves CaptureCount intact.
         if (state is not null && result.State is { } next &&
@@ -63,6 +67,8 @@ public sealed class StashTransaction(TimeProvider clock)
 
         return command.Type switch
         {
+            "stash-insights" => _insights.Apply(state, command),
+            "stash-note" or "stash-bookmarks" => SaveInvestigation(state, command),
             "stash-sweep" => new(state),
             "stash-read" => new(state ?? _commands.Create(null), Initialized: state is null),
             "stash-peek" => new(state ?? new StashState(Guid.Empty, [])),
@@ -87,6 +93,38 @@ public sealed class StashTransaction(TimeProvider clock)
             "stash-delete" or "stash-restore" or "stash-clear" => Remove(state, command),
             _ => throw new ArgumentException("Unknown stash command.")
         };
+    }
+
+    private static bool BreaksUnconfirmedReference(StashState state, StashRequest command, StashReply reply)
+    {
+        if (reply.Status != "Saved" || reply.State is null ||
+            command.Type is not ("stash-delete" or "stash-delete-duplicate" or "stash-clear" or "stash-restore"))
+            return false;
+        var before = state.Stashes.Single(stash => stash.Id == command.Id);
+        if (before.Notes is null || before.NoteVersion == command.NoteVersion) return false;
+        var after = reply.State.Stashes.Single(stash => stash.Id == command.Id);
+        var retained = after.Pairs.Select(pair => pair.Seq).ToHashSet();
+        return before.Pairs.Any(pair => !retained.Contains(pair.Seq) && before.Notes.Uses(pair.Seq));
+    }
+
+    private StashReply SaveInvestigation(StashState? state, StashRequest command)
+    {
+        if (state?.Stashes.FirstOrDefault(item => item.Id == command.Id) is not { } target)
+            return new(state, "Missing");
+        if (command.Type == "stash-bookmarks")
+            return command.Bookmarks?.Apply(target) is { } updated
+                ? new(StashCommands.Replace(state, updated), "Saved") : new(state, "Conflict");
+
+        if (command.NoteVersion != target.NoteVersion || command.Notes is not { } note ||
+            !note.Valid(target.CaptureCount)) return new(state, "Conflict");
+        var refreshed = note.Refresh(target.Pairs);
+        if ((target.Notes ?? Notebook.Literal("")).SameContent(refreshed)) return new(state, "Saved");
+        return new(StashCommands.Replace(state, target with
+        {
+            Notes = refreshed,
+            NoteVersion = target.NoteVersion + 1,
+            LastActivityAt = clock.GetUtcNow()
+        }), "Saved");
     }
 
     private StashReply Create(StashState? state, string? url)

@@ -2,6 +2,14 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 export type StashRequest =
+  | {
+      type: "stash-insights";
+      insight: unknown;
+      id?: string;
+      creationUrl?: string;
+    }
+  | { type: "stash-note"; id: string; notes: unknown; noteVersion: number }
+  | { type: "stash-bookmarks"; id: string; bookmarks: unknown }
   | { type: "stash-read"; windowId?: number }
   | { type: "stash-create"; creationUrl?: string }
   | { type: "stash-sweep" | "stash-peek" }
@@ -26,11 +34,22 @@ export type StashRequest =
       id: string;
       rename: { expectedName: string | null; name: string };
     }
-  | { type: "stash-delete" | "stash-restore"; id: string; pair: CapturedPair }
+  | {
+      type: "stash-delete" | "stash-restore";
+      id: string;
+      pair: CapturedPair;
+      noteVersion?: number;
+    }
   | { type: "stash-delete-whole"; id: string; deletion: StashDeletion }
-  | { type: "stash-clear"; id: string; pairs: CapturedPair[] }
+  | {
+      type: "stash-clear";
+      id: string;
+      pairs: CapturedPair[];
+      noteVersion?: number;
+    }
   | {
       type: "stash-append-detected";
+      insight?: unknown;
       detectedDraft: {
         key: string;
         value: string;
@@ -41,6 +60,7 @@ export type StashRequest =
     }
   | {
       type: "stash-edit" | "stash-delete-duplicate";
+      noteVersion?: number;
       id: string;
       edit: {
         seq: number;
@@ -52,6 +72,7 @@ export type StashRequest =
     }
   | {
       type: "stash-append";
+      insight?: unknown;
       draft: {
         key: string;
         value: string;
@@ -68,6 +89,8 @@ export type UrlEdit = {
 };
 
 export type StashDeletion = {
+  noteVersion?: number;
+  bookmarks?: { url: string; name: string | null }[];
   creationUrl?: string | null;
   creationUrlSource?: string | null;
   name: string | null;
@@ -90,6 +113,7 @@ export type CapturedPair = {
 };
 
 type Reply = {
+  plan?: import("../capture/insights.js").CapturePlan | null;
   offer?: {
     key: string;
     id: string;
@@ -112,21 +136,34 @@ type Reply = {
 
 type Apply = (state: string, command: string) => string;
 
-let runtime: Promise<Apply> | undefined;
+type WorkspaceExports = {
+  Apply: Apply;
+  Suggest(keys: string, prefix: string): string;
+};
+
+let runtime: Promise<WorkspaceExports> | undefined;
 function loadDispatch() {
   const url = browser.runtime.getURL("_framework/dotnet.js");
   runtime ??= import(url)
     .then(async ({ dotnet }) => {
       const host = await dotnet.withDiagnosticTracing(false).create();
       const exports = await host.getAssemblyExports("SOCStash.Browser.Firefox");
-      return exports.SOCStash.Browser.Firefox.Stashes.StashDispatch
-        .Apply as Apply;
+      return exports.SOCStash.Browser.Firefox.Stashes
+        .StashDispatch as WorkspaceExports;
     })
     .catch((error: unknown) => {
       runtime = undefined;
       throw error;
     });
   return runtime;
+}
+
+export async function suggestKeys(
+  keys: string[],
+  prefix: string,
+): Promise<string[]> {
+  const { Suggest } = await loadDispatch();
+  return JSON.parse(Suggest(JSON.stringify(keys), prefix));
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -139,27 +176,50 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-export function transact(
+const pendingStatistics = "pendingStatistics";
+export const emptyInsights = { enabled: true, policies: [], counts: [] };
+
+export async function statisticsPointer() {
+  const pointer =
+    typeof browser === "undefined"
+      ? undefined
+      : (await browser.storage?.local?.get("statisticsSnapshot"))
+          ?.statisticsSnapshot;
+  return typeof pointer === "string" ? pointer : null;
+}
+
+// A settings publication names one staged replacement. Until a normal write
+// folds it into current, every read must see the same published counts.
+function workspace<T>(
   db: IDBDatabase,
-  apply: Apply,
-  command: StashRequest,
-  idleMinutes?: number,
-  labelFormat?: string,
+  mode: "readonly" | "readwrite",
+  pointer: string | null,
+  operation: (raw: string, store: IDBObjectStore) => T,
 ) {
-  return new Promise<Reply>((resolve, reject) => {
-    const transaction = db.transaction("stashState", "readwrite");
+  return new Promise<T>((resolve, reject) => {
+    const transaction = db.transaction("stashState", mode);
     const store = transaction.objectStore("stashState");
-    const read = store.get("current");
-    let reply: Reply;
-    read.onsuccess = () => {
+    const current = store.get("current");
+    const pending = store.get(pendingStatistics);
+    let result: T;
+    pending.onsuccess = () => {
       try {
-        reply = JSON.parse(
-          apply(
-            read.result ?? "null",
-            JSON.stringify({ ...command, idleMinutes, labelFormat }),
-          ),
-        );
-        if (reply.changed) store.put(JSON.stringify(reply.state), "current");
+        let raw: string = current.result ?? "null";
+        if (pointer && pending.result?.id === pointer) {
+          const state = JSON.parse(raw) ?? {
+            activeId: "00000000-0000-0000-0000-000000000000",
+            stashes: [],
+          };
+          state.insights = {
+            ...(state.insights ?? emptyInsights),
+            counts: pending.result.counts,
+          };
+          raw = JSON.stringify(state);
+          if (mode === "readwrite") store.put(raw, "current");
+        }
+        if (pending.result && mode === "readwrite")
+          store.delete(pendingStatistics);
+        result = operation(raw, store);
       } catch (error) {
         transaction.abort();
         reject(error);
@@ -167,7 +227,52 @@ export function transact(
     };
     transaction.onabort = () =>
       reject(transaction.error ?? new Error("Stash transaction aborted."));
-    transaction.oncomplete = () => resolve(reply);
+    transaction.oncomplete = () => resolve(result);
+  });
+}
+
+// Called with the exclusive preferences lock. A crash before publication
+// leaves an invisible stage, reclaimed by the next write.
+export async function withStatisticsReplacement(
+  counts: unknown[],
+  publish: (pointer: Record<string, string>) => Promise<void>,
+) {
+  const db = await openDatabase();
+  try {
+    const id = crypto.randomUUID();
+    const previous = await statisticsPointer();
+    await workspace(db, "readwrite", previous, (_, store) => {
+      store.put({ id, counts }, pendingStatistics);
+    });
+    try {
+      await publish({ statisticsSnapshot: id });
+    } catch (error) {
+      await workspace(
+        db,
+        "readwrite",
+        await statisticsPointer(),
+        () => undefined,
+      );
+      throw error;
+    }
+  } finally {
+    db.close();
+  }
+}
+
+export async function transact(
+  db: IDBDatabase,
+  apply: Apply,
+  command: StashRequest,
+  idleMinutes?: number,
+  labelFormat?: string,
+) {
+  return workspace(db, "readwrite", await statisticsPointer(), (raw, store) => {
+    const reply: Reply = JSON.parse(
+      apply(raw, JSON.stringify({ ...command, idleMinutes, labelFormat })),
+    );
+    if (reply.changed) store.put(JSON.stringify(reply.state), "current");
+    return reply;
   });
 }
 
@@ -176,7 +281,7 @@ export async function dispatch(
   authorize?: () => Promise<boolean>,
   idleMinutes?: number,
 ) {
-  const apply = await loadDispatch();
+  const { Apply: apply } = await loadDispatch();
   const db = await openDatabase();
   let reply: Reply;
   try {
@@ -200,14 +305,12 @@ export async function dispatch(
 export async function peekStoredState() {
   const db = await openDatabase();
   try {
-    return await new Promise<string>((resolve, reject) => {
-      const read = db
-        .transaction("stashState")
-        .objectStore("stashState")
-        .get("current");
-      read.onerror = () => reject(read.error);
-      read.onsuccess = () => resolve(read.result ?? "null");
-    });
+    return await workspace(
+      db,
+      "readonly",
+      await statisticsPointer(),
+      (raw) => raw,
+    );
   } finally {
     db.close();
   }

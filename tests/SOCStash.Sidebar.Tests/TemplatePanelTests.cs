@@ -161,6 +161,25 @@ public sealed class TemplatePanelTests : BunitContext
         Assert.Single(JSInterop.Invocations["exchange"]);
     }
 
+    [Fact]
+    public void GroupedCopiesRecordTheTemplateIdentityAfterTheClipboardWrite()
+    {
+        var renamed = new QueryTemplate("Original", "kql", "ip:*").Renamed("Renamed");
+        Setup(new("Earlier", "kql", "ip:*"), renamed, new("Incomplete", "kql", "x:{{missing}}"));
+        var history = new CaptureInsights(true, [], [new(new(2026, 8, 1), "g", renamed.LocalId, true, false, null)]);
+        var panel = Render<TemplatePanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.Language, Pool).Add(p => p.ReadLanguage, () => Task.FromResult(Pool))
+            .Add(p => p.GroupId, "g").Add(p => p.Insights, history));
+        Assert.Equal("Renamed", panel.Find(".template-copy").TextContent.Trim());
+        panel.Find(".template-copy").Click();
+        Assert.Single(JSInterop.Invocations["writePairText"]);
+        var saved = Assert.Single(JSInterop.Invocations["updateInsights"]);
+        var command = Assert.IsType<InsightRequest>(saved.Arguments[0]);
+        Assert.Equal(renamed.LocalId, command.Key);
+        Assert.Equal("g", command.Group);
+        Assert.Equal(Active.Id, saved.Arguments[1]);
+    }
+
     private void Setup(params QueryTemplate[] items)
     {
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
@@ -169,6 +188,7 @@ public sealed class TemplatePanelTests : BunitContext
         module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult([]);
         module.SetupVoid("observe", _ => true).SetVoidResult();
         module.SetupVoid("writePairText", _ => true).SetVoidResult();
+        module.SetupVoid("updateInsights", _ => true).SetVoidResult();
         module.SetupVoid("modal", _ => true).SetVoidResult();
         module.SetupVoid("unobserve").SetVoidResult();
         module.Setup<TemplatePanel.Exchange>("exchange").SetResult(new(false, new(1, items)));

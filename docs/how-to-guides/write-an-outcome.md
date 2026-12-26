@@ -1,0 +1,73 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Use analysis templates and bookmark evidence
+
+## Keep useful links
+
+1. Expand **Bookmarks** in the active stash. Choose **Current tab** to use the page Firefox can read.
+   Use **Enter URL** to paste an HTTP or HTTPS address from any site, including one outside managed sites.
+2. Keep the suggested name, change it or leave it empty. Choose **Save bookmark**.
+3. Use **Rename** to give a saved URL a label or clear it. Use the arrows to arrange the links.
+   Select a bookmark to open a new tab. Neither saving nor opening a link enables capture.
+
+![Two named bookmarks with controls to rename or reorder them](../images/user/bookmarks.png)
+
+To save new links without a name, open **Preferences** and choose **Bookmarks** under **Investigations**.
+Clear **Ask for a name when bookmarking**. The change applies to all stashes. **Current tab** now saves
+the link immediately. New links display their URL until you rename them. Existing names stay in place.
+
+## Create an analysis template
+
+1. Open **Application menu → Manage analysis templates** and choose **New template**.
+   You can also find **Analysis templates** in Preferences.
+
+   ![Application menu with separate query and analysis template actions](../images/user/application-menu.png)
+
+2. Name the template and write Markdown. For example, try this with a stash that contains
+   `user.name` and `timestamp`.
+
+   ```markdown
+   ## {{user.name}} · {{timestamp#1}}
+   {{notes}}
+
+   ### References
+   {{bookmarks}}
+   ```
+
+3. Open **Special placeholders** to see how to include notes, stash details, alerts, bookmarks or the current time.
+4. Under **Available to**, keep **All groups** or choose **Selected URL groups**.
+   Use **Add URL group** for each group that should offer this template. Choose **Save template**.
+
+![Markdown editor with separate placeholder help and Operations selected](../images/user/analysis-editor.png)
+
+## Copy a report or insert it into notes
+
+1. Return to the workspace. Under **Analysis templates**, search for a word in the template name.
+   The list only offers templates available to the active stash.
+2. Select the template name to copy the finished Markdown report. Choose **Insert to notes** to edit it instead.
+3. If notes already contain text, choose **Append**, **Overwrite** or **Cancel**.
+   A template containing `{{notes}}` already includes the current notes. Choose overwrite to avoid duplicating them.
+
+![Analysis template search with copy and Insert to notes actions](../images/user/outcomes.png)
+
+In a template, `{{timestamp#1}}` picks the first timestamp in display order.
+When inserted, it may become `{{timestamp#2}}` if that timestamp occupies the second row in the stash.
+This keeps the note attached to the same field. A bare key such as `{{user.name}}` must identify a single value.
+
+The [six special placeholders](write-investigation-notes.md#include-current-stash-details) for stash details,
+bookmarks and local time also work directly in Notes. Type `{{` in Notes to choose one. Only analysis templates
+can include the notebook itself through `{{notes}}`. Review the copied text before sharing sensitive incident data.
+
+## Move templates to another profile
+
+Open **Application menu → Manage analysis templates**. Select one or more templates or choose
+**Select all templates** to include the whole library. Choose **Export templates**.
+Use **Import templates** in the destination and resolve each name conflict before **Confirm import**.
+Restrictions stay in place even if the destination currently has no matching URL group.
+
+The file contains the exact Markdown you wrote. Recheck it for sensitive text before sharing.
+To include URL groups and the bookmark naming preference, [transfer all settings](transfer-preferences.md).
