@@ -14,17 +14,18 @@ Wait for **Saved** before closing Firefox. Pin the stash if you need to keep it 
 ## Refer to evidence
 
 1. Place the caret where you want the captured value to appear.
-2. Type `{{` to see captures beside the caret. Type part of a key to narrow the list.
-   You can also choose **Insert a captured value** (+) to browse captures below the editor.
-3. Check the number, key and value. Click a suggestion, or press **Up** or **Down** and then **Enter**.
-   Press **Escape** to dismiss suggestions and keep the text you typed.
+2. Type `{{` to open **Captured values and special placeholders** beside the caret. Numbered captures come
+   first. Type part of a field key or placeholder name to narrow the list. Capitalization does not matter.
+   Choose **Insert a captured value** (+) to browse just the captures below the editor.
+3. Click a suggestion, or press **Down** to start at the first match or **Up** to start at the last.
+   Press **Enter** to insert the highlighted choice or **Escape** to keep the text you typed.
 4. Choose **Preview** (eye) beside the heading to check the result. Choose **Edit notes** (pencil)
    to return to the editor. **Copy Markdown** copies the source with the actual values in place
    of references. Check the destination before pasting sensitive evidence.
 
-![Notes suggests source.ip and host.name at the caret after two opening braces](../images/user/note-completion.png)
+![Two numbered captures followed by stash name, URL and bookmark placeholders](../images/user/note-completion.png)
 
-Choosing `host.name` in the second row inserts `{{host.name#2}}`. The number is its position in the
+Choosing capture 2 for `host.name` inserts `{{host.name#2}}`. The number is its position in the
 whole stash, even if it is the first row with that key.
 
 ![Notes with capture references, preview and editing controls](../images/user/notebook.png)
@@ -36,6 +37,26 @@ row wins. Use the picker to select another row. Use **Undo edit** to keep the li
 
 The preview supports headings, emphasis, lists and code. HTML stays text. Previewing a report
 does not fetch linked content. Copied Markdown contains values exactly as captured.
+
+## Include current stash details
+
+Type `{{stash` and choose `{{stash.name}}` to include the stash name. Rename the stash and preview again
+to see the new name. If a captured field also has the key `stash.name`, choose its numbered entry to
+use that field's value instead.
+
+These placeholders work even before you capture a field. Preview and copy use the current details.
+Missing URLs, alerts and bookmarks contribute no text.
+
+| Placeholder      | What appears in the output                   |
+| ---------------- | -------------------------------------------- |
+| `{{stash.name}}` | Stash name or its default label              |
+| `{{stash.url}}`  | URL where you created the stash              |
+| `{{alert.name}}` | Alert names separated by commas              |
+| `{{bookmarks}}`  | Markdown links in your chosen order          |
+| `{{date}}`       | Local date, such as `2026-03-14`             |
+| `{{datetime}}`   | Local date and time with the UTC offset      |
+
+Use `{{notes}}` only in an [analysis template](write-an-outcome.md) to include the notebook.
 
 ## Keep references valid
 

@@ -32,14 +32,21 @@ public sealed partial record Notebook(string Source, NoteReference[] References)
         [.. References, .. extra.References.Select(r => r with { Start = r.Start + Source.Length })]);
 
     // A deliberate picker choice can repair a dangling token, even if its visible text has not changed.
-    public Notebook Insert(CapturedPair pair, int start, int end)
+    public Notebook Insert(CapturedPair pair, int start, int end) => Insert(Token(pair), pair.Seq, start, end);
+
+    public Notebook InsertMacro(string key, int start, int end)
     {
-        var token = Token(pair);
+        if (!NoteMacros.IsKnown(key)) throw new ArgumentException("Unknown note placeholder.", nameof(key));
+        return Insert("{{" + key + "}}", null, start, end);
+    }
+
+    private Notebook Insert(string token, int? seq, int start, int end)
+    {
         var shift = token.Length - (end - start);
         return new(Source[..start] + token + Source[end..],
         [
             .. References.Where(r => r.Start + r.Length <= start),
-            new(start, token.Length, pair.Seq),
+            new(start, token.Length, seq),
             .. References.Where(r => r.Start >= end).Select(r => r with { Start = r.Start + shift })
         ]);
     }

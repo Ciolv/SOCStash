@@ -23,7 +23,7 @@ public sealed partial class NotebookPanel
         "noteTitle", "noteSource", "notePicker", "noteEdit", "notePreview", "noteCopy", "noteCopied", "noteUndo",
         "noteRedo", "noteBroken", "noteWarning", "noteWarningOther", "noteClearWarning",
         "noteContinue", "noteFailure", "noteSaving", "noteSaved",
-        "noteRetry", "noteCopyFailed", "noteHelp"
+        "noteRetry", "noteCopyFailed", "noteHelp", "noteSuggestions", .. NoteFields.All.Select(field => field.Label)
     ];
 
     private ElementReference _field;
@@ -155,27 +155,33 @@ public sealed partial class NotebookPanel
         _start = null;
     }
 
-    public sealed record NoteChoice(int Seq, string Label);
+    public sealed record NoteChoice(int? Seq, string Label, string? Macro = null);
 
     [JSInvokable]
-    public NoteChoice[] SuggestNotes(string text, int caret) =>
-        Suggestions(text, caret).Select(p => new NoteChoice(p.Seq, $"{p.Position}. {p.Key} = {p.Value}")).ToArray();
-
-    private IEnumerable<CapturedPair> Suggestions(string text, int caret)
+    public NoteChoice[] SuggestNotes(string text, int caret)
     {
         if (_start is not { } start || text != _draft.Source || caret != _caret) return [];
         var filter = text[(start + 2)..caret];
-        return Active.Pairs.Where(pair => pair.Key.Contains(filter, StringComparison.OrdinalIgnoreCase));
+        bool Matches(string key) => key.Contains(filter, StringComparison.OrdinalIgnoreCase);
+        return
+        [
+            .. Active.Pairs.Where(p => Matches(p.Key))
+                .Select(p => new NoteChoice(p.Seq, $"{p.Position}. {p.Key} = {p.Value}")),
+            .. NoteFields.All.Where(field => Matches(field.Key))
+                .Select(field => new NoteChoice(null, $"{{{{{field.Key}}}}} · {Label(field.Label)}", field.Key))
+        ];
     }
 
     [JSInvokable]
-    public void CompleteNote(string text, int caret, int seq)
+    public void CompleteNote(string text, int caret, int? seq, string? macro = null)
     {
-        if (_start is { } start && Suggestions(text, caret).FirstOrDefault(p => p.Seq == seq) is { } pair)
-        {
-            Insert(pair, start, caret);
-            StateHasChanged();
-        }
+        if (_start is not { } start || !SuggestNotes(text, caret).Any(c => c.Seq == seq && c.Macro == macro)) return;
+        int end = text.AsSpan(caret).StartsWith("}}", StringComparison.Ordinal) ? caret + 2 : caret;
+        if (macro is not null)
+            Insert(_draft.InsertMacro(macro, start, end), end);
+        else if (Active.Pairs.FirstOrDefault(p => p.Seq == seq) is { } pair)
+            Insert(_draft.Insert(pair, start, end), end);
+        StateHasChanged();
     }
 
     private IEnumerable<NoteReference> Broken() => _draft.References.Where(r => r.Seq is { } seq
@@ -194,17 +200,17 @@ public sealed partial class NotebookPanel
             Toasts.Show(Label("stashFailed"), failed: true);
             return;
         }
-        Insert(pair, selection[0], selection[1]);
+        int start = selection[0], end = selection[1];
+        if (start < 0 || end < start || end > _draft.Source.Length || !Active.Pairs.Contains(pair)) return;
+        Insert(_draft.Insert(pair, start, end), end);
     }
 
-    private void Insert(CapturedPair pair, int start, int end)
+    private void Insert(Notebook result, int end)
     {
-        if (start < 0 || end < start || end > _draft.Source.Length) return;
-        if (!Active.Pairs.Contains(pair)) return;
-        _position = start + Notebook.Token(pair).Length;
+        _position = end + result.Source.Length - _draft.Source.Length;
         _pending = _picker = false;
         _start = null;
-        Change(_draft.Insert(pair, start, end));
+        Change(result);
     }
 
     [JSInvokable]
@@ -278,9 +284,15 @@ public sealed partial class NotebookPanel
         StateHasChanged();
     }
 
+    private string? ResolveDraft()
+    {
+        var now = DateTimeOffset.Now;
+        return _draft.Resolve(Active.Pairs, key => NoteMacros.Resolve(key, Active, ActiveName, now));
+    }
+
     private async Task CopyAsync()
     {
-        if (_draft.Resolve(Active.Pairs, key => NoteMacros.Resolve(key, Active, ActiveName)) is not { } text) return;
+        if (ResolveDraft() is not { } text) return;
         try
         {
             await Module.InvokeVoidAsync("writePairText", text);

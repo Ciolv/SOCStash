@@ -58,8 +58,9 @@ In a template, `{{timestamp#1}}` picks the first timestamp in display order.
 When inserted, it may become `{{timestamp#2}}` if that timestamp occupies the second row in the stash.
 This keeps the note attached to the same field. A bare key such as `{{user.name}}` must identify a single value.
 
-Use `{{stash.name}}`, `{{stash.url}}`, `{{alert.name}}`, `{{date}}` and `{{datetime}}` for current details.
-The date and time use your local clock. Review the copied text before sharing sensitive incident data.
+The [six special placeholders](write-investigation-notes.md#include-current-stash-details) for stash details,
+bookmarks and local time also work directly in Notes. Type `{{` in Notes to choose one. Only analysis templates
+can include the notebook itself through `{{notes}}`. Review the copied text before sharing sensitive incident data.
 
 ## Move templates to another profile
 

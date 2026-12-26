@@ -41,8 +41,10 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Firefox `scripts/stashes/statistics.ts`, `store.ts` and `preferences.ts` coordinate reviewed writes.
   See `StatisticsDocumentTests.cs`, `preferences.test.ts`, `statistics.spec.ts` and `stash-transactions.spec.ts`.
 - **[Notes](../how-to-guides/write-investigation-notes.md).** Core `Stashes/Notebook.cs` binds by sequence.
-  `Notebook.Conversion.cs` matches literal values. `Workspace/StashTransaction.cs` checks versions before writes
-  and removals. Firefox `Stashes/InvestigationPanel.razor` coordinates saves. `Stashes/NotebookPanel.razor`
+  `Notebook.Conversion.cs` matches literal values. `Stashes/NoteMacros.cs` defines the live placeholders shared
+  with analysis templates. `Workspace/StashTransaction.cs` checks versions before writes and removals.
+  Firefox `Stashes/NoteFields.cs` maps placeholders to localized descriptions and display order.
+  `Stashes/InvestigationPanel.razor` coordinates saves. `Stashes/NotebookPanel.razor`
   and `scripts/stashes/notebook.ts` handle the editor. Common `MarkdownPreview.razor` renders encoded text.
   See `NotebookTests.cs`, `NotebookPanelTests.cs` and `notebook.spec.ts`.
 - **[Analysis templates and bookmarks](outcome-workflows.md).** Core `Templates/OutcomeTemplate.cs` binds reports.

@@ -218,7 +218,10 @@ test("Notes keeps typed suggestions at the caret without moving the toolbar", as
   const offset = await controlOffset(field, actions);
   await field.pressSequentially("{{");
   await expectBesideCaret(field, list);
-  await expect(list.getByRole("option")).toHaveCount(2);
+  await expect(list.getByRole("option")).toHaveCount(8);
+  await expect(list.getByRole("option").first()).toHaveText(
+    "1. source.ip = 192.0.2.42",
+  );
   expect(await controlOffset(field, actions)).toEqual(offset);
   await field.press("Escape");
   await expect(list).toBeHidden();
@@ -306,4 +309,74 @@ test("Notes warns about the inspected stash and wraps the literal field name", a
   await page.locator("#cancel-referenced").press("Escape");
   await expect(warning).toBeHidden();
   await expect(row).toBeFocused();
+});
+
+test("Notes suggests live placeholders without captures and distinguishes same-name fields", async ({
+  context,
+}) => {
+  test.setTimeout(60_000);
+  const fixture = await sidebarFixture(context);
+  const copies = await observeClipboard(context);
+  const { state } = await fixture.send({ type: "stash-create" });
+  const page = await fixture.open(900);
+  const notes = page.locator(".notebook-panel");
+  const field = notes.locator("#notebook");
+  const list = notes.getByRole("listbox", {
+    name: "Captured values and special placeholders",
+  });
+  const options = list.getByRole("option");
+  await field.pressSequentially("{{");
+  await expectBesideCaret(field, list);
+  await expect(options).toHaveCount(6);
+  for (const token of [
+    "stash.name",
+    "stash.url",
+    "alert.name",
+    "bookmarks",
+    "date",
+    "datetime",
+  ]) {
+    await expect(options.filter({ hasText: `{{${token}}}` })).toHaveCount(1);
+  }
+  await expect(options.filter({ hasText: "{{notes}}" })).toHaveCount(0);
+  await field.pressSequentially("STASH.N");
+  await expect(options).toHaveCount(1);
+  await field.press("ArrowDown");
+  await field.press("Enter");
+  await expect(field).toHaveValue("{{stash.name}}");
+  await expect(field).toBeFocused();
+  await field.press("Control+z");
+  await expect(field).toHaveValue("{{STASH.N");
+  await field.press("Control+y");
+  await expect(field).toHaveValue("{{stash.name}}");
+  await expect(notes.getByRole("status")).toHaveText("Saved");
+  await fixture.capture("stash.name", "https://fixture.test/");
+  await expect(page.locator(".stash-pairs li")).toHaveCount(1);
+  await field.press("Control+End");
+  await field.pressSequentially(" / {{stash.n");
+  await expect(options).toHaveCount(2);
+  await expect(options.first()).toHaveText("1. stash.name = fixture-value");
+  await expect(options.last()).toContainText("{{stash.name}}");
+  await options.first().click();
+  await field.pressSequentially(" / {{}}");
+  await field.press("ArrowLeft");
+  await field.press("ArrowLeft");
+  await field.pressSequentially("stash.n");
+  await options.filter({ hasText: "{{stash.name}}" }).click();
+  await expect(field).toBeFocused();
+  const source = "{{stash.name}} / {{stash.name#1}} / {{stash.name}}";
+  await expect(field).toHaveValue(source);
+  await expect(notes.getByRole("status")).toHaveText("Saved");
+  await fixture.send({
+    type: "stash-rename",
+    id: state.activeId,
+    rename: { expectedName: null, name: "Case 734" },
+  });
+  await page.reload();
+  await expect(field).toHaveValue(source);
+  await notes.getByRole("button", { name: "Preview" }).click();
+  const result = "Case 734 / fixture-value / Case 734";
+  await expect(notes).toContainText(result);
+  await notes.getByRole("button", { name: "Copy Markdown" }).click();
+  await expect.poll(() => copies.at(-1)).toBe(result);
 });

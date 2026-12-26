@@ -57,7 +57,7 @@ public sealed record OutcomeTemplate(string Name, string Body, string[] Groups) 
                 }
                 continue;
             }
-            if (!quoted && key is "date" or "datetime" or "bookmarks" or "alert.name" or "stash.name" or "stash.url")
+            if (!quoted && NoteMacros.IsKnown(key))
             {
                 references.Add(new(builder.Length, source.Length, null));
                 builder.Append(source);

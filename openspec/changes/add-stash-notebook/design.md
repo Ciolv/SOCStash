@@ -27,6 +27,9 @@ without storing document history or rendering arbitrary HTML.
 
 - Use the query editor's Firefox listbox and caret measurement for typed suggestions. Keep capture matching and
   sequence binding in C#. Discard stale choices and release the popup when the editor closes.
+- Share the six nonrecursive placeholders and their descriptions with analysis templates. Offer matches after
+  numbered captures, filtering on names only. Keep the token in the source so preview and copy use current values.
+  Only analysis templates can include the notebook itself through `{{notes}}`.
 - Separate the disclosure button from preview and copy so keyboard users can reach each
   action independently. Reuse the sidebar icons, labels and focus treatment. Keep editing
   controls and save feedback together below the source.

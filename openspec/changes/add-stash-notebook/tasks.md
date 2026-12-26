@@ -35,3 +35,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 - [x] 6.1 Identify the referenced field and distinguish inspected stashes from the active stash.
 - [x] 6.2 Check narrow Firefox layouts, cancellation, confirmation and clear-all behavior. Update WF-01.
+
+## 7. Special placeholders in Notes
+
+- [x] 7.1 Share live placeholders with analysis templates and distinguish them from numbered captures.
+- [x] 7.2 Verify filtering, empty stashes, overlapping names and dynamic resolution in automated tests.
+- [x] 7.3 Update WF-01, the code map, guides and screenshot. Validate the revised change.

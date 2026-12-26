@@ -2613,10 +2613,11 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    Stash switching MUST preserve the correct owner of any pending write. Conflicts MUST be reported
    without overwriting newer edits. The notebook MUST stay out of preference and template files.
 2. **Editing.** Offer undo and redo for the current editing session. Do not retain a revision
-   history after closing the editor. Typing `{{` MUST display matching captures at the caret with
-   their key, value and position. Use the same placement, keyboard, pointer and dismissal behavior
-   as `TPL-01 §11`. Choosing a capture MUST insert its reference and keep focus in Notes.
-   **Insert a captured value** MUST still open an inline picker without typing a prefix.
+   history after closing the editor. Typing `{{` MUST show matching captures in displayed order with
+   key, value and position, then matching special placeholders (§7). Match any part of the key or
+   placeholder name without regard to case. Do not filter by captured value. Use the same placement,
+   keyboard, pointer and dismissal behavior as `TPL-01 §11`. Keep focus in Notes after insertion.
+   **Insert a captured value** MUST open an inline picker for captures only, without typing a prefix.
    **Notes** MUST open expanded immediately below **Analysis templates**. Let the analyst
    collapse and reopen it. While expanded, place preview and copy on the right of the heading
    and show save status. Keep undo, redo and capture insertion together below the editor.
@@ -2640,6 +2641,11 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    contents as references. Copy Markdown as text using the normal feedback system. Provide a
    manual fallback after a failed clipboard write. Preview headings, lists, emphasis and code
    locally. Never execute embedded HTML, load external content or open links automatically.
+7. **Special placeholders.** Offer `{{stash.name}}`, `{{stash.url}}`, `{{alert.name}}`, `{{bookmarks}}`,
+   `{{date}}` and `{{datetime}}` with descriptions, even in a stash without captures. Exclude the
+   recursive `{{notes}}` placeholder. Insert the chosen token without a position. Resolve it at preview
+   and copy time as defined in [WF-02](outcome-workflows.md), using empty text for absent optional data.
+   A numbered capture with the same key MUST remain a distinct choice bound to its capture sequence.
 
 ### Additional workflow and statistics requirements
 

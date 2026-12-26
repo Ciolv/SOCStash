@@ -20,9 +20,7 @@ public partial class OutcomePanel
     [CascadingParameter(Name = "OutcomeManagement")] public bool Management { get; set; }
     private static readonly (string Key, string Label)[] Tokens =
     [
-        ("notes", "analysisNotes"), ("stash.name", "analysisName"), ("stash.url", "analysisUrl"),
-        ("alert.name", "analysisAlerts"), ("bookmarks", "analysisBookmarks"),
-        ("date", "analysisDate"), ("datetime", "analysisDateTime")
+        ("notes", "analysisNotes"), .. NoteFields.All
     ];
     private IEnumerable<OutcomeTemplate> Sorted =>
         Saved.Items.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase);

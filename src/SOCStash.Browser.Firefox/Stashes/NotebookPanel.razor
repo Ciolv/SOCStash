@@ -5,7 +5,7 @@
 @implements IDisposable
 
 @{
-    var resolved = _open ? _draft.Resolve(Active.Pairs, key => NoteMacros.Resolve(key, Active, ActiveName)) : null;
+    var resolved = _open ? ResolveDraft() : null;
     var view = Label(_preview ? "noteEdit" : "notePreview");
 }
 <section class="workspace-only notebook-panel" aria-label="@Label("noteTitle")">
@@ -43,7 +43,7 @@
                           id="notebook" rows="5" @ref="_field" value="@_draft.Source"
                           placeholder="@Label("noteHelp")" aria-describedby="note-help" @onblur="Complete"></textarea>
                 <div hidden popover="manual" id="note-matches" class="completion-list"
-                     role="listbox" aria-label="@Label("notePicker")"></div>
+                     role="listbox" aria-label="@Label("noteSuggestions")"></div>
                 <span aria-live="polite" class="sr-only"></span>
             }
             <div class="note-actions">

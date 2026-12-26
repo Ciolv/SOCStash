@@ -1172,6 +1172,9 @@
   "noteSource": {
     "message": "Markdown notes"
   },
+  "noteSuggestions": {
+    "message": "Captured values and special placeholders"
+  },
   "notePicker": {
     "message": "Insert a captured value"
   },
@@ -1218,7 +1221,7 @@
     "message": "Copy failed. Select and copy the Markdown below."
   },
   "noteHelp": {
-    "message": "Type {{ to insert a capture. Complete values become references automatically."
+    "message": "Type {{ for captured values or special placeholders. Complete values become references automatically."
   },
   "noteRetry": {
     "message": "Retry save"

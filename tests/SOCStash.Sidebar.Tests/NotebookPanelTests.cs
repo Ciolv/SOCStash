@@ -71,6 +71,63 @@ public sealed class NotebookPanelTests : BunitContext
     }
 
     [Fact]
+    public async Task EmptyStashOffersOnlyNonRecursiveMacrosAndPreservesUndo()
+    {
+        var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, []);
+        var panel = await OpenAsync(stash, (_, _) => Task.FromResult(true));
+        await panel.InvokeAsync(() => panel.Instance.Input("{{", 2, false));
+        var choices = panel.Instance.SuggestNotes("{{", 2);
+        Assert.Equal(["stash.name", "stash.url", "alert.name", "bookmarks", "date", "datetime"],
+            choices.Select(c => c.Macro));
+        Assert.All(choices, c => Assert.Null(c.Seq));
+        Assert.Equal("noteSuggestions", panel.Find("#note-matches").GetAttribute("aria-label"));
+        await panel.InvokeAsync(() => panel.Instance.CompleteNote("{{", 2, null, "notes"));
+        Assert.Equal("{{", panel.Find("textarea").GetAttribute("value"));
+        await panel.InvokeAsync(() => panel.Instance.CompleteNote("{{", 2, null, "stash.name"));
+        Assert.Equal("{{stash.name}}", panel.Find("textarea").GetAttribute("value"));
+        await panel.InvokeAsync(() => panel.Instance.History(false));
+        Assert.Equal("{{", panel.Find("textarea").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task CapturesAndMacrosWithIdenticalKeysStayDistinct()
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var pair = new CapturedPair("stash.name", "web", 7, 1, now, "https://example.test", "", "selection");
+        var stash = new Stash(Guid.NewGuid(), 1, now, [pair]);
+        var panel = await OpenAsync(stash, (_, _) => Task.FromResult(true));
+        await panel.InvokeAsync(() => panel.Instance.Input("{{STASH.N", 9, false));
+        var choices = panel.Instance.SuggestNotes("{{STASH.N", 9);
+        Assert.Equal(["1. stash.name = web", "{{stash.name}} · analysisName"], choices.Select(c => c.Label));
+        await panel.InvokeAsync(() => panel.Instance.CompleteNote("{{STASH.N", 9, null, "date"));
+        Assert.Equal("{{STASH.N", panel.Find("textarea").GetAttribute("value"));
+        await panel.InvokeAsync(() => panel.Instance.CompleteNote("{{STASH.N", 9, 7));
+        Assert.Equal("{{stash.name#1}}", panel.Find("textarea").GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData(7, null, "Before {{stash.name#1}} after {{date}}")]
+    [InlineData(null, "stash.name", "Before {{stash.name}} after {{date}}")]
+    public async Task CompletionReusesClosingBracesAndPreservesFollowingText(int? seq, string? macro, string expected)
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var pair = new CapturedPair("stash.name", "web", 7, 1, now, "https://example.test", "", "selection");
+        var stash = new Stash(Guid.NewGuid(), 1, now, [pair]);
+        Notebook? saved = null;
+        var panel = await OpenAsync(stash, (_, note) =>
+        {
+            saved = note;
+            return Task.FromResult(true);
+        });
+        const string input = "Before {{sta}} after {{date}}";
+        await panel.InvokeAsync(() => panel.Instance.Input(input, 12, false));
+        await panel.InvokeAsync(() => panel.Instance.CompleteNote(input, 12, seq, macro));
+        Assert.Equal(expected, saved!.Source);
+        Assert.Equal(seq, saved.References[0].Seq);
+        Assert.Equal(expected.IndexOf("{{date}}", StringComparison.Ordinal), saved.References[1].Start);
+    }
+
+    [Fact]
     public async Task RapidEditsCoalesceAndStayWithTheOriginalOwner()
     {
         var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

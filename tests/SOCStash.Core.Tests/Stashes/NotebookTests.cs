@@ -15,6 +15,21 @@ public sealed class NotebookTests
     private static readonly CapturedPair Second = Pair("host.name", "srv-12", 8, 2);
 
     [Fact]
+    public void InsertedMacrosStayDynamicAndKeepAdjacentSequenceBindings()
+    {
+        var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, [First, Second]);
+        var draft = Notebook.Parse("{{host.name#1}} {{st {{host.name#2}}", stash.Pairs);
+        var start = draft.Source.IndexOf("{{st", StringComparison.Ordinal);
+        var result = draft.InsertMacro("stash.name", start, start + 4);
+        Assert.Equal("{{host.name#1}} {{stash.name}} {{host.name#2}}", result.Source);
+        Assert.True(result.Valid(8));
+        Assert.Null(result.References[1].Seq);
+        Assert.Equal("srv Now srv-12", result.Resolve(stash.Pairs, key => NoteMacros.Resolve(key, stash, "Now")));
+        Assert.Equal("srv Later srv-12", result.Resolve(stash.Pairs, key => NoteMacros.Resolve(key, stash, "Later")));
+        Assert.Throws<ArgumentException>(() => draft.InsertMacro("notes", start, start + 4));
+    }
+
+    [Fact]
     public void ReformattingUsesSequenceAndNeverAdoptsAReplacement()
     {
         var note = Notebook.Parse("Seen {{host.name#2}}.", [First, Second]);

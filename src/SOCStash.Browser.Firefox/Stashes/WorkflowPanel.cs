@@ -102,7 +102,7 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
     private static readonly string[] Keys = """
         outcomeTitle outcomeSearch outcomeBody outcomeHint outcomeGlobal outcomeFields
         outcomeScope outcomeAddGroup outcomeNoGroups outcomeRemoveGroup
-        analysisNotes analysisName analysisUrl analysisAlerts analysisBookmarks analysisDate analysisDateTime
+        analysisNotes
         tplMore tplNew tplLibrarySearch tplNoResults tplResults tplSelectAll
         outcomeGroups outcomeEmpty outcomeFile outcomeSyntax outcomeIssue
         outcomeMissing outcomeBlank outcomeInsert outcomeChoose outcomeAppend
@@ -117,5 +117,6 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
         tplConflict tplRename tplReplace tplIgnore tplNameError tplSkip tplAdd tplConfirmImport tplManual tplClose
         tplCopy tplBodyError tplImported tplStale tplWriteError tplReadError tplChanged tplCopied tplRejected
         tplExportError tplSuccess sitesDownload prefCounts prefReview settingsError tplRemoved tplLibrary
-        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+        .Concat(NoteFields.All.Select(field => field.Label)).ToArray();
 }
