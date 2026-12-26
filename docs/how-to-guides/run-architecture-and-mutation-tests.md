@@ -31,14 +31,15 @@ package reference declared in MSBuild.
 
 #### Add rules for new slices
 
-Every new feature slice must include slice-specific ArchUnitNET tests in the same change.
-Add them to `SOCStash.Architecture.Tests` and use the slice's namespaces or types to check
-its intended dependency boundaries. For example, test that the slice can use another
-slice's public entry points without depending on its implementation types, where that is
-the agreed boundary.
+Add the top-level Core namespace to `SliceOrder` in
+[DependencyTests.cs](../../tests/SOCStash.Architecture.Tests/DependencyTests.cs) in the same change.
+List callers before the slices they use. For example, Workspace can call Templates because it appears first.
+The tests generate a forbidden dependency for every reverse pair. Nested namespaces
+inherit their slice's rules. A Core type outside the listed slices fails the coverage check.
 
-Check that the rule selects the types it is meant to inspect so a namespace change cannot
-silently bypass it. Use the existing `CoreSlicesDependInward` cases as examples.
+Add specific rules for any narrower boundary. For example, only `LanguageRegistry` may reference
+`Languages.Elastic` from outside the provider. Keep its implementation types internal so browser hosts
+use the registry. Use `Forbid` to check that both sides of a dependency rule select types.
 
 ### Find gaps in Core tests with Stryker.NET
 
