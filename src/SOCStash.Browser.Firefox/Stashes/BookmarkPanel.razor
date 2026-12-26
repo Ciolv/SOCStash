@@ -40,9 +40,6 @@
                 <button type="button" class="primary" @onclick="Current">@T("bookmarkCurrent")</button>
                 <button type="button" @onclick="() => Begin(-1)">@T("bookmarkManual")</button>
             </div>
-            <label class="workflow-check">
-                <input type="checkbox" checked="@Saved.Prompt" @onchange="Preference" /> @T("bookmarkPrompt")
-            </label>
             <ol>
                 @foreach (var entry in Active.Bookmarks.Select((item, index) => (item, index)))
                 {
@@ -82,6 +79,19 @@
         }
     </fieldset>
 </details>
+
+<section class="workflow bookmark-settings" aria-labelledby="bookmark-title">
+    <h2 id="bookmark-title">@T("bookmarkTitle")</h2>
+    <label class="workflow-check">
+        <input type="checkbox" disabled="@Busy" aria-describedby="bookmark-prompt-info"
+               @bind:get="Saved.Prompt" @bind:set="Preference" /> @T("bookmarkPrompt")
+    </label>
+    <small id="bookmark-prompt-info">@T("bookmarkPromptInfo")</small>
+    @if ((_preferenceError ?? (Busy ? Error : null)) is { } problem)
+    {
+        <SettingsError Heading="@T("settingsError")" Message="@problem" />
+    }
+</section>
 
 @code {
     [Parameter, EditorRequired] public Func<Guid, BookmarkEdit, Task<bool>> SaveBookmarks { get; set; } = null!;
@@ -125,10 +135,18 @@
         _name = item?.Name ?? "";
     }
 
-    private Task Preference(ChangeEventArgs args) => Run(async () =>
+    private string? _preferenceError;
+
+    protected override void LibraryChanged() => _preferenceError = null;
+
+    private Task Preference(bool prompt) => Run(async () =>
     {
-        if (await Update(Saved.Revision, prompt: args.Value is true))
+        _preferenceError = null;
+        if (await Update(Saved.Revision, prompt: prompt))
             Toasts?.Show(T("bookmarkStored"));
+        else
+            _preferenceError = Error;
+        Error = null;
     });
 
     private Task Current() => Run(async () =>

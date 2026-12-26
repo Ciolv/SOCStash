@@ -92,8 +92,9 @@ Links stay with the investigation without changing capture access.
 **Statement**
 
 1. Ask for a name by default and suggest the current tab's title when Firefox makes it available.
-2. Disabling the prompt saves new links unnamed and leaves subsequent renaming available.
-   Persist the preference across sidebars.
+2. Place **Ask for a name when bookmarking** in **Preferences** under **Investigations → Bookmarks**.
+   Keep the setting out of the stash workspace. Persist it across restarts and update other open sidebars.
+3. Disabling the prompt saves new links unnamed and leaves existing names and later renaming available.
 
 **Rationale**
 

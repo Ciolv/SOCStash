@@ -36,6 +36,12 @@ test("bookmark and report workflows persist in the active stash without enabling
       removeListener: (listener: (data: object, area: string) => void) =>
         listeners.delete(listener),
     };
+    window.addEventListener("storage", (event) => {
+      if (event.key === "saved" && event.newValue)
+        listeners.forEach((listener) =>
+          listener(JSON.parse(event.newValue!), "local"),
+        );
+    });
     browser.storage.local = {
       get: async () => saved(),
       set: async (data: object) => {
@@ -95,7 +101,22 @@ test("bookmark and report workflows persist in the active stash without enabling
   const name = links.getByLabel("Name (optional)");
   await expect(name).toHaveValue("Incident timeline");
   await links.getByText("Save bookmark").click();
-  await links.getByText("Ask for a name").uncheck();
+  await expect(links.getByRole("checkbox")).toHaveCount(0);
+  const second = await fixture.open();
+  const prompt = "Ask for a name when bookmarking";
+  for (const view of [second, page]) {
+    view.setDefaultTimeout(7500);
+    await view.bringToFront();
+    await view.locator("#application-menu").press("Enter");
+    await view.locator("#preferences-open").press("Enter");
+    await view.locator("[data-destination=bookmarks]").press("Enter");
+    await expect(view.getByLabel(prompt)).toBeChecked();
+  }
+  await page.getByLabel(prompt).press("Space");
+  await expect(second.getByLabel(prompt)).not.toBeChecked();
+  await second.close();
+  await page.locator("#workspace-back").press("Enter");
+  await expect(page.getByLabel(prompt)).toBeHidden();
   await links.getByText("Enter URL").click();
   await expect(name).toHaveCount(0);
   await links.getByLabel("URL").fill("https://outside.test/incident");

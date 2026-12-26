@@ -18,6 +18,7 @@ public static class PreferenceNavigation
         new("general", "appearance", "sun-moon", "appearance", "themeHint"),
         new("investigations", "retention", "timer", "stashRetention", "retentionHint"),
         new("investigations", "resume", "rotate-ccw-clock", "resumeHeading", "resumeHint"),
+        new("investigations", "bookmarks", "link", "bookmarkTitle", "bookmarkHint"),
         new("investigations", "groups", "folders", "groups", "groupsHint"),
         Outcomes,
         Templates,

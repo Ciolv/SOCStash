@@ -21,6 +21,7 @@ Support portable reports and ordered links. Exclude automatic submission and per
 - Keep the version 1 outcome format and storage keys so the presentation rename does not invalidate libraries.
 - Store URL group patterns, preserving unresolved restrictions during transfer.
 - Commit bookmark edits through existing stash transactions. Keep reusable templates separate from evidence.
+- Keep the existing revisioned setting and storage listener. Reuse preference navigation for the naming option.
 - Include settings in the existing preference review and publication lock.
 
 ## Risks / Trade-offs

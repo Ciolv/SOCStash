@@ -109,7 +109,7 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
         outcomeOverwrite outcomeInserted
         outcomeUnavailable outcomeRemove outcomeTokens outcomeReview outcomeLimit
         bookmarkTitle bookmarkCurrent bookmarkManual bookmarkUrl bookmarkName
-        bookmarkPrompt bookmarkRename bookmarkOpen bookmarkRemove bookmarkUp
+        bookmarkPrompt bookmarkPromptInfo bookmarkRename bookmarkOpen bookmarkRemove bookmarkUp
         bookmarkDown bookmarkSave bookmarkDuplicate bookmarkInvalid bookmarkUnavailable
         bookmarkFailure bookmarkDone bookmarkChanged bookmarkStored
         tplEmpty tplName tplEdit tplDelete tplSave tplCancel tplChoose tplConfirm tplImport tplExport

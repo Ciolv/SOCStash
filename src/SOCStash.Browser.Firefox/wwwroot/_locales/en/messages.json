@@ -1337,6 +1337,12 @@
   "bookmarkName": {
     "message": "Name (optional)"
   },
+  "bookmarkHint": {
+    "message": "Choose whether to name new bookmarks"
+  },
+  "bookmarkPromptInfo": {
+    "message": "When off, new bookmarks display their URL. You can rename them later in the stash."
+  },
   "bookmarkPrompt": {
     "message": "Ask for a name when bookmarking"
   },

@@ -56,3 +56,10 @@ Stashes SHALL support named, manually ordered HTTP(S) links under WF-04 and WF-0
 - **WHEN** an analyst bookmarks a URL outside eligible sites
 - **THEN** the URL can open in a new tab without enabling capture
 - **AND** exact duplicates are rejected
+
+#### Scenario: Choose whether to name new bookmarks
+
+- **WHEN** an analyst changes **Ask for a name when bookmarking** under Preferences, Investigations, Bookmarks
+- **THEN** the choice SHALL persist across open views and apply to new bookmarks on returning to the workspace
+- **AND** the workspace SHALL retain bookmark actions and omit the global preference
+- **AND** turning the prompt off SHALL leave existing names and later renaming available

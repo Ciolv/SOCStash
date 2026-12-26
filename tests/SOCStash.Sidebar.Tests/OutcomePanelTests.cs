@@ -67,6 +67,41 @@ public sealed class OutcomePanelTests : BunitContext
     }
 
     [Fact]
+    public void ChangingBookmarkPromptPreservesAnalysisTemplatesAndUsesTheCurrentRevision()
+    {
+        var existing = new OutcomeTemplate("Report", "Edited", []);
+        var module = Setup(existing);
+        module.Setup<WorkflowPanel.Library?>("changeOutcomes", 1, null, false).SetResult(new(2, [existing], false));
+        var panel = Render<BookmarkPanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.SaveBookmarks, (_, _) => throw new InvalidOperationException()));
+        Assert.Empty(panel.FindAll(".bookmark-panel input[type=checkbox]"));
+        var prompt = panel.Find(".bookmark-settings input");
+        Assert.True(prompt.HasAttribute("checked"));
+        prompt.Change(false);
+        Assert.False(panel.Find(".bookmark-settings input").HasAttribute("checked"));
+        panel.Find(".bookmark-panel button:not(.primary)").Click();
+        Assert.Empty(panel.FindAll(".bookmark-panel input:not([type=url])"));
+    }
+
+    [Fact]
+    public async Task RejectedBookmarkPreferenceKeepsTheSavedValueUntilAnotherViewChangesIt()
+    {
+        var module = SetupInterop();
+        var read = module.Setup<WorkflowPanel.Library>("savedOutcomes").SetResult(new(1, [], true));
+        module.Setup<WorkflowPanel.Library?>("changeOutcomes", 1, null, false).SetResult(null);
+        var panel = Render<BookmarkPanel>(builder => builder.Add(p => p.Active, Active)
+            .Add(p => p.SaveBookmarks, (_, _) => throw new InvalidOperationException()));
+        panel.Find(".bookmark-settings input").Change(false);
+        Assert.True(panel.Find(".bookmark-settings input").HasAttribute("checked"));
+        Assert.Contains("tplStale", panel.Find(".bookmark-settings").TextContent, StringComparison.Ordinal);
+
+        read.SetResult(new(2, [], false));
+        await panel.Instance.ReloadOutcomes();
+        Assert.False(panel.Find(".bookmark-settings input").HasAttribute("checked"));
+        Assert.DoesNotContain("tplStale", panel.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void UnsafeCurrentTabFallsBackToManualEntryWithoutSaving()
     {
         var module = Setup();
@@ -83,12 +118,18 @@ public sealed class OutcomePanelTests : BunitContext
 
     private BunitJSModuleInterop Setup(params OutcomeTemplate[] items)
     {
+        var module = SetupInterop();
+        module.Setup<WorkflowPanel.Library>("savedOutcomes").SetResult(new(1, items, true));
+        return module;
+    }
+
+    private BunitJSModuleInterop SetupInterop()
+    {
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
         var module = JSInterop.SetupModule("./js/templates/outcomes.js");
         module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult([]);
         module.Setup<int>("observeOutcomes", _ => true).SetResult(1);
         module.SetupVoid("unobserveOutcomes", _ => true).SetVoidResult();
-        module.Setup<WorkflowPanel.Library>("savedOutcomes").SetResult(new(1, items, true));
         return module;
     }
 }

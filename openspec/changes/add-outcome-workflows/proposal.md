@@ -15,6 +15,7 @@ Coverage for TPL-03 and PREF-01 handles query sources. Analysts still assemble r
 - Add reusable Markdown analysis templates, direct copy and insertion into notes.
 - Place search, copy and insertion above Notes. Manage both template types in Preferences.
 - Add ordered stash bookmarks and reviewed transfer of reusable settings.
+- Move the naming prompt preference to Bookmarks under Investigations. Keep bookmark actions in the workspace.
 
 ## Capabilities
 
