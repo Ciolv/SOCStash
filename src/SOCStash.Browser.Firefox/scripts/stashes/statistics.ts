@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv
 // SPDX-License-Identifier: EUPL-1.2
 
+import { downloadJson, readSelection } from "../file-transfer.js";
 import { readSettings, settingsKey } from "./groups.js";
 import {
   emptyInsights,
@@ -8,7 +9,7 @@ import {
   statisticsPointer,
   withStatisticsReplacement,
 } from "./store.js";
-import { activeLibrary, exportFile, readOrSave } from "../templates/library.js";
+import { activeLibrary, readOrSave } from "../templates/library.js";
 import { writer } from "../transfer-lock.js";
 
 export const utcDay = () => new Date().toISOString().slice(0, 10);
@@ -44,12 +45,8 @@ export function statisticsSnapshot() {
 }
 
 export async function readStatistics(input: HTMLInputElement) {
-  const file = input.files?.[0];
-  input.value = "";
-  if (!file) return null;
-  const text = new TextDecoder("utf-8", { fatal: true }).decode(
-    await file.arrayBuffer(),
-  );
+  const text = await readSelection(input, "strict");
+  if (text === null) return null;
   return { ...(await statisticsSnapshot()), text };
 }
 
@@ -68,5 +65,5 @@ export function replaceStatistics(stamp: string, counts: unknown[]) {
 }
 
 export function exportStatistics(text: string) {
-  return exportFile(text, false, "socstash-statistics-v1.json");
+  return downloadJson(text, "socstash-statistics-v1.json");
 }

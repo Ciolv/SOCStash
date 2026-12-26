@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { readSelection } from "../file-transfer.js";
 import { writer } from "../transfer-lock.js";
 export {
   translate,
@@ -68,12 +69,8 @@ export async function openLink(url: string) {
   await browser.tabs.create({ windowId: id, active: true, url });
 }
 
-export async function readOutcomes(input: HTMLInputElement) {
-  const file = input.files?.[0];
-  input.value = "";
-  return file
-    ? new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer())
-    : null;
+export function readOutcomes(input: HTMLInputElement) {
+  return readSelection(input, "strict");
 }
 
 type Listener = { invokeMethodAsync(name: string): Promise<void> };

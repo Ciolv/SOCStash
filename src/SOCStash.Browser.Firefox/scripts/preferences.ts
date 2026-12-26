@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv
 // SPDX-License-Identifier: EUPL-1.2
 
+import { downloadJson, readSelection } from "./file-transfer.js";
 import {
   idleKey,
   resumeKey,
@@ -44,7 +45,6 @@ import {
   activeLibrary,
   readOrSave,
   publish,
-  exportFile,
   type Library,
 } from "./templates/library.js";
 import {
@@ -90,9 +90,8 @@ export async function download(templates: string, statistics: string) {
     templates: JSON.parse(templates),
     statistics: JSON.parse(statistics),
   };
-  await exportFile(
+  await downloadJson(
     JSON.stringify(data, null, 2),
-    false,
     "socstash-preferences-v1.json",
   );
 }
@@ -314,15 +313,10 @@ export function cancel() {
 
 export async function review(file: HTMLInputElement, inspector: Inspector) {
   cancel();
-  const source = file.files?.[0];
-  file.value = "";
-  if (!source) return null;
   try {
-    const input = parsePreferences(
-      new TextDecoder("utf-8", { fatal: true }).decode(
-        await source.arrayBuffer(),
-      ),
-    );
+    const raw = await readSelection(file, "strict");
+    if (raw === null) return null;
+    const input = parsePreferences(raw);
     pending = {
       input,
       base: await snapshot(input, inspector),

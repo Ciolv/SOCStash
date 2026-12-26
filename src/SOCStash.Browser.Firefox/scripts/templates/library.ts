@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { downloadJson } from "../file-transfer.js";
 import { writer } from "../transfer-lock.js";
 export { translate } from "../activation/controls.js";
 export { writePairText, updateInsights } from "../stashes/sidebar.js";
@@ -130,73 +131,12 @@ export function modal(dialog: HTMLDialogElement) {
   if (!dialog.open) dialog.showModal();
 }
 
-type Delta = { id: number; state?: { current: string } };
-type Downloads = {
-  download(options: {
-    filename: string;
-    url: string;
-    saveAs: boolean;
-  }): Promise<number>;
-  search(query: { id: number }): Promise<{ state: string }[]>;
-  onChanged: {
-    addListener(cb: (change: Delta) => void): void;
-    removeListener(cb: (change: Delta) => void): void;
-  };
-};
-
-async function completed(api: Downloads, id: number): Promise<boolean> {
-  return new Promise((resolve, reject) => {
-    const check = (state?: string) => {
-      if (state === "complete" || state === "interrupted") {
-        api.onChanged.removeListener(changed);
-        resolve(state === "complete");
-      }
-    };
-    const changed = (delta: Delta) => {
-      if (delta.id === id) check(delta.state?.current);
-    };
-    api.onChanged.addListener(changed);
-    // A small download may finish before the listener is attached.
-    void api
-      .search({ id })
-      .then((items) => check(items[0]?.state ?? "interrupted"))
-      .catch((error) => {
-        api.onChanged.removeListener(changed);
-        reject(error);
-      });
-  });
-}
-
-export async function exportFile(
+export function exportFile(
   json: string,
   confirmSave: boolean,
   filename = "socstash-query-templates.json",
 ) {
-  const url = URL.createObjectURL(
-    new Blob([json], { type: "application/json" }),
-  );
-
-  try {
-    if (!confirmSave) {
-      const link = document.createElement("a");
-      link.download = filename;
-      link.href = url;
-      link.click();
-      return false;
-    }
-    const api = browser as unknown as {
-      permissions: {
-        request(options: { permissions: string[] }): Promise<boolean>;
-      };
-      downloads: Downloads;
-    };
-    if (!(await api.permissions.request({ permissions: ["downloads"] })))
-      return false;
-    const id = await api.downloads.download({ url, filename, saveAs: true });
-    return await completed(api.downloads, id);
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  }
+  return downloadJson(json, filename, { confirmSave });
 }
 
 // Stage outside the live library. Only the single storage write below makes
