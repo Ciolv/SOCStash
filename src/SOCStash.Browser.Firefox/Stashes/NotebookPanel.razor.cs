@@ -21,7 +21,8 @@ public sealed partial class NotebookPanel
     internal static readonly string[] Keys =
     [
         "noteTitle", "noteSource", "notePicker", "noteEdit", "notePreview", "noteCopy", "noteCopied", "noteUndo",
-        "noteRedo", "noteBroken", "noteWarning", "noteContinue", "noteFailure", "noteSaving", "noteSaved",
+        "noteRedo", "noteBroken", "noteWarning", "noteWarningOther", "noteClearWarning",
+        "noteContinue", "noteFailure", "noteSaving", "noteSaved",
         "noteRetry", "noteCopyFailed", "noteHelp"
     ];
 

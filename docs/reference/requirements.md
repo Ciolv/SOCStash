@@ -2631,9 +2631,11 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    Do not match substrings of longer words or addresses, or convert an unfinished token.
    Automatic conversion MUST be undoable independently from typing the literal.
 5. **Removal.** Before removing a referenced capture, including clear, duplicate resolution
-   and a replacement during undo, warn that the notebook will lose the reference. Require
-   explicit confirmation and reject stale confirmation. Keep broken tokens visible and block
-   resolved copy until repaired. Preserve pair deletion undo under `CAP-07`.
+   and a replacement during undo, warn that the notebook will lose the reference. For one
+   field, identify its key and current displayed position. Name the owning stash in the warning
+   only if it is inactive. For clear all, warn collectively. Require explicit confirmation
+   and reject stale confirmation. Keep broken tokens visible and block resolved copy until
+   repaired. Preserve pair deletion undo under `CAP-07`.
 6. **Output.** Preview and copy MUST substitute actual values once, without reinterpreting their
    contents as references. Copy Markdown as text using the normal feedback system. Provide a
    manual fallback after a failed clipboard write. Preview headings, lists, emphasis and code

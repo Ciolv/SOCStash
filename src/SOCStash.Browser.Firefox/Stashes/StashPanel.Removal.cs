@@ -11,13 +11,23 @@ namespace SOCStash.Browser.Firefox.Stashes;
 public partial class StashPanel
 {
     private Func<Task>? _removeReferenced;
-
     private Guid _warnedStash;
+    private int _warnedSequence;
     private string? _returnAfterWarning;
 
-    private void WarnBeforeRemoval(Guid id, string focus, Func<Task> action)
+    private string RemovalWarning(Stash owner, CapturedPair pair)
     {
-        _warnedStash = id;
+        var current = FindStash(owner.Id) ?? owner;
+        var field = current.Pairs.FirstOrDefault(p => p.Seq == pair.Seq) ?? pair;
+        return owner.Id == _state?.ActiveId
+            ? Format("noteWarning", field.Key, field.Position)
+            : Format("noteWarningOther", DisplayLabel(current), field.Key, field.Position);
+    }
+
+    private void WarnBeforeRemoval(Stash owner, CapturedPair pair, string focus, Func<Task> action)
+    {
+        _warnedStash = owner.Id;
+        _warnedSequence = pair.Seq;
         _returnAfterWarning = focus;
         _removeReferenced = action;
         _focusTarget = "cancel-referenced";
@@ -25,8 +35,8 @@ public partial class StashPanel
 
     private void CancelWarning()
     {
-        _removeReferenced = null;
         _focusTarget = _returnAfterWarning;
+        _removeReferenced = null;
     }
 
     private void WarningKeyDown(KeyboardEventArgs args)
@@ -73,7 +83,7 @@ public partial class StashPanel
         var stash = FindStash(id);
         if (stash?.Notes?.Uses(pair.Seq) == true)
         {
-            WarnBeforeRemoval(id, PairId(id, pair.Seq),
+            WarnBeforeRemoval(stash, pair, PairId(id, pair.Seq),
                 () => RemovePairAsync(id, pair, stash, stash.NoteVersion));
             return;
         }

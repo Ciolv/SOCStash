@@ -23,6 +23,8 @@ It SHALL NOT offer multi-select deletion.
 
 - **WHEN** removing a field would break a notebook reference
 - **THEN** the analyst must confirm the warning before committing the removal
+- **AND** the warning identifies the field by key and displayed position, including during duplicate resolution
+- **AND** only a warning for another stash names the owner
 
 #### Scenario: Delete during editing
 
@@ -42,7 +44,8 @@ The chosen restoration order is capture sequence, with displayed positions recom
 #### Scenario: Replace a referenced duplicate on undo
 
 - **WHEN** restoring a pair would remove a referenced duplicate
-- **THEN** warn before replacement and keep the duplicate reference unresolved if confirmed
+- **THEN** warn about the current duplicate by key and displayed position before replacement
+- **AND** keep the duplicate reference unresolved if confirmed
 
 #### Scenario: Undo deletions out of order
 
@@ -83,7 +86,7 @@ The sidebar SHALL provide confirmed, irreversible clearing for any visible stash
 
 - **WHEN** the analyst requests clear all
 - **THEN** confirmation names the stash and current pair count and provides a destructively styled action
-- **AND** confirmation warns about any affected notebook references
+- **AND** confirmation warns about affected notebook references collectively
 - **AND** confirmation durably removes all pairs without an undo toast
 - **AND** the stash, its identity, pin state, and capture counter remain unchanged
 - **AND** its activity time is updated

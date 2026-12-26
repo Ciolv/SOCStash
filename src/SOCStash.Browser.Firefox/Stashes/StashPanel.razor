@@ -548,13 +548,13 @@
             <Icon Name="trash" /> @Label("pairDelete")
         </button>
     </div>
-    @if (_removeReferenced is { } removal)
+    @if (_removeReferenced is { } removal && FindStash(_warnedStash) is { } warned &&
+        warned.Pairs.FirstOrDefault(p => p.Seq == _warnedSequence) is { } referenced)
     {
         <div class="clear-confirmation delete-confirmation" role="group" aria-labelledby="note-warning"
              data-stash-owner="@_warnedStash" @onkeydown="WarningKeyDown">
             <strong id="note-warning" role="alert">
-                @if (FindStash(_warnedStash) is { } warned) { @DisplayLabel(warned) }
-                @Label("noteWarning")
+                @RemovalWarning(warned, referenced)
             </strong>
             <div class="delete-actions">
                 <button type="button" id="cancel-referenced"
@@ -575,7 +575,7 @@
                     confirmation.Pairs.Count, name)</span></strong>
             @if (confirmation.Pairs.Any(p => confirmation.Notes?.Uses(p.Seq) == true))
             {
-                <strong role="alert">@Label("noteWarning")</strong>
+                <strong role="alert">@Label("noteClearWarning")</strong>
             }
             <div class="delete-actions">
                 <button type="button" id="cancel-clear" @onclick="CancelClear">@Label("stashCancel")</button>
@@ -870,9 +870,9 @@
         {
             <div class="delete-confirmation" role="group" aria-label="@Label("editDuplicate")" data-edit-interruption>
                 <strong role="alert"><Icon Name="trash" />@Label("editDuplicate")</strong>
-                @if (FindStash(edit.StashId)?.Notes?.Uses(edit.Pair.Seq) == true)
+                @if (FindStash(edit.StashId) is { } owner && owner.Notes?.Uses(edit.Pair.Seq) == true)
                 {
-                    <strong role="alert">@Label("noteWarning")</strong>
+                    <strong role="alert">@RemovalWarning(owner, edit.Pair)</strong>
                 }
                 <div class="delete-actions">
                     <button type="button" @onclick="CancelEditAsync">@Label("editDiscard")</button>

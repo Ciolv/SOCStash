@@ -27,9 +27,10 @@ public partial class StashPanel
             if (!await FinishInterruptionAsync() || !Toasts.Remove(entry)) return;
             var current = FindStash(stash.Id);
             if (current?.Notes is { } notes &&
-                current.Pairs.Any(p => p.Key == pair.Key && p.Value == pair.Value && notes.Uses(p.Seq)))
+                current.Pairs.FirstOrDefault(p =>
+                    p.Key == pair.Key && p.Value == pair.Value && notes.Uses(p.Seq)) is { } duplicate)
             {
-                WarnBeforeRemoval(stash.Id, StashControlId(stash.Id),
+                WarnBeforeRemoval(current, duplicate, StashControlId(stash.Id),
                     () => RestoreConfirmedAsync(current.NoteVersion));
                 return;
             }

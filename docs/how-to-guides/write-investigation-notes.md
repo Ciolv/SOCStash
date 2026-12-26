@@ -41,7 +41,9 @@ does not fetch linked content. Copied Markdown contains values exactly as captur
 
 Editing a key or deleting an earlier capture updates its token. Editing the referenced value
 changes the preview and copied output. If you delete a referenced row or clear all captures,
-SOCStash warns you first. After deletion, even an identical new capture cannot repair the link.
+SOCStash warns you first. For one field, check the key and row number in the warning. If you
+are inspecting another stash, the warning also names that stash. Clearing all captures gives
+one warning for all affected references. After deletion, an identical new capture cannot repair the link.
 Use the deletion toast’s **Undo** to restore the original row, or remove the broken token and
 choose a new capture. Copy stays unavailable while a reference is broken.
 

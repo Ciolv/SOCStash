@@ -30,3 +30,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 - [x] 5.1 Share typed completion behavior with query templates. Preserve the explicit picker and sequence binding.
 - [x] 5.2 Verify placement, keyboard, pointer and dismissal in Firefox. Update WF-01, the guide and screenshot.
+
+## 6. Removal warnings
+
+- [x] 6.1 Identify the referenced field and distinguish inspected stashes from the active stash.
+- [x] 6.2 Check narrow Firefox layouts, cancellation, confirmation and clear-all behavior. Update WF-01.

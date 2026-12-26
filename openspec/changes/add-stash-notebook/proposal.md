@@ -26,7 +26,7 @@ text can leave a stale account after correction or removal.
 
 ### Modified Capabilities
 
-- `pair-removal` requires confirmation before breaking a notebook reference.
+- `pair-removal` requires confirmation before breaking a notebook reference and identifies the field and owner.
 
 ## Impact
 

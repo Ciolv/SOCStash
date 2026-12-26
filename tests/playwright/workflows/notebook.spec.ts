@@ -84,7 +84,9 @@ test("notebook binds picker, typed values and undo to original sequences across 
   await rows.first().press("Delete");
   await expect(field).toHaveValue(/Host \{\{host.name#1\}\}/u);
   await rows.first().press("Delete");
-  await expect(page.locator("#note-warning")).toBeVisible();
+  await expect(page.locator("#note-warning")).toHaveText(
+    "Your notes refer to field host.name #1. Removing it breaks those references.",
+  );
   await page.locator("#cancel-referenced").click();
   await expect(rows).toHaveCount(2);
   await rows.first().press("Delete");
@@ -105,7 +107,9 @@ test("notebook binds picker, typed values and undo to original sequences across 
   await page.locator(".stash-header .stash-menu-toggle").click();
   await page.locator(".stash-clear").press("Enter");
   const confirm = page.locator(".clear-confirmation");
-  await expect(confirm.getByText(/notes refer/u)).toBeVisible();
+  await expect(confirm.getByRole("alert")).toHaveText(
+    "The notes refer to captured fields. Clearing all fields breaks those references.",
+  );
   await confirm.getByRole("button", { name: "Clear all pairs" }).click();
   await expect(rows).toHaveCount(0);
   await expect(
@@ -246,4 +250,60 @@ test("Notes keeps typed suggestions at the caret without moving the toolbar", as
   await list.getByRole("option", { name: /host.name/ }).click();
   await expect(field).toBeFocused();
   await expect(field).toHaveValue(lead + "{{host.name#2}}");
+});
+
+test("Notes warns about the inspected stash and wraps the literal field name", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const key = "geo.dest.<b>untrusted</b>.extended.field";
+  const { state } = await fixture.send({
+    type: "stash-append",
+    draft: {
+      key,
+      value: "private",
+      sourceUrl: "https://fixture.test/",
+      pageTitle: "Fixture",
+    },
+  });
+  const source = `{{${key}#1}}`;
+  await fixture.send({
+    type: "stash-note",
+    id: state.activeId,
+    noteVersion: 0,
+    notes: {
+      source,
+      references: [{ start: 0, length: source.length, seq: 1 }],
+    },
+  });
+  await fixture.send({ type: "stash-create" });
+  const page = await fixture.open(900);
+  await page.locator("#stash-switcher").click();
+  await page
+    .getByRole("button", { name: "Show pairs in Stash 1" })
+    .press("Enter");
+  const row = page.locator(".stash-row .stash-pairs li").first();
+  await row.press("Delete");
+  const warning = page.locator("#note-warning");
+  await expect(warning).toHaveText(
+    `The notes in Stash 1 refer to field ${key} #1. Removing it breaks those references.`,
+  );
+  expect(
+    await warning.evaluate(
+      (el) =>
+        el.scrollWidth <= el.clientWidth &&
+        el.getBoundingClientRect().right <= innerWidth,
+    ),
+  ).toBe(true);
+  await fixture.send({
+    type: "stash-rename",
+    id: state.activeId,
+    rename: { expectedName: null, name: "Case 734" },
+  });
+  await expect(warning).toHaveText(
+    `The notes in Case 734 refer to field ${key} #1. Removing it breaks those references.`,
+  );
+  await page.locator("#cancel-referenced").press("Escape");
+  await expect(warning).toBeHidden();
+  await expect(row).toBeFocused();
 });

@@ -1194,7 +1194,13 @@
     "message": "Some references are unavailable. Replace or remove them before copying."
   },
   "noteWarning": {
-    "message": "Your notes refer to this capture. Removing it breaks those references."
+    "message": "Your notes refer to field {0} #{1}. Removing it breaks those references."
+  },
+  "noteWarningOther": {
+    "message": "The notes in {0} refer to field {1} #{2}. Removing it breaks those references."
+  },
+  "noteClearWarning": {
+    "message": "The notes refer to captured fields. Clearing all fields breaks those references."
   },
   "noteContinue": {
     "message": "Continue"
