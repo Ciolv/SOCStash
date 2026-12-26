@@ -24,6 +24,7 @@ export function planSettings(
   incoming: Settings,
   decisions: Map<string, Decision>,
   ids: string[],
+  groupIds = new Map<string, string>(),
 ) {
   const clean = cleanPools(incoming.pools ?? [], ids);
   const plan = mergePools(local.pools ?? [], clean.pools, decisions);
@@ -44,11 +45,14 @@ export function planSettings(
     const existing = groups.find((g) =>
       expand(g.pattern).some((p) => entries.includes(p)),
     );
-    const id = groups.some((g) => g.id === group.id)
-      ? crypto.randomUUID()
-      : group.id;
+    const id =
+      groupIds.get(group.id) ??
+      (groups.some((g) => g.id.toLowerCase() === group.id.toLowerCase())
+        ? crypto.randomUUID()
+        : group.id);
     const poolId = group.poolId ? plan.mapping.get(group.poolId) : undefined;
     const merged = existing ?? { ...group, id, poolId };
+    groupIds.set(group.id, merged.id);
     if (!existing) groups.push(merged);
     if (group.id === incoming.selected) selected = merged.id;
     const pool = plan.pools.find((p) => p.id === merged.poolId)?.name;

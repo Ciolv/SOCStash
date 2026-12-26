@@ -22,6 +22,7 @@
     "sites": { "$ref": "allowlist-v1.schema.json" },
     "bookmarkPrompt": { "type": "boolean" },
     "outcomes": { "$ref": "outcome-templates-v1.schema.json" },
+    "statistics": { "$ref": "statistics-v1.schema.json" },
     "templates": {
       "oneOf": [
         { "$ref": "query-templates-v1.schema.json" },

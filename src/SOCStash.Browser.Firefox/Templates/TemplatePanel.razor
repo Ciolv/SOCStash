@@ -160,6 +160,7 @@
                                 {
                                     var draft = _drafts.GetValueOrDefault(id);
                                     <QueryEditor @key="id" Id="@($"tpl-body-{id}")" DescriptionId="tpl-hint"
+                                                 ChoicesLabel="@L("tplChoices")"
                                                  Active="@(id == _languageId)" Value="@(draft?.Body ?? "")"
                                                  ValueChanged="value => UpdateBody(id, value)"
                                                  Tokens="@(id == _languageId ? draft?.Analysis.Tokens ?? [] : [])" />

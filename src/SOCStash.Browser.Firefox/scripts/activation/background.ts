@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { fieldSuggestions } from "../capture/field-suggestions.js";
 import { captureGroup, observeFields } from "../capture/insights.js";
 import { settingsKey } from "../stashes/groups.js";
 import { createToolbar } from "./toolbar.js";
@@ -178,6 +179,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
   }
   if (message.type === "sites-import" || message.type === "sites-export")
     return coordinator.transfer(message, isSidebar(sender.url));
+  if (message.type === "field-suggestions")
+    return fieldSuggestions(browser, coordinator, retention, sender, message);
   if (message.type === "observe-fields")
     return observeFields(browser, coordinator, retention, sender, message);
   if (message.type === "stash-insights")
@@ -451,6 +454,8 @@ browser.permissions.onAdded.addListener((added) => {
 browser.permissions.onRemoved.addListener(reconcile);
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local") {
+    if ("statisticsSnapshot" in changes && !("templateLibrary" in changes))
+      notifyStashes();
     if (settingsKey in changes)
       for (const ports of instruments.values()) refreshFields(ports);
     captureTheme.changed(changes);

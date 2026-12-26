@@ -37,3 +37,21 @@ Deleting a stash leaves this three-month local history in place.
 
 Clear **Collect field and query counts** to pause recording. Existing counts still guide recommendations.
 Use the separate automatic capture checkbox to stop saving visible fields.
+
+## Transfer usage statistics
+
+1. Under **Capture assistance**, expand **Usage history** and choose **Export statistics**.
+   Keep `socstash-statistics-v1.json` private. It uses group UUIDs and can include field, alert and template names.
+   It leaves out site patterns, captured values, query bodies and capture settings.
+2. On the destination profile, consider exporting the current statistics as a backup first.
+   Choose **Import statistics** and select the file.
+3. Compare the saved and incoming daily row counts. Only rows in the three-month retention period are kept.
+   If no rows remain, applying the file clears the entire history.
+4. Check **Replace statistics for every group** and choose **Apply statistics**.
+   **Cancel** leaves the history unchanged. Collection and automatic capture choices stay as they were.
+
+![Review replacing two saved daily rows with one imported row](../images/user/statistics.png)
+
+Statistics collection starts enabled for configured groups. A statistics file cannot create groups or
+grant site access. Unmatched groups appear as UUIDs. To move group definitions and query templates as well,
+[transfer all settings](transfer-preferences.md).

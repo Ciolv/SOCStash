@@ -2,6 +2,12 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 export {
+  readStatistics,
+  statisticsSnapshot,
+  replaceStatistics,
+  exportStatistics,
+} from "./statistics.js";
+export {
   reviewSettings,
   importSettings,
   decidePool,

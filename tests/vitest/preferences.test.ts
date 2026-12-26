@@ -13,7 +13,11 @@ import {
   review,
 } from "../../src/SOCStash.Browser.Firefox/scripts/preferences";
 import { parseFile } from "../../src/SOCStash.Browser.Firefox/scripts/activation/allowlist";
-import { validateSettings } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
+import { planSettings } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/language-transfer";
+import {
+  validateSettings,
+  type Settings,
+} from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
 
 const settings = {
   version: 1,
@@ -109,6 +113,7 @@ it("keeps complete files separate from the standalone documents", () => {
 it.each([
   [{ schemaVersion: 2 }, "/schemaVersion"],
   [{ bookmarkPrompt: "false" }, "/bookmarkPrompt"],
+  [{ statistics: null }, "/statistics"],
   [{ outcomes: null }, "/outcomes"],
   [{ appearance: { theme: "auto" } }, "/appearance/theme"],
   [{ settings: { ...settings, resume: undefined } }, "/settings/resume"],
@@ -164,4 +169,40 @@ it("keeps bookmark naming preferences and group restrictions in complete exports
   );
   expect(parsed.prompt).toBe(false);
   expect(JSON.parse(parsed.outcomes!)).toEqual(doc);
+});
+
+it("distinguishes an explicit statistics clear from a legacy file", () => {
+  const statistics = {
+    documentType: "socstash-statistics",
+    schemaVersion: 1,
+    counts: [],
+  };
+  expect(parsePreferences(JSON.stringify(file)).statistics).toBeUndefined();
+  expect(
+    parsePreferences(JSON.stringify({ ...file, statistics })).statistics,
+  ).toBe(JSON.stringify({ ...file, statistics }));
+});
+
+it("retains reviewed statistics group destinations across pool decisions and UUID collisions", () => {
+  const id = "ad0bff8c-693b-432b-abd5-791d07ee21d1";
+  const local: Settings = {
+    ...settings,
+    version: 1,
+    groups: [{ id, pattern: "existing.example" }],
+  };
+  const incoming: Settings = {
+    ...local,
+    groups: [
+      { id: "legacy", pattern: "existing.example" },
+      { id: id.toUpperCase(), pattern: "new.example" },
+    ],
+  };
+  const destinations = new Map<string, string>();
+  const plan = () =>
+    planSettings(local, incoming, new Map(), [], destinations).result.groups;
+  const [existing, added] = plan();
+  expect(destinations.get("legacy")).toBe(existing.id);
+  expect(destinations.get(id.toUpperCase())).toBe(added.id);
+  expect(added.id.toLowerCase()).not.toBe(id);
+  expect(plan()).toEqual([existing, added]);
 });

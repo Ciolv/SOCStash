@@ -284,6 +284,7 @@
 
   type Plan = import("../capture/insights.js").CapturePlan;
   let plan: Plan | undefined;
+  let clearFields: (() => void) | undefined;
   let refreshFields: (() => void) | undefined;
 
   function alertField(item: Candidate) {
@@ -915,7 +916,9 @@
     rect?: DOMRect,
   ) {
     const host = overlayHost();
-    const shadow = host.attachShadow({ mode: "open" });
+    const shadow = host.attachShadow({
+      mode: panel instanceof HTMLFormElement ? "closed" : "open",
+    });
     host.style.colorScheme = scheme;
     panels.add(host);
 
@@ -1026,6 +1029,22 @@
       }
 
       h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--brand); }
+      #capture-fields {
+        max-height: min(30vh, 12rem);
+        overflow: auto;
+        overscroll-behavior: contain;
+        border: 1px solid var(--quiet);
+        border-radius: 8px;
+      }
+      #capture-fields [role="option"] {
+        user-select: none;
+        padding: 6px 10px;
+        cursor: pointer;
+        white-space: pre-wrap;
+        unicode-bidi: isolate;
+      }
+      #capture-fields [role="option"]:hover { background: var(--soft); }
+      #capture-fields [aria-selected="true"] { outline: 2px solid var(--brand); outline-offset: -2px; }
       .capture-preview {
         padding: 8px 10px;
         border-radius: 8px;
@@ -1101,6 +1120,133 @@
     return host;
   }
 
+  // The input and its active descendant share the prompt's private shadow tree.
+  function fieldList(
+    key: HTMLInputElement,
+    signal: AbortSignal,
+    accept: (name: string) => void,
+  ) {
+    const list = document.createElement("div");
+    list.id = "capture-fields";
+    list.role = "listbox";
+    list.ariaLabel = label("captureFieldName");
+    list.hidden = true;
+    key.role = "combobox";
+    key.ariaAutoComplete = "list";
+    key.ariaExpanded = "false";
+    key.setAttribute("aria-controls", list.id);
+    let version = 0;
+    let active = -1;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let confirming = false;
+
+    function clear() {
+      version++;
+      clearTimeout(timer);
+      active = -1;
+      confirming = false;
+      list.hidden = true;
+      list.replaceChildren();
+      key.ariaExpanded = "false";
+      key.removeAttribute("aria-activedescendant");
+    }
+    clearFields = clear;
+    signal.addEventListener("abort", () => {
+      clear();
+      clearFields = undefined;
+    });
+    key.addEventListener("blur", clear, { signal });
+    key.addEventListener("compositionstart", clear, { signal });
+
+    function request(choice?: string) {
+      const prefix = key.value;
+      const sourceUrl = location.href;
+      clear();
+      if (!prefix.trim() || !allowed() || key.readOnly) return;
+      const ticket = version;
+      confirming = choice !== undefined;
+      function current() {
+        return (
+          ticket === version &&
+          !signal.aborted &&
+          allowed() &&
+          location.href === sourceUrl &&
+          key.matches(":focus") &&
+          key.value === prefix &&
+          !key.readOnly
+        );
+      }
+      async function lookup() {
+        try {
+          if (!current()) return;
+          const names: unknown = await browser.runtime.sendMessage({
+            type: "field-suggestions",
+            prefix,
+            sourceUrl,
+          });
+          if (!current() || !Array.isArray(names) || !names.length) return;
+          if (choice !== undefined) {
+            if (names.includes(choice)) accept(choice);
+            return;
+          }
+          for (const name of names) {
+            const option = document.createElement("div");
+            option.role = "option";
+            option.ariaSelected = "false";
+            option.id = "field-choice-" + list.childElementCount;
+            option.textContent = name;
+            option.addEventListener("mousedown", (event) =>
+              event.preventDefault(),
+            );
+            option.addEventListener("click", (event) => {
+              if (event.isTrusted && current()) request(name);
+            });
+            list.append(option);
+          }
+          list.hidden = false;
+          key.ariaExpanded = "true";
+        } catch {
+          // A failed suggestion request must never block free entry.
+        } finally {
+          if (ticket === version) confirming = false;
+        }
+      }
+      if (confirming) void lookup();
+      else timer = setTimeout(() => void lookup(), 90);
+    }
+
+    function handle(event: KeyboardEvent) {
+      if (list.hidden) return confirming && event.key === "Enter";
+      const items = list.children;
+      if (event.key === "Escape") clear();
+      else if (event.key === "Enter" && active !== -1)
+        request(items[active].textContent!);
+      else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey)
+          return false;
+        const down = event.key === "ArrowDown";
+        if (active !== -1) items[active].ariaSelected = "false";
+        if (active === -1) active = down ? 0 : items.length - 1;
+        else active = (active + (down ? 1 : -1) + items.length) % items.length;
+        const item = items[active];
+        item.ariaSelected = "true";
+        key.setAttribute("aria-activedescendant", item.id);
+        item.scrollIntoView({ block: "nearest" });
+      } else {
+        if (
+          event.key === "Home" ||
+          event.key === "End" ||
+          event.key === "ArrowLeft" ||
+          event.key === "ArrowRight"
+        )
+          clear();
+        return false;
+      }
+      return true;
+    }
+    return { list, request, handle, clear };
+  }
+
   function renderPrompt(
     value: string,
     rect: DOMRect,
@@ -1143,7 +1289,11 @@
     if (tooLarge) error.textContent = label("captureValueTooLarge");
     const actions = document.createElement("footer");
     actions.append(cancel, save);
-    prompt.append(heading, preview, field, error, actions);
+    const fields = fieldList(key, events.signal, (name) => {
+      enteredKey = key.value = name;
+      error.textContent = "";
+    });
+    prompt.append(heading, preview, field, fields.list, error, actions);
     const host = mountCapture(prompt, events.signal, rect);
 
     function close() {
@@ -1165,7 +1315,10 @@
         if (!allowed()) return;
         if (event.isTrusted) {
           enteredKey = key.value;
-          if (!tooLarge) error.textContent = "";
+          if (!tooLarge) {
+            error.textContent = "";
+            if (!(event as InputEvent).isComposing) fields.request();
+          }
         }
       },
       options,
@@ -1175,12 +1328,13 @@
       (event) => {
         if (!allowed()) return;
         event.stopPropagation();
-        if (event.isTrusted && event.key === "Escape" && !pending) close();
-        if (
-          event.isTrusted &&
-          event.key === "Enter" &&
-          event.composedPath()[0] === key
-        ) {
+        if (event.isComposing || !event.isTrusted) return;
+        if (event.target === key && fields.handle(event)) {
+          event.preventDefault();
+          return;
+        }
+        if (event.key === "Escape" && !pending) close();
+        if (event.key === "Enter" && event.composedPath()[0] === key) {
           event.preventDefault();
           submit();
         }
@@ -1226,6 +1380,7 @@
 
     function sendCapture(trimmedKey: string) {
       if (!allowed()) return;
+      fields.clear();
       pending = true;
       prompt.ariaBusy = "true";
       save.textContent = label("captureSaving");
@@ -1499,7 +1654,10 @@
   scope.socstashCapture = {
     setTheme,
     setPosition,
-    refreshFields: () => refreshFields?.(),
+    refreshFields() {
+      clearFields?.();
+      refreshFields?.();
+    },
     start(check: () => boolean) {
       allowed = check;
       if (!allowed()) return;

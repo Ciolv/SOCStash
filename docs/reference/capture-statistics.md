@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Local capture statistics and assistance
 
-These rules cover items 35 and 37–40. Use the existing URL groups, capture permissions and Ctrl gesture.
+These rules cover items 35–40. Use the existing URL groups, capture permissions and Ctrl gesture.
 
 ## STAT-01: Group usage history
 
@@ -17,12 +17,12 @@ These rules cover items 35 and 37–40. Use the existing URL groups, capture per
 
 1. A successful manual or automatic capture MUST increment one field-name count for the source URL group.
    Duplicates, previews, failures, edits and undo MUST NOT increment it. Automatic counts MUST remain distinguishable.
-2. The provisional default enables collection only for configured URL groups. Confirm this default before release.
+2. Collection MUST default to enabled for configured URL groups only.
    Use GRP-02 precedence and the stable group identifier.
    Keep the UTC day, field name or local template ID, group, capture mode, optional alert name and count.
    Statistics MUST NOT include captured field values, source URLs, rendered queries or page titles.
 3. Retain the current UTC date and preceding three calendar months, pruning older days on the next transaction.
-   Stash deletion and expiry MUST leave usage intact. History MUST stay in local storage outside preference transfer.
+   Stash deletion and expiry MUST leave usage intact. Transfer only by local files under STAT-06.
 4. Preferences MUST provide a collection switch, inspection, text filtering, selective deletion and confirmed reset.
    Pausing collection and resetting counts MUST preserve group controls.
 
@@ -106,3 +106,35 @@ be attributed to an arbitrary alert.
 
 A foreground record check limits unattended capture to the investigation on screen. Remembering removed
 combinations protects manual corrections while allowing new evidence under the same key.
+
+## STAT-06: Transfer statistics
+
+**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `STAT-01`, `STAT-03`, `PREF-01` ·
+**Trace:** item 36
+
+**Statement**
+
+1. Provide dedicated JSON export and import in the statistics dashboard. Include the same object in every
+   complete preferences export.
+   Use [the v1 schema](../../src/SOCStash.Browser.Firefox/wwwroot/statistics-v1.schema.json)
+   with `documentType` = `socstash-statistics`, `schemaVersion` = `1` and a `counts` array.
+2. Transfer the retained UTC day, group UUID, exact field name or opaque query ID, query and automatic flags,
+   optional alert and template names and positive count. The statistics object MUST NOT contain site patterns,
+   aliases, hosts, URLs, field values, query bodies, stash contents or capture settings.
+   Explain the sensitivity of names and usage before export. No network transfer is permitted.
+3. Preserve UUIDs. Convert legacy group IDs deterministically to opaque UUIDs using only the ID.
+   Resolve groups by identifier for standalone files and through the reviewed group mapping in complete files.
+   Resolve queries by stable ID or an unambiguous template name, respecting reviewed renames.
+   Keep unmatched records for inspection. Never infer a group from an alert, alias or list position.
+4. Reject unsupported versions, malformed documents, unexpected or duplicate properties, duplicate day buckets,
+   ambiguous mappings, future dates and invalid counts before any write. Exclude expired days on export and import.
+   A bucket is unique by day, group, key, query flag, automatic flag and alert.
+5. Present current and incoming row counts and require explicit acknowledgement of complete replacement.
+   Never add to existing counts. An explicit empty history clears all counts. A missing section in older
+   preferences MUST preserve existing history. Preserve collection settings and per-group capture controls.
+   Reject stale reviews. Cancellation and failed writes MUST leave saved data unchanged.
+
+**Rationale**
+
+A reviewed snapshot can restore recommendations without double counting. UUIDs permit matching across transfers
+without placing a list of visited sites in a standalone statistics file. Names still disclose operational context.

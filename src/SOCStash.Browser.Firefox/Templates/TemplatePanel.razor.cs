@@ -19,6 +19,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     [Parameter, EditorRequired] public Func<Task<LanguageContext>> ReadLanguage { get; set; } = default!;
     [Parameter] public CaptureInsights? Insights { get; set; }
     [Parameter] public string? GroupId { get; set; }
+    [Parameter] public string[] KeySuggestions { get; set; } = [];
     [Parameter] public RenderFragment? LanguageSelector { get; set; }
     [Parameter] public EventCallback OpenSettings { get; set; }
     [Inject] private IJSRuntime Js { get; set; } = default!;
@@ -32,8 +33,8 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private static readonly string[] TextKeys =
     [
         "tplTitle", "tplEmpty", "tplEmptyPool", "tplNoMatch", "tplSettings", "tplLibrary", "tplEdit", "tplDelete",
-        "tplNew", "tplName", "tplLanguage", "tplChoose", "tplBody", "tplHint", "tplSave", "tplCancel",
-        "tplVersions", "tplConfigured", "tplRemoveVersion", "tplVersionsRemoved",
+        "tplNew", "tplName", "tplLanguage", "tplChoose", "tplBody", "tplHint", "tplChoices", "tplSave",
+        "tplCancel", "tplVersions", "tplConfigured", "tplRemoveVersion", "tplVersionsRemoved",
         "tplConfirmVersions", "tplPickLanguage", "tplCopyLanguage", "tplWarnings",
         "tplLocation", "tplSaveAnyway", "tplQueryUnclosed", "tplQueryDelimiter",
         "tplQueryOperand", "tplQueryOperator", "tplQuerySource", "tplQueryCommand",

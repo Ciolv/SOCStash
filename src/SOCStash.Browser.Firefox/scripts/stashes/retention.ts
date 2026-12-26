@@ -21,18 +21,32 @@ export function createStashRetention(
     return serialize(() => writer(operation));
   }
 
+  async function minutes() {
+    const value = (await storage.get(idleKey))[idleKey];
+    return validIdleMinutes(value) ? value : undefined;
+  }
+
   return {
+    // Keep active-stash selection serialized through the final authorization check.
+    inspect<T>(
+      authorize: () => Promise<boolean>,
+      read: (state: unknown) => Promise<T>,
+    ) {
+      return enqueue(async () => {
+        const { state } = await apply(
+          { type: "stash-peek" },
+          authorize,
+          await minutes(),
+        );
+        return read(state);
+      });
+    },
     run(
       command: Parameters<typeof dispatch>[0],
       authorize?: () => Promise<boolean>,
     ) {
       return enqueue(async () => {
-        const value = (await storage.get(idleKey))[idleKey];
-        const result = await apply(
-          command,
-          authorize,
-          validIdleMinutes(value) ? value : undefined,
-        );
+        const result = await apply(command, authorize, await minutes());
         if (result.changed) notify();
         return result;
       });

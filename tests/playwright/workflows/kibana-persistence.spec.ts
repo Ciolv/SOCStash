@@ -216,9 +216,10 @@ test("Kibana captures persist across navigation and supply typed values to all t
     detail("delta", "Number", "-42"),
   );
   await page.keyboard.press("Control+Shift+x");
-  const field = page.getByRole("textbox", { name: "Field name" });
-  await field.fill("delta");
-  await field.press("Enter");
+  const field = page.locator("html > div:focus");
+  await expect(field).toHaveCount(1);
+  await page.keyboard.insertText("delta");
+  await page.keyboard.press("Enter");
   await expect(field).toHaveCount(0);
 
   const state = await page.evaluate(async () => {

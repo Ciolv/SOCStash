@@ -65,6 +65,7 @@
         {
             <button type="button" @onclick="() => _confirm = true">@Label("insightReset")</button>
         }
+        <StatisticsTransfer Label="Label" Module="Module" />
     </details>
 </section>
 
@@ -86,6 +87,7 @@
 
     internal static readonly string[] Keys =
     [
+        .. StatisticsTransfer.Keys,
         "insightTitle", "insightPrivacy", "insightCollect", "insightAuto", "insightGroup", "insightExclude",
         "insightAlways", "insightManual", "insightHelp", "insightFilter", "insightHistory", "insightEmpty",
         "insightAutoCount", "insightManualCount", "insightQuery", "insightDelete", "insightReset", "insightConfirm",
@@ -96,7 +98,7 @@
     private string Describe(UsageDay row)
     {
         var category = Label(row.Query ? "insightQuery" : row.Automatic ? "insightAutoCount" : "insightManualCount");
-        var name = row.Query ? _templates.GetValueOrDefault(row.Key, row.Key) : row.Key;
+        var name = row.Query ? _templates.GetValueOrDefault(row.Key, row.TemplateName ?? row.Key) : row.Key;
         var group = Groups.GetValueOrDefault(row.Group, row.Group);
         var alert = row.Alert is null ? "" : $" · {row.Alert}";
         return $"{row.Day:d} · {group}{alert} · {category} · {name} × {row.Total}";

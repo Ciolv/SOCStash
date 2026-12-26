@@ -17,6 +17,13 @@ public static partial class StashDispatch
     private static readonly StashTransaction Transaction = new(TimeProvider.System);
 
     [JSExport]
+    public static string Suggest(string json, string prefix)
+    {
+        var keys = JsonSerializer.Deserialize(json, StashJson.Default.StringArray) ?? [];
+        return JsonSerializer.Serialize(FieldKeys.Suggest(keys, prefix), StashJson.Default.StringArray);
+    }
+
+    [JSExport]
     public static string Apply(string json, string commandJson)
     {
         var state = JsonSerializer.Deserialize(json, StashJson.Default.StashState);
@@ -35,6 +42,7 @@ public static partial class StashDispatch
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(string[]))]
 [JsonSerializable(typeof(StashState))]
 [JsonSerializable(typeof(StashRequest))]
 [JsonSerializable(typeof(StashReply))]

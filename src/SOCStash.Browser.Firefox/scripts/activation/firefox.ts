@@ -235,6 +235,7 @@ export interface FirefoxApi {
             | FileRequest
             | ToolbarRequest
             | ActivationRequest
+            | import("../capture/field-suggestions.js").FieldRequest
             | import("../capture/insights.js").Observation
             | StashRequest
             | UrlTabRequest
@@ -266,6 +267,7 @@ export interface FirefoxApi {
     ): Promise<EntryView[]>;
     sendMessage(
       message:
+        | import("../capture/field-suggestions.js").FieldRequest
         | import("../capture/insights.js").Observation
         | StashRequest
         | UrlTabRequest

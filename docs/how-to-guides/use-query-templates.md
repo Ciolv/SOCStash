@@ -19,6 +19,20 @@ Use the [two sample fields](../tutorials/first-investigation.md) or adapt the na
 Keys match exactly, including whitespace and case. To reference a key containing braces, use a
 JSON string inside the placeholder, such as `{{"a}b"}}`. Type `\{{` to emit literal opening braces.
 
+## Insert a field comparison
+
+Type `sou` in **Query source** to find fields such as `source.ip` from stashes in the active URL group.
+For an ungrouped stash, suggestions come only from that stash. You can also type a field name in full.
+
+Choose the field with a click or use **Up** or **Down** and **Enter**.
+Press **Escape** to keep typing without inserting a suggestion. Use **Ctrl+Z** to undo an insertion.
+
+![Field suggestions for sou in the KQL template editor](../images/user/query-completion.png)
+
+Choosing `source.ip` inserts `source.ip : {{source.ip}}` for KQL or Lucene, or
+`source.ip == {{source.ip}}` for ES|QL. If you have already typed `host: sou`, selecting the same field
+completes just the placeholder, giving `host: {{source.ip}}`. Copy still uses only the active stash's values.
+
 ## Choose the template language
 
 To keep several versions under one name, edit the template and switch **Query language**.

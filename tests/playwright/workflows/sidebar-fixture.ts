@@ -44,14 +44,29 @@ export async function sidebarFixture(
         runtime: {
           getURL: (path: string) => new URL(path, location.origin).href,
         },
+        storage: {
+          local: {
+            get: async () => Reflect.get(globalThis, "savedSettings") ?? {},
+          },
+        },
       },
       changedChannel: new BroadcastChannel("pair-removal"),
     });
   });
+  // A real storage.local publication is visible to background reads before the change notice.
+  await context.exposeBinding(
+    "publishSidebarSettings",
+    (_source, values: object) =>
+      background.evaluate(
+        (saved) => Reflect.set(globalThis, "savedSettings", saved),
+        values,
+      ),
+  );
   const send = (request: StashRequest) =>
     background.evaluate(async (command) => {
       const { dispatch } = await import("/js/stashes/store.js");
-      const reply = await dispatch(command);
+      const { writer } = await import("/js/transfer-lock.js");
+      const reply = await writer(() => dispatch(command));
       if (reply.changed)
         Reflect.get(globalThis, "changedChannel").postMessage({
           type: "stash-changed",
@@ -88,6 +103,7 @@ export async function sidebarFixture(
             local: groups.length
               ? {
                   get: async () => ({
+                    ...JSON.parse(localStorage.getItem("saved") ?? "{}"),
                     socstashSettings: {
                       version: 1,
                       groups,
@@ -95,6 +111,19 @@ export async function sidebarFixture(
                       selected: "",
                     },
                   }),
+                  set: async (values: object) => {
+                    const current = JSON.parse(
+                      localStorage.getItem("saved") ?? "{}",
+                    );
+                    const saved = { ...current, ...values };
+                    localStorage.setItem("saved", JSON.stringify(saved));
+                    await Reflect.get(
+                      globalThis,
+                      "publishSidebarSettings",
+                    )(saved);
+                    if ("statisticsSnapshot" in values)
+                      listeners.forEach((f) => f({ type: "stash-changed" }));
+                  },
                 }
               : undefined,
           },

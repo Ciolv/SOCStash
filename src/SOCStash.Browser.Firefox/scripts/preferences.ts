@@ -32,11 +32,17 @@ import {
 import { planSettings } from "./stashes/language-transfer.js";
 import { languageIds, choices } from "./stashes/language-settings.js";
 import { BadPool, type Decision } from "./stashes/language-pools.js";
-import { peekStoredState } from "./stashes/store.js";
+import { utcDay } from "./stashes/statistics.js";
+export { statisticsSnapshot } from "./stashes/statistics.js";
+import {
+  emptyInsights,
+  statisticsPointer,
+  withStatisticsReplacement,
+  peekStoredState,
+} from "./stashes/store.js";
 import {
   activeLibrary,
   readOrSave,
-  exchange,
   publish,
   exportFile,
   type Library,
@@ -64,11 +70,7 @@ async function sites() {
   );
 }
 
-export async function savedTemplates() {
-  return (await exchange()).library.items;
-}
-
-export async function download(templates: string) {
+export async function download(templates: string, statistics: string) {
   const reports = await savedOutcomes();
   const data = {
     outcomes: {
@@ -86,6 +88,7 @@ export async function download(templates: string) {
     settings: await settingsDocument(),
     sites: JSON.parse(exportSites(await sites())),
     templates: JSON.parse(templates),
+    statistics: JSON.parse(statistics),
   };
   await exportFile(
     JSON.stringify(data, null, 2),
@@ -125,12 +128,15 @@ export function parsePreferences(raw: string) {
           "templates",
           "outcomes",
           "bookmarkPrompt",
+          "statistics",
         ].includes(key),
     )
   )
     throw new Invalid("/");
   if ("bookmarkPrompt" in data && typeof data.bookmarkPrompt !== "boolean")
     throw new Invalid("/bookmarkPrompt");
+  if ("statistics" in data && !data.statistics)
+    throw new Invalid("/statistics");
   if ("outcomes" in data && !data.outcomes) throw new Invalid("/outcomes");
   if (!isAppearance(data.appearance.theme))
     throw new Invalid("/appearance/theme");
@@ -162,6 +168,8 @@ export function parsePreferences(raw: string) {
     sites: file.entries,
     templates: JSON.stringify(data.templates),
     outcomes: JSON.stringify(data.outcomes) as string | undefined,
+    // Core needs the original JSON to reject duplicate statistics properties.
+    statistics: "statistics" in data ? raw : undefined,
     prompt: data.bookmarkPrompt as boolean | undefined,
   };
 }
@@ -192,9 +200,14 @@ async function snapshot(input: Incoming, inspector: Inspector) {
     raw,
     input.settings.idleMinutes as number,
   );
-  const state: State = JSON.parse(raw) ?? { stashes: [], activeId: "" };
+  const state: State & { insights?: unknown } = JSON.parse(raw) ?? {
+    stashes: [],
+    activeId: "",
+  };
   return {
     settings,
+    today: utcDay(),
+    statisticsPointer: await statisticsPointer(),
     entries,
     merged,
     active,
@@ -213,15 +226,17 @@ type Pending = {
   input: Incoming;
   base: Base;
   decisions: Map<string, Decision>;
+  groupIds: Map<string, string>;
 };
 let pending: Pending | undefined;
 
-function plan({ input, base, decisions }: Pending) {
+function plan({ input, base, decisions, groupIds }: Pending) {
   const { result, review } = planSettings(
     base.settings,
     input.settings,
     decisions,
     base.ids,
+    groupIds,
   );
   const before = base.settings.resume as ResumeSettings;
   const after = input.settings.resume as ResumeSettings;
@@ -274,6 +289,9 @@ function plan({ input, base, decisions }: Pending) {
     items: base.library.items,
     outcomes: input.outcomes,
     reports: base.reports.items,
+    groupIds: Object.fromEntries(groupIds),
+    insights: base.state.insights ?? emptyInsights,
+    statistics: input.statistics,
     prompt: input.prompt,
     previousPrompt: base.reports.prompt,
   };
@@ -309,6 +327,7 @@ export async function review(file: HTMLInputElement, inspector: Inspector) {
       input,
       base: await snapshot(input, inspector),
       decisions: new Map(),
+      groupIds: new Map(),
     };
     return plan(pending).preview;
   } catch (error) {
@@ -339,28 +358,40 @@ async function commit(
   items: Library["items"],
   ack: boolean,
   reports?: Outcome[],
+  counts?: unknown[] | null,
 ) {
   if (!pending) throw new Error();
   const { base, input } = pending;
   const current = await snapshot(input, inspector);
   if (JSON.stringify(current) !== JSON.stringify(base)) {
-    pending = { base: current, input, decisions: new Map() };
+    pending = {
+      base: current,
+      input,
+      decisions: new Map(),
+      groupIds: new Map(),
+    };
     return plan(pending).preview;
   }
   const { preview, values } = plan(pending);
   if (!preview.complete || (preview.destructive && !ack)) return preview;
-  await publish(
-    base.address,
-    { revision: base.library.revision + 1, items },
-    {
-      ...values,
-      [outcomeKey]: {
-        revision: base.reports.revision + 1,
-        items: reports ?? base.reports.items,
-        prompt: input.prompt ?? base.reports.prompt,
+  const save = (pointer: Record<string, string>) =>
+    publish(
+      base.address,
+      { revision: base.library.revision + 1, items },
+      {
+        ...pointer,
+        ...values,
+        [outcomeKey]: {
+          revision: base.reports.revision + 1,
+          items: reports ?? base.reports.items,
+          prompt: input.prompt ?? base.reports.prompt,
+        },
       },
-    },
-  );
+    );
+  if (input.statistics !== undefined) {
+    if (!ack || !Array.isArray(counts)) return preview;
+    await withStatisticsReplacement(counts, save);
+  } else await save({});
   cancel();
   return null;
 }
@@ -370,11 +401,12 @@ export function confirm(
   items: Library["items"],
   ack: boolean,
   reports?: Outcome[],
+  counts?: unknown[] | null,
 ) {
   return navigator.locks.request(settingsKey, () =>
     navigator.locks.request(resumeKey, () =>
       navigator.locks.request("preferences", () =>
-        commit(inspector, items, ack, reports),
+        commit(inspector, items, ack, reports, counts),
       ),
     ),
   );

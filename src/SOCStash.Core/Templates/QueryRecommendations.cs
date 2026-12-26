@@ -12,7 +12,7 @@ public static class QueryRecommendations
         CaptureInsights? insights, string group)
     {
         var usage = (insights?.Counts ?? []).Where(row => row.Group == group && row.Query)
-            .GroupBy(row => row.Key).ToDictionary(set => set.Key, set => set.Sum(row => row.Total));
+            .GroupBy(row => row.Key).ToDictionary(set => set.Key, set => set.Sum(row => (long)row.Total));
         var keys = stash.Pairs.Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal);
         return [.. templates.Select(source =>
             {

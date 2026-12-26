@@ -18,7 +18,6 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 | `BIND`  | Browser specific implementation  | derived off of 1-29 | MVP     |
 | `WF`    | Workflow aids                    | 30–34               | v1.1    |
 | `STAT`  | Statistics                       | 35–40               | v1.2    |
-| `AUTO`  | Field autocompletion             | -                   | v1.3    |
 | `SYNC`  | Sync                             | 41–43               | v1.4    |
 | `APP`   | Standalone app                   | 44–46               | v1.5    |
 | `LLM`   | LLM integration                  | 47–50               | v1.6    |
@@ -217,8 +216,13 @@ content access. Rebuilding registrations at startup removes stale access.
 9. **Ordering.** Each pair MUST receive the next `seq` and the last `position` (`CAP-07 §5`).
 10. **Metadata.** `captureTimestamp`, `sourceUrl`, `pageTitle`, `captureMethod = "selection"`, and
     `declaredType` where the source exposes one (`CAP-05 §5`).
-11. **No autocomplete in MVP.** Key suggestions MUST NOT be provided in MVP; they arrive in a later
-    release under their own `AUTO-*` block, sourced from all stashes in the active group.
+11. **Field name suggestions (v1.2).** After trusted, nonblank input, offer up to ten distinct keys starting
+    with that text, ignoring case. Search retained stashes in the active stash's configured URL group only
+    when the current authorized page belongs to that same group. Suggestions MUST exclude stored values and
+    remain private from page scripts. Hide stale results when the group changes and recheck before insertion.
+    Arrow keys highlight a choice. Enter on a highlighted choice or a pointer selection inserts the name.
+    Enter without a highlighted choice saves the typed name. Escape dismisses the list before the prompt.
+    No name is preselected and a failed lookup MUST leave free typing available.
 12. **Storage.** On save the pair MUST be appended to the active stash, whose name MUST be stated in
     the website toast even when the sidebar is closed (`CAP-07 §6–10`).
     An exact duplicate within that stash (same key and same trimmed value)
@@ -1766,6 +1770,13 @@ exists to remove.
     disabled with an explanation when no eligible supported body remains. The extension MUST
     dismiss a picker for an unavailable body and MUST NOT write that body to the clipboard.
     The analyst can edit the template or use the export and deletion flow in `TPL-03 §8`.
+11. **Field completion.** While creating or editing a source, offer up to ten matching field names from
+    retained stashes in the active URL group. For an ungrouped stash, use that stash alone. Match a
+    nonempty prefix without regard to case and include exact matches. Never expose values in suggestions.
+    Choosing `source.ip` after typing `sou` MUST insert `source.ip : {{source.ip}}` in KQL or Lucene and
+    `source.ip == {{source.ip}}` in ES|QL. Preserve existing comparisons and respect placeholder delimiters.
+    Escape the identifier and placeholder separately. Allow keyboard and pointer selection, dismissal,
+    native undo and free typing. No edit may occur without explicit acceptance.
 
 **Rationale:** Local templates turn captured values into reusable queries without changing stash
 data. Requiring a choice for each ambiguous occurrence lets an analyst use different captures under
@@ -2263,7 +2274,8 @@ choice survives pool-default changes without affecting which templates the analy
 2. **Complete file.** Export MUST produce one local UTF-8 JSON file with a shipped, versioned
    schema. Version 1 MUST contain `documentType` = `"socstash-preferences"`, `schemaVersion` = `1`
    and the four original sections below. Also export the outcome library and bookmark prompt
-   under `WF-03` and `WF-05`. Preserve existing data when older files omit either.
+   under `WF-03` and `WF-05`, plus the complete `STAT-06` statistics document.
+   Preserve existing data when older files omit these sections.
    Export MUST work on a fresh profile. Use effective
    defaults and empty collections for sections without saved entries.
 3. **Reuse.** Settings MUST include all pools and profile settings under `GRP-03 §11`, including
@@ -2274,9 +2286,10 @@ choice survives pool-default changes without affecting which templates the analy
    library regardless of selection. An empty library produces a valid empty array in its
    document without enabling the standalone empty export action.
 4. **Privacy.** Before export, explain that the file can expose site patterns, URL queries,
-   aliases, muted hosts and literal text in template sources. The extension MUST NOT send
+   aliases, muted hosts, usage counts, field, alert and template names, and literal text in template sources.
+   The extension MUST NOT send
    the file to a remote service. Exclude stashes, captured pairs, stash URLs and overrides,
-   rendered queries, notebooks, stash bookmarks, alert names, usage records, drafts, undo records,
+   rendered queries, notebooks, stash bookmarks, alert names and usage records outside `STAT-06`, drafts, undo records,
    temporary suppression timers, retry state,
    browser grants, browser shortcut bindings and executable language definitions. Preserve
    literal values in settings and template sources. A canceled or failed save MUST NOT be
@@ -2289,7 +2302,8 @@ choice survives pool-default changes without affecting which templates the analy
    MUST NOT silently interpret a complete file as a single section.
 6. **Combined review.** Present one preview grouped by section. Show current and incoming
    values for changed preferences, additions, updates, duplicate and skipped entries, conflicts,
-   and affected groups and pools. Preserve local entries absent from the file. Apply the
+   and affected groups and pools. Preserve local entries absent from the file, except that an included
+   statistics section MUST replace all counts with explicit acknowledgement under `STAT-06`. Apply the
    existing group and pool mapping rules in `LANG-03 §6–10`, site merge rules in `CAP-01 §11`
    and template conflict choices in `TPL-03`. Keep local muted hosts and add imported ones.
    Apply the reviewed incoming theme, website notification position, layout, retention and resume
@@ -2318,6 +2332,7 @@ choice survives pool-default changes without affecting which templates the analy
 | `sites`          | Managed sites export under `CAP-01 §12`, including site patterns only                        |
 | `templates`      | Full `TPL-03` library with names, language IDs and source bodies, regardless of selection    |
 | `outcomes`       | Reusable outcome definitions under `WF-03`, without any resolved report text                 |
+| `statistics`     | Retained field and query counts under `STAT-06`                                              |
 | `bookmarkPrompt` | Whether to request a bookmark name at creation (`WF-05`)                                     |
 
 In **Preferences → Appearance**, analysts can choose `top-left`, `top-right`, `bottom-left` or
@@ -2620,9 +2635,7 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 These companion documents are normative parts of this specification.
 
 - [Analysis outcomes and bookmarks](outcome-workflows.md) defines `WF-02` through `WF-05` (items 31–34).
-- [Capture statistics](capture-statistics.md) defines `STAT-01` through `STAT-05` (items 35 and 37–40).
-  The initial collection setting remains provisional pending a product decision. Statistics
-  transfer is a separate open item. These requirements do not introduce general field autocompletion.
+- [Capture statistics](capture-statistics.md) defines `STAT-01` through `STAT-06` (items 35–40).
 
 ### Future backlog
 
@@ -2634,10 +2647,6 @@ Vague, deliberately unspecified items for later elaboration. Not part of any rel
 ## Wishlist
 
 _Hint: Below is post-MVP._
-
-### Copy statistics and automation
-
- 36. Export / import statistics. Pending decisions on transfer scope, privacy and merge policy.
 
 ### Synchronisation and telemetry
 

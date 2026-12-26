@@ -7,8 +7,10 @@ using SOCStash.Core.Languages.Elastic;
 
 namespace SOCStash.Core.Languages;
 
+internal sealed record QueryField(string Identifier, string Comparison);
+
 internal sealed record QueryOutput(string Id, string Label, Func<string, string?, string> Render,
-    Func<string, int[], QueryAnalysis>? Analyze = null);
+    Func<string, int[], QueryAnalysis>? Analyze = null, Func<string, QueryField>? Field = null);
 
 internal sealed class OutputRegistry
 {
@@ -31,6 +33,8 @@ internal sealed class OutputRegistry
 
     public IReadOnlyDictionary<string, string> Labels { get; }
 
+    public QueryField? Field(string id, string key) => _outputs.GetValueOrDefault(id)?.Field?.Invoke(key);
+
     public QueryAnalysis Analyze(string id, string body, int[] placeholders) =>
         _outputs.GetValueOrDefault(id)?.Analyze?.Invoke(body, placeholders) ?? QueryAnalysis.Plain(body);
 
@@ -46,6 +50,8 @@ public static class LanguageRegistry
 
     internal static QueryAnalysis Analyze(string id, string body, int[] placeholders) =>
         Outputs.Analyze(id, body, placeholders);
+
+    internal static QueryField? Field(string id, string key) => Outputs.Field(id, key);
 
     public static string Format(string id, string value, string? category = null) =>
         Outputs.Format(id, value, category);

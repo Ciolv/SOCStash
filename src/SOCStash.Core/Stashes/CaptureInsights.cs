@@ -7,7 +7,7 @@ using System.Text;
 namespace SOCStash.Core.Stashes;
 
 public sealed record UsageDay(DateOnly Day, string Group, string Key, bool Query, bool Automatic, string? Alert,
-    int Total = 1);
+    int Total = 1, string? TemplateName = null);
 
 public sealed record CapturePolicy(string Group, bool Enabled, string[] Exclude, string[] Always, string[] Auto);
 
@@ -60,7 +60,7 @@ public sealed record CaptureInsights(bool Enabled, CapturePolicy[] Policies, Usa
         var policy = ForGroup(group);
         var ranked = Counts.Where(row => !row.Query && row.Group == group)
             .GroupBy(row => row.Key, StringComparer.Ordinal)
-            .OrderByDescending(set => set.Sum(row => row.Total)).ThenBy(set => set.Key, StringComparer.Ordinal)
+            .OrderByDescending(set => set.Sum(row => (long)row.Total)).ThenBy(set => set.Key, StringComparer.Ordinal)
             .Select(set => set.Key).Except(policy.Exclude).Take(10).ToArray();
         var auto = policy.Enabled && token is not null ? ranked.Union(policy.Auto).Except(policy.Exclude) : [];
         return new([.. ranked.Union(policy.Always).Except(policy.Exclude)], [.. auto], token);
@@ -73,6 +73,7 @@ public sealed record CaptureInsights(bool Enabled, CapturePolicy[] Policies, Usa
             row.Key == item.Key && row.Alert == item.Alert &&
             row.Automatic == item.Automatic && row.Query == item.Query);
         if (index < 0) return this with { Counts = [.. Counts, item] };
+        if (Counts[index].Total == int.MaxValue) return this;
         var copy = Counts.ToArray();
         copy[index] = item with { Total = copy[index].Total + 1 };
         return this with { Counts = copy };

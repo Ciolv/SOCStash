@@ -36,7 +36,7 @@
     "message": "Transfer all settings"
   },
   "prefPrivacy": {
-    "message": "The local file can expose site patterns, URL queries, aliases, muted hosts and literal template text. Keep it private. Stashes and browser permissions stay here."
+    "message": "The local file can expose site patterns, URL queries, aliases, muted hosts, template text and statistics with field, template and alert names. Keep it private. Stashes and browser permissions stay here."
   },
   "prefReview": {
     "message": "Review changes"
@@ -899,8 +899,11 @@
   "tplBody": {
     "message": "Query source"
   },
+  "tplChoices": {
+    "message": "Field suggestions"
+  },
   "tplHint": {
-    "message": "Use {{field}} for a complete literal. Leave out surrounding quotes."
+    "message": "Use {{field}} for a complete literal. Leave out surrounding quotes. Type a field name, then use Up or Down to select, Enter to insert or Escape to dismiss."
   },
   "tplVersions": {
     "message": "Switch languages to add another version."
@@ -1354,6 +1357,42 @@
   },
   "insightTitle": {
     "message": "Capture assistance"
+  },
+  "statisticsTitle": {
+    "message": "Usage statistics"
+  },
+  "statisticsPrivacy": {
+    "message": "The file uses group UUIDs and includes field, alert and template names. Keep it private."
+  },
+  "statisticsImport": {
+    "message": "Import statistics"
+  },
+  "statisticsExport": {
+    "message": "Export statistics"
+  },
+  "statisticsApply": {
+    "message": "Apply statistics"
+  },
+  "statisticsRows": {
+    "message": "Saved daily rows · {0}. Incoming daily rows · {1}."
+  },
+  "statisticsClear": {
+    "message": "No retained rows. Applying this file clears all saved statistics."
+  },
+  "statisticsReplace": {
+    "message": "Applying this file deletes all saved counts and keeps only the incoming statistics."
+  },
+  "statisticsAck": {
+    "message": "Replace statistics for every group"
+  },
+  "statisticsInvalid": {
+    "message": "Choose a valid SOCStash statistics file."
+  },
+  "statisticsDone": {
+    "message": "Usage statistics replaced."
+  },
+  "statisticsFailed": {
+    "message": "Could not transfer statistics. Check the file and try again."
   },
   "insightPrivacy": {
     "message": "Keep counts for three months, excluding field values. Deleting a stash keeps its counts."

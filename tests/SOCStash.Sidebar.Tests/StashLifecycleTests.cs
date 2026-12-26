@@ -3,13 +3,32 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Bunit;
+using Bunit.TestDoubles;
 using SOCStash.Browser.Firefox.Stashes;
+using SOCStash.Browser.Firefox.Templates;
 using SOCStash.Core.Stashes;
 
 namespace SOCStash.Sidebar.Tests;
 
 public sealed partial class StashPanelTests
 {
+    [Fact]
+    public async Task UngroupedQueryKeysFollowOnlyTheActiveStash()
+    {
+        var other = Second with { Pairs = [First.Pairs[0] with { Key = "peer" }] };
+        var state = new StashState(First.Id, [First, other]);
+        var module = SetUpModule();
+        var read = module.Setup<StashPanel.Snapshot>("read");
+        read.SetResult(new(state, false));
+        var panel = Render<StashPanel>();
+        string[] Keys() => panel.FindComponent<Stub<TemplatePanel>>().Instance.Parameters.Get(p => p.KeySuggestions);
+
+        Assert.Equal(["field"], Keys());
+        read.SetResult(new(state with { ActiveId = other.Id }, false));
+        await panel.InvokeAsync(panel.Instance.RefreshStashes);
+        Assert.Equal(["peer"], Keys());
+    }
+
     [Fact]
     public void RenamingAnInactiveStashUpdatesBothGroupAndRowRecency()
     {

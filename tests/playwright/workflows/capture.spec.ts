@@ -6,13 +6,24 @@ import type { Page } from "@playwright/test";
 import { expect, loadScript, test } from "./coverage-fixture";
 import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 
-async function prepare(page: Page) {
+async function prepare(page: Page, inspectPrompt = true) {
+  // Existing markup and accessibility assertions need an inspectable prompt.
+  // Leave native isolation intact for all page content and the privacy workflow below.
+  if (inspectPrompt)
+    await page.evaluate(() => {
+      const attach = Element.prototype.attachShadow;
+      Element.prototype.attachShadow = function (options) {
+        if (this instanceof HTMLElement && this.style.zIndex === "2147483647")
+          return attach.call(this, { ...options, mode: "open" });
+        return attach.call(this, options);
+      };
+    });
   await page.setContent(
     '<p id="value"><span>first</span>  <span>second</span></p><button>Outside</button>',
   );
   await page.evaluate((strings) => {
     Object.assign(globalThis, {
-      captureFixture: { status: "Duplicate", count: 0 },
+      captureFixture: { status: "Duplicate", count: 0, prefixes: [] },
       browser: {
         i18n: {
           getMessage: (key: keyof typeof strings, value?: string) =>
@@ -36,8 +47,13 @@ async function prepare(page: Page) {
               },
             },
           }),
-          sendMessage: (request: unknown) => {
+          sendMessage: (request: { type: string; prefix?: string }) => {
             const fixture = Reflect.get(globalThis, "captureFixture");
+            if (request.type === "field-suggestions") {
+              fixture.prefixes.push(request.prefix);
+              if (fixture.deny) return Promise.reject(new Error("Revoked"));
+              return Promise.resolve(fixture.names ?? []);
+            }
             fixture.count += 1;
             fixture.request = request;
             return fixture.status === "Fail"
@@ -77,7 +93,7 @@ test("a rejected key stays editable and a successful retry names the initialized
   });
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await input.fill("Source IP");
   await input.press("Enter");
   await expect(page.getByRole("alert")).toContainText("without tabs");
@@ -108,7 +124,7 @@ test("Ctrl latches across a cross-element selection and drafts are discardable",
   await page.keyboard.up("Control");
   await selectText(page);
   await page.mouse.up();
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await expect(input).toBeFocused();
   const prompt = page.getByRole("form", { name: "SOCStash" });
   await expect(prompt.getByRole("button", { name: "Save" })).toHaveCSS(
@@ -136,7 +152,7 @@ test("changing appearance preserves the focused manual draft", async ({
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
   const prompt = page.getByRole("form", { name: "SOCStash" });
-  const input = prompt.getByRole("textbox", { name: "Field name" });
+  const input = prompt.getByRole("combobox", { name: "Field name" });
   await input.fill("Event ID");
   await page.evaluate(() => {
     const fixture = Reflect.get(globalThis, "captureFixture");
@@ -162,7 +178,7 @@ test("keyboard capture fits above a selection near the viewport edge and saves i
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
   const prompt = page.getByRole("form", { name: "SOCStash" });
-  const input = prompt.getByRole("textbox", { name: "Field name" });
+  const input = prompt.getByRole("combobox", { name: "Field name" });
   const save = prompt.getByRole("button", { name: "Save" });
   await expect(input).toBeFocused();
   await expect(save).toHaveCSS("background-color", "rgb(118, 225, 173)");
@@ -201,7 +217,7 @@ test("forced colors preserve keyboard cancellation without styling the page", as
   const original = await appearance();
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await expect(input).toBeFocused();
   await expect(input).not.toHaveCSS("outline-style", "none");
   expect(await appearance()).toEqual(original);
@@ -220,7 +236,7 @@ test("keyboard capture reports validation, duplicate, and unconfirmed results", 
   page,
 }) => {
   await prepare(page);
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await selectText(page);
   await page.keyboard.press("Alt+Shift+c");
   await expect(input).toHaveCount(0);
@@ -266,7 +282,7 @@ test("oversized selections stay dismissible without sending a write", async ({
   });
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await expect(page.getByRole("alert")).toContainText("exceeds 8 KiB");
   await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
   await input.press("Escape");
@@ -286,7 +302,7 @@ test("scripted gestures and saves do not submit a capture", async ({
     shiftKey: true,
     code: "KeyX",
   });
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await expect(input).toHaveCount(0);
 
   await page.keyboard.press("Control+Shift+x");
@@ -311,7 +327,7 @@ test("manual capture feedback renders a literal committed stash name", async ({
   });
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await input.fill("field");
   await input.press("Enter");
   await expect(page.getByRole("status")).toHaveText("Saved to <Incident {2}>.");
@@ -331,7 +347,7 @@ test("keyboard capture uses only selected live field text without inferring a ke
     field.setSelectionRange(7, 14);
   });
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await expect(input).toHaveValue("");
   await input.fill("manual");
   await input.press("Enter");
@@ -359,7 +375,7 @@ test("one mixed selection includes current visible values in order and excludes 
   });
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await input.fill("manual");
   await input.press("Enter");
   const fixture = await page.evaluate(() =>
@@ -384,7 +400,7 @@ test("mixed block selections retain line breaks and inline spacing", async ({
   });
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await input.fill("manual");
   await input.press("Enter");
   const fixture = await page.evaluate(() =>
@@ -407,7 +423,7 @@ test("password selections never open a capture prompt", async ({ page }) => {
     field.select();
   });
   await page.keyboard.press("Control+Shift+x");
-  await expect(page.getByRole("textbox", { name: "Field name" })).toHaveCount(
+  await expect(page.getByRole("combobox", { name: "Field name" })).toHaveCount(
     0,
   );
 });
@@ -426,7 +442,7 @@ test("one capture includes disjoint mixed ranges in document order", async ({
     }
   });
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await input.fill("manual");
   await input.press("Enter");
   const fixture = await page.evaluate(() =>
@@ -463,7 +479,7 @@ async function interruptDraft(page: Page) {
   await prepare(page);
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await input.fill("Draft");
   await page.evaluate(() =>
     Reflect.get(globalThis, "captureFixture").disconnect(),
@@ -533,7 +549,7 @@ test("a reconnect never restores or replays an in-flight save", async ({
   });
   await selectText(page);
   await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await input.fill("Source");
   await input.press("Enter");
   await expect(input).not.toBeEditable();
@@ -564,7 +580,7 @@ test("nested open shadow fields preserve focus, selected text and type", async (
     field.focus();
     field.setSelectionRange(7, 10);
   });
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   await page.keyboard.press("Control+Shift+x");
   await expect(input).toBeFocused();
   await input.press("Escape");
@@ -587,7 +603,7 @@ test("manual capture accepts open shadow text and excludes closed trees", async 
   page,
 }) => {
   await prepare(page);
-  const input = page.getByRole("textbox", { name: "Field name" });
+  const input = page.getByRole("combobox", { name: "Field name" });
   for (const mode of ["closed", "open"] as const) {
     await page.evaluate((mode) => {
       const host = document.createElement("div");
@@ -625,4 +641,160 @@ test("a mixed shadow range keeps direct text and current safe values", async ({
   });
   await page.keyboard.press("Control+Shift+x");
   await expect(page.locator(".capture-preview")).toHaveText("startupdatedend");
+});
+
+test("the private prompt lets the analyst choose a key without exposing it to page scripts", async ({
+  page,
+}) => {
+  await prepare(page, false);
+  await page.evaluate(() => {
+    Reflect.get(globalThis, "captureFixture").names = ["host.name", "host.id"];
+  });
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  await page.keyboard.insertText("ho");
+  const prefixes = () =>
+    page.evaluate(() => Reflect.get(globalThis, "captureFixture").prefixes);
+  await expect.poll(prefixes).toEqual(["ho"]);
+  const host = page.locator("html > div:focus");
+  expect(await host.evaluate((node) => node.shadowRoot)).toBeNull();
+  await expect(page.getByText("host.name")).toHaveCount(0);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect.poll(prefixes).toEqual(["ho", "ho"]);
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, "captureFixture").count),
+  ).toBe(0);
+  await page.keyboard.press("Enter");
+  await expect(host).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => Reflect.get(globalThis, "captureFixture").request.draft.key,
+    ),
+  ).toBe("host.name");
+});
+
+test("field suggestions require trusted input, support explicit selection and dismiss on group changes", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    document.querySelector("#value")!.textContent = "443";
+    Reflect.get(globalThis, "captureFixture").names = [
+      "source.ip",
+      "source.port",
+    ];
+  });
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("combobox", { name: "Field name" });
+  const list = page.getByRole("listbox");
+  await input.fill("so");
+  await expect(list.getByRole("option")).toHaveCount(2);
+  await expect(input).toHaveAttribute("aria-expanded", "true");
+  await input.press("Shift+ArrowUp");
+  await expect(input).not.toHaveAttribute("aria-activedescendant");
+  await input.press("ArrowUp");
+  await expect(input).toHaveAttribute(
+    "aria-activedescendant",
+    "field-choice-1",
+  );
+  await expect(list.getByRole("option", { selected: true })).toHaveText(
+    "source.port",
+  );
+  await input.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(input).toHaveValue("so");
+  await input.fill("sou");
+  await list.getByText("source.ip").click();
+  await expect(input).toHaveValue("source.ip");
+  await expect(input).toBeFocused();
+  await input.fill("sour");
+  await expect(list).toBeVisible();
+  await page.evaluate(() =>
+    Reflect.get(globalThis, "captureFixture").notify({
+      type: "refresh-fields",
+    }),
+  );
+  await expect(list).toBeHidden();
+  await input.fill("source");
+  await expect(list).toBeVisible();
+  await input.press("Enter");
+  expect(
+    await page.evaluate(
+      () => Reflect.get(globalThis, "captureFixture").request.draft.key,
+    ),
+  ).toBe("source");
+});
+
+test("late or revoked field suggestions cannot replace a typed key", async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.evaluate(() => {
+    const fixture = Reflect.get(globalThis, "captureFixture");
+    fixture.names = new Promise((resolve) => {
+      fixture.finish = resolve;
+    });
+  });
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("combobox", { name: "Field name" });
+  await input.fill("a");
+  await expect
+    .poll(() =>
+      page.evaluate(() => Reflect.get(globalThis, "captureFixture").prefixes),
+    )
+    .toEqual(["a"]);
+  await page.evaluate(
+    () => (Reflect.get(globalThis, "captureFixture").names = ["client.ip"]),
+  );
+  await input.fill("c");
+  await expect(page.getByRole("option")).toHaveText("client.ip");
+  await page.evaluate(() => {
+    const fixture = Reflect.get(globalThis, "captureFixture");
+    fixture.finish(["alert.id"]);
+    fixture.names = [];
+  });
+  await expect(page.getByRole("option")).toHaveText("client.ip");
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await expect(page.getByRole("listbox")).toBeHidden();
+  await expect(input).toHaveValue("c");
+  await input.press("Enter");
+  expect(
+    await page.evaluate(
+      () => Reflect.get(globalThis, "captureFixture").request.draft.key,
+    ),
+  ).toBe("c");
+});
+
+test("scripted changes cannot request names and unavailable lookup leaves free typing intact", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await prepare(page);
+  await page.evaluate(() => {
+    Reflect.get(globalThis, "captureFixture").deny = true;
+  });
+  await selectText(page);
+  await page.keyboard.press("Control+Shift+x");
+  const input = page.getByRole("combobox", { name: "Field name" });
+  await input.evaluate((field: HTMLInputElement) => {
+    field.value = "private";
+    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  });
+  const prefixes = () =>
+    page.evaluate(() => Reflect.get(globalThis, "captureFixture").prefixes);
+  await page.clock.fastForward(500);
+  expect(await prefixes()).toEqual([]);
+  await input.fill("my own name");
+  await page.clock.fastForward(500);
+  expect(await prefixes()).toEqual(["my own name"]);
+  await input.press("Enter");
+  expect(
+    await page.evaluate(
+      () => Reflect.get(globalThis, "captureFixture").request.draft.key,
+    ),
+  ).toBe("my own name");
 });

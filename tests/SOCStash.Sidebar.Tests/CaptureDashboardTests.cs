@@ -35,6 +35,33 @@ public sealed class CaptureDashboardTests : BunitContext
     }
 
     [Fact]
+    public async Task EmptyStatisticsRequireNewConsentAfterConcurrentWrite()
+    {
+        var module = JSInterop.SetupModule("./sidebar");
+        var reference = await JSInterop.SidebarReferenceAsync();
+        const string file = """{"documentType":"socstash-statistics","schemaVersion":1,"counts":[]}""";
+        var snapshot = new StatisticsTransfer.Snapshot("initial", CaptureInsights.Empty, [], [], file);
+        module.Setup<StatisticsTransfer.Snapshot?>("readStatistics", _ => true).SetResult(snapshot);
+        var replace = module.Setup<StatisticsTransfer.Snapshot?>("replaceStatistics", _ => true);
+        replace.SetResult(snapshot with { Stamp = "updated", Text = null });
+        var panel = Render<StatisticsTransfer>(parameters => parameters
+            .Add(component => component.Label, key => key)
+            .Add(component => component.Module, reference));
+        panel.Find("input[type=file]").Change("counts.json");
+        Assert.Contains("statisticsClear", panel.Markup, StringComparison.Ordinal);
+        Assert.True(panel.Find(".primary").HasAttribute("disabled"));
+        panel.Find(".review-ack input").Change(true);
+        panel.Find(".primary").Click();
+        Assert.Contains("prefStale", panel.Markup, StringComparison.Ordinal);
+        Assert.True(panel.Find(".primary").HasAttribute("disabled"));
+        var arguments = Assert.Single(replace.Invocations).Arguments;
+        Assert.Equal("initial", arguments[0]);
+        Assert.Empty(Assert.IsType<UsageDay[]>(arguments[1]));
+        panel.Find(".import-review button").Click();
+        Assert.Empty(panel.FindAll(".review-ack"));
+    }
+
+    [Fact]
     public async Task AlertEditorStartsCollapsedAndSendsExpectedNamesForConcurrency()
     {
         var module = JSInterop.SetupModule("./sidebar");

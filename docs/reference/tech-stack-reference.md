@@ -35,15 +35,20 @@ ES2024 for this browser baseline.
 
 ### State and storage
 
-| Component          | Version                           | Notes                                                        |
-| ------------------ | --------------------------------- | ------------------------------------------------------------ |
-| State management   | In-memory state container service | Non-authoritative view state, in-process                     |
-| Persistence        | IndexedDB                         | Stashes, active-stash pointer, query templates, statistics   |
-| Extension settings | `storage.local`                   | User settings, outcome definitions and query library pointer |
+| Component          | Version                           | Notes                                                      |
+| ------------------ | --------------------------------- | ---------------------------------------------------------- |
+| State management   | In-memory state container service | Non-authoritative view state, in-process                   |
+| Persistence        | IndexedDB                         | Stashes, active-stash pointer, query templates, statistics |
+| Extension settings | `storage.local`                   | Settings, outcomes, query library and statistics pointers  |
 
 The active-stash pointer is stored in the same IndexedDB database as the stashes, so operations
 that change both can commit them in one transaction. See
 [ADR 0003](../../adr/0003-store-active-stash-with-stashes.md).
+
+Statistics replacements stage counts in the stash database. One `storage.local` write publishes
+the new identifier together with any imported settings and template library pointer. Reviews
+read published counts without changing stashes. The next stash transaction folds them into
+the workspace and discards any unpublished stage.
 
 ### Testing
 
