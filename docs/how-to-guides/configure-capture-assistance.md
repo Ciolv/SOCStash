@@ -37,8 +37,12 @@ If the page has no recognized visible rule or alert name, enter one yourself.
 
 Under **Capture assistance**, expand **Usage history**. Filter by group, field, template or alert name.
 Each row shows a daily total, including whether field captures were manual or automatic.
-Choose the **Delete count** trash button for one row or confirm **Reset all counts** to clear every group.
+Choose **Delete count** for one row. To clear every group, including hidden rows, choose **Reset all counts**.
+Focus moves to **Cancel**. Press Escape to return without deleting anything, or choose **Reset all counts**
+again to confirm. After a reset, focus returns to the history filter.
 Deleting a stash leaves this three-month local history in place.
+
+![Cancel has focus before resetting counts for every group](../images/user/history-reset.png)
 
 Clear **Collect field and query counts** to pause recording. Existing counts still guide recommendations.
 Use the separate automatic capture checkbox to stop saving visible fields.
