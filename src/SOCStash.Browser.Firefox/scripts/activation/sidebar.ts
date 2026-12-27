@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { downloadJson, readSelection } from "../file-transfer.js";
 import type { Offer } from "../stashes/shortcut.js";
 import { themeKey, toastPositionKey } from "./theme.js";
 export {
@@ -192,10 +193,8 @@ async function requestImport(raw: string, confirmed?: string) {
 
 export async function importSites(input: HTMLInputElement) {
   cancelSites();
-  const file = input.files?.[0];
-  if (!file) return null;
-  input.value = "";
-  return requestImport(await file.text());
+  const raw = await readSelection(input, "replace");
+  return raw === null ? null : requestImport(raw);
 }
 
 export function confirmSites() {
@@ -206,14 +205,5 @@ export function confirmSites() {
 export async function exportSites() {
   const raw = await browser.runtime.sendMessage({ type: "sites-export" });
   if (typeof raw !== "string") throw new Error("Missing site list.");
-  const link = document.createElement("a");
-  link.download = "socstash-sites.json";
-  link.href = URL.createObjectURL(
-    new Blob([raw], { type: "application/json" }),
-  );
-  try {
-    link.click();
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }
+  await downloadJson(raw, "socstash-sites.json", { releaseAfter: 1000 });
 }

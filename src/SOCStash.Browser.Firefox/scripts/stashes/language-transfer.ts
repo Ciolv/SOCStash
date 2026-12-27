@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { readSelection } from "../file-transfer.js";
 import { expand } from "../activation/plan.js";
 import {
   groupReference,
@@ -104,11 +105,10 @@ function build({ source, base, decisions }: Pending) {
 
 export async function reviewSettings(input: HTMLInputElement) {
   pending = undefined;
-  const file = input.files?.[0];
-  if (!file) return null;
-  input.value = "";
   try {
-    const source = readGroupDocument(JSON.parse(await file.text()));
+    const raw = await readSelection(input, "replace");
+    if (raw === null) return null;
+    const source = readGroupDocument(JSON.parse(raw));
     pending = { source, base: await snapshot(), decisions: new Map() };
     return build(pending).review;
   } catch (error) {

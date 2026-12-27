@@ -39,6 +39,12 @@ Use Common for controls such as import reviews, confirmations and feedback that 
 callbacks from the host. A browser host supplies styles, the icon sprite at `icons/lucide.svg`,
 localized messages and callbacks for browser operations. Keep direct JavaScript calls in the host.
 
+Firefox shares file input and JSON download handling in `scripts/file-transfer.ts`. Importers choose
+strict UTF-8 decoding for preferences, statistics and analysis templates. Site and group imports retain
+the browser's replacement decoding. Each feature validates its own document and decides when to write.
+A download link starts an export without confirming its outcome. Export before template deletion requires
+Firefox download permission and a completed save. See `file-transfer.test.ts` and `template-download.test.ts`.
+
 Within Core, the [architecture tests][slice-tests] allow dependencies from left to right, including
 skipping a slice. For example, Workspace can compose stash and language operations, while neither
 of those slices may call Workspace.

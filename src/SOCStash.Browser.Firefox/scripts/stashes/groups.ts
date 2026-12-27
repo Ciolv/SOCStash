@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { downloadJson } from "../file-transfer.js";
 import {
   idleKey,
   resumeKey,
@@ -525,13 +526,9 @@ export function readGroupDocument(value: unknown) {
 
 export async function downloadGroups() {
   const data = groupDocument(await readSettings());
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-  );
-  link.download = "socstash-groups-v1.json";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  await downloadJson(JSON.stringify(data, null, 2), "socstash-groups-v1.json", {
+    releaseAfter: 1000,
+  });
 }
 
 export function focusGroup(id: string, scroll: boolean) {
