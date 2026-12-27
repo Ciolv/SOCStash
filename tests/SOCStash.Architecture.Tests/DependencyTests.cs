@@ -21,6 +21,9 @@ public class DependencyTests
     private const string BlazorHostingAssembly = "Microsoft.AspNetCore.Components.WebAssembly";
     private const string JSInteropAssembly = "Microsoft.JSInterop";
 
+    private static readonly string[] SliceOrder = ["Workspace", "Templates", "Languages", "Stashes"];
+    private const string Provider = "Languages.Elastic";
+
     private static readonly ArchUnitNET.Domain.Architecture Application = new ArchLoader()
         .LoadAssemblies(
             Assembly.Load(CoreAssembly),
@@ -51,20 +54,50 @@ public class DependencyTests
     public void SharedComponentsRemainPortable(string target) =>
         Forbid(TypesIn(CommonAssembly), TypesIn(target), "the browser host supplies integration callbacks");
 
-    /// <summary>Protect the slice order, including types in nested namespaces.</summary>
+    [Fact]
+    public void EveryCoreTypeBelongsToAKnownSlice()
+    {
+        var covered = SliceOrder.SelectMany(name => Slice(name).GetObjects(Application));
+        Assert.Empty(TypesIn(CoreAssembly).GetObjects(Application).Except(covered));
+    }
+
+    public static TheoryData<string, string> OutwardDependencies()
+    {
+        var dependencies = new TheoryData<string, string>();
+        for (var index = 0; index < SliceOrder.Length; index++)
+        {
+            foreach (var target in SliceOrder.Take(index))
+            {
+                dependencies.Add(SliceOrder[index], target);
+            }
+        }
+
+        return dependencies;
+    }
+
     [Theory]
-    [InlineData("Stashes", "Languages")]
-    [InlineData("Stashes", "Templates")]
-    [InlineData("Languages", "Templates")]
-    [InlineData("Stashes", "Workspace")]
-    [InlineData("Languages", "Workspace")]
-    [InlineData("Templates", "Workspace")]
-    [InlineData("Templates", "Languages.Elastic")]
-    [InlineData("Workspace", "Languages.Elastic")]
-    [InlineData("Languages.Elastic", "Stashes")]
+    [MemberData(nameof(OutwardDependencies))]
     public void CoreSlicesDependInward(string source, string target) =>
-        Forbid(Slice(source), Slice(target),
-            "workspace composes lower slices and templates use the registry for provider-specific output");
+        Forbid(Slice(source), Slice(target), "lower slices must be usable without their callers");
+
+    [Fact]
+    public void OnlyTheRegistryCanBindTheElasticProvider()
+    {
+        var consumers = Types().That().Are(TypesIn(CoreAssembly))
+            .And().AreNot(Slice(Provider))
+            .And().AreNot(typeof(SOCStash.Core.Languages.LanguageRegistry))
+            .As("Core outside the Elastic provider and language registry");
+        Forbid(consumers, Slice(Provider), "the registry selects the provider for each language");
+    }
+
+    [Fact]
+    public void ElasticProviderStaysInternal() =>
+        Types().That().Are(Slice(Provider)).Should().NotBePublic()
+            .Because("hosts use the public language registry").Check(Application);
+
+    [Fact]
+    public void ElasticProviderIsIndependentOfStashes() =>
+        Forbid(Slice(Provider), Slice("Stashes"), "formatters receive values independent of stash state");
 
     private static GivenTypesConjunctionWithDescription Slice(string name) =>
         Types().That().ResideInNamespaceOrBelow($"SOCStash.Core.{name}").As(name);
