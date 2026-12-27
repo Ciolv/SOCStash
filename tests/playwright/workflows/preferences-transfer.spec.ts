@@ -263,6 +263,8 @@ test("review, cancel, reject stale changes and publish complete settings togethe
                 ...old,
                 id: "00000000-0000-0000-0000-000000000002",
                 number: 2,
+                creationUrl: "https://siem.example.org/",
+                languageOverrideId: "lucene",
                 pinned: true,
               },
             ],
@@ -302,6 +304,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
     ],
   };
   await review({ ...file, statistics });
+  await expect(preview).toContainText("2 · lucene");
   await expect(apply).toBeDisabled();
   const kept = preview
     .locator("article")

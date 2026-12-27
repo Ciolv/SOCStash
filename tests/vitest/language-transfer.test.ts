@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { afterEach, expect, it, vi } from "vitest";
+import { stubResolution } from "./resolution";
 import Ajv from "ajv";
 import settingsSchema from "../../src/SOCStash.Browser.Firefox/wwwroot/settings-v1.schema.json";
 import groupSchema from "../../src/SOCStash.Browser.Firefox/wwwroot/groups-v1.schema.json";
@@ -14,6 +15,7 @@ import {
   type Settings,
 } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
 import {
+  changeLanguage,
   languageView,
   setRegistry,
 } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/language-settings";
@@ -48,6 +50,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 function stub(saved: Settings) {
   setRegistry(ids);
+  stubResolution({ "": ["kql"], saved: ["kql"] });
   const get = vi.fn(async (key: string) =>
     key === settingsKey ? { [key]: structuredClone(saved) } : {},
   );
@@ -107,6 +110,74 @@ it("requires a fresh review after concurrent changes and commits once", async ()
   expect(set).toHaveBeenCalledWith({
     [settingsKey]: expect.objectContaining({ pools: local.pools }),
   });
+});
+
+it.each(["constructor", "__proto__"])(
+  "reads the locked pool %s on each override edit",
+  async (poolId) => {
+    const saved = structuredClone(local);
+    saved.groups[0].poolId = poolId;
+    saved.pools![0].id = poolId;
+    const { sendMessage } = stub(saved);
+    stubResolution({ "": ["kql", "esql"], [poolId]: ["kql"] });
+    const url = "https://example.org/";
+    expect(await changeLanguage("a", url, null, "esql")).toBe(false);
+    expect(sendMessage).not.toHaveBeenCalled();
+    saved.groups[0].poolId = "removed";
+    expect(await changeLanguage("a", url, null, "esql")).toBe(true);
+    expect(sendMessage).toHaveBeenCalledWith({
+      type: "stash-language",
+      id: "a",
+      language: {
+        id: "esql",
+        expectedUrl: url,
+        expectedOverride: null,
+        eligible: ["kql", "esql"],
+      },
+    });
+  },
+);
+
+it("resolves all overrides once per snapshot, distinguishing empty and unassigned pools", async () => {
+  const saved = structuredClone(local);
+  const { sendMessage } = stub(saved);
+  const resolve = stubResolution({ "": ["kql"], saved: [] });
+  const state = {
+    activeId: "a",
+    stashes: [
+      {
+        id: "a",
+        creationUrl: "https://example.org/",
+        languageOverrideId: "kql",
+      },
+      { id: "b", languageOverrideId: "kql" },
+    ],
+  };
+  await languageView(saved, state);
+  expect(resolve).toHaveBeenCalledExactlyOnceWith(
+    "SOCStash.Browser.Firefox",
+    "LanguageChoices",
+    saved.pools,
+  );
+  expect(state.stashes.map((s) => s.languageOverrideId)).toEqual([null, "kql"]);
+  expect(sendMessage).toHaveBeenCalledOnce();
+});
+
+it("does not mutate overrides or send clears if resolution fails", async () => {
+  const saved = structuredClone(local);
+  const { sendMessage } = stub(saved);
+  const state = {
+    activeId: "active",
+    stashes: [{ id: "active", languageOverrideId: "gone" }],
+  };
+  vi.stubGlobal("DotNet", {
+    invokeMethod: () => {
+      throw new Error("offline");
+    },
+  });
+  await expect(languageView(saved, state)).rejects.toThrow("offline");
+  expect(state.stashes[0].languageOverrideId).toBe("gone");
+  expect(sendMessage).not.toHaveBeenCalled();
 });
 
 it("repairs deleted references, removes unknown members and clears inactive overrides", async () => {
@@ -186,6 +257,7 @@ it("retries a failed clear after reopening even if eligibility returns", async (
     await import("../../src/SOCStash.Browser.Firefox/scripts/stashes/language-settings");
   reopened.setRegistry(ids);
   saved.pools![0].members.push("esql");
+  stubResolution({ "": ids, saved: ids });
   state.stashes[1].languageOverrideId = "kql";
   sendMessage.mockReset().mockResolvedValue({ status: "Saved" });
   const result = await reopened.languageView(saved, state);
@@ -217,6 +289,7 @@ it("retains a failed clear in the open sidebar when both writes fail", async () 
     { key: "poolOverrideFailed", args: ["7", "esql"] },
   ]);
   saved.pools![0].members.push("esql");
+  stubResolution({ "": ids, saved: ids });
   await languageView(saved, state);
   expect(state.stashes[0].languageOverrideId).toBeNull();
   expect(sendMessage).toHaveBeenCalledTimes(2);
@@ -251,6 +324,7 @@ it.each([true, false])(
       await import("../../src/SOCStash.Browser.Firefox/scripts/stashes/language-settings");
     reopened.setRegistry(ids);
     saved.pools![0].members.push("esql");
+    stubResolution({ "": ids, saved: ids });
     await reopened.languageView(saved, state);
     expect(state.stashes[0].languageOverrideId).toBe(pending ? null : "esql");
     expect(set).toHaveBeenLastCalledWith({ [key]: [] });

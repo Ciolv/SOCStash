@@ -12,6 +12,8 @@ import {
 } from "./time-settings.js";
 import { parsePools, type Pool } from "./language-pools.js";
 import { languageView } from "./language-settings.js";
+import { orderPatterns } from "./resolution.js";
+import { backgroundOrder } from "./store.js";
 import { expand, matchesDocument } from "../activation/plan.js";
 
 export type Group = {
@@ -49,38 +51,31 @@ export const settingsKey = "socstashSettings";
 const modes = ["horizontal-tabs", "vertical-tabs", "all"];
 const fallback = "ungrouped";
 
-function rank(pattern: string) {
-  const start = pattern.indexOf("://") + 3;
-  const path = pattern.indexOf("/", start);
-  const literal = (s: string) => s.replaceAll("*", "").length;
-  return {
-    pattern,
-    host: literal(pattern.slice(start, path)),
-    path: literal(pattern.slice(path)),
-    stars: pattern.length - literal(pattern),
-  };
+function orderedEntries(groups: Group[], order = orderPatterns) {
+  const entries = groups.flatMap((group) =>
+    expand(group.pattern).map((pattern) => ({ pattern, group })),
+  );
+  if (groups.length < 2) return entries;
+  return Array.from(
+    order(entries.map((entry) => entry.pattern)),
+    (index) => entries[index],
+  );
 }
 
-function matcher(groups: Group[]) {
-  const entries = groups
-    .flatMap((group) =>
-      expand(group.pattern).map((pattern) => ({ ...rank(pattern), group })),
-    )
-    .sort(
-      (a, b) =>
-        b.host - a.host ||
-        b.path - a.path ||
-        a.stars - b.stars ||
-        (a.pattern < b.pattern ? -1 : 1),
-    );
+export function matcher(groups: Group[], order = orderPatterns) {
+  const entries = orderedEntries(groups, order);
   return (url?: string | null) =>
     url
       ? entries.find((entry) => matchesDocument(entry.pattern, url))?.group
       : undefined;
 }
 
-export function groupFor(groups: Group[], url?: string | null) {
-  return matcher(groups)(url);
+// Background capture has a standalone runtime. Load it before projecting any stash state.
+export async function backgroundMatcher(groups: Group[]) {
+  return matcher(
+    groups,
+    groups.length < 2 ? undefined : await backgroundOrder(),
+  );
 }
 
 export function groupReference(group: Group) {
@@ -149,32 +144,42 @@ export function suggestions(
     }
   });
   const selected = new Set(chosen);
-  const planned = [
+  // Rank all alternatives once. Removing unchecked groups preserves the remaining order.
+  const entries = orderedEntries([...groups, ...proposals]).map(
+    (entry, rank) => ({ ...entry, rank }),
+  );
+  const planned = new Set([
     ...groups,
     ...proposals.filter((g) => selected.has(g.pattern)),
-  ];
-  const owner = matcher(planned);
-  const counts = new Map<Group, number>();
-  const unchecked = new Map(
-    proposals
-      .filter((g) => !selected.has(g.pattern))
-      .map((g) => [g.pattern, g]),
+  ]);
+  const active = entries.filter((entry) => planned.has(entry.group));
+  const unchecked = Map.groupBy(
+    entries.filter((entry) => !planned.has(entry.group)),
+    (entry) => entry.group.pattern,
   );
-  for (const stash of stashes) {
-    const current = owner(stash.creationUrl);
-    if (current) counts.set(current, (counts.get(current) ?? 0) + 1);
-    // Only the host and its ancestors can claim this stash. Adding a proposal
-    // can change the winner only if it outranks the current best match.
-    const host = URL.parse(stash.creationUrl ?? "")?.hostname;
+  const counts = new Map<Group, number>();
+  const count = (group: Group) =>
+    counts.set(group, (counts.get(group) ?? 0) + 1);
+  for (const { creationUrl } of stashes) {
+    if (!creationUrl) continue;
+    const current = active.find((entry) =>
+      matchesDocument(entry.pattern, creationUrl),
+    );
+    if (current) count(current.group);
+    // Only the host and its ancestors can claim this stash if added to the selection.
+    const host = URL.parse(creationUrl)?.hostname;
     if (!host) continue;
     const labels = host.split(".");
     while (labels.length) {
-      const proposed = unchecked.get(labels.join("."));
+      const proposed = unchecked
+        .get(labels.join("."))
+        ?.find(
+          (entry) =>
+            (!current || entry.rank < current.rank) &&
+            matchesDocument(entry.pattern, creationUrl),
+        );
       labels.shift();
-      if (!proposed) continue;
-      const trial = current ? [current, proposed] : [proposed];
-      if (groupFor(trial, stash.creationUrl) === proposed)
-        counts.set(proposed, (counts.get(proposed) ?? 0) + 1);
+      if (proposed) count(proposed.group);
     }
   }
   return proposals.map((group) => ({
@@ -183,9 +188,12 @@ export function suggestions(
   }));
 }
 
-export function project(settings: Settings, state: State) {
+export function project(
+  settings: Settings,
+  state: State,
+  match = matcher(settings.groups),
+) {
   const { groups, mode } = settings;
-  const match = matcher(groups);
   const view = [...groups, { id: fallback, pattern: "" }].map((g) => ({
     ...g,
     label: groupLabel(groups, g),
@@ -254,11 +262,11 @@ async function persistSelection(
 // Record a deliberate selection against the active investigation. A capture
 // while all views were closed must still reveal the destination on reopen.
 export async function projectGroups(state: State) {
-  const { settings, notices, failed } = await languageView(
+  const { settings, notices, failed, match } = await languageView(
     await readSettings(),
     state,
   );
-  const view = project(settings, state);
+  const view = project(settings, state, match);
   const current = state.stashes.find((s) => s.id === state.activeId);
   const revision = state.groupRevision ?? 0;
   const captures = current?.captureCount ?? 0;

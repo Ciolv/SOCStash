@@ -130,3 +130,45 @@ test("preview, select, rename and restore groups without changing the active sta
     page.locator(".stash-row:has([aria-current=true]) .stash-display-name"),
   ).toHaveText("alpha.example");
 });
+
+test("the sidebar resolves overlapping expanded patterns with Core precedence", async ({
+  page,
+}) => {
+  await openSidebar(page);
+  const owners = await page.evaluate(async () => {
+    const { matcher } = await import("/js/stashes/groups.js");
+    const groups = [
+      { id: "host", pattern: "Example.org" },
+      { id: "tenant", pattern: "https://X.example.org/*" },
+      { id: "query", pattern: "https://x.example.org/a?case=*" },
+      { id: "more-stars", pattern: "https://x.example.org/a?case=**" },
+      { id: "suffix", pattern: "https://x.example.org/*?case=2" },
+    ];
+    return [groups, groups.toReversed()].map((entries) => {
+      const match = matcher(entries);
+      return [
+        "https://x.example.org/a?case=2#local",
+        "https://x.example.org/a?case=3",
+        "https://x.example.org/b?case=2",
+        "https://x.example.org/a?other",
+        "http://example.org/a",
+        "https://fakeexample.org/a",
+        null,
+        "",
+        "invalid",
+      ].map((url) => match(url)?.id ?? null);
+    });
+  });
+  const expected = [
+    "suffix",
+    "query",
+    "suffix",
+    "tenant",
+    "host",
+    null,
+    null,
+    null,
+    null,
+  ];
+  expect(owners).toEqual([expected, expected]);
+});

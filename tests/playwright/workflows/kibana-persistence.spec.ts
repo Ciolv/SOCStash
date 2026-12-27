@@ -73,7 +73,12 @@ async function installBackground(page: Page) {
         local: {
           get: async () => ({
             siteActivation: { entries: [{ pattern }] },
-            socstashSettings: { groups: [{ id: "g", pattern }] },
+            socstashSettings: {
+              groups: [
+                { id: "broad", pattern },
+                { id: "g", pattern: "http://127.0.0.1/app/*" },
+              ],
+            },
           }),
         },
       },
@@ -247,6 +252,12 @@ test("Kibana captures persist across navigation and supply typed values to all t
     });
     return JSON.parse(await peekStoredState());
   });
+  expect(state.insights.counts).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ group: "g", key: "event.id" }),
+      expect.objectContaining({ group: "g", key: "delta" }),
+    ]),
+  );
   expect(state.stashes[0].pairs).toMatchObject([
     {
       key: "event.id",
@@ -376,7 +387,7 @@ test("visible case rules and automatic fields use the foreground record and surv
   expect(first.stashes[0].signals.alerts).toEqual(["Demo rule"]);
   expect(first.stashes[0].pairs).toMatchObject([{ key: "host", value: "one" }]);
   expect(first.insights.counts).toMatchObject([
-    { key: "host", automatic: true, alert: "Demo rule", total: 1 },
+    { group: "g", key: "host", automatic: true, alert: "Demo rule", total: 1 },
   ]);
   await page.keyboard.down("Control");
   await expect(

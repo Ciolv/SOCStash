@@ -6,10 +6,19 @@ using SOCStash.Core.Stashes;
 
 namespace SOCStash.Core.Languages;
 
+public sealed record PoolChoices(string PoolId, string[] Choices);
+
 public sealed record LanguageContext(string? EffectiveId, string[]? PoolMembers)
 {
     public string[] Choices { get; private init; } = [];
     public string? OverrideId { get; private init; }
+
+    /// <summary>Compute choices once per settings snapshot. The empty ID denotes unassigned stashes.</summary>
+    public static PoolChoices[] ChoiceTable(LanguagePool[] pools) =>
+    [
+        new("", Resolve(pools, null, null).Choices),
+        .. pools.Select(pool => new PoolChoices(pool.Id, Resolve([pool], pool.Id, null).Choices))
+    ];
 
     public static LanguageContext Resolve(LanguagePool[] pools, string? poolId, string? languageOverrideId)
     {

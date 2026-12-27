@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Ciolv
 // SPDX-License-Identifier: EUPL-1.2
 
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { stubResolution } from "./resolution";
 import {
   project,
   saveGroup,
@@ -16,6 +17,26 @@ const stashes = [
   "y.x.example.org/",
 ].map((path, index) => ({ id: String(index), creationUrl: "https://" + path }));
 const hosts = ["example.org", "x.example.org", "y.x.example.org"];
+
+const priority = [
+  "https://*.y.x.example.org/*",
+  "http://*.y.x.example.org/*",
+  "https://*.x.example.org/*",
+  "http://*.x.example.org/*",
+  groups[0].pattern,
+  "https://*.example.org/*",
+  "http://*.example.org/*",
+];
+beforeEach(() => {
+  stubResolution(undefined, (patterns) =>
+    priority
+      .map((pattern) => patterns.indexOf(pattern))
+      .filter((index) => index >= 0),
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 it("updates each proposed host against the selection and existing path rules", () => {
   for (const chosen of [

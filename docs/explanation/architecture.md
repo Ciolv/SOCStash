@@ -143,6 +143,25 @@ The website receives no investigation details or controls.
 The sidebar and browser bindings are not feature slices. A browser binding, a SIEM detection
 profile, and a query formatter are separate extension points, not one universal adapter.
 
+### URL groups and language choices
+
+Group membership and site access use the same Firefox pattern expansion and document matching functions.
+This keeps scheme, port, path and query handling consistent with [ADR 0006](../../adr/0006-check-document-urls.md).
+Core `GroupPrecedence.Order` ranks the expanded patterns by literal host length, literal path length,
+fewest wildcards and ordinal pattern text. The first matching entry owns the URL. Membership grants no access.
+
+The sidebar calls `StashDispatch` synchronously through Blazor when projecting groups and reviewing preferences.
+For each settings snapshot, `LanguageContext.ChoiceTable` supplies the registered choices for each pool
+and the union for unassigned stashes. An assigned empty pool stays empty. Firefox handles the settings lock,
+storage and failed override retries. The table stays local to the operation so edits use current settings.
+
+Background capture and field suggestions use the standalone .NET runtime to order competing groups.
+The retention queue reserves the capture's position before resolving groups. This prevents a later
+stash switch from overtaking a capture during a cold runtime start. Dispatch rechecks access after
+preparation and before committing. The page adapter still checks the authorized route synchronously
+without loading a .NET runtime. See `detected-capture-adapter.test.ts` for delayed loading and
+`kibana-persistence.spec.ts` for captures on overlapping patterns.
+
 ### Durable state and capture flow
 
 A single-page app can change its URL without replacing the document. For selection and detected

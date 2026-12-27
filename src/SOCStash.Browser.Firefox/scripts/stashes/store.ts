@@ -138,6 +138,7 @@ type Apply = (state: string, command: string) => string;
 
 type WorkspaceExports = {
   Apply: Apply;
+  OrderPatterns(patterns: string[]): Int32Array;
   Suggest(keys: string, prefix: string): string;
 };
 
@@ -156,6 +157,10 @@ function loadDispatch() {
       throw error;
     });
   return runtime;
+}
+
+export async function backgroundOrder() {
+  return (await loadDispatch()).OrderPatterns;
 }
 
 export async function suggestKeys(

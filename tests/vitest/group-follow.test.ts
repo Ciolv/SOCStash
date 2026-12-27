@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { afterEach, expect, it, vi } from "vitest";
+import { stubResolution } from "./resolution";
 import {
   projectGroups,
   settingsKey,
@@ -17,6 +18,7 @@ const state = {
 };
 
 function setup(follow?: string) {
+  stubResolution();
   const saved: Settings = {
     version: 1,
     mode: "horizontal-tabs",
@@ -40,6 +42,21 @@ function setup(follow?: string) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it("shares precedence between override checks and the sidebar projection", async () => {
+  setup();
+  const resolve = stubResolution({ "": ["kql"] });
+  const stashes = state.stashes.map((stash) => ({
+    ...stash,
+    languageOverrideId: "kql",
+  }));
+  const view = await projectGroups({ ...state, stashes });
+  expect(view.active).toBe("a");
+  expect(resolve.mock.calls.map(([, method]) => method)).toEqual([
+    "OrderPatterns",
+    "LanguageChoices",
+  ]);
 });
 
 it("preserves deliberate browsing until a closed-view activation cycle", async () => {
