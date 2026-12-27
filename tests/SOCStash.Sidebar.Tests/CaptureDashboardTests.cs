@@ -10,6 +10,33 @@ namespace SOCStash.Sidebar.Tests;
 public sealed class CaptureDashboardTests : BunitContext
 {
     [Fact]
+    public async Task HistoryResetRequiresExplicitConfirmationEvenWhenFiltered()
+    {
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
+        var module = JSInterop.SetupModule("./sidebar");
+        var save = module.SetupVoid("updateInsights", _ => true);
+        save.SetVoidResult();
+        var reference = await JSInterop.SidebarReferenceAsync();
+        var row = new UsageDay(new(2026, 8, 1), "g", "host", false, false, "one");
+        var state = new StashState(Guid.Empty, []) { Insights = new(true, [], [row]) };
+        var panel = Render<CaptureDashboard>(parameters => parameters
+            .Add(component => component.State, state)
+            .Add(component => component.Groups, new Dictionary<string, string> { ["g"] = "Example" })
+            .Add(component => component.Label, key => key)
+            .Add(component => component.Module, reference));
+
+        panel.Find("input[type=search]").Input("other");
+        panel.Find("details > button.danger").Click();
+        panel.Find(".delete-confirmation button").Click();
+        Assert.Empty(save.Invocations);
+        panel.Find("details > button.danger").Click();
+        panel.Find(".delete-confirmation .destructive-action").Click();
+        var request = Assert.IsType<InsightRequest>(Assert.Single(save.Invocations).Arguments[0]);
+        Assert.Equal("reset", request.Action);
+        Assert.Empty(panel.FindAll(".delete-confirmation"));
+    }
+
+    [Fact]
     public async Task FilterRowsAndRemoveOnlyTheChosenDay()
     {
         var module = JSInterop.SetupModule("./sidebar");

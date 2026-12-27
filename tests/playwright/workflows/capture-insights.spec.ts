@@ -103,10 +103,26 @@ test("inspect and delete local counts and edit the active alert list", async ({
   await expect(dashboard.locator(".usage-day")).toHaveCount(0);
   await dashboard.getByRole("searchbox").fill("");
   await expect(dashboard.locator(".usage-day")).toHaveCount(1);
-  await dashboard.getByRole("button", { name: "Reset all counts" }).click();
-  await expect(dashboard).toContainText(
-    "Delete all usage counts for every group?",
+  const reset = dashboard.getByRole("button", { name: "Reset all counts" });
+  await reset.press("Enter");
+  const prompt = dashboard.getByRole("group", {
+    name: "Delete all usage counts for every group?",
+  });
+  const cancel = prompt.getByRole("button", { name: "Cancel" });
+  await expect(cancel).toBeFocused();
+  await sidebar.setViewportSize({ width: 196, height: 840 });
+  await sidebar.emulateMedia({ colorScheme: "dark" });
+  expect(await prompt.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
   );
-  await dashboard.getByRole("button", { name: "Reset all counts" }).click();
+  await cancel.press("Escape");
+  await expect(reset).toBeFocused();
+  await expect(dashboard.locator(".usage-day")).toHaveCount(1);
+  await reset.press("Enter");
+  await cancel.press("Enter");
+  await expect(reset).toBeFocused();
+  await reset.press("Enter");
+  await prompt.getByRole("button", { name: "Reset all counts" }).press("Enter");
   await expect(dashboard.locator(".usage-day")).toHaveCount(0);
+  await expect(dashboard.getByRole("searchbox")).toBeFocused();
 });

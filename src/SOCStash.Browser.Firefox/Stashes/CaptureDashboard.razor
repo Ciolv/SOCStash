@@ -45,7 +45,7 @@
     <details>
         <summary>@Label("insightHistory")</summary>
         <label>@Label("insightFilter")
-            <input type="search" @bind="_search" @bind:event="oninput" />
+            <input type="search" @ref="_filter" @bind="_search" @bind:event="oninput" />
         </label>
         @if (!Entries.Any())
         {
@@ -69,13 +69,15 @@
         }
         @if (_confirm)
         {
-            <p>@Label("insightConfirm")</p>
-            <button type="button" disabled="@_saving" @onclick="ResetAsync">@Label("insightReset")</button>
-            <button type="button" @onclick="() => _confirm = false">@Label("insightCancel")</button>
+            <DeleteConfirmation Prompt="@Label("insightConfirm")" Target=""
+                                CancelLabel="@Label("insightCancel")" Cancel="CancelReset"
+                                ActionLabel="@Label("insightReset")" Confirm="ResetAsync" Busy="_saving" />
         }
         else if (Insights.Counts.Length > 0)
         {
-            <button type="button" class="danger" @onclick="() => _confirm = true">@Label("insightReset")</button>
+            <button type="button" class="danger" @ref="_reset" disabled="@_saving" @onclick="() => _confirm = true">
+                @Label("insightReset")
+            </button>
         }
         <StatisticsTransfer Label="Label" Module="Module" />
     </details>
@@ -99,7 +101,8 @@
     private readonly RuleList _exclude = new("insightExclude"), _always = new("insightAlways"),
         _auto = new("insightManual");
     private RuleList[] _rules = [];
-    private bool _saving, _automatic, _confirm;
+    private bool _saving, _automatic, _confirm, _restoreReset;
+    private ElementReference _filter, _reset;
     private int _limit = 30;
     private Dictionary<string, string> _templates = [];
     private int _queryCount;
@@ -166,7 +169,31 @@
 
     private Task CollectAsync(ChangeEventArgs args) => ChangeAsync(new("collect", Enabled: args.Value is true));
     private Task DeleteAsync(UsageDay row) => ChangeAsync(new("remove", Entry: row));
-    private Task ResetAsync() => ChangeAsync(new("reset"));
+
+    private void CancelReset()
+    {
+        _confirm = false;
+        _restoreReset = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_restoreReset) return;
+        _restoreReset = false;
+        await FocusAsync(Insights.Counts.Length == 0 ? _filter : _reset);
+    }
+
+    private async Task ResetAsync()
+    {
+        await ChangeAsync(new("reset"));
+        if (!_confirm) await FocusAsync(_filter);
+    }
+
+    private static async Task FocusAsync(ElementReference target)
+    {
+        try { await target.FocusAsync(); }
+        catch (JSException) { /* The sidebar closed. */ }
+    }
 
     private async Task ChangeAsync(InsightRequest request)
     {
