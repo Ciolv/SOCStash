@@ -1,0 +1,20 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2
+*@
+
+<label class="template-search">
+    <Icon Name="search" />
+    <input @ref="_input" id="@Id" type="search" autocomplete="off" spellcheck="false"
+           aria-label="@Label" placeholder="@Label"
+           @bind:get="Value" @bind:set="ValueChanged.InvokeAsync" @bind:event="oninput" />
+</label>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private ElementReference _input;
+    public ValueTask FocusAsync() => _input.FocusAsync();
+}

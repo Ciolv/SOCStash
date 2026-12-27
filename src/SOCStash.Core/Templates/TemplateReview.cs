@@ -28,7 +28,7 @@ public class ImportPlan<T>(T[] library, T[] incoming) where T : class, ITemplate
     private readonly T[] _library = library;
     public ImportRow<T>[] Rows { get; } = incoming.Select(item =>
         new ImportRow<T>(item,
-            library.FirstOrDefault(saved => QueryTemplate.SameName(item.Name, saved.Name)))).ToArray();
+            library.FirstOrDefault(saved => TemplateName.Same(item.Name, saved.Name)))).ToArray();
 
     public int Additions => Rows.Count(row => row.Target is null || row.Decision == ConflictAction.Rename);
     public int Replacements => Rows.Count(row => row.Decision == ConflictAction.Replace);
@@ -38,9 +38,9 @@ public class ImportPlan<T>(T[] library, T[] incoming) where T : class, ITemplate
     public bool Ready => Rows.All(row => !row.Conflict || row.Decision != ConflictAction.Undecided && ValidRename(row));
 
     public bool ValidRename(ImportRow<T> row) => row.Decision != ConflictAction.Rename ||
-        QueryTemplate.ValidName(row.Rename) &&
-        !_library.Any(saved => QueryTemplate.SameName(saved.Name, row.Rename)) &&
-        !Rows.Any(other => other != row && QueryTemplate.SameName(row.Rename,
+        TemplateName.IsValid(row.Rename) &&
+        !_library.Any(saved => TemplateName.Same(saved.Name, row.Rename)) &&
+        !Rows.Any(other => other != row && TemplateName.Same(row.Rename,
             other.Decision == ConflictAction.Rename ? other.Rename : other.Source.Name));
 
     public T[] Result()

@@ -12,12 +12,7 @@
     {
         var matches = Discover();
         <div class="workspace-only">
-            <label class="template-search">
-                <Icon Name="search" />
-                <input id="tpl-search" type="search" autocomplete="off" spellcheck="false"
-                       aria-label="@L("tplSearch")" placeholder="@L("tplSearch")"
-                       @bind="_search" @bind:event="oninput" />
-            </label>
+            <TemplateSearch Id="tpl-search" Label="@L("tplSearch")" @bind-Value="_search" />
             @if (!Eligible.Any())
             {
                 <p>@L(Language.PoolMembers?.Length == 0 ? "tplEmptyPool" :
@@ -38,19 +33,9 @@
                         @foreach (var item in matches)
                         {
                             var available = Available(item, Language).Any();
-                            <button type="button" class="template-copy" disabled="@(!available || _busy)"
-                                    @onclick="() => CopyAsync(item)" @key="item">
-                                <span class="template-symbol"><Icon Name="file-code" /></span>
-                                <span>@item.Name</span>
-                                @if (available)
-                                {
-                                    <Icon Name="copy" />
-                                }
-                                else
-                                {
-                                    <small>@L("tplUnavailable") @Labels(item)</small>
-                                }
-                            </button>
+                            var reason = available ? null : $"{L("tplUnavailable")} {Labels(item)}";
+                            <TemplateCopy @key="item" Name="@item.Name" Unavailable="@reason" Busy="_busy"
+                                          Copy="() => CopyAsync(item)" />
                         }
                     </div>
                 }
@@ -70,7 +55,8 @@
                     <button @ref="_newTemplate" type="button" class="primary" @onclick="() => Edit(null)">
                         <Icon Name="plus" /> @L("tplNew")
                     </button>
-                    <TemplateLibrary TItem="QueryTemplate" @ref="_rows" Labels="_strings" Items="Sorted.ToArray()"
+                    <TemplateLibrary TItem="QueryTemplate" Labels="_strings" Items="Sorted.ToArray()"
+                                     SetMixed="_module!.SetMixedAsync"
                                      Describe="Labels" @bind-Filter="_libraryFilter" Selected="_selected.Contains"
                                      SelectedCount="_selected.Count" SelectAll="SelectAll" Toggle="Toggle"
                                      Edit="Edit" Remove="AskDelete" />
@@ -213,8 +199,7 @@
     }
     @if (_manual is not null)
     {
-        <label class="workspace-only">@L("tplManual")<textarea readonly rows="4" value="@_manual"></textarea></label>
-        <button class="workspace-only template-action" @onclick="CloseManual">@L("tplClose")</button>
+        <ManualCopy Label="@L("tplManual")" Text="@_manual" CloseLabel="@L("tplClose")" Close="CloseManual" />
     }
     @if (_picker is { } picker)
     {

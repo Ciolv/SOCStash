@@ -18,14 +18,15 @@ public sealed record OutcomeTemplate(string Name, string Body, string[] Groups) 
     public bool Eligible(string? pattern) =>
         Groups.Length == 0 || !string.IsNullOrEmpty(pattern) && Groups.Contains(pattern, StringComparer.Ordinal);
 
-    public string? Error()
+    public string? Error(IEnumerable<OutcomeTemplate>? others = null)
     {
-        if (Name is null || !QueryTemplate.ValidName(Name)) return "tplNameError";
+        if (Name is null || !TemplateName.IsValid(Name)) return "tplNameError";
         if (Groups is null || Groups.Any(string.IsNullOrWhiteSpace) ||
             Groups.Distinct(StringComparer.Ordinal).Count() != Groups.Length) return "outcomeFile";
         if (string.IsNullOrWhiteSpace(Body) || !TemplateBody.WithinSizeLimit(Body)) return "tplBodyError";
         _ = new TemplateBody("", Body).ReadParts(out int length);
-        return length == Body.Length ? null : "outcomeSyntax";
+        if (length != Body.Length) return "outcomeSyntax";
+        return others?.Any(other => TemplateName.Same(Name, other.Name)) == true ? "tplNameError" : null;
     }
 
     // Only the template is parsed. Existing notes keep their original sequence bindings, including dangling ones.

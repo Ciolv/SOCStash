@@ -4,14 +4,9 @@
 @typeparam TItem where TItem : class, ITemplate<TItem>
 
 @{
-    var visible = Items.Where(item => item.Name.Contains(Filter.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+    var visible = TemplateDiscovery.Filter(Items, Filter).ToArray();
 }
-<label class="template-search">
-    <Icon Name="search" />
-    <input type="search" autocomplete="off" spellcheck="false"
-           aria-label="@T("tplLibrarySearch")" placeholder="@T("tplLibrarySearch")"
-           @bind:get="Filter" @bind:set="FilterChanged.InvokeAsync" @bind:event="oninput" />
-</label>
+<TemplateSearch Label="@T("tplLibrarySearch")" Value="@Filter" ValueChanged="FilterChanged" />
 <div class="template-row template-selection">
     <label>
         <input type="checkbox" @ref="_selectAll" disabled="@(Items.Length == 0)"
@@ -63,8 +58,16 @@
     [Parameter] public EventCallback<TItem> Edit { get; set; }
     [Parameter] public EventCallback<TItem> Remove { get; set; }
 
-    public ElementReference Selection => _selectAll;
+    [Parameter, EditorRequired] public Func<ElementReference, bool, ValueTask<bool>> SetMixed { get; set; } = null!;
+
+    private bool _mixed;
     private ElementReference _selectAll;
     private int _limit = 10;
     private string T(string key) => Labels.GetValueOrDefault(key, key);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var mixed = SelectedCount > 0 && SelectedCount < Items.Length;
+        if (_mixed != mixed && await SetMixed(_selectAll, mixed)) _mixed = mixed;
+    }
 }
