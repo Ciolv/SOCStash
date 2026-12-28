@@ -58,9 +58,15 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   `TemplatePanelTests.cs`, `OutcomePanelTests.cs`, `templates.spec.ts` and `outcomes.spec.ts`.
 - **[Capture statistics](capture-statistics.md).** Core `Workspace/InsightTransaction.cs` counts events.
   Firefox `scripts/capture/insights.ts` observes fields and `Stashes/CaptureDashboard.razor` manages settings.
-  Common `NameListEditor.razor` serves the dashboard and `Stashes/AlertNames.razor`.
+  Common `NameListEditor.razor` serves the dashboard. Core `Stashes/AlertCapture.cs` derives captured rule names.
   See [Configure capture assistance](../how-to-guides/configure-capture-assistance.md),
   `CaptureInsightsTests.cs`, `capture-insights.spec.ts`, `statistics.spec.ts` and `kibana-persistence.spec.ts`.
+- **[Sub-stashes](../how-to-guides/organize-captured-fields.md).** Core `Stashes/SubStash.cs` projects
+  sections and field origins. `AlertCapture.cs` verifies source identity and `SectionEdit.cs` changes memberships.
+  `Workspace/StashTransaction.cs` and Firefox `scripts/stashes/store.ts` persist the parent and evidence together.
+  Common `EvidenceList`, `EvidenceDialog` and `EvidenceContext` share section controls and labels.
+  Firefox `Stashes/StashPanel.Sections.cs` routes actions and `scripts/stashes/evidence.ts` handles dragging.
+  See `SubStashTests.cs`, `sub-stashes.spec.ts`, `kibana.test.ts` and `kibana-persistence.spec.ts`.
 - **Stash commands and expiry.** Core `Stashes/StashCommands.cs` owns eligibility. `Workspace/StashTransaction.cs`
   applies commands and computes the next expiry. Firefox `scripts/stashes/time-settings.ts` validates settings
   and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashExpiry.cs` schedules expiry in the open

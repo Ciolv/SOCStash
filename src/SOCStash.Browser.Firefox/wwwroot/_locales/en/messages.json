@@ -1253,8 +1253,11 @@
   "analysisUrl": {
     "message": "Stash creation URL"
   },
+  "analysisSections": {
+    "message": "Sub-stash names in display order"
+  },
   "analysisAlerts": {
-    "message": "Alert names in this stash"
+    "message": "Original rule names of captured alerts"
   },
   "analysisBookmarks": {
     "message": "Ordered list of bookmarked links"
@@ -1412,9 +1415,6 @@
   "insightDuplicate": {
     "message": "This name is already in the list."
   },
-  "insightAlertName": {
-    "message": "Alert name"
-  },
   "insightTitle": {
     "message": "Capture assistance"
   },
@@ -1517,12 +1517,6 @@
   "insightGroupNeeded": {
     "message": "Create a URL group to configure capture assistance."
   },
-  "insightAlerts": {
-    "message": "Alert names"
-  },
-  "insightAlertHelp": {
-    "message": "Add or remove names, then save. Removed names stay hidden for this stash."
-  },
   "insightSave": {
     "message": "Save"
   },
@@ -1532,7 +1526,175 @@
   "insightInvalid": {
     "message": "Use up to 128 characters per field or 256 per alert name."
   },
-  "insightAlertSaved": {
-    "message": "Alert names saved."
+  "subGroupAuto": {
+    "message": "Group automatic captures by alert"
+  },
+  "subGroupManual": {
+    "message": "Group manual captures by alert"
+  },
+  "subNew": {
+    "message": "New sub-stash"
+  },
+  "subName": {
+    "message": "Sub-stash name"
+  },
+  "subShort": {
+    "message": "Sub-stash"
+  },
+  "subCreate": {
+    "message": "Create"
+  },
+  "subCreateMove": {
+    "message": "Create and move"
+  },
+  "subUngrouped": {
+    "message": "Ungrouped"
+  },
+  "subCase": {
+    "message": "Case level"
+  },
+  "subActions": {
+    "message": "Captured fields actions"
+  },
+  "subMenu": {
+    "message": "Actions for {0}"
+  },
+  "subCopy": {
+    "message": "Copy fields in sub-stash"
+  },
+  "subCopyGrouped": {
+    "message": "Copy grouped"
+  },
+  "subCollapse": {
+    "message": "Collapse all"
+  },
+  "subExpand": {
+    "message": "Expand all"
+  },
+  "subUnread": {
+    "message": "New fields"
+  },
+  "subSource": {
+    "message": "View source alert"
+  },
+  "subRename": {
+    "message": "Rename sub-stash"
+  },
+  "subReset": {
+    "message": "Restore automatic name"
+  },
+  "subUp": {
+    "message": "Move up"
+  },
+  "subDown": {
+    "message": "Move down"
+  },
+  "subDelete": {
+    "message": "Delete sub-stash"
+  },
+  "subDeleteConfirm": {
+    "message": "Delete {0}?"
+  },
+  "subDeleteCount": {
+    "message": "Exclusive fields: {0}. Shared fields kept in other sections: {1}."
+  },
+  "subDeleteFields": {
+    "message": "Delete fields"
+  },
+  "subKeep": {
+    "message": "Move fields to parent"
+  },
+  "subClearKeep": {
+    "message": "Clear fields and keep sub-stashes"
+  },
+  "subClearAll": {
+    "message": "Clear fields and sub-stashes"
+  },
+  "subWarning": {
+    "message": "This affects references in Notes."
+  },
+  "subRestore": {
+    "message": "Restore deleted alert…"
+  },
+  "subMove": {
+    "message": "Move to…"
+  },
+  "subLink": {
+    "message": "Link to…"
+  },
+  "subUnlink": {
+    "message": "Unlink"
+  },
+  "subRelink": {
+    "message": "Link identical fields"
+  },
+  "subRemove": {
+    "message": "Remove from sub-stash"
+  },
+  "subDeleteAll": {
+    "message": "Delete everywhere"
+  },
+  "subDetails": {
+    "message": "Field details"
+  },
+  "subShared": {
+    "message": "Shared"
+  },
+  "subDetached": {
+    "message": "Independent copy"
+  },
+  "subOrigin": {
+    "message": "Capture sources"
+  },
+  "subBelongs": {
+    "message": "In sections"
+  },
+  "subNewMove": {
+    "message": "New sub-stash…"
+  },
+  "subLinkChoice": {
+    "message": "Choose the field to keep. Its number and Notes references will remain."
+  },
+  "subChange": {
+    "message": "Updated {0}."
+  },
+  "subDeleted": {
+    "message": "Deleted {0}."
+  },
+  "subSaved": {
+    "message": "Saved {0} to {1}."
+  },
+  "subMoved": {
+    "message": "Moved {0} to {1}."
+  },
+  "subRestored": {
+    "message": "Change undone."
+  },
+  "subInvalid": {
+    "message": "Enter a name of 1 to 64 characters."
+  },
+  "subDrag": {
+    "message": "Drag to move"
+  },
+  "subDrop": {
+    "message": "Drop here"
+  },
+  "subDropParent": {
+    "message": "Move to parent"
+  },
+  "subDragSection": {
+    "message": "Drag to reorder"
+  },
+  "subDragCancel": {
+    "message": "Press Escape to cancel."
+  },
+  "subAutomatic": {
+    "message": "Automatic"
+  },
+  "subManual": {
+    "message": "Manual"
+  },
+  "subClose": {
+    "message": "Close"
   }
 }

@@ -72,7 +72,10 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
   await expect(more).toHaveCSS("opacity", "1");
   await page.locator(".stash-key").press("Shift+F10");
   const menu = page.locator("#pair-actions");
-  await expect(menu.locator("button svg")).toHaveCount(6);
+  await expect(menu.locator("button:visible svg")).toHaveCount(8);
+  await expect(menu.locator('[data-field-action="details"]')).toBeVisible();
+  await expect(menu.locator('[data-field-action="move"]')).toBeVisible();
+  await expect(menu.locator('[data-field-action="unlink"]')).toBeHidden();
   await page.setViewportSize({ width: 196, height: 640 });
   await expect(menu).toBeInViewport({ ratio: 1 });
   await expect(menu.getByText("Copy field name")).toBeFocused();

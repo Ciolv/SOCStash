@@ -99,6 +99,9 @@ test("vertical groups fill columns before scrolling within half the switcher", a
   await expect(buttons.last()).toBeFocused();
   await expect(buttons.last()).toBeInViewport();
   expect(await tabs.evaluate((nav) => nav.scrollTop)).toBeGreaterThan(0);
+  await buttons.last().press("Home");
+  await expect(buttons.first()).toBeFocused();
+  await expect(buttons.first()).toBeInViewport();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);

@@ -15,6 +15,7 @@ import {
 import { createStashRetention } from "../stashes/retention.js";
 import { dispatch } from "../stashes/store.js";
 import { createUrlSessions, urlEditorPort } from "../stashes/url-session.js";
+import { sanitizeStashUrl } from "../stashes/url.js";
 import { createUrlTabReader } from "../stashes/url-tab.js";
 import { createCoordinator, instrumentationPort } from "./coordinator.js";
 import { observeResume, resumePort } from "../stashes/resume.js";
@@ -295,6 +296,23 @@ browser.runtime.onMessage.addListener((message, sender) => {
   } else if (message.type === "stash-url-read") {
     if (isSidebar(sender.url))
       reply = retention.run(message).then((result) => result.creationUrl);
+  } else if (message.type === "alert-source-open") {
+    if (isSidebar(sender.url)) {
+      reply = (async () => {
+        const source = sanitizeStashUrl(message.url);
+        if (
+          !source ||
+          source.removedCredentials ||
+          !(await coordinator.hasCaptureGrant(source.url))
+        )
+          return false;
+        return resume.open({
+          windowId: message.windowId,
+          active: true,
+          url: source.url,
+        });
+      })();
+    }
   } else if (message.type === "stash-url-open") {
     if (isSidebar(sender.url)) {
       reply = (async () => {
@@ -313,6 +331,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }
   } else if (
     message.type === "stash-delete-whole" ||
+    message.type === "stash-section" ||
     message.type === "stash-language"
   ) {
     if (isSidebar(sender.url)) reply = retention.run(message);

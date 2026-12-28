@@ -34,15 +34,16 @@ These requirements cover workflow items 31–34. They extend the notebook, TPL-0
    stable sequence. Metadata references remain dynamic. Evaluate a report with a single local clock reading.
    Unavailable optional metadata contributes an empty string. A wholly blank result cannot replace the clipboard.
 
-| Placeholder      | Result                                                                 |
-| ---------------- | ---------------------------------------------------------------------- |
-| `{{notes}}`      | The active notebook with its references intact                         |
-| `{{stash.name}}` | Display name, including the fallback when unnamed                      |
-| `{{stash.url}}`  | Creation URL                                                           |
-| `{{alert.name}}` | Current alert names in order, joined with a comma and space            |
-| `{{bookmarks}}`  | Markdown bullet list in manual order, displaying the name when present |
-| `{{date}}`       | Local ISO calendar date                                                |
-| `{{datetime}}`   | Local ISO date and time with seconds and UTC offset                    |
+| Placeholder          | Result                                                                         |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `{{notes}}`          | The active notebook with its references intact                                 |
+| `{{stash.name}}`     | Display name, including the fallback when unnamed                              |
+| `{{stash.url}}`      | Creation URL                                                                   |
+| `{{alert.name}}`     | Distinct original captured rule names in first-seen order, separated by commas |
+| `{{substash.names}}` | Current visible sub-stash names in display order, separated by commas          |
+| `{{bookmarks}}`      | Markdown bullet list in manual order, displaying the name when present         |
+| `{{date}}`           | Local ISO calendar date                                                        |
+| `{{datetime}}`       | Local ISO date and time with seconds and UTC offset                            |
 
 **Rationale**
 

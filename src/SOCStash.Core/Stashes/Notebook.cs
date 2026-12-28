@@ -9,7 +9,7 @@ namespace SOCStash.Core.Stashes;
 
 // Offsets use UTF-16, as do the browser's textarea selection APIs. Zero denotes an unknown pair.
 // A null sequence identifies a dynamic, unindexed placeholder.
-public sealed record NoteReference(int Start, int Length, int? Seq);
+public sealed record NoteReference(int Start, int Length, int? Seq, Guid? SectionId = null);
 
 public sealed partial record Notebook(string Source, NoteReference[] References)
 {
@@ -40,18 +40,26 @@ public sealed partial record Notebook(string Source, NoteReference[] References)
         return Insert("{{" + key + "}}", null, start, end);
     }
 
-    private Notebook Insert(string token, int? seq, int start, int end)
+    public Notebook InsertSection(Guid sectionId, int start, int end) =>
+        Insert("{{" + NoteMacros.SectionName + "}}", null, start, end, sectionId);
+
+    private Notebook Insert(string token, int? seq, int start, int end, Guid? sectionId = null)
     {
         var shift = token.Length - (end - start);
         return new(Source[..start] + token + Source[end..],
         [
             .. References.Where(r => r.Start + r.Length <= start),
-            new(start, token.Length, seq),
+            new(start, token.Length, seq, sectionId),
             .. References.Where(r => r.Start >= end).Select(r => r with { Start = r.Start + shift })
         ]);
     }
 
     public bool Uses(int seq) => References.Any(reference => reference.Seq == seq);
+
+    public bool Uses(Guid id) => References.Any(reference => reference.SectionId == id);
+
+    public Notebook Relink(int fromSeq, int toSeq) =>
+        new(Source, [.. References.Select(r => r.Seq == fromSeq ? r with { Seq = toSeq } : r)]);
 
     public bool SameContent(Notebook other) => Source == other.Source && References.SequenceEqual(other.References);
 
@@ -114,7 +122,15 @@ public sealed partial record Notebook(string Source, NoteReference[] References)
         return new(builder.ToString(), [.. updated]);
     }
 
-    public string? Resolve(IReadOnlyList<CapturedPair> pairs, Func<string, string?>? special = null)
+    public string? Resolve(Stash stash, string activeName)
+    {
+        var now = DateTimeOffset.Now;
+        return Resolve(stash.Pairs, key => NoteMacros.Resolve(key, stash, activeName, now),
+            id => stash.SubStashes.FirstOrDefault(section => section.Id == id)?.Name);
+    }
+
+    public string? Resolve(IReadOnlyList<CapturedPair> pairs, Func<string, string?>? special = null,
+        Func<Guid, string?>? section = null)
     {
         var current = pairs.ToDictionary(pair => pair.Seq);
         var builder = new StringBuilder();
@@ -123,6 +139,7 @@ public sealed partial record Notebook(string Source, NoteReference[] References)
         {
             builder.Append(Source, offset, reference.Start - offset);
             var value = reference.Seq is { } seq ? current.GetValueOrDefault(seq)?.Value :
+                reference.SectionId is { } id ? section?.Invoke(id) :
                 special?.Invoke(Source.Substring(reference.Start + 2, reference.Length - 4));
             if (value is null) return null;
             builder.Append(value);
@@ -140,6 +157,9 @@ public sealed partial record Notebook(string Source, NoteReference[] References)
                 reference.Seq > captureCount || reference.Start > Source.Length - reference.Length) return false;
             var token = Source.AsSpan(reference.Start, reference.Length);
             if (!token.StartsWith("{{", StringComparison.Ordinal) || !token.EndsWith("}}", StringComparison.Ordinal))
+                return false;
+            if (reference.SectionId is { } id &&
+                (id == Guid.Empty || reference.Seq is not null || !token.SequenceEqual("{{substash.name}}")))
                 return false;
             offset = reference.Start + reference.Length;
         }

@@ -46,7 +46,8 @@ public sealed partial class NotebookPanel
     {
         if (!ReferenceEquals(_last, Active))
         {
-            if (_last is not null && !_last.Pairs.SequenceEqual(Active.Pairs)) _context++;
+            if (_last is not null && (!_last.Pairs.SequenceEqual(Active.Pairs) ||
+                _last.EvidenceRevision != Active.EvidenceRevision)) _context++;
             _manual = null;
             _last = Active;
         }
@@ -155,7 +156,7 @@ public sealed partial class NotebookPanel
         _start = null;
     }
 
-    public sealed record NoteChoice(int? Seq, string Label, string? Macro = null);
+    public sealed record NoteChoice(int? Seq, string Label, string? Macro = null, Guid? SectionId = null);
 
     [JSInvokable]
     public NoteChoice[] SuggestNotes(string text, int caret)
@@ -166,18 +167,24 @@ public sealed partial class NotebookPanel
         return
         [
             .. Active.Pairs.Where(p => Matches(p.Key))
-                .Select(p => new NoteChoice(p.Seq, $"{p.Position}. {p.Key} = {p.Value}")),
+                .Select(p => new NoteChoice(p.Seq, PairLabel(p))),
             .. NoteFields.All.Where(field => Matches(field.Key))
-                .Select(field => new NoteChoice(null, $"{{{{{field.Key}}}}} · {Label(field.Label)}", field.Key))
+                .Select(field => new NoteChoice(null, $"{{{{{field.Key}}}}} · {Label(field.Label)}", field.Key)),
+            .. Active.Sections().Where(_ => Matches(NoteMacros.SectionName))
+                .Select(s => new NoteChoice(null, "{{substash.name}} · " + Active.Label(s),
+                    NoteMacros.SectionName, s.Id))
         ];
     }
 
     [JSInvokable]
-    public void CompleteNote(string text, int caret, int? seq, string? macro = null)
+    public void CompleteNote(string text, int caret, int? seq, string? macro = null, Guid? sectionId = null)
     {
-        if (_start is not { } start || !SuggestNotes(text, caret).Any(c => c.Seq == seq && c.Macro == macro)) return;
+        if (_start is not { } start || !SuggestNotes(text, caret)
+            .Any(c => c.Seq == seq && c.Macro == macro && c.SectionId == sectionId)) return;
         int end = text.AsSpan(caret).StartsWith("}}", StringComparison.Ordinal) ? caret + 2 : caret;
-        if (macro is not null)
+        if (sectionId is { } id)
+            Insert(_draft.InsertSection(id, start, end), end);
+        else if (macro is not null)
             Insert(_draft.InsertMacro(macro, start, end), end);
         else if (Active.Pairs.FirstOrDefault(p => p.Seq == seq) is { } pair)
             Insert(_draft.Insert(pair, start, end), end);
@@ -186,6 +193,7 @@ public sealed partial class NotebookPanel
 
     private IEnumerable<NoteReference> Broken() => _draft.References.Where(r => r.Seq is { } seq
         ? Active.Pairs.All(p => p.Seq != seq)
+        : r.SectionId is { } id ? Active.SubStashes.All(s => s.Id != id)
         : NoteMacros.Resolve(_draft.Source.Substring(r.Start + 2, r.Length - 4), Active, ActiveName) is null);
 
     private async Task InsertAsync(CapturedPair pair)
@@ -284,11 +292,10 @@ public sealed partial class NotebookPanel
         StateHasChanged();
     }
 
-    private string? ResolveDraft()
-    {
-        var now = DateTimeOffset.Now;
-        return _draft.Resolve(Active.Pairs, key => NoteMacros.Resolve(key, Active, ActiveName, now));
-    }
+    private string? ResolveDraft() => _draft.Resolve(Active, ActiveName);
+
+    private string PairLabel(CapturedPair pair) =>
+        $"{pair.Position}. {pair.Key} = {pair.Value}" + EvidenceContext.Suffix(Active, pair, Label);
 
     private async Task CopyAsync()
     {

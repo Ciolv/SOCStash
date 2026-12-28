@@ -122,6 +122,9 @@ it("keeps settings and stash state private during popup interactions", async () 
   expect(receive(maintenance, site)).toBeUndefined();
   expect(sweep).not.toHaveBeenCalled();
   const popup = { url: "moz-extension://fixture/popup.html" };
+  const organize = { type: "stash-section", section: { action: "clear-all" } };
+  expect(receive(organize, site)).toBeUndefined();
+  expect(receive(organize, popup)).toBeUndefined();
   expect(await receive(maintenance, popup)).toBeUndefined();
   expect(sweep).toHaveBeenCalledExactlyOnceWith(maintenance);
   expect(activation).not.toHaveBeenCalled();

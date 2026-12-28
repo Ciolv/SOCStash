@@ -1,0 +1,156 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+
+@{
+    var source = Owner.SubStashes.FirstOrDefault(item => item.Id == Request.From);
+    var pair = Owner.Pairs.FirstOrDefault(item => item.Seq == Request.Seq);
+    var action = Request.Action;
+    var naming = action is "create" or "rename" || _new;
+    var choices = Owner.Groups(Request.Seq);
+}
+<dialog id="section-dialog" aria-labelledby="section-title" @oncancel="Cancel" @oncancel:preventDefault>
+    <h2 id="section-title">@Label(naming ? (action == "rename" ? "subRename" : "subNew") : action switch
+        {
+            "details" => "subDetails", "move" => "subMove", "restore" => "subRestore",
+            "delete" => "subDelete", "relink" => "subRelink", _ => "subLink"
+        })</h2>
+    @if (pair is not null)
+    {
+        <p><strong>@pair.Position. @pair.Key</strong><br /><bdi>@pair.Value</bdi></p>
+    }
+    @if (naming)
+    {
+        <form @onsubmit="SaveName" @onsubmit:preventDefault>
+            <label>@Label("subName")
+                <input type="text" required autofocus @bind="_name" @bind:event="oninput"
+                       aria-invalid="@(Invalid ? "true" : null)" />
+            </label>
+            @if (Invalid)
+            {
+                <small role="alert">@Label("subInvalid")</small>
+            }
+            <button type="submit" class="primary" disabled="@(Busy || Invalid)">
+                @Label(pair is not null ? "subCreateMove" : action == "rename" ? "pairSave" : "subCreate")
+            </button>
+        </form>
+    }
+    else if (action == "delete" && source is not null)
+    {
+        var items = Owner.Fields(source.Id);
+        var shared = items.Count(item => Owner.Groups(item.Seq).Length > 1);
+        <p>@string.Format(Label("subDeleteConfirm"), Owner.Label(source))</p>
+        <p>@string.Format(Label("subDeleteCount"), items.Length - shared, shared)</p>
+        @if (Owner.Notes?.Uses(source.Id) == true ||
+            items.Any(item => Owner.Groups(item.Seq).Length == 1 && Owner.Notes?.Uses(item.Seq) == true))
+        {
+            <p role="alert">@Label("subWarning")</p>
+        }
+        @if (items.Length > 0)
+        {
+            <button type="button" disabled="@Busy" @onclick="() => Confirm.InvokeAsync(Request)">
+                @Label("subKeep")
+            </button>
+        }
+        <button type="button" class="destructive-action" disabled="@Busy"
+                @onclick='() => Confirm.InvokeAsync(Request with { Action = "delete-fields" })'>
+            @Label(items.Length > 0 ? "subDeleteFields" : "subDelete")
+        </button>
+    }
+    else if (action == "details" && pair is not null)
+    {
+        <h3>@Label("subBelongs")</h3>
+        <p>@(choices.Length > 0 ? string.Join(", ", choices.Select(Owner.Label)) : ParentLabel)</p>
+        @if (choices.Length > 1)
+        {
+            <strong>@Label("subShared")</strong>
+        }
+        @if (Owner.IsUnlinked(pair.Seq))
+        {
+            <strong>@Label("subDetached")</strong>
+        }
+        <h3>@Label("subOrigin")</h3>
+        @foreach (var entry in Owner.Origins(pair.Seq))
+        {
+            <p>
+                <strong>@entry.PageTitle</strong><br />
+                <bdi>@entry.SourceUrl</bdi><br />
+                @entry.Timestamp.ToLocalTime().ToString("g") · @entry.CaptureMethod
+                @if (entry.Alert is { } alert)
+                {
+                    <br />@alert.Rule <bdi>@alert.Id</bdi>
+                }
+            </p>
+        }
+    }
+    else if (action == "relink" && pair is not null)
+    {
+        <p>@Label("subLinkChoice")</p>
+        @if (Owner.Notes?.Uses(pair.Seq) == true)
+        {
+            <p role="alert">@Label("subWarning")</p>
+        }
+        @foreach (var item in Owner.Pairs.Where(p => p.Seq != pair.Seq && p.Key == pair.Key && p.Value == pair.Value))
+        {
+            var labels = Owner.Groups(item.Seq);
+            <button type="button" disabled="@Busy"
+                    @onclick="() => Confirm.InvokeAsync(Request with { Other = item.Seq })">
+                @item.Position. @(labels.Length > 0 ? string.Join(", ", labels.Select(Owner.Label)) : ParentLabel)
+            </button>
+        }
+    }
+    else if (action == "restore")
+    {
+        @foreach (var item in Owner.DeletedSubStashes)
+        {
+            var restore = Request with { Action = "restore-section", From = item.Id };
+            <button type="button" disabled="@Busy" @onclick="() => Confirm.InvokeAsync(restore)">
+                @Owner.Label(item)
+            </button>
+        }
+    }
+    else
+    {
+        @if (action == "move" && source is not null)
+        {
+            <button type="button" disabled="@Busy" @onclick="() => Confirm.InvokeAsync(Request)">
+                @ParentLabel
+            </button>
+        }
+        @foreach (var target in Owner.Sections().Except(choices))
+        {
+            <button type="button" disabled="@Busy"
+                    @onclick="() => Confirm.InvokeAsync(Request with { To = target.Id })">
+                @Owner.Label(target)
+            </button>
+        }
+        @if (action == "move")
+        {
+            <button type="button" @onclick="() => _new = true"><Icon Name="plus" /> @Label("subNewMove")</button>
+        }
+    }
+    <button type="button" disabled="@Busy" @onclick="Cancel" autofocus="@(!naming)">
+        @Label(action == "details" ? "subClose" : "stashCancel")
+    </button>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public Stash Owner { get; set; } = default!;
+    [Parameter, EditorRequired] public SectionEdit Request { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
+    [Parameter, EditorRequired] public string ParentLabel { get; set; } = "";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<SectionEdit> Confirm { get; set; }
+    [Parameter] public EventCallback Cancel { get; set; }
+
+    private string _name = "";
+    private bool _new;
+    private bool Invalid => _name.Length > 0 &&
+        (string.IsNullOrWhiteSpace(_name) || _name.Trim().EnumerateRunes().Count() > 64);
+
+    protected override void OnInitialized() => _name = Request.Name ?? "";
+
+    private Task SaveName() => Invalid ? Task.CompletedTask :
+        Confirm.InvokeAsync(Request with { Action = _new ? "create" : Request.Action, Name = _name });
+}

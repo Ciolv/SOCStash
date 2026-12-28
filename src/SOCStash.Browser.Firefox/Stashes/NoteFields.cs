@@ -13,6 +13,7 @@ internal static class NoteFields
     [
         (NoteMacros.StashName, "analysisName"), (NoteMacros.StashUrl, "analysisUrl"),
         (NoteMacros.AlertName, "analysisAlerts"), (NoteMacros.Bookmarks, "analysisBookmarks"),
-        (NoteMacros.Date, "analysisDate"), (NoteMacros.LocalDateTime, "analysisDateTime")
+        (NoteMacros.Date, "analysisDate"), (NoteMacros.LocalDateTime, "analysisDateTime"),
+        (NoteMacros.SectionNames, "analysisSections")
     ];
 }

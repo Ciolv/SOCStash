@@ -89,31 +89,6 @@ public sealed class CaptureDashboardTests : BunitContext
     }
 
     [Fact]
-    public async Task AlertEditorStartsCollapsedAndSendsExpectedNamesForConcurrency()
-    {
-        var module = JSInterop.SetupModule("./sidebar");
-        var save = module.SetupVoid("updateInsights", _ => true);
-        save.SetVoidResult();
-        var reference = await JSInterop.SidebarReferenceAsync();
-        var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, [], Signals: new(["A"], [], []));
-        var panel = Render<AlertNames>(parameters => parameters
-            .Add(component => component.Active, stash)
-            .Add(component => component.Label, key => key)
-            .Add(component => component.Module, reference));
-        Assert.False(panel.Find("details").HasAttribute("open"));
-        panel.Find(".name-list li button").Click();
-        foreach (var name in new[] { " B ", "C" })
-        {
-            panel.Find(".name-list input").Input(name);
-            panel.Find(".name-list form").Submit();
-        }
-        panel.Find(".primary").Click();
-        var request = Assert.IsType<InsightRequest>(Assert.Single(save.Invocations).Arguments[0]);
-        Assert.Equal(["A"], request.Expected!);
-        Assert.Equal(["B", "C"], request.Alerts!);
-    }
-
-    [Fact]
     public async Task RulesKeepDistinctExactKeysAndResetDraftsOnGroupChange()
     {
         var module = JSInterop.SetupModule("./sidebar");
@@ -126,6 +101,10 @@ public sealed class CaptureDashboardTests : BunitContext
             .Add(component => component.Label, key => key)
             .Add(component => component.Module, reference));
         Assert.Equal(3, panel.FindAll(".name-list").Count);
+        var toggles = panel.FindAll("input[type=checkbox]");
+        Assert.True(toggles[2].HasAttribute("checked"));
+        Assert.True(toggles[3].HasAttribute("checked"));
+        toggles[3].Change(false);
         foreach (var key in new[] { "IP", " ip ", "ip", "  ", new string('x', 129) })
         {
             panel.Find(".name-list input").Input(key);
@@ -137,7 +116,10 @@ public sealed class CaptureDashboardTests : BunitContext
         panel.Find(".primary").Click();
         var request = Assert.IsType<InsightRequest>(Assert.Single(save.Invocations).Arguments[0]);
         Assert.Equal(["IP", "ip"], request.Policy!.Exclude);
+        Assert.True(request.Policy.GroupAutomatic);
+        Assert.False(request.Policy.GroupManual);
         panel.Find("select").Change("b");
+        Assert.True(panel.FindAll("input[type=checkbox]")[3].HasAttribute("checked"));
         Assert.Empty(panel.FindAll(".name-list li"));
     }
 }

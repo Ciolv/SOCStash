@@ -15,6 +15,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - [Move and manage notifications](how-to-guides/manage-notifications.md)
 - [Manage site access and transfer sites](how-to-guides/transfer-managed-sites.md)
 - [Switch investigations, edit fields and group stashes](how-to-guides/use-stash-workspace.md)
+- [Organize captured fields in sub-stashes](how-to-guides/organize-captured-fields.md)
 - [Keep a stash and save its URL](how-to-guides/keep-an-investigation-stash.md)
 - [Resume an investigation](how-to-guides/resume-an-investigation.md)
 - [Write investigation notes](how-to-guides/write-investigation-notes.md)

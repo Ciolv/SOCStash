@@ -60,7 +60,12 @@ In a template, `{{timestamp#1}}` picks the first timestamp in display order.
 When inserted, it may become `{{timestamp#2}}` if that timestamp occupies the second row in the stash.
 This keeps the note attached to the same field. A bare key such as `{{user.name}}` must identify a single value.
 
-The [six special placeholders](write-investigation-notes.md#include-current-stash-details) for stash details,
+Use `{{substash.names}}` to list section names in sidebar order. To refer to one section, choose
+its `{{substash.name}}` entry in Notes and include `{{notes}}` in your template. The report follows
+the original section through renames and reordering. `{{alert.name}}` lists original rule names from
+captured alerts.
+
+The [special placeholders](write-investigation-notes.md#include-current-stash-details) for stash details,
 bookmarks and local time also work directly in Notes. Type `{{` in Notes to choose one. Only analysis templates
 can include the notebook itself through `{{notes}}`. Review the copied text before sharing sensitive incident data.
 

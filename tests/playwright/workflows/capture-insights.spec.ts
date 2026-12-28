@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { sidebarFixture } from "./sidebar-fixture";
 import { preferences } from "./preferences";
 
-test("inspect and delete local counts and edit the active alert list", async ({
+test("inspect and delete local counts and configure alert grouping", async ({
   context,
 }) => {
   test.setTimeout(90_000);
@@ -15,14 +15,9 @@ test("inspect and delete local counts and edit the active alert list", async ({
     [{ id: "g", pattern: "alerts.example", alias: "Operations" }],
   );
   const sourceUrl = "https://alerts.example/cases/42";
-  const { state } = await fixture.send({
+  await fixture.send({
     type: "stash-create",
     creationUrl: sourceUrl,
-  });
-  await fixture.send({
-    type: "stash-insights",
-    id: state.activeId,
-    insight: { action: "alerts", alerts: ["Unusual sign-in"] },
   });
   for (const [key, value] of [
     ["source.ip", "192.0.2.42"],
@@ -35,20 +30,7 @@ test("inspect and delete local counts and edit the active alert list", async ({
     });
   }
   const sidebar = await fixture.open(900);
-  const names = sidebar.locator(".alert-names");
-  await expect(names.locator("summary")).toContainText("Alert names (1)");
-  const alert = names.getByRole("textbox", { name: "Alert name" });
-  await expect(alert).toBeHidden();
-  await names.locator("summary").click();
-  await expect(names.locator("li")).toHaveText("Unusual sign-in");
-  await alert.fill("Access review");
-  await alert.press("Enter");
-  await names.getByRole("button", { name: "Remove Access review" }).click();
-  await expect(alert).toBeFocused();
-  await alert.fill("Access review");
-  await names.getByRole("button", { name: "Add" }).click();
-  await names.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(names.locator("summary")).toContainText("Alert names (2)");
+  await expect(sidebar.locator(".alert-names")).toHaveCount(0);
   await preferences(sidebar, "groups");
   await expect(sidebar.locator(".capture-dashboard")).toBeHidden();
   await preferences(sidebar, "assistance");
@@ -65,6 +47,10 @@ test("inspect and delete local counts and edit the active alert list", async ({
       exact: false,
     }),
   ).toBeChecked();
+  await expect(dashboard.getByLabel("Group automatic captures")).toBeChecked();
+  const manualGrouping = dashboard.getByLabel("Group manual captures");
+  await expect(manualGrouping).toBeChecked();
+  await manualGrouping.uncheck();
   const excluded = dashboard.getByRole("textbox", { name: /Never recommend/ });
   await excluded.fill("message");
   await excluded.press("Enter");
@@ -91,6 +77,8 @@ test("inspect and delete local counts and edit the active alert list", async ({
   await sidebar.setViewportSize({ width: 405, height: 1150 });
   const restored = await fixture.open();
   await preferences(restored, "assistance");
+  await expect(restored.getByLabel("Group manual captures")).not.toBeChecked();
+  await expect(restored.getByLabel("Group automatic captures")).toBeChecked();
   await expect(restored.locator(".capture-rules li")).toHaveText([
     "host.name",
     "source.ip",

@@ -67,6 +67,7 @@ public sealed class StashTransaction(TimeProvider clock)
 
         return command.Type switch
         {
+            "stash-section" => Organize(state, command),
             "stash-insights" => _insights.Apply(state, command),
             "stash-note" or "stash-bookmarks" => SaveInvestigation(state, command),
             "stash-sweep" => new(state),
@@ -86,9 +87,10 @@ public sealed class StashTransaction(TimeProvider clock)
             "stash-offer" or "stash-resume" => Resume(state, command),
             "stash-delete-whole" => DeleteStash(state, command),
             "stash-append" => CaptureReply(_commands.Append(state,
-                command.Draft ?? throw new ArgumentException("Missing capture draft."))),
+                command.Draft ?? throw new ArgumentException("Missing capture draft."), command.Insight?.Group ?? "")),
             "stash-append-detected" => CaptureReply(_commands.AppendDetected(state,
-                command.DetectedDraft ?? throw new ArgumentException("Missing detected capture draft."))),
+                command.DetectedDraft ?? throw new ArgumentException("Missing detected capture draft."),
+                command.Insight?.Group ?? "")),
             "stash-edit" or "stash-delete-duplicate" => Edit(state, command),
             "stash-delete" or "stash-restore" or "stash-clear" => Remove(state, command),
             _ => throw new ArgumentException("Unknown stash command.")
@@ -98,13 +100,25 @@ public sealed class StashTransaction(TimeProvider clock)
     private static bool BreaksUnconfirmedReference(StashState state, StashRequest command, StashReply reply)
     {
         if (reply.Status != "Saved" || reply.State is null ||
-            command.Type is not ("stash-delete" or "stash-delete-duplicate" or "stash-clear" or "stash-restore"))
+            command.Type is not ("stash-delete" or "stash-delete-duplicate" or "stash-clear" or "stash-restore"
+                or "stash-section"))
             return false;
         var before = state.Stashes.Single(stash => stash.Id == command.Id);
         if (before.Notes is null || before.NoteVersion == command.NoteVersion) return false;
         var after = reply.State.Stashes.Single(stash => stash.Id == command.Id);
         var retained = after.Pairs.Select(pair => pair.Seq).ToHashSet();
-        return before.Pairs.Any(pair => !retained.Contains(pair.Seq) && before.Notes.Uses(pair.Seq));
+        if (command.Section?.Action == "relink") return false;
+        return before.Pairs.Any(pair => !retained.Contains(pair.Seq) && before.Notes.Uses(pair.Seq)) ||
+            before.SubStashes.Any(section => before.Notes.Uses(section.Id) &&
+                !after.SubStashes.Any(item => item.Id == section.Id));
+    }
+
+    private StashReply Organize(StashState? state, StashRequest command)
+    {
+        if (state?.Stashes.FirstOrDefault(item => item.Id == command.Id) is not { } target)
+            return new(state, "Missing");
+        if (command.Section?.Apply(target) is not { } updated) return new(state, "Conflict");
+        return new(StashCommands.Replace(state, updated with { LastActivityAt = clock.GetUtcNow() }), "Saved");
     }
 
     private StashReply SaveInvestigation(StashState? state, StashRequest command)

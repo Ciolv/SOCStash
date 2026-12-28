@@ -17,10 +17,9 @@ export type Observation = {
   type: "observe-fields";
   url: string;
   token?: string;
-  alerts?: string[];
   fields?: {
     key: string;
-    alert?: string;
+    source?: import("../stashes/store.js").AlertSource;
     value: string;
     pageTitle: string;
     rawType: string | null;
@@ -72,7 +71,6 @@ export async function observeFields(
               action: message.token ? "observe" : "plan",
               group,
               token: message.token,
-              alerts: message.alerts?.slice(0, 500),
               fields: message.fields
                 ?.slice(0, 500)
                 .map((field) => ({ ...field, sourceUrl: url })),

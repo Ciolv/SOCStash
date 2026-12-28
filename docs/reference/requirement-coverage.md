@@ -332,9 +332,20 @@ that saved pairs carry the full URL from the current frame and keep their origin
 The sidebar uses the saved data to copy a KQL query to a simulated clipboard. The
 [coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale and unauthorized writes.
 The same workflow checks that STAT-05 captures only visible detail fields while a case alert is open.
-It verifies that the grid still contributes STAT-04 alert names before and after the detail is shown.
+It checks that only captured alert evidence contributes STAT-04 rule names. Manual selections and detected
+captures share the verified alert identity while unrelated comments stay at parent level.
 These checks do not exercise an installed extension on a live tenant. Eligibility depends on visible labels
 and supported markup, which can vary by view and release.
+
+## Sub-stashes
+
+[SUB-01](requirements.md#sub-01-organize-fields-in-sub-stashes) extends CAP-05 §6, CAP-07 §1–4 and WF-01.
+[Core tests](../../tests/SOCStash.Core.Tests/Stashes/SubStashTests.cs) cover verified association, suppression,
+independent copies, relinking and stale revisions.
+The [sidebar workflow](../../tests/playwright/workflows/sub-stashes.spec.ts)
+covers keyboard and pointer moves, shared copy, editing an independent value and section removal with Undo.
+[Notebook tests](../../tests/SOCStash.Sidebar.Tests/NotebookPanelTests.cs) exercise section suggestions.
+[Report tests](../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs) cover live names.
 
 ## Language pools and stash overrides
 

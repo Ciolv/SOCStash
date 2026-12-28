@@ -37,7 +37,7 @@ public sealed class OutcomeTemplateTests
         var stash = Active with
         {
             CreationUrl = "https://example.test/",
-            Signals = new(["Unusual login", "New device"], [], []),
+            Signals = new(["Unusual login", "New device"], []),
             Pairs = [Pair("alert.name", 1, "Captured")]
         };
         OutcomeTemplate template = new("A",
@@ -46,6 +46,35 @@ public sealed class OutcomeTemplateTests
         var now = DateTimeOffset.UnixEpoch.ToOffset(TimeSpan.FromHours(2));
         Assert.Equal("https://example.test/ Unusual login, New device Captured 1970-01-01T02:00:00+02:00",
             note.Resolve(stash.Pairs, key => NoteMacros.Resolve(key, stash, "A", now)));
+    }
+
+    [Fact]
+    public void SectionReferencesKeepIdentityWhenNotesAreEmbeddedAndNamesOrOrderChange()
+    {
+        SubStash first = new(Guid.NewGuid(), "First", false, false, null, null, false);
+        var second = first with { Id = Guid.NewGuid(), Name = "Second" };
+        var note = Notebook.Literal("").InsertSection(first.Id, 0, 0);
+        var stash = Active with { Notes = note, SubStashes = [first, second] };
+        OutcomeTemplate template = new("A", "{{notes}} / {{substash.names}}", []);
+        var report = template.Bind(stash).Draft!;
+        Assert.True(report.Uses(first.Id));
+        Assert.False(report.Uses(second.Id));
+        Assert.True(report.Valid(3));
+        Assert.Equal("First / First, Second", report.Resolve(stash, "Case"));
+        var reordered = stash with { SubStashes = [second, first with { Name = "Updated" }] };
+        Assert.Equal("Updated / Second, Updated", report.Resolve(reordered, "Case"));
+        Assert.Null(report.Resolve(stash with { SubStashes = [first with { Id = Guid.NewGuid() }] }, "Case"));
+        Assert.Equal("First / First, Second", report.Resolve(stash, "Case"));
+    }
+
+    [Fact]
+    public void RelinkingRetargetsOnlyAffectedSequenceBindings()
+    {
+        var note = Notebook.Parse("{{user#1}} {{time#2}} {{time#3}}", Active.Pairs);
+        var result = note.Relink(3, 2).Refresh(Active.Pairs);
+        Assert.Equal("{{user#1}} {{time#2}} {{time#2}}", result.Source);
+        Assert.True(result.Uses(1));
+        Assert.False(result.Uses(3));
     }
 
     [Theory]

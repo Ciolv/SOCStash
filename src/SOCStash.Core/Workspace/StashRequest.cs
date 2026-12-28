@@ -30,7 +30,8 @@ public sealed record StashRequest(
     BookmarkEdit? Bookmarks = null,
     Notebook? Notes = null,
     long? NoteVersion = null,
-    string? TabTitle = null);
+    string? TabTitle = null,
+    SectionEdit? Section = null);
 
 public sealed record ResumeOffer(Guid Id, int Number, string? Name, int Count, DateTimeOffset Activity, string Key);
 

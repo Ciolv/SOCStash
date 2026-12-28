@@ -368,7 +368,7 @@ test("Kibana captures persist across navigation and supply typed values to all t
   }
 });
 
-test("visible case rules and automatic fields use the foreground record and survive rerendering", async ({
+test("only captured case alert details contribute verified rules and automatic fields", async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -381,9 +381,10 @@ test("visible case rules and automatic fields use the foreground record and surv
         '<div role="columnheader" data-gridcell-column-id="kibana.alert.rule.name">' +
         '<span class="euiDataGridHeaderCell__content">Rule</span></div>' +
         '<div role="row"><div role="gridcell" data-gridcell-column-id="kibana.alert.rule.name">' +
-        '<div data-datagrid-cellcontent="true"><a href="#rule">Demo rule</a></div></div></div></div></div>' +
+        '<div data-datagrid-cellcontent="true"><a href="#rule">Uncaptured rule</a></div></div></div></div></div>' +
         '<label>host<input value="generic"></label>' +
-        '<section id="detail" hidden>' +
+        '<section id="detail" role="dialog" hidden>' +
+        '<span data-test-subj="securitySolutionFlyoutAlertTitleText">Demo rule</span>' +
         detail("host", "String", "one") +
         "<div hidden>" +
         detail("host", "String", "hidden") +
@@ -434,21 +435,51 @@ test("visible case rules and automatic fields use the foreground record and surv
     /automatically captured/i,
   );
   expect((await read()).stashes[0].pairs).toEqual([]);
+  // Observe the actual scan. A grid alone must send neither rules nor eligible field values.
+  await page.evaluate(() => {
+    const detector = Reflect.get(globalThis, "socstashDetection");
+    const automatic = detector.automaticFields;
+    detector.automaticFields = (items: { text: string }[]) => {
+      Reflect.set(
+        globalThis,
+        "scannedFields",
+        items.map((item) => item.text),
+      );
+      return automatic(items);
+    };
+  });
+  const scanned = () =>
+    page.evaluate(() => Reflect.get(globalThis, "scannedFields"));
   await refresh(false);
-  // A rule observation proves the grid was scanned, without relying on a delay.
-  await expect
-    .poll(async () => (await read()).stashes[0].signals?.alerts)
-    .toEqual(["Demo rule"]);
-  expect((await read()).stashes[0].pairs).toEqual([]);
-  await page
-    .locator("#detail")
-    .evaluate((detail) => detail.removeAttribute("hidden"));
+  await expect.poll(scanned).toContain("Uncaptured rule");
+  const gridOnly = (await read()).stashes[0];
+  expect(gridOnly.pairs).toEqual([]);
+  expect(gridOnly.signals?.alerts ?? []).toEqual([]);
+  const id = "a".repeat(64);
+  const flyout = encodeURIComponent(
+    `!((documentId:${id},indexName:.alerts-01,kind:document))`,
+  );
+  await page.evaluate((flyout) => {
+    history.pushState(null, "", "?tabId=attachments&flyoutV2=" + flyout);
+    document.getElementById("detail")!.removeAttribute("hidden");
+    Reflect.get(
+      globalThis,
+      "captureControl",
+    )({ type: "capture-ready", url: location.href });
+  }, flyout);
+  // Match the background's capture-ready and refresh-fields messages after route authorization.
+  await refresh(false);
   await expect(page.getByRole("status")).toContainText(
     /automatically captured 1/i,
     { timeout: 10000 },
   );
   const first = await read();
   expect(first.stashes[0].signals.alerts).toEqual(["Demo rule"]);
+  expect(first.stashes[0].subStashes).toMatchObject([
+    { alert: { id, index: ".alerts-01", rule: "Demo rule" } },
+  ]);
+  const section = first.stashes[0].subStashes[0].id;
+  expect(first.stashes[0].pairs[0].trace.members).toEqual([section]);
   expect(first.stashes[0].pairs).toMatchObject([{ key: "host", value: "one" }]);
   expect(first.insights.counts).toMatchObject([
     { group: "g", key: "host", automatic: true, alert: "Demo rule", total: 1 },
@@ -486,8 +517,75 @@ test("visible case rules and automatic fields use the foreground record and surv
     document.getElementById("detail")!.remove();
     document.querySelector('[href="#rule"]')!.textContent = "Next rule";
   });
-  await expect
-    .poll(async () => (await read()).stashes[0].signals.alerts)
-    .toContain("Next rule");
-  expect((await read()).stashes[0].pairs).toHaveLength(2);
+  await expect.poll(scanned).toContain("Next rule");
+  const closed = (await read()).stashes[0];
+  expect(closed.signals.alerts).toEqual(["Demo rule"]);
+  expect(closed.pairs).toHaveLength(2);
+});
+
+test("manual click and selection share a verified alert, while a case comment stays ungrouped", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const id = "a".repeat(64);
+  const url = "/app/security/cases/18f35590-208b-4ee2-9751-aea84f7343df";
+  const table = [
+    detail("_id", "String", id),
+    detail("host.name", "String", "web-01"),
+    detail("user.name", "String", "alice"),
+  ]
+    .join("")
+    .replaceAll("</table><table>", "");
+  await page.route("**/app/security/cases/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body:
+        '<p id="comment">unrelated</p><div role="dialog">' +
+        '<h3 data-test-subj="securitySolutionFlyoutAlertTitleText">Failed login</h3>' +
+        table +
+        "</div>",
+    }),
+  );
+  await page.goto(url);
+  await installBackground(page);
+  await page.evaluate(async () => {
+    const { dispatch } = await import("/js/stashes/store.js");
+    await dispatch({ type: "stash-create", creationUrl: location.href });
+  });
+  await loadScript(page, "capture/detection.js");
+  await loadScript(page, "activation/instrumentation.js");
+  await loadScript(page, "activation/url-gate.js");
+  await page.keyboard.press("Control+Shift+Space");
+  await page.getByRole("button", { name: "host.name: web-01" }).press("Enter");
+  await expect(page.getByRole("status")).toContainText(
+    /saved host.name: web-01/i,
+  );
+  for (const [selector, key] of [
+    ['[data-test-subj="event-field-user.name"]', "user.name"],
+    ["#comment", "comment"],
+  ]) {
+    await page
+      .locator(selector)
+      .evaluate((node) => document.getSelection()!.selectAllChildren(node));
+    await page.keyboard.press("Control+Shift+x");
+    const field = page.locator("html > div:focus");
+    await expect(field).toHaveCount(1);
+    await page.keyboard.insertText(key);
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveCount(0);
+  }
+  const stash = await page.evaluate(async () => {
+    const { peekStoredState } = await import("/js/stashes/store.js");
+    return JSON.parse(await peekStoredState()).stashes[0];
+  });
+  expect(stash.subStashes).toMatchObject([
+    { alert: { id, rule: "Failed login", host: "web-01" } },
+  ]);
+  const section = stash.subStashes[0].id;
+  expect(stash.pairs).toMatchObject([
+    { key: "host.name", trace: { members: [section] } },
+    { key: "user.name", trace: { members: [section] } },
+    { key: "comment", value: "unrelated" },
+  ]);
+  expect(stash.pairs[2].trace?.members ?? []).toEqual([]);
 });

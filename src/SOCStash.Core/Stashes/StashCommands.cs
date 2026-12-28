@@ -128,6 +128,7 @@ public sealed class StashCommands(TimeProvider clock)
         var active = id == state.ActiveId;
         if (active != expected.Active || target.Name != expected.Name || target.Pinned != expected.Pinned ||
             target.CreationUrl != expected.CreationUrl || target.CreationUrlSource != expected.CreationUrlSource ||
+            (expected.EvidenceRevision is { } revision && revision != target.EvidenceRevision) ||
             !target.Pairs.SequenceEqual(expected.Pairs) || target.NoteVersion != expected.NoteVersion ||
             !target.Bookmarks.SequenceEqual(expected.Bookmarks ?? []))
             return new(StashDeletionStatus.Conflict, state);
@@ -178,7 +179,7 @@ public sealed class StashCommands(TimeProvider clock)
         return new(RenameStatus.Saved, Replace(state, updated));
     }
 
-    public CaptureResult Append(StashState? state, CaptureDraft draft)
+    public CaptureResult Append(StashState? state, CaptureDraft draft, string group = "")
     {
         var normalized = draft with { Key = draft.Key.Trim(), Value = draft.Value.Trim() };
         if (Validate(normalized) is { } error)
@@ -186,21 +187,22 @@ public sealed class StashCommands(TimeProvider clock)
             return new CaptureResult(error, state);
         }
 
-        return AppendValidated(Read(state), normalized, state is null, "selection");
+        return AppendValidated(Read(state), normalized, state is null, "selection", group);
     }
 
-    public CaptureResult AppendDetected(StashState? state, DetectedCaptureDraft draft) =>
-        AppendField(state, draft, automatic: false);
+    public CaptureResult AppendDetected(StashState? state, DetectedCaptureDraft draft, string group = "") =>
+        AppendField(state, draft, automatic: false, group);
 
-    internal CaptureResult AppendField(StashState? state, DetectedCaptureDraft draft, bool automatic)
+    internal CaptureResult AppendField(StashState? state, DetectedCaptureDraft draft, bool automatic,
+        string group = "")
     {
         var key = draft.Key.Trim();
         // Automatic candidates use the normalized display key from the recommendation list.
         if (!automatic && key.EndsWith(':')) key = key[..^1].TrimEnd();
         var normalized = new CaptureDraft(key, draft.Value.Trim(), draft.SourceUrl, draft.PageTitle,
-            draft.RawType);
+            draft.RawType, draft.Source);
         if (Validate(normalized) is { } error) return new(error, state);
-        return AppendValidated(Read(state), normalized, state is null, automatic ? "automatic" : "click");
+        return AppendValidated(Read(state), normalized, state is null, automatic ? "automatic" : "click", group);
     }
 
     public EditResult Edit(StashState state, Guid stashId, int seq, string expectedKey, string expectedValue,
@@ -225,6 +227,8 @@ public sealed class StashCommands(TimeProvider clock)
             }, state);
         }
 
+        if (pair.Trace?.Independent == true && pair.Key == draft.Key && pair.Value == draft.Value)
+            return new(EditStatus.Saved, state);
         if (stash!.Pairs.Any(item => item.Seq != seq && item.Key == draft.Key && item.Value == draft.Value))
         {
             return new(EditStatus.Duplicate, state);
@@ -282,9 +286,25 @@ public sealed class StashCommands(TimeProvider clock)
         if (stash is null || original.Seq < 1 || original.Seq > stash.CaptureCount ||
             stash.Pairs.Any(pair => pair.Seq == original.Seq))
             return new(EditStatus.Conflict, state);
-        var pairs = stash.Pairs.Where(pair => pair.Key != original.Key || pair.Value != original.Value)
-            .Append(original);
-        return UpdatePairs(state, stash, pairs.OrderBy(pair => pair.Seq));
+        if (original.Trace is { } trace)
+        {
+            var members = trace.Members.Where(id => stash.SubStashes.Any(item => item.Id == id)).ToArray();
+            original = original with { Trace = trace with { Members = members } };
+        }
+        var retained = stash.Pairs.AsEnumerable();
+        if (original.Trace?.Independent != true && stash.Pairs.FirstOrDefault(pair =>
+            pair.Key == original.Key && pair.Value == original.Value) is { } duplicate)
+        {
+            // A deliberate split after deletion has no unambiguous merge target.
+            if (duplicate.Trace?.Independent == true) return new(EditStatus.Conflict, state);
+            retained = retained.Where(pair => pair.Seq != duplicate.Seq);
+            if (original.Trace is not null || duplicate.Trace is not null)
+                original = original with
+                {
+                    Trace = FieldTrace.Of(original).Merge(FieldTrace.Of(duplicate), original.Seq, restoring: true)
+                };
+        }
+        return UpdatePairs(state, stash, retained.Append(original).OrderBy(pair => pair.Seq));
     }
 
     private EditResult UpdatePairs(StashState state, Stash stash, IEnumerable<CapturedPair> pairs) =>
@@ -294,7 +314,7 @@ public sealed class StashCommands(TimeProvider clock)
             LastActivityAt = clock.GetUtcNow()
         }));
 
-    private static CapturedPair[] Renumber(IEnumerable<CapturedPair> pairs) =>
+    internal static CapturedPair[] Renumber(IEnumerable<CapturedPair> pairs) =>
         pairs.Select((pair, index) => pair with { Position = index + 1 }).ToArray();
 
     private static CaptureStatus? Validate(CaptureDraft draft) => draft switch
@@ -308,31 +328,74 @@ public sealed class StashCommands(TimeProvider clock)
     };
 
     private CaptureResult AppendValidated(StashState state, CaptureDraft draft, bool initialized,
-        string method)
+        string method, string group)
     {
-        var stash = state.Stashes.Single(stash => stash.Id == state.ActiveId);
-        if (stash.Pairs.Any(pair => pair.Key == draft.Key && pair.Value == draft.Value))
-        {
-            return new CaptureResult(CaptureStatus.Duplicate, state, stash.Number);
-        }
+        var current = state.Stashes.Single(stash => stash.Id == state.ActiveId);
+        var automatic = method == "automatic";
+        var policy = (state.Insights ?? CaptureInsights.Empty).ForGroup(group);
+        var capture = AlertCapture.Resolve(current, draft, policy, automatic);
+        var (stash, section) = capture?.Destination(current) ?? (current, null);
+        var existing = stash.Pairs.Where(pair => pair.Key == draft.Key && pair.Value == draft.Value).ToArray();
+        var match = section is { } id ? Array.Find(existing, pair => pair.Trace?.Members.Contains(id) == true) : null;
+        match ??= existing.FirstOrDefault();
+        if (match is not null && (capture is null ||
+            (automatic && section.HasValue && match.Trace?.Blocked.Contains(section.Value) == true)))
+            return new(CaptureStatus.Duplicate, state, stash.Number);
 
-        return SavePair(state, stash, draft, initialized, method, DeclaredType.From(draft.RawType));
+        var now = clock.GetUtcNow();
+        var pair = match ?? new CapturedPair(draft.Key, draft.Value, checked(stash.CaptureCount + 1),
+            stash.Pairs.Count + 1, now, draft.SourceUrl, draft.PageTitle, method,
+            DeclaredType: DeclaredType.From(draft.RawType));
+
+        if (capture is not null)
+        {
+            var origin = new FieldOrigin(pair.Seq, draft.SourceUrl, draft.PageTitle, method, now, capture.Source);
+            var trace = match is null ? new FieldTrace([], [], [origin]) : capture.Record(FieldTrace.Of(pair), origin);
+            if (section is { } target) trace = trace.Add(target);
+            pair = pair with { Trace = trace };
+        }
+        if (match == pair && ReferenceEquals(stash, current))
+            return new(CaptureStatus.Duplicate, state, stash.Number);
+
+        var updated = SavePair(stash, pair, match, section, now, automatic);
+        return new(CaptureStatus.Saved, Replace(state, updated), stash.Number, initialized);
     }
 
-    private CaptureResult SavePair(StashState state, Stash stash, CaptureDraft draft, bool initialized,
-        string method, DeclaredType? declaredType)
+    private static Stash SavePair(Stash stash, CapturedPair pair, CapturedPair? match, Guid? section,
+        DateTimeOffset now, bool automatic)
     {
-        var now = clock.GetUtcNow();
-        var position = stash.Pairs.Count + 1;
-        var seq = stash.CaptureCount + 1;
-        var pair = new CapturedPair(draft.Key, draft.Value, seq, position, now, draft.SourceUrl, draft.PageTitle,
-            method, DeclaredType: declaredType);
-        var updated = stash with { LastActivityAt = now, Pairs = [.. stash.Pairs, pair], CaptureCount = seq };
-        return new(CaptureStatus.Saved, Replace(state, updated), stash.Number, initialized);
+        var updated = stash with
+        {
+            LastActivityAt = now,
+            CaptureCount = Math.Max(stash.CaptureCount, pair.Seq),
+            Pairs = match is null ? [.. stash.Pairs, pair]
+                : stash.Pairs.Select(item => item.Seq == pair.Seq ? pair : item).ToArray()
+        };
+        if (!automatic)
+            updated = updated with
+            {
+                ManualRevision = stash.ManualRevision + 1,
+                LastManualSeq = pair.Seq,
+                LastManualSection = section
+            };
+        else if (section is { } destination && match?.Trace?.Members.Contains(destination) != true)
+            updated = updated with
+            {
+                SubStashes = stash.SubStashes.Select(item => item.Id == destination && item.Collapsed
+                    ? item with { Unread = true } : item).ToArray()
+            };
+        return updated;
     }
 
     internal static StashState Replace(StashState state, Stash replacement)
     {
+        var previous = state.Stashes.Single(stash => stash.Id == replacement.Id);
+        if (!ReferenceEquals(previous.Pairs, replacement.Pairs) ||
+            !ReferenceEquals(previous.SubStashes, replacement.SubStashes))
+            replacement = AlertCapture.UpdateRules(replacement) with
+            {
+                EvidenceRevision = previous.EvidenceRevision + 1
+            };
         if (replacement.Notes is { } note)
         {
             var refreshed = note.Refresh(replacement.Pairs);

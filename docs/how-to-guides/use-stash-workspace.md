@@ -44,6 +44,9 @@ type. If a Discover or Timeline column lacks a type icon, try expanding a result
 [templates](use-query-templates.md#check-how-values-will-appear) quote the value.
 Copying a value directly from the sidebar always keeps its text unchanged.
 
+To compare several alerts, [organize fields in sub-stashes](organize-captured-fields.md).
+You can correct a shared field for one alert and copy evidence under section headings.
+
 ## Reuse a field name
 
 Select text on an enabled page and press **Ctrl+Shift+X**. Start typing in **Field name**.
@@ -67,6 +70,7 @@ Double-click a name or value to edit it, or focus the field and press F2.
 Press Enter to save, Escape to cancel or Tab to save and move to the next field.
 
 Right-click a row or choose **Field actions** (⋮), then **Delete pair**.
+For a shared field choose **Delete everywhere** to remove it from every sub-stash.
 Choose **Undo** before the notification disappears to restore it.
 
 ## Manage a stash
@@ -82,7 +86,9 @@ When every stash expires or you delete the last one, the empty replacement start
 ![The active stash menu gives access to Rename, Pin and deletion actions](../images/user/menu.png)
 
 **Clear all pairs** leaves the investigation intact. **Delete stash** removes the entire investigation.
-Both require confirmation and are permanent. Deleting the active stash creates a fresh empty capture target.
+Both require confirmation. When clearing a stash with sections, choose whether to keep the sections.
+Only grouped clearing offers **Undo**. Deleting a stash is permanent. Deleting the active stash creates
+a fresh empty capture target.
 Inspect another stash to reveal its [URL](keep-an-investigation-stash.md) and clear actions.
 
 ## Choose a theme

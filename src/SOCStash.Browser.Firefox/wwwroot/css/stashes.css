@@ -246,7 +246,7 @@
   padding: 0.375rem;
 }
 
-:is(.capture-dashboard, .alert-names) summary {
+.capture-dashboard summary {
   cursor: pointer;
   min-block-size: 2rem;
   padding-block: 0.25rem;
@@ -272,8 +272,7 @@
   border-block-start: 1px solid var(--line);
 }
 .capture-dashboard > details > button { margin-block-start: 0.75rem; }
-.activation .capture-dashboard > fieldset,
-.alert-names fieldset {
+.activation .capture-dashboard > fieldset {
   display: grid;
   gap: 0.6rem;
   grid-template-columns: minmax(0, 1fr);
@@ -281,9 +280,8 @@
   border: none;
   padding: 0.75rem 0 0;
 }
-.alert-names fieldset { padding-block: 0.25rem 0.75rem; }
-:is(.alert-names, .capture-dashboard) small { font-size: 0.82rem; color: var(--quiet); }
-:is(.alert-names, .capture-dashboard) .name-list {
+.capture-dashboard small { font-size: 0.82rem; color: var(--quiet); }
+.capture-dashboard .name-list {
   border-block-start: 1px solid var(--line);
   padding-block: 0.65rem;
   overflow-wrap: anywhere;

@@ -51,7 +51,6 @@
             <div class="workspace-only active-rename">@StashNameEditor(editing)</div>
         }
         <div class="workspace-only stash-source">@StashUrl(activeStash)</div>
-        <AlertNames Label="Label" Module="_module!" @key="@($"alerts-{activeStash.Id}")" Active="activeStash" />
     }
     <Notification Alert Message="@_error" />
     @if (_edit is { } draft && !IsInlineEdit(draft))
@@ -87,259 +86,38 @@
             </form>
             <TransferNotice Success="_retentionSuccess" />
         </section>
-        <section class="language-settings pool-settings">
-            <h2>@Label("languagePools")</h2>
-            <fieldset disabled="@(_edit is not null || _savingGroup || _languageFailed)">
-                @foreach (var pool in _pools)
-                {
-                    <div class="group-definition settings-record" @key="pool.Id">
-                        <strong>@pool.Name</strong>
-                        <dl class="record-details">
-                            <dt>@Label("poolLanguages")</dt>
-                            <dd class="pool-members">
-                                @if (pool.Members.Length == 0)
-                                {
-                                    @Label("poolNoMembers")
-                                }
-                                @foreach (var id in pool.Members)
-                                {
-                                    <span>@Registered(id)</span>
-                                }
-                            </dd>
-                            <dt>@Label("poolDefault")</dt>
-                            <dd>@Registered(pool.DefaultId)</dd>
-                            <dt>@Label("groups")</dt>
-                            <dd>@(Assigned(pool).Any() ? UsedBy(pool) : Label("poolUnassigned"))</dd>
-                        </dl>
-                        @if (pool.DefaultId is null && pool.Members.Length > 0)
-                        {
-                            <p>@Label("poolRequired")</p>
-                        }
-                        <div class="site-actions">
-                            <button type="button" @onclick="() => EditPool(pool)">
-                                <Icon Name="pencil" /> @Label("poolEdit")
-                            </button>
-                            <button type="button" class="danger"
-                                    @onclick="() => { CancelPool(); _deletingPool = pool; }">
-                                <Icon Name="trash" /> @Label("poolConfirm")
-                            </button>
-                        </div>
-                        @if (_deletingPool is { } deleting && deleting.Id == pool.Id)
-                        {
-                            <DeleteConfirmation Prompt="@Format("poolDelete", deleting.Name)" Target="@UsedBy(deleting)"
-                                                CancelLabel="@Label("stashCancel")" ActionLabel="@Label("poolConfirm")"
-                                                Cancel="CancelPool" Confirm="() => WritePoolAsync(deleting, null)" />
-                        }
-                    </div>
-                }
-                @if (_poolDraft is { } editing)
-                {
-                    <form @onsubmit="SavePoolAsync" @onsubmit:preventDefault>
-                        <label for="pool-name">@Label("poolName")</label>
-                        <input id="pool-name" @bind="editing.Name" @bind:event="oninput" />
-                        <fieldset class="pool-choices">
-                            <legend>@Label("poolLanguages")</legend>
-                            @foreach (var entry in LanguageRegistry.Labels)
-                            {
-                                <label>
-                                    <input type="checkbox" checked="@editing.Members.Contains(entry.Key)"
-                                           @onchange="e => editing.Toggle(entry.Key, e.Value is true)" />
-                                    @entry.Value
-                                </label>
-                            }
-                        </fieldset>
-                        <label for="pool-default">@Label("poolDefault")</label>
-                        @if (editing.Members.Count == 0)
-                        {
-                            <span id="pool-empty">@Label("poolUnavailable")</span>
-                        }
-                        <select id="pool-default" value="@(editing.DefaultId ?? "")"
-                                aria-describedby="@(editing.Members.Count == 0 ? "pool-empty" : null)"
-                                disabled="@(editing.Members.Count == 0)"
-                                @onchange='e => editing.Select(e.Value?.ToString() ?? "")'>
-                            @if (editing.DefaultId is null)
-                            {
-                                <option value="" disabled>@Label("tplChoose")</option>
-                            }
-                            @foreach (var id in editing.Members)
-                            {
-                                <option value="@id">@Registered(id)</option>
-                            }
-                        </select>
-                        <div class="site-actions">
-                            <button type="submit" class="primary">
-                                <Icon Name="check" /> @Label("poolSave")
-                            </button>
-                            <button type="button" @onclick="CancelPool">@Label("stashCancel")</button>
-                        </div>
-                    </form>
-                }
-                else
-                {
-                    <button id="new-pool" class="primary" type="button" @onclick="() => EditPool()">
-                        <Icon Name="plus" /> @Label("poolNew")
-                    </button>
-                }
-            </fieldset>
-            @if (_poolError is not null)
-            {
-                <Notification Inline Alert Message="@_poolError" />
-            }
-        </section>
-        @if (_overrideError is not null)
-        {
-            <Notification Alert Message="@_overrideError" />
-        }
-        @if (_languageFailed)
-        {
-            <Notification Inline Alert Class="language-feedback" Message="@Label("poolFailed")" />
-        }
-        @if (_poolNotices.Length > 0)
-        {
-            var failed = _poolNotices.Any(n => n.Key is "poolFailed" or "poolOverrideFailed");
-            <Notification Failed="failed" Message="@FormatNotices(_poolNotices)" />
-        }
-        <section class="group-settings">
-            <h2>@Label("groups")</h2>
-            <fieldset disabled="@(_edit is not null || _savingGroup)">
-                <label for="group-mode">@Label("groupMode")</label>
-                <select id="group-mode" value="@_mode"
-                        @onchange='e => ChangeGroupAsync("mode", e.Value?.ToString() ?? "")'>
-                    <option value="horizontal-tabs">@Label("groupHorizontal")</option>
-                    <option value="vertical-tabs">@Label("groupVertical")</option>
-                    <option value="all">@Label("groupAll")</option>
-                </select>
-                @foreach (var entry in _groups.Where(g => g.Pattern.Length > 0))
-                {
-                    <div class="group-definition settings-record" @key="entry.Id">
-                        @if (entry.Alias is not null)
-                        {
-                            <strong>@entry.Alias</strong>
-                        }
-                        <dl class="record-details">
-                            <dt>@Label("groupPattern")</dt>
-                            <dd><bdi dir="ltr">@entry.Pattern</bdi></dd>
-                            <dt>@Label("poolAssignment")</dt>
-                            <dd>@(_pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</dd>
-                        </dl>
-                        <div class="site-actions">
-                            <button type="button" @onclick="() => EditGroup(entry)">
-                                <Icon Name="pencil" /> @Label("groupEdit")
-                            </button>
-                            <button type="button" class="danger" @onclick="() => _removingGroup = entry">
-                                <Icon Name="trash" /> @Label("groupRemove")
-                            </button>
-                        </div>
-                        @if (_removingGroup is { } pending && pending.Id == entry.Id &&
-                             pending.Pattern == entry.Pattern && pending.Alias == entry.Alias)
-                        {
-                            <DeleteConfirmation Prompt="@Label("removeGroupPrompt")" Target="@GroupDescription(entry)"
-                                                CancelLabel="@Label("stashCancel")" ActionLabel="@Label("groupRemove")"
-                                                Cancel="() => _removingGroup = null"
-                                                Confirm="() => RemoveGroupAsync(entry)" />
-                        }
-                    </div>
-                }
-                @if (_inline is null)
-                {
-                    <form @onsubmit='() => ChangeGroupAsync("save", _groupId)' @onsubmit:preventDefault>
-                        <label for="group-pattern">@Label("groupPattern")</label>
-                        <input id="group-pattern" @bind="_pattern" @bind:event="oninput" required />
-                        <label for="group-alias">@Label("groupAlias")</label>
-                        <input id="group-alias" @bind="_alias" @bind:event="oninput" />
-                        <label for="group-pool">@Label("poolAssignment")</label>
-                        <select id="group-pool" @bind="_poolId">
-                            <option value="">@Label("poolNone")</option>
-                            @foreach (var pool in _pools)
-                            {
-                                <option value="@pool.Id">@pool.Name</option>
-                            }
-                        </select>
-                        <div class="site-actions">
-                            <button type="submit" class="primary">
-                                <Icon Name='@(_groupId == "" ? "plus" : "check")' />
-                                @Label(_groupId == "" ? "groupAdd" : "groupSave")
-                            </button>
-                            <button type="button" @onclick="() => EditGroup()">@Label("stashCancel")</button>
-                        </div>
-                    </form>
-                }
-                <button type="button" class="group-suggest" @onclick="() => PreviewAsync()">
-                    <Icon Name="sparkles" /> @Label("groupPreview")
-                </button>
-                @if (_preview is not null)
-                {
-                    @if (_preview.Length == 0)
-                    {
-                        <p>@Label("groupNoHosts")</p>
-                    }
-                    @foreach (var item in _preview)
-                    {
-                        <label>
-                            <input type="checkbox" checked="@_chosen.Contains(item.Pattern)"
-                                   @onchange="() => PreviewAsync(item.Pattern)" />
-                            <span aria-live="polite">@item.Pattern (@item.Count)</span>
-                        </label>
-                    }
-                    <button type="button" class="primary" disabled="@(_savingGroup || _chosen.Count == 0)"
-                            @onclick='() => ChangeGroupAsync("create", "")'>
-                        <Icon Name="plus" /> @Label("groupConfirm")
-                    </button>
-                }
-                <JsonTransferActions InputId="group-file" ImportLabel="@Label("groupImport")"
-                                     ExportLabel="@Label("groupExport")"
-                                     Import="ReviewAsync" Export="ExportGroupsAsync" />
-                <TransferNotice Success="_groupSuccess" />
-                @if (_review is { } review)
-                {
-                    <ImportReview Labels="_strings" Busy="_savingGroup" Ready="review.Complete"
-                                  ApplyLabel="@Label("groupApply")" Confirm="ImportAsync" Cancel="() => _review = null">
-                        <GroupImportReview Labels="_strings" Patterns="review.Patterns" Rows="review.Rows"
-                                           Notices="review.Notices"
-                                           Decide="choice => DecideAsync(choice.Id, choice.Value)" />
-                    </ImportReview>
-                }
-            </fieldset>
-        </section>
-        @if (_alias.Trim().Length > 0 && _groups.Any(g => g.Id != _groupId && g.Alias == _alias.Trim()))
-        {
-            <Notification Inline Class="@(_inline is null ? "group-feedback" : "workspace-only")"
-                          Message="@Label("groupCollision")" />
-        }
-        @if (_groupError is not null)
-        {
-            <div class="@(_workspaceGroupAction ? "workspace-only" : "group-feedback")">
-                <SettingsError Heading="@Label("settingsError")" Message="@_groupError" />
-            </div>
-        }
+        <GroupSettings Settings="Settings" Labels="_strings" Editing="@(_edit is not null)" />
         <CaptureDashboard Label="Label" Module="_module!" State="state"
-                          Groups="@_groups.Where(g => g.Pattern.Length > 0).ToDictionary(g => g.Id, GroupName)" />
-        <div id="stash-navigation" class="group-layout workspace-only @_mode @(_switcher ? "expanded" : "compact")"
+                          Groups="@(Settings.Groups.Where(g => g.Pattern.Length > 0)
+                              .ToDictionary(g => g.Id, Settings.GroupName))" />
+        <div id="stash-navigation"
+             class="group-layout workspace-only @Settings.Mode @(_switcher ? "expanded" : "compact")"
              @onkeydown="SwitcherKey">
             <nav aria-label="@Label("groups")" class="group-tabs">
-                @foreach (var bucket in _sections)
+                @foreach (var bucket in Settings.Sections)
                 {
                     var g = bucket.Group;
-                    @if (_inline == g.Id)
+                    @if (Settings.Inline == g.Id)
                     {
                         <input id="group-inline" aria-label="@Label("groupAlias")"
-                               @bind="_alias" @bind:event="oninput" @onkeydown="AliasKeyAsync" />
+                               @bind="Settings.Alias" @bind:event="oninput" @onkeydown="Settings.AliasKeyAsync" />
                     }
                     else
                     {
                         <button type="button" id="@($"group-{g.Id}")" title="@g.Pattern" @key="g.Id"
-                                aria-pressed="@(_mode == "all" ? null : g.Id == _selected ? "true" : "false")"
+                                aria-pressed="@(Settings.Mode == "all" ? null :
+                                    g.Id == Settings.Selected ? "true" : "false")"
                                 aria-keyshortcuts="@(g.Pattern.Length > 0 ? "F2" : null)"
                                 disabled="@(_edit is not null)"
-                                @onclick="() => ChooseGroupAsync(g)"
-                                @ondblclick="() => { if (g.Pattern.Length > 0) EditGroup(g, true); }"
-                                @onkeydown="args => NavigateGroupAsync(args, g)">
-                            @GroupName(g) (@g.Members.Length)
+                                @onclick="() => Settings.ChooseGroupAsync(g)"
+                                @ondblclick="() => { if (g.Pattern.Length > 0) Settings.EditGroup(g, true); }"
+                                @onkeydown="args => Settings.NavigateGroupAsync(args, g)">
+                            @Settings.GroupName(g) (@g.Members.Length)
                             @if (bucket.Pinned)
                             {
                                 <span>@Label("stashPinned")</span>
                             }
-                            @if (_activeGroup == g.Id)
+                            @if (Settings.ActiveGroup == g.Id)
                             {
                                 <span>@Label("groupActive")</span>
                             }
@@ -348,13 +126,13 @@
                 }
             </nav>
             <div class="group-rows">
-        @foreach (var bucket in _sections.Where(
-            b => _mode == "all" || b.Group.Id == (_switcher ? _selected : _activeGroup)))
+        @foreach (var bucket in Settings.Sections.Where(
+            b => Settings.Mode == "all" || b.Group.Id == (_switcher ? Settings.Selected : Settings.ActiveGroup)))
         {
-            @if (_mode == "all")
+            @if (Settings.Mode == "all")
             {
                 <h2 id="@($"section-{bucket.Group.Id}")" title="@bucket.Group.Pattern">
-                    @GroupName(bucket.Group)
+                    @Settings.GroupName(bucket.Group)
                 </h2>
             }
         <ul class="stash-list" aria-label="@Label("stashHeading")" @key="bucket.Group.Id">
@@ -390,7 +168,7 @@
                         }
                         else
                         {
-                            <span class="stash-group stash-meta">@GroupName(bucket.Group)</span>
+                            <span class="stash-group stash-meta">@Settings.GroupName(bucket.Group)</span>
                         }
                         <span class="stash-meta">@Format("stashPairCount", stash.Pairs.Count)</span>
                         <time datetime="@stash.LastActivityAt.ToString("O", CultureInfo.InvariantCulture)">
@@ -425,49 +203,15 @@
                             {
                                 @StashUrl(stash)
                             }
-                            @if (stash.Pairs.Count == 0)
-                            {
-                                <p class="stash-empty">@Label("stashEmpty")</p>
-                            }
-                            else
-                            {
-                                <div class="fields-heading">
-                                    <h2>@Label("stashFields") <span>@stash.Pairs.Count</span></h2>
-                                    @if (active)
-                                    {
-                                        <button type="button" data-copy-all-stash="@stash.Id"
-                                                aria-label="@Label("stashCopyAll")">
-                                            <Icon Name="copy" /> @Label("stashCopyShort")
-                                        </button>
-                                    }
-                                </div>
-                                <ol class="stash-pairs" aria-label="@Label("stashPairs")">
-                                    @foreach (var pair in stash.Pairs.OrderBy(pair => pair.Position))
-                                    {
-                                        <li @key="pair.Seq" tabindex="0" id="@PairId(stash.Id, pair.Seq)"
-                                            data-copy-stash="@stash.Id" data-copy-sequence="@pair.Seq"
-                                            aria-keyshortcuts="@_pairShortcuts"
-                                            @onkeydown="args => PairKeyDownAsync(args, stash.Id, pair)">
-                                            <div class="pair-body" @onkeydown:stopPropagation>
-                                                <div class="pair-fields">
-                                                    @Field(stash, pair, true)
-                                                    @Field(stash, pair, false)
-                                                </div>
-                                                <button type="button" class="icon-button pair-copy" disabled="@_busy"
-                                                        aria-label="@Label("pairCopy")" title="@Label("pairCopy")"
-                                                        data-field-action="pair">
-                                                    <Icon Name="copy" />
-                                                </button>
-                                                <button type="button" class="icon-button pair-more" disabled="@_busy"
-                                                        aria-label="@Label("pairActions")" title="@Label("pairActions")"
-                                                        aria-controls="pair-actions" data-edit-interruption>
-                                                    <Icon Name="ellipsis-vertical" />
-                                                </button>
-                                            </div>
-                                        </li>
-                                    }
-                                </ol>
-                            }
+                            <EvidenceList Owner="stash" Label="Label" Active="active" Busy="_busy"
+                                          ParentLabel="@Sections.ParentLabel(stash)" Shortcuts="@_pairShortcuts"
+                                          Select="choice => Sections.SectionActionAsync(stash, choice)"
+                                          Delete="pair => DeletePairAsync(stash.Id, pair)">
+                                <Content Context="row">
+                                    @Field(stash, row.Pair, true, row.Section)
+                                    @Field(stash, row.Pair, false, row.Section)
+                                </Content>
+                            </EvidenceList>
                         </div>
                     }
                 </li>
@@ -478,21 +222,22 @@
         </div>
         @if (FindStash(state.ActiveId) is { } languageTarget)
         {
-            var language = ActiveLanguage;
+            var language = Settings.ActiveLanguage;
             <SOCStash.Browser.Firefox.Templates.TemplatePanel Active="languageTarget" Language="language"
-                    Insights="_state?.Insights" GroupId="@_activeGroup" KeySuggestions="_keySuggestions"
-                    ReadLanguage="ReadLanguageAsync" OpenSettings="OpenTemplates">
+                    Insights="_state?.Insights" GroupId="@Settings.ActiveGroup" KeySuggestions="Settings.KeySuggestions"
+                    ReadLanguage="Settings.ReadLanguageAsync" OpenSettings="OpenTemplates">
                 <LanguageSelector>
                     <div class="language-settings">
                         <label class="sr-only" for="stash-language">@Label("poolLanguage")</label>
                         <select id="stash-language" value="@(language.OverrideId ?? "")"
                                 aria-describedby="language-state"
-                                disabled="@(language.Choices.Length == 0 || _savingGroup || _edit is not null || _busy)"
-                                @onchange="e => ChooseLanguageAsync(languageTarget, e.Value?.ToString())">
+                                disabled="@(language.Choices.Length == 0 || Settings.SavingGroup ||
+                                            _edit is not null || _busy)"
+                                @onchange="e => Settings.ChooseLanguageAsync(languageTarget, e.Value?.ToString())">
                             <option value="">
                                 @if (language.OverrideId is null)
                                 {
-                                    @Registered(language.EffectiveId)
+                                    @Settings.Registered(language.EffectiveId)
                                 }
                                 else
                                 {
@@ -501,11 +246,11 @@
                             </option>
                             @foreach (var id in language.Choices)
                             {
-                                <option value="@id">@Registered(id)</option>
+                                <option value="@id">@Settings.Registered(id)</option>
                             }
                         </select>
                         <span id="language-state">
-                            @if (ActivePool is { } pool)
+                            @if (Settings.ActivePool is { } pool)
                             {
                                 <span>@pool.Name</span>
                             }
@@ -522,7 +267,8 @@
                 </LanguageSelector>
             </SOCStash.Browser.Firefox.Templates.TemplatePanel>
             <InvestigationPanel @key="languageTarget.Id" Active="languageTarget"
-                                ActiveName="@DisplayLabel(languageTarget)" Groups="_groups" GroupId="@_activeGroup"
+                                ActiveName="@DisplayLabel(languageTarget)"
+                                Groups="Settings.Groups" GroupId="@Settings.ActiveGroup"
                                 Label="Label" Module="_module!" Refreshed="RefreshStashes" />
         }
     }
@@ -544,10 +290,26 @@
             <Icon Name="pencil" /> @Label("editValue")
         </button>
         <hr />
+        @foreach (var (action, key, icon) in FieldCommands)
+        {
+            <button type="button" data-field-action="@action">
+                <Icon Name="@icon" /> @Label(key)
+            </button>
+        }
+        <hr />
+        <button type="button" data-field-action="delete-all" class="danger">
+            <Icon Name="trash" /> @Label("subDeleteAll")
+        </button>
         <button type="button" data-field-action="delete" class="danger">
             <Icon Name="trash" /> @Label("pairDelete")
         </button>
     </div>
+    @if (Sections.Current is { } prompt)
+    {
+        <EvidenceDialog @key="prompt" Owner="prompt.Owner" Request="prompt.Request" Label="Label"
+                        Busy="_busy" ParentLabel="@Sections.ParentLabel(prompt.Owner)" Cancel="Sections.DismissPrompt"
+                        Confirm="edit => Sections.ExecuteSectionAsync(prompt.Owner, edit)" />
+    }
     @if (_removeReferenced is { } removal && FindStash(_warnedStash) is { } warned &&
         warned.Pairs.FirstOrDefault(p => p.Seq == _warnedSequence) is { } referenced)
     {
@@ -573,16 +335,31 @@
             @{ var name = DisplayLabel(FindStash(confirmation.Id) ?? confirmation); }
             <strong><Icon Name="trash" /><span id="clear-message">@Format("stashClearConfirm",
                     confirmation.Pairs.Count, name)</span></strong>
-            @if (confirmation.Pairs.Any(p => confirmation.Notes?.Uses(p.Seq) == true))
+            @if (confirmation.Pairs.Any(p => confirmation.Notes?.Uses(p.Seq) == true) ||
+                 confirmation.SubStashes.Any(s => confirmation.Notes?.Uses(s.Id) == true))
             {
                 <strong role="alert">@Label("noteClearWarning")</strong>
             }
             <div class="delete-actions">
                 <button type="button" id="cancel-clear" @onclick="CancelClear">@Label("stashCancel")</button>
-                <button type="button" class="destructive-action" disabled="@_busy"
-                        @onclick="() => ConfirmClearAsync(confirmation)" data-edit-interruption>
-                    @Label("stashClear")
-                </button>
+                @if (confirmation.SubStashes.Length > 0)
+                {
+                    <button type="button" class="destructive-action" disabled="@_busy"
+                            @onclick='() => ClearSectionsAsync(confirmation, "clear")'>
+                        @Label("subClearKeep")
+                    </button>
+                    <button type="button" class="destructive-action" disabled="@_busy"
+                            @onclick='() => ClearSectionsAsync(confirmation, "clear-all")'>
+                        @Label("subClearAll")
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="destructive-action" disabled="@_busy"
+                            @onclick="() => ConfirmClearAsync(confirmation)" data-edit-interruption>
+                        @Label("stashClear")
+                    </button>
+                }
             </div>
         </div>
     }
@@ -624,7 +401,7 @@
     public Task DismissStashControls(bool outside) => InvokeAsync(() =>
     {
         _menuOwner = null;
-        if (outside && _rename is null && _edit is null && _urlDraft is null && _inline is null)
+        if (outside && _rename is null && _edit is null && _urlDraft is null && Settings.Inline is null)
         {
             _switcher = false;
             _inspectedStash = null;
@@ -648,7 +425,7 @@
             _menuOwner = null;
             _focusTarget = $"actions-{menu}";
         }
-        else if (_switcher && _inline is null && _rename is null && _edit is null && _urlDraft is null)
+        else if (_switcher && Settings.Inline is null && _rename is null && _edit is null && _urlDraft is null)
         {
             await ToggleSwitcherAsync();
             _focusTarget = "stash-switcher";
@@ -772,6 +549,17 @@
 
     private static readonly string[] TextKeys =
     [
+        "subNew", "subName", "subShort", "subCreate", "subCreateMove",
+        "subUngrouped", "subCase", "subActions", "subMenu", "subCopy",
+        "subCopyGrouped", "subCollapse", "subExpand", "subUnread", "subSource",
+        "subRename", "subReset", "subUp", "subDown", "subDelete",
+        "subDeleteConfirm", "subDeleteCount", "subDeleteFields", "subKeep", "subClearKeep",
+        "subClearAll", "subWarning", "subRestore", "subMove", "subLink",
+        "subUnlink", "subRelink", "subRemove", "subDeleteAll", "subDetails",
+        "subShared", "subDetached", "subOrigin", "subBelongs", "subNewMove",
+        "subLinkChoice", "subChange", "subDeleted", "subSaved", "subMoved",
+        "subRestored", "subInvalid", "subDrag", "subDrop", "subDropParent",
+        "subDragSection", "subDragCancel", "subAutomatic", "subManual", "subClose",
         .. CaptureDashboard.Keys, .. NotebookPanel.Keys,
         "poolLanguages", "poolUnassigned", "poolOverrideFailed",
         "poolEdit", "poolSave", "poolNoMembers", "languagePools", "poolName", "poolNew", "poolDefault",
@@ -822,13 +610,14 @@
     private string? _error;
     private EditSession? _edit;
 
-    private RenderFragment Field(Stash stash, CapturedPair pair, bool key)
+    private RenderFragment Field(Stash stash, CapturedPair pair, bool key, Guid? section)
     {
         var field = key ? "key" : "value";
         var label = Label(key ? "pairNameCopy" : "pairValueCopy");
         var value = key ? pair.Key : pair.Value;
         return @<div class="pair-field">
-            @if (_edit is { } edit && edit.StashId == stash.Id && edit.Pair.Seq == pair.Seq && edit.Key == key)
+            @if (_edit is { } edit && edit.StashId == stash.Id && edit.Pair.Seq == pair.Seq &&
+                 edit.Key == key && edit.Section == section)
             {
                 @Editor(edit)
             }
@@ -836,7 +625,7 @@
             {
                 <span class="@($"stash-{field}")" data-copy-field="@field" data-edit-label tabindex="0"
                       role="button" title="@label" aria-keyshortcuts="F2 Shift+F10"
-                      @ondblclick="() => BeginEdit(stash, pair, key)">@value</span>
+                      @ondblclick="() => BeginEdit(stash, pair, key, section)">@value</span>
             }
         </div>;
     }
@@ -886,13 +675,14 @@
 
     private bool IsInlineEdit(EditSession edit) =>
         (_state?.ActiveId == edit.StashId || _inspectedStash == edit.StashId) &&
-        FindStash(edit.StashId)?.Pairs.Any(pair => pair.Seq == edit.Pair.Seq) == true;
+        FindStash(edit.StashId) is { } owner && SectionSession.VisibleRows(owner)
+            .Any(row => row.Pair.Seq == edit.Pair.Seq && row.Section == edit.Section);
 
-    private async Task BeginEdit(Stash stash, CapturedPair pair, bool key)
+    private async Task BeginEdit(Stash stash, CapturedPair pair, bool key, Guid? section = null)
     {
         if (_edit is null && await FinishInterruptionAsync())
         {
-            _edit = new(stash.Id, pair, key, key ? pair.Key : pair.Value);
+            _edit = new(stash.Id, pair, key, key ? pair.Key : pair.Value, section);
         }
     }
 
@@ -917,15 +707,17 @@
         if (args.Key == "Enter") await SaveEditAsync();
         if (args.Key == "Tab" && _edit is { } edit && IsInlineEdit(edit) && FindStash(edit.StashId) is { } editing)
         {
-            var pairs = editing.Pairs.OrderBy(pair => pair.Position).ToArray();
-            var index = Array.FindIndex(pairs, pair => pair.Seq == edit.Pair.Seq) * 2 + (edit.Key ? 0 : 1);
+            var pairs = SectionSession.VisibleRows(editing).ToArray();
+            if (pairs.Length == 0) return;
+            var row = Array.FindIndex(pairs, p => p.Pair.Seq == edit.Pair.Seq && p.Section == edit.Section);
+            var index = row * 2 + (edit.Key ? 0 : 1);
             var target = (index + (args.ShiftKey ? -1 : 1) + pairs.Length * 2) % (pairs.Length * 2);
             await SaveEditAsync();
             if (_edit is null && FindStash(edit.StashId) is { } stash &&
-                stash.Pairs.FirstOrDefault(item => item.Seq == pairs[target / 2].Seq) is { } pair &&
+                stash.Pairs.FirstOrDefault(item => item.Seq == pairs[target / 2].Pair.Seq) is { } pair &&
                 (_state?.ActiveId == stash.Id || _inspectedStash == stash.Id))
             {
-                await BeginEdit(stash, pair, target % 2 == 0);
+                await BeginEdit(stash, pair, target % 2 == 0, pairs[target / 2].Section);
             }
         }
     }
@@ -993,8 +785,9 @@
         return null;
     }
 
-    private sealed class EditSession(Guid stashId, CapturedPair pair, bool key, string text)
+    private sealed class EditSession(Guid stashId, CapturedPair pair, bool key, string text, Guid? section)
     {
+        public Guid? Section { get; } = section;
         public Guid StashId { get; } = stashId;
         public CapturedPair Pair { get; } = pair;
         public bool Key { get; } = key;
@@ -1035,9 +828,9 @@
         if (_module is not { } module) return;
         try
         {
-            if (_groupFocus is { } focus)
+            if (Settings.GroupFocus is { } focus)
             {
-                _groupFocus = null;
+                Settings.GroupFocus = null;
                 await module.InvokeVoidAsync("focusGroup", focus, false);
             }
             if (_focusTarget is { } target)
@@ -1060,12 +853,14 @@
             if (_edit is { } edit && _reference is { } reference)
             {
                 await module.InvokeVoidAsync("prepareEditor", reference, edit.StashId.ToString(),
-                    new { seq = edit.Pair.Seq, expectedKey = edit.Pair.Key, expectedValue = edit.Pair.Value }, edit.Key);
+                    new { seq = edit.Pair.Seq, expectedKey = edit.Pair.Key, expectedValue = edit.Pair.Value },
+                    edit.Key);
             }
             else
             {
                 await module.InvokeVoidAsync("forgetPair");
             }
+            if (Sections.Current is not null) await module.InvokeVoidAsync("showEvidenceDialog");
             if (_confirmDelete is not null)
                 await module.InvokeVoidAsync("showStashDeletion");
         }
@@ -1112,7 +907,7 @@
             var knownActive = FindStash(result.State.ActiveId) is not null;
             var removed = RemoveUnavailableStashControls(result.State);
             ApplySnapshot(result.State);
-            RefreshGroups(result.GroupView);
+            Settings.RefreshGroups(result.GroupView);
             ReadRetention(result.IdleMinutes);
             _expiry.Schedule(result.NextExpiry, Clock, () => InvokeAsync(RefreshStashes));
             if (result.Initialized || (!knownActive && oldActive is { } id && FindStash(id) is null &&
@@ -1141,6 +936,7 @@
         if (_removeReferenced is not null &&
             (state.ActiveId != _state?.ActiveId || state.Stashes.All(s => s.Id != _warnedStash)))
             _removeReferenced = null;
+        Sections.ObserveEvidence(state);
         _state = state;
         if (_edit is { } edit && FindStash(edit.StashId)?.Pairs.Any(pair => pair.Seq == edit.Pair.Seq) != true)
         {

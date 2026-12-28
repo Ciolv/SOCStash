@@ -163,7 +163,10 @@ test("bookmark and report workflows persist in the active stash without enabling
   await reports.getByLabel("Markdown source").fill(body);
   await expect(reports.getByText("Captured fields")).toBeVisible();
   await reports.getByText("Special placeholders").press("Enter");
-  await expect(reports.locator("code")).toHaveCount(7);
+  await expect(reports.locator("code")).toHaveCount(8);
+  await expect(
+    reports.getByText("{{substash.names}}", { exact: true }),
+  ).toBeVisible();
   await reports
     .getByLabel("Available to")
     .selectOption({ label: "Selected URL groups" });

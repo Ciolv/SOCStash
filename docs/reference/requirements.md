@@ -226,7 +226,7 @@ content access. Rebuilding registrations at startup removes stale access.
 12. **Storage.** On save the pair MUST be appended to the active stash, whose name MUST be stated in
     the website toast even when the sidebar is closed (`CAP-07 §6–10`).
     An exact duplicate within that stash (same key and same trimmed value)
-    MUST be a no-op with a brief notice, matching `CAP-04 §6`. Pairs in other stashes MUST NOT be
+    MUST reuse the pair under `CAP-04 §6` and `SUB-01`. Pairs in other stashes MUST NOT be
     consulted (`STASH-02 §4`).
 
 **Rationale:** The prompt exists only because the key is unknown; preserving spaces allows recognizable
@@ -244,8 +244,9 @@ trustworthy without review.
 | Oversize UX              | prompt stays open, error shown, saving blocked          | Closing would read as a successful capture                           |
 | Key max length           | 128 characters                                          | Bounds UI width and query insertion size                             |
 | Key whitespace           | spaces allowed internally, other whitespace rejected    | Preserve labels while keeping keys on one line                       |
-| Exact duplicate          | no-op + notice, same stash only                         | Consistency with the click path                                      |
 | Dismiss on click-outside | discard, same as explicit dismissal                     | Consistent transient UI                                              |
+
+**Exact duplicate.** Reuse the pair in the same stash, just as a click does.
 
 **Open points**
 
@@ -377,8 +378,8 @@ document scan limits. Frames, closed shadow roots and opaque widgets are outside
 5. **Empty values.** Empty or empty-after-trimming values MUST NOT be captured: the click MUST be a
    no-op with a brief notice, and `CAP-03 §10` MUST suppress the highlight.
 6. **Duplicates and ordering.** Pairs MUST be appended with the next `seq` and the last `position`
-   (`CAP-07 §5`). An exact duplicate within the active stash MUST be a no-op with a brief notice;
-   pairs in other stashes MUST NOT be consulted.
+   (`CAP-07 §5`). An exact duplicate MUST reuse the existing pair and notify the analyst. A verified
+   source can add provenance and a section link under `SUB-01`. Other stashes MUST NOT be consulted.
 7. **Granularity.** The unit MUST be the pair, never the row. On overlap the smallest candidate MUST
    win. A click MUST NOT capture adjacent pairs.
 8. **Confirmation.** A website toast MUST identify the key, value and destination stash without
@@ -403,8 +404,9 @@ notice instead of a silent failure.
 | Trailing colon        | strip exactly one                                 | A second colon may belong to the label                              |
 | Empty-value highlight | not rendered                                      | No dead click targets                                               |
 | Oversize handling     | error notice, nothing stored                      | Truncating would silently corrupt the query field                   |
-| Duplicate policy      | append; exact duplicate in the same stash = no-op | Repeated values per key are legitimate; identical repeats are noise |
 | Notice duration       | 5 s                                               | Readable at a glance, non-blocking                                  |
+
+**Duplicate policy.** Append or reuse an identical pair under SUB-01. Preserve distinct values.
 
 **MVP capture scope**
 
@@ -443,10 +445,9 @@ item 5
    validate, or coerce the stored value. Only unambiguous declarations for that field qualify.
    Never infer the type from a field name or its contents. When no type is exposed, `declaredType`
    MUST be `unknown` and MUST NOT be displayed. Template output follows `TPL-01 §7`.
-6. **Deduplication is the only exception.** The sole permitted deviation from verbatim capture is the
-   exact-duplicate no-op (`CAP-02 §12`, `CAP-04 §6`), which stores nothing and MUST notify the user.
-   Duplicate detection MUST be scoped to one stash. Under `STAT-05`, automatic collection
-   MUST silently skip duplicates and previously removed evidence without repeating notices.
+6. **Deduplication.** For an exact match within one stash, reuse the pair instead of appending one.
+   Record verified origins and links under `SUB-01` without increasing usage counts. Notify on manual capture.
+   Automatic scans MUST respect removals, edits and detached links without repeating notices.
 7. **Query usability.** Pairs accumulated here MUST be individually addressable and selectable for
    query output (`USE-01`). "Usable later in queries" MUST NOT imply pre-processing at capture time.
 
@@ -464,13 +465,37 @@ without inventing it.
 | Type coercion              | none; all values are strings                              | Prevents `007` → `7` corruption                         |
 | `declaredType` categories  | `text`, `number`, `boolean`, `date`, `unknown` + raw form | Small enough to be useful, lossless enough not to guess |
 | `declaredType` when absent | `unknown`, not displayed                                  | No fabricated type                                      |
-| Duplicate handling         | exact key+value in the same stash = no-op + notice        | The only permitted deviation                            |
 | Duplicate scope            | within one stash only                                     | Cross-stash duplicates are legitimate (`STASH-02 §4`)   |
+
+**Duplicate handling.** Reuse the pair and preserve its verified origins. Only unlinking creates an independent copy.
 
 **Open points**
 
 1. **Retention interaction.** Retention applies to stashes, never to individual pairs - `STASH-07`.
    _Suggested: confirmed; pair count is unbounded._
+
+### SUB-01: Organize fields in sub-stashes
+
+1. **Ownership.** The parent stash MUST persist its ordered sections, identities, names, expansion state,
+   field memberships and capture sources together. Sections MUST NOT nest or expire separately. They share
+   the stash's Notes, templates, bookmarks and numbering. The switcher lists only parents.
+2. **Identity.** Associate a field only with a verified alert in the matching investigation under
+   [STAT-04 and STAT-05](capture-statistics.md). If uncertain, save eligible fields at parent level.
+   Manual sections are available in any stash. Section names MAY repeat and MUST NOT act as identifiers.
+3. **Sharing.** Moving changes only the chosen membership. Linking MUST preserve the others. A shared
+   field has one sequence and edits apply everywhere. Removing the last link returns it to parent level.
+   Automatic scans MUST respect manual placement. A different alert can establish a new link.
+4. **Independence.** Only explicit Unlink creates an independent duplicate with a fresh sequence and
+   position. Preserve source and time even if editing is cancelled. Existing references remain on the
+   original. Explicit relinking of identical pairs combines memberships and origins and redirects Notes
+   references to the selected survivor.
+5. **Removal.** Before deleting a nonempty section, show counts and offer to keep exclusive fields at
+   parent level, delete them or cancel. Preserve fields linked elsewhere. Warn about affected references,
+   even for empty sections. Suppress automatic recreation of deleted alert sections until restored.
+   Offer Undo for moves, membership changes and section deletion, rejecting stale evidence revisions.
+6. **Reuse.** Copy all and template pickers MUST include each sequence once, including collapsed sections.
+   Copy grouped repeats shared fields under each heading. Use global capture order within each section.
+   Show all associated labels in value choices and preserve explicit choice for ambiguous query values.
 
 ### CAP-06: Edit a key or value
 
@@ -570,19 +595,20 @@ correcting a dozen fields bearable without leaving the keyboard.
 
 **Statement**
 
-1. **Granularity.** Exactly two removal operations MUST exist in MVP: delete a single pair, and clear
-   all pairs of one stash. There MUST NOT be a multi-select delete.
+1. **Granularity.** Allow deleting one pair, clearing a stash or deleting exclusive fields when
+   removing a section (`SUB-01`). There MUST NOT be a multi-select delete.
 2. **Single delete.** Except for the reference warning under `WF-01 §5`, deletion MUST be immediate
    and MUST show an undo toast for ~5 s (§6–§12), except duplicate-resolution deletion under
    `CAP-06 §8`, which MUST NOT offer undo.
 3. **Undo of a single delete.** Undo MUST restore the pair with its original `seq` and all original
-   metadata, ordering pairs by `seq` and recomputing contiguous positions. If an identical pair exists
-   in the same stash, undo MUST atomically replace it with the original pair, even if it is older.
+   metadata, ordering pairs by `seq` and recomputing contiguous positions. For an identical pair
+   in the same stash, Undo MUST replace the duplicate with the original, except for intentional splits.
    Each toast MUST undo only its own deletion, except for that replacement. A later deletion MUST NOT
    displace or expire an earlier toast's undo.
 4. **Clear all.** Clearing MUST require an explicit confirmation naming the stash and the pair count
-   ("Clear N pairs from \<stash>?") with a destructively styled confirm action. Clearing MUST NOT be
-   undoable and MUST NOT produce a toast.
+   ("Clear N pairs from \<stash>?") with a destructively styled confirm action. If sections exist,
+   offer to keep or remove their structure and provide Undo while the evidence revision still matches.
+   Without sections, clearing MUST NOT be undoable and MUST NOT produce a toast.
 5. **Ordering and counters.** Each pair MUST carry two ordering values:
    6. `position` - contiguous within the stash starting at 1, shown to the user as the pair's number.
       It MUST be assigned and maintained by the extension only; the user MUST NOT be able to set,
@@ -625,9 +651,8 @@ correcting a dozen fields bearable without leaving the keyboard.
 16. **Read-only.** Neither operation may affect page content; both act on extension-owned data only.
 
 **Rationale:** An immediate delete with an undo window is faster than per-pair confirmation, and
-confirmation fatigue is exactly what makes people click through the clear-all dialogue - the one
-irreversible operation. Separating `position` from `seq` keeps the visible list gap-free after
-deletions while preserving the history needed to restore a deletion exactly.
+clearing a whole stash warrants explicit confirmation. Separating `position` from `seq` keeps the list
+gap-free after deletions while preserving the history needed to restore a deletion exactly.
 
 **Parameters**
 
@@ -641,12 +666,13 @@ deletions while preserving the history needed to restore a deletion exactly.
 | Expanded view        | scrollable list plus collapse control                           | Scales to any number of deletions                                    |
 | `position`           | contiguous from 1, recomputed on deletion, extension-maintained | Keeps the visible order gap-free while staying out of the user's way |
 | `seq`                | monotonic, never reused                                         | Makes exact restoration possible after any deletion                  |
-| Clear-all            | confirmed, no undo, no toast                                    | The confirmation is the safeguard                                    |
 | Pinned stashes       | deletion allowed                                                | Pinning is an auto-removal guard, not write-protection               |
+
+**Clear-all.** Confirm before clearing fields and offer Undo for grouped clearing to prevent accidental loss.
 
 **Open points**
 
-1. **`position` vs. `seq` redundancy.** Because no manual sorting exists, `position` order always
+1. **`position` vs. `seq` redundancy.** Because pairs cannot be sorted manually, `position` order always
    equals `seq` order, so `position` is currently derivable from `seq`. Whether it is stored or
    computed is an implementation decision; the requirement only fixes the displayed numbering.
 2. **Statistics impact.** Under `STAT-01`, deletion does not decrement local capture counts.
@@ -1739,7 +1765,9 @@ exists to remove.
    visually highlighting every placeholder occurrence with multiple matches. Each such occurrence
    MUST require its own explicit choice with no preselection, including repeated occurrences of
    the same key. Each occurrence's menu MUST list all matching captures in descending `seq`
-   order. The selected value MUST appear directly below that occurrence in the displayed
+   order. Show each sequence once with all applicable section names, including collapsed sections.
+   Display the global field position for grouped values and independent copies, including those with
+   identical labels. The selected value MUST appear below the occurrence in the displayed
    template. Activating the placeholder or its selected value MUST reopen that occurrence's menu
    without changing other choices. All picker actions MUST be keyboard-operable. The dialog's
    **Copy** action MUST be unavailable until every ambiguous occurrence has a choice, and
@@ -2619,7 +2647,8 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    without overwriting newer edits. The notebook MUST stay out of preference and template files.
 2. **Editing.** Offer undo and redo for the current editing session. Do not retain a revision
    history after closing the editor. Typing `{{` MUST show matching captures in displayed order with
-   key, value and position, then matching special placeholders (§7). Match any part of the key or
+   key, value, position and any section labels, then matching special placeholders (§7).
+   Show each sequence once across sections in both Notes pickers. Match any part of the key or
    placeholder name without regard to case. Do not filter by captured value. Use the same placement,
    keyboard, pointer and dismissal behavior as `TPL-01 §11`. Keep focus in Notes after insertion.
    **Insert a captured value** MUST open an inline picker for captures only, without typing a prefix.
@@ -2647,7 +2676,9 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
    manual fallback after a failed clipboard write. Preview headings, lists, emphasis and code
    locally. Never execute embedded HTML, load external content or open links automatically.
 7. **Special placeholders.** Offer `{{stash.name}}`, `{{stash.url}}`, `{{alert.name}}`, `{{bookmarks}}`,
-   `{{date}}` and `{{datetime}}` with descriptions, even in a stash without captures. Exclude the
+   `{{date}}`, `{{datetime}}` and `{{substash.names}}` with descriptions, even without captures.
+   Offer `{{substash.name}}` per visible section. Bind to its stable ID through rename, reordering and
+   embedding in reports. Deletion leaves an unresolved reference until repaired or restored. Exclude the
    recursive `{{notes}}` placeholder. Insert the chosen token without a position. Resolve it at preview
    and copy time as defined in [WF-02](outcome-workflows.md), using empty text for absent optional data.
    A numbered capture with the same key MUST remain a distinct choice bound to its capture sequence.

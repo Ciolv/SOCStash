@@ -71,13 +71,36 @@ public sealed class NotebookPanelTests : BunitContext
     }
 
     [Fact]
+    public async Task CompletionBindsOneSectionAndRetainsIdentityAfterTextChanges()
+    {
+        SubStash section = new(Guid.NewGuid(), "VPN", false, false, null, null, false);
+        var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, []) { SubStashes = [section] };
+        Notebook? saved = null;
+        var panel = await OpenAsync(stash, (_, note) =>
+        {
+            saved = note;
+            return Task.FromResult(true);
+        });
+        const string input = "{{sub";
+        await panel.InvokeAsync(() => panel.Instance.Input(input, input.Length, false));
+        var option = Assert.Single(panel.Instance.SuggestNotes(input, input.Length), c => c.SectionId == section.Id);
+        Assert.Contains("VPN", option.Label, StringComparison.Ordinal);
+        await panel.InvokeAsync(() => panel.Instance.CompleteNote(input, input.Length, null,
+            option.Macro, option.SectionId));
+        Assert.Equal("{{substash.name}}", saved!.Source);
+        Assert.Equal("VPN", saved.Resolve(stash, "Case"));
+        await panel.InvokeAsync(() => panel.Instance.Input("See {{substash.name}}", 4, false));
+        Assert.Equal("See VPN", saved.Resolve(stash, "Case"));
+    }
+
+    [Fact]
     public async Task EmptyStashOffersOnlyNonRecursiveMacrosAndPreservesUndo()
     {
         var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, []);
         var panel = await OpenAsync(stash, (_, _) => Task.FromResult(true));
         await panel.InvokeAsync(() => panel.Instance.Input("{{", 2, false));
         var choices = panel.Instance.SuggestNotes("{{", 2);
-        Assert.Equal(["stash.name", "stash.url", "alert.name", "bookmarks", "date", "datetime"],
+        Assert.Equal(["stash.name", "stash.url", "alert.name", "bookmarks", "date", "datetime", "substash.names"],
             choices.Select(c => c.Macro));
         Assert.All(choices, c => Assert.Null(c.Seq));
         Assert.Equal("noteSuggestions", panel.Find("#note-matches").GetAttribute("aria-label"));
@@ -98,7 +121,9 @@ public sealed class NotebookPanelTests : BunitContext
         var panel = await OpenAsync(stash, (_, _) => Task.FromResult(true));
         await panel.InvokeAsync(() => panel.Instance.Input("{{STASH.N", 9, false));
         var choices = panel.Instance.SuggestNotes("{{STASH.N", 9);
-        Assert.Equal(["1. stash.name = web", "{{stash.name}} · analysisName"], choices.Select(c => c.Label));
+        Assert.Equal(["1. stash.name = web", "{{stash.name}} · analysisName",
+            "{{substash.names}} · analysisSections"],
+            choices.Select(c => c.Label));
         await panel.InvokeAsync(() => panel.Instance.CompleteNote("{{STASH.N", 9, null, "date"));
         Assert.Equal("{{STASH.N", panel.Find("textarea").GetAttribute("value"));
         await panel.InvokeAsync(() => panel.Instance.CompleteNote("{{STASH.N", 9, 7));

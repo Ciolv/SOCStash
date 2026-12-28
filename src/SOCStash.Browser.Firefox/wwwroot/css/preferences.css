@@ -123,7 +123,7 @@
 .activation .managed-sites form { margin-block: 1rem; }
 
 /* Management controls stay recognizable without hover, including the native file chooser. */
-:is(.managed-sites, .group-settings, .capture-dashboard, .alert-names, .pool-settings, .template-settings, .transfer,
+:is(.managed-sites, .group-settings, .capture-dashboard, .pool-settings, .template-settings, .transfer,
     .resume-settings, .stash-retention, .shortcut-offer) {
   :is(button, .file-pick) {
     display: inline-flex;

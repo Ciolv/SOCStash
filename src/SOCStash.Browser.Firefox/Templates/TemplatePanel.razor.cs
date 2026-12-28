@@ -47,7 +47,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
         "tplChanged", "tplIneligible", "tplFormat", "tplBlank", "tplCopied", "tplMissing", "tplRejected",
         "tplExportError", "sitesDownload", "prefCounts", "prefReview", "settingsError",
         "tplSuccess", "tplZero", "tplSearch", "tplFrequent", "tplSuggested",
-        "tplResults", "tplNoResults", "tplLibrarySearch", "tplMore"
+        "tplResults", "tplNoResults", "tplLibrarySearch", "tplMore", "subCase", "subUngrouped"
     ];
     private Dictionary<string, string> _strings = [];
     private string L(string key) => _strings.GetValueOrDefault(key, key);

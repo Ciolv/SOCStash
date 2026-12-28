@@ -254,8 +254,7 @@ public partial class OutcomePanel
     private Task Copy(OutcomeTemplate item) => Run(async () =>
     {
         if (Bind(item) is not { } draft) return;
-        var now = DateTimeOffset.Now;
-        var text = draft.Resolve(Active.Pairs, key => NoteMacros.Resolve(key, Active, ActiveName, now));
+        var text = draft.Resolve(Active, ActiveName);
         if (text is null) { Error = T("outcomeMissing"); return; }
         if (string.IsNullOrWhiteSpace(text)) { Error = T("outcomeBlank"); return; }
         var context = _context;

@@ -1,0 +1,115 @@
+<!--
+SPDX-FileCopyrightText: 2026 Ciolv
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Sub-stashes Specification
+
+## Purpose
+
+Organize related alert evidence in one investigation while preserving the original sources and field references.
+
+## Requirements
+
+### Requirement: Organize evidence
+
+Any parent stash SHALL support one level of ordered sections with no separate retention, switcher entries,
+templates, bookmarks or Notes. Manual names follow STASH-06 length rules and may repeat with disambiguation.
+There SHALL be no arbitrary section limit.
+
+#### Scenario: Organize by hand
+
+- **WHEN** an analyst creates a section directly or during a move
+- **THEN** it starts expanded after existing sections, leaving their order and expansion unchanged
+- **AND** unassigned fields appear last as Case level or Ungrouped, hidden when empty
+- **AND** with no visible sections the ordinary flat list remains
+
+#### Scenario: Return to work
+
+- **WHEN** the user switches stash or restarts
+- **THEN** manual order, custom names and expansion persist
+- **AND** automatic arrivals indicate new fields without expanding collapsed sections
+- **AND** individual and collective collapse or expansion leave evidence available
+
+#### Scenario: Modify sections
+
+- **WHEN** the analyst opens section actions
+- **THEN** rename, section copy, move up or down and delete are available as applicable
+- **AND** verified alerts offer name reset and navigation when an authorized reliable source exists
+- **AND** empty manual sections remain while empty automatic sections hide and retain identity and custom names
+
+### Requirement: Associate verified alerts
+
+The system SHALL group eligible captures in supported Security alert views by Elastic source, case where
+applicable, alert ID and index when needed. Existing foreground, record, access and eligibility checks remain.
+Automatic and manual grouping SHALL be separately configurable, both enabled by default.
+
+#### Scenario: Capture the first verified field
+
+- **WHEN** a field from a verified alert row or details is first saved with grouping enabled
+- **THEN** a section is created or reused even after rename, distinct from other alerts under the same rule
+- **AND** its fixed heading uses available rule, host or user and localized alert time, adding dates across days
+- **AND** a short ID distinguishes collisions or missing labels and later metadata enriches automatic headings only
+
+#### Scenario: Uncertain or disabled grouping
+
+- **WHEN** identity is ambiguous, grouping is off, or a selection spans rows or comes from an unrelated document
+- **THEN** an otherwise eligible capture goes directly to parent level without a destination prompt
+- **AND** the sidebar indicates destination and offers Move without requiring it to be open
+- **AND** an open panel, matching host or Discover document ID alone never establishes alert identity
+
+### Requirement: Share and correct evidence
+
+One key and trimmed value SHALL normally have one sequence and number per stash. A new verified origin
+can link to an existing pair without counting a new capture. Only deliberate unlinking permits independent copies.
+
+#### Scenario: Move a shared field
+
+- **WHEN** a field in A and B moves from A to C
+- **THEN** B and C show the same number, sources and reference with shared edits and an Undo option
+- **AND** later automatic scans cannot reclaim A, while deliberate capture in A or a new alert D can link
+- **AND** field details show sources, time, method, alert identity, memberships and sharing without old edited values
+
+#### Scenario: Correct one alert
+
+- **WHEN** Unlink is used on one occurrence
+- **THEN** a new independent sequence and number preserve origin and timestamp and open for editing
+- **AND** cancelling the edit preserves the split and future scans respect it
+- **AND** existing references stay on the original pair and identical copies can be explicitly relinked
+
+#### Scenario: Accessible organization
+
+- **WHEN** an analyst uses field actions
+- **THEN** Move, Link, Unlink, remove association and delete everywhere appear where applicable
+- **AND** dropping a handle onto a heading moves one field and expands the destination without modifier linking
+- **AND** section reordering and moves support keyboard alternatives, edge scrolling and Escape or outside cancellation
+- **AND** collapsed headings and a temporary parent target accept drops without interfering with text selection
+
+#### Scenario: Delete a section
+
+- **WHEN** a nonempty section is deleted
+- **THEN** offer move to parent, delete fields or cancel and identify exclusive and shared counts
+- **AND** preserve other associations, warn about affected references and offer Undo through CAP-07 feedback
+- **AND** deleting an empty section needs no confirmation unless referenced
+- **AND** deleted automatic sections stay suppressed until deliberately restored
+- **AND** removing the final association alone returns evidence to parent while global deletion suppresses recapture
+
+### Requirement: Reuse evidence across sections
+
+Reports and queries SHALL retain parent scope and global field ordering regardless of collapse.
+Organization and deliberate copies SHALL NOT increment capture statistics.
+
+#### Scenario: Copy evidence
+
+- **WHEN** copying all fields
+- **THEN** each sequence appears once in original order including independent copies
+- **AND** Copy grouped instead repeats shared fields under each heading in display order
+
+#### Scenario: Choose a field
+
+- **WHEN** choosing a value in Notes or a query
+- **THEN** show all section labels for shared pairs once and independent copies separately
+- **AND** query options show the global field number for grouped evidence and independent copies
+- **AND** ambiguous query choices remain empty with newest first until each is resolved
+- **AND** Notes and analysis templates resolve `{{substash.names}}` in section display order

@@ -25,224 +25,235 @@ public partial class StashPanel
             return FieldKeys.ForGroup(state.Stashes.Where(s => members.Contains(s.Id)));
         }
     }
-    private sealed record Section(Group Group, Stash[] Rows)
+
+    private GroupSession? _settings;
+    private GroupSession Settings => _settings ??= new(this);
+
+    public sealed partial class GroupSession(StashPanel panel)
     {
-        public bool Pinned => Rows.Any(s => s.Pinned);
-    }
-    private sealed record Preview(string Pattern, int Count);
-    private sealed record Failure(string Key, string Conflict);
-
-    private string[] _keySuggestions = [];
-    private Group[] _groups = [];
-    private Section[] _sections = [];
-    private string _mode = "horizontal-tabs";
-    private string _selected = "";
-    private string _activeGroup = "";
-    private string _marker = "";
-    private string _groupId = "";
-    private string _pattern = "";
-    private string _alias = "";
-    private string? _inline;
-    private string? _groupError;
-    private bool _workspaceGroupAction;
-    private string? _groupFocus;
-    private Preview[]? _preview;
-    private readonly HashSet<string> _chosen = [];
-    private Review? _review;
-    private bool _savingGroup;
-    private TransferNotice.Result? _groupSuccess;
-
-    private void RefreshGroups(GroupView? view)
-    {
-        if (_state is not { } state) return;
-        RefreshLanguages(view);
-        _groups = view?.Groups ?? [new("ungrouped", "", "", null, state.Stashes.Select(s => s.Id).ToArray())];
-        _mode = view?.Mode ?? "horizontal-tabs";
-        _selected = view?.Selected ?? "ungrouped";
-        _activeGroup = view?.Active ?? "ungrouped";
-        _marker = view?.Marker ?? "";
-        var rows = state.Stashes.ToDictionary(s => s.Id);
-        _sections = _groups.Where(g => g.Members.Length > 0)
-            .Select(g => new Section(g, g.Members.Select(id => rows[id]).OrderByDescending(s => s.Pinned)
-                .ThenByDescending(s => s.LastActivityAt).ThenByDescending(s => s.Number).ToArray()))
-            .OrderBy(s => s.Group.Pattern.Length == 0)
-            .ThenByDescending(s => s.Pinned)
-            .ThenByDescending(s => s.Rows.Max(r => r.LastActivityAt)).ToArray();
-        _keySuggestions = GroupView.Suggestions(state, _groups, _activeGroup);
-    }
-
-    private string GroupName(Group group) => group.Pattern.Length == 0 ? Label("groupNone") : group.Label;
-
-    private Group? _removingGroup;
-
-    private Task RemoveGroupAsync(Group group)
-    {
-        _removingGroup = null;
-        return ChangeGroupAsync("remove", group.Id);
-    }
-
-    private void EditGroup(Group? group = null, bool inline = false)
-    {
-        _removingGroup = null;
-        _groupId = group?.Id ?? "";
-        _pattern = group?.Pattern ?? "";
-        _alias = group?.Alias ?? "";
-        _poolId = group?.PoolId ?? "";
-        _inline = inline ? group?.Id : null;
-        _groupError = null;
-        if (inline) _groupFocus = "group-inline";
-    }
-
-    private async Task<T> GroupCallAsync<T>(string method, params object?[] parameters)
-    {
-        try
+        internal sealed record Section(Group Group, Stash[] Rows)
         {
-            if (_module is not { } module) throw new JSException("Sidebar closed");
-            return await module.InvokeAsync<T>(method, parameters);
+            public bool Pinned => Rows.Any(s => s.Pinned);
         }
-        catch (JSException)
-        {
-            _groupSuccess = null;
-            throw;
-        }
-    }
+        internal sealed record PreviewRow(string Pattern, int Count);
+        internal sealed record Failure(string Key, string Conflict);
 
-    private async Task RunGroupAsync(Func<Task> action, bool workspace = false)
-    {
-        if (_module is null || _savingGroup || _edit is not null) return;
-        _workspaceGroupAction = workspace;
-        _savingGroup = true;
-        _groupSuccess = null;
-        _groupError = null;
-        try
-        {
-            await action();
-        }
-        catch (JSException)
-        {
-            Toasts.Show(Label("stashFailed"), alert: true);
-        }
-        finally
-        {
-            _savingGroup = false;
-        }
-    }
+        internal string[] KeySuggestions = [];
+        internal Group[] Groups = [];
+        internal Section[] Sections = [];
+        internal string Mode = "horizontal-tabs";
+        internal string Selected = "";
+        internal string ActiveGroup = "";
+        internal string Marker = "";
+        internal string GroupId = "";
+        internal string Pattern = "";
+        internal string Alias = "";
+        internal string? Inline;
+        internal string? GroupError;
+        internal bool WorkspaceGroupAction;
+        internal string? GroupFocus;
+        internal PreviewRow[]? Preview;
+        internal readonly HashSet<string> Chosen = [];
+        internal ImportData? Review;
+        internal bool SavingGroup;
+        internal TransferNotice.Result? GroupSuccess;
 
-    private Task ChangeGroupAsync(string action, string id) => RunGroupAsync(async () =>
-    {
-        var failure = await GroupCallAsync<Failure?>("changeGroup", new
+        internal void RefreshGroups(GroupView? view)
         {
-            action,
-            id,
-            pattern = _pattern,
-            alias = _alias,
-            patterns = _chosen.ToArray(),
-            poolId = _poolId,
-            marker = _marker
-        });
-        if (failure is not null)
-        {
-            _groupError = Format(failure.Key, failure.Conflict);
-            return;
+            if (panel._state is not { } state) return;
+            RefreshLanguages(view);
+            Groups = view?.Groups ?? [new("ungrouped", "", "", null, state.Stashes.Select(s => s.Id).ToArray())];
+            Mode = view?.Mode ?? "horizontal-tabs";
+            Selected = view?.Selected ?? "ungrouped";
+            ActiveGroup = view?.Active ?? "ungrouped";
+            Marker = view?.Marker ?? "";
+            var rows = state.Stashes.ToDictionary(s => s.Id);
+            Sections = Groups.Where(g => g.Members.Length > 0)
+                .Select(g => new Section(g, g.Members.Select(id => rows[id]).OrderByDescending(s => s.Pinned)
+                    .ThenByDescending(s => s.LastActivityAt).ThenByDescending(s => s.Number).ToArray()))
+                .OrderBy(s => s.Group.Pattern.Length == 0)
+                .ThenByDescending(s => s.Pinned)
+                .ThenByDescending(s => s.Rows.Max(r => r.LastActivityAt)).ToArray();
+            KeySuggestions = GroupView.Suggestions(state, Groups, ActiveGroup);
         }
-        if (action is "save" or "remove" or "create")
+
+        internal string GroupName(Group group) => group.Pattern.Length == 0 ? panel.Label("groupNone") : group.Label;
+
+        internal Group? RemovingGroup;
+
+        internal Task RemoveGroupAsync(Group group)
         {
-            if (_inline is not null) _groupFocus = "group-" + _inline;
-            EditGroup();
-            _preview = null;
-            _chosen.Clear();
+            RemovingGroup = null;
+            return ChangeGroupAsync("remove", group.Id);
         }
-        await RefreshStashes();
-    }, workspace: action == "select" || _inline is not null);
 
-    private Task PreviewAsync(string? pattern = null) => RunGroupAsync(async () =>
-    {
-        HashSet<string> selection = pattern is null ? [] : [.. _chosen];
-        if (pattern is not null && !selection.Add(pattern)) selection.Remove(pattern);
-        _preview = await GroupCallAsync<Preview[]>("suggestions",
-            _groups.Where(g => g.Pattern.Length > 0).ToArray(),
-            _state!.Stashes.Select(s => new { s.CreationUrl }).ToArray(), selection.ToArray());
-        _chosen.Clear();
-        _chosen.UnionWith(_preview.Select(item => item.Pattern).Where(selection.Contains));
-    });
-
-    private Task ExportGroupsAsync() => RunGroupAsync(async () =>
-    {
-        await GroupCallAsync<object?>("downloadGroups");
-        _groupSuccess = new(Label("sitesDownload"));
-    });
-
-    private Task ReviewAsync(ElementReference file) => RunGroupAsync(async () =>
-    {
-        _review = await GroupCallAsync<Review?>("reviewSettings", file);
-        if (_review?.Error is { } error)
+        internal void EditGroup(Group? group = null, bool inline = false)
         {
-            _groupError = error switch
+            RemovingGroup = null;
+            GroupId = group?.Id ?? "";
+            Pattern = group?.Pattern ?? "";
+            Alias = group?.Alias ?? "";
+            PoolId = group?.PoolId ?? "";
+            Inline = inline ? group?.Id : null;
+            GroupError = null;
+            if (inline) GroupFocus = "group-inline";
+        }
+
+        private async Task<T> GroupCallAsync<T>(string method, params object?[] parameters)
+        {
+            try
             {
-                "groupFileNewer" => Label("groupFileNewer"),
-                "groupInvalid" when _review.Location is { Length: > 0 } path => Format("groupFileInvalidAt", path),
-                "groupInvalid" => Label("groupFileInvalid"),
-                _ => Format("poolDuplicate", error)
-            };
-            _review = null;
+                if (panel._module is not { } module) throw new JSException("Sidebar closed");
+                return await module.InvokeAsync<T>(method, parameters);
+            }
+            catch (JSException)
+            {
+                GroupSuccess = null;
+                throw;
+            }
         }
-    });
 
-    private Task ImportAsync() => RunGroupAsync(async () =>
-    {
-        var review = await GroupCallAsync<Review?>("importSettings");
-        if (review is not null)
+        internal async Task RunGroupAsync(Func<Task> action, bool workspace = false)
         {
-            _review = review;
-            _groupError = Label("poolChanged");
-            return;
+            if (panel._module is null || SavingGroup || panel._edit is not null) return;
+            WorkspaceGroupAction = workspace;
+            SavingGroup = true;
+            GroupSuccess = null;
+            GroupError = null;
+            try
+            {
+                await action();
+            }
+            catch (JSException)
+            {
+                panel.Toasts.Show(panel.Label("stashFailed"), alert: true);
+            }
+            finally
+            {
+                SavingGroup = false;
+                // The settings component initiated this event. Refresh the parent language selector too.
+                panel.StateHasChanged();
+            }
         }
-        if (_review?.Notices is { Length: > 0 } notices) _poolNotices = notices;
-        _review = null;
-        _preview = null;
-        EditGroup();
-        await RefreshStashes();
-        _groupSuccess = new(Label("groupImported"));
-    });
 
-    private Task ChooseGroupAsync(Group group)
-    {
-        if (_mode != "all") return ChangeGroupAsync("select", group.Id);
-        return RunGroupAsync(() => GroupCallAsync<object?>("focusGroup", "section-" + group.Id, true), workspace: true);
-    }
+        internal Task ChangeGroupAsync(string action, string id) => RunGroupAsync(async () =>
+        {
+            var failure = await GroupCallAsync<Failure?>("changeGroup", new
+            {
+                action,
+                id,
+                pattern = Pattern,
+                alias = Alias,
+                patterns = Chosen.ToArray(),
+                poolId = PoolId,
+                marker = Marker
+            });
+            if (failure is not null)
+            {
+                GroupError = panel.Format(failure.Key, failure.Conflict);
+                return;
+            }
+            if (action is "save" or "remove" or "create")
+            {
+                if (Inline is not null) GroupFocus = "group-" + Inline;
+                EditGroup();
+                Preview = null;
+                Chosen.Clear();
+            }
+            await panel.RefreshStashes();
+        }, workspace: action == "select" || Inline is not null);
 
-    private async Task NavigateGroupAsync(KeyboardEventArgs args, Group group)
-    {
-        if (args.Key == "F2" && group.Pattern.Length > 0)
+        internal Task PreviewAsync(string? pattern = null) => RunGroupAsync(async () =>
         {
-            EditGroup(group, true);
-            return;
-        }
-        if (_mode == "all") return;
-        var index = Array.FindIndex(_sections, s => s.Group.Id == group.Id);
-        var vertical = _mode == "vertical-tabs";
-        var next = args.Key switch
-        {
-            "Home" => 0,
-            "End" => _sections.Length - 1,
-            "ArrowUp" when vertical => index - 1,
-            "ArrowDown" when vertical => index + 1,
-            "ArrowLeft" when !vertical => index - 1,
-            "ArrowRight" when !vertical => index + 1,
-            _ => -1
-        };
-        if (next < 0 || next >= _sections.Length) return;
-        _groupFocus = "group-" + _sections[next].Group.Id;
-        await ChooseGroupAsync(_sections[next].Group);
-    }
+            HashSet<string> selection = pattern is null ? [] : [.. Chosen];
+            if (pattern is not null && !selection.Add(pattern)) selection.Remove(pattern);
+            Preview = await GroupCallAsync<PreviewRow[]>("suggestions",
+                Groups.Where(g => g.Pattern.Length > 0).ToArray(),
+                panel._state!.Stashes.Select(s => new { s.CreationUrl }).ToArray(), selection.ToArray());
+            Chosen.Clear();
+            Chosen.UnionWith(Preview.Select(item => item.Pattern).Where(selection.Contains));
+        });
 
-    private async Task AliasKeyAsync(KeyboardEventArgs args)
-    {
-        if (args.Key == "Enter") await ChangeGroupAsync("save", _groupId);
-        if (args.Key == "Escape")
+        internal Task ExportGroupsAsync() => RunGroupAsync(async () =>
         {
-            _groupFocus = "group-" + _inline;
+            await GroupCallAsync<object?>("downloadGroups");
+            GroupSuccess = new(panel.Label("sitesDownload"));
+        });
+
+        internal Task ReviewAsync(ElementReference file) => RunGroupAsync(async () =>
+        {
+            Review = await GroupCallAsync<ImportData?>("reviewSettings", file);
+            if (Review?.Error is { } error)
+            {
+                GroupError = error switch
+                {
+                    "groupFileNewer" => panel.Label("groupFileNewer"),
+                    "groupInvalid" when Review.Location is { Length: > 0 } path =>
+                        panel.Format("groupFileInvalidAt", path),
+                    "groupInvalid" => panel.Label("groupFileInvalid"),
+                    _ => panel.Format("poolDuplicate", error)
+                };
+                Review = null;
+            }
+        });
+
+        internal Task ImportAsync() => RunGroupAsync(async () =>
+        {
+            var review = await GroupCallAsync<ImportData?>("importSettings");
+            if (review is not null)
+            {
+                Review = review;
+                GroupError = panel.Label("poolChanged");
+                return;
+            }
+            if (Review?.Notices is { Length: > 0 } notices) PoolNotices = notices;
+            Review = null;
+            Preview = null;
             EditGroup();
+            await panel.RefreshStashes();
+            GroupSuccess = new(panel.Label("groupImported"));
+        });
+
+        internal Task ChooseGroupAsync(Group group)
+        {
+            if (Mode != "all") return ChangeGroupAsync("select", group.Id);
+            return RunGroupAsync(() => GroupCallAsync<object?>("focusGroup", "section-" + group.Id, true),
+                workspace: true);
+        }
+
+        internal async Task NavigateGroupAsync(KeyboardEventArgs args, Group group)
+        {
+            if (args.Key == "F2" && group.Pattern.Length > 0)
+            {
+                EditGroup(group, true);
+                return;
+            }
+            if (Mode == "all") return;
+            var index = Array.FindIndex(Sections, s => s.Group.Id == group.Id);
+            var vertical = Mode == "vertical-tabs";
+            var next = args.Key switch
+            {
+                "Home" => 0,
+                "End" => Sections.Length - 1,
+                "ArrowUp" when vertical => index - 1,
+                "ArrowDown" when vertical => index + 1,
+                "ArrowLeft" when !vertical => index - 1,
+                "ArrowRight" when !vertical => index + 1,
+                _ => -1
+            };
+            if (next < 0 || next >= Sections.Length) return;
+            GroupFocus = "group-" + Sections[next].Group.Id;
+            await ChooseGroupAsync(Sections[next].Group);
+        }
+
+        internal async Task AliasKeyAsync(KeyboardEventArgs args)
+        {
+            if (args.Key == "Enter") await ChangeGroupAsync("save", GroupId);
+            if (args.Key == "Escape")
+            {
+                GroupFocus = "group-" + Inline;
+                EditGroup();
+            }
         }
     }
 }

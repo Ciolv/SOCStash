@@ -274,9 +274,15 @@ it.each([
     const detector = Reflect.get(globalThis, "socstashDetection");
     const [candidate] = detector.detectCandidates();
     expect(candidate.rawType).toBe("IP address");
-    expect(detector.selectionType(candidate.value, "007")).toBe("IP address");
-    expect(detector.selectionType(candidate.value, "07")).toBeUndefined();
-    expect(detector.selectionType(candidate.label, "event.id")).toBeUndefined();
+    expect(detector.selectionInfo(candidate.value, "007")?.rawType).toBe(
+      "IP address",
+    );
+    expect(
+      detector.selectionInfo(candidate.value, "07")?.rawType,
+    ).toBeUndefined();
+    expect(
+      detector.selectionInfo(candidate.label, "event.id")?.rawType,
+    ).toBeUndefined();
   },
 );
 
@@ -418,7 +424,7 @@ it.each([
   const field = document.querySelector(
     '[data-test-subj="event-field-event.id"]',
   );
-  expect(detector.selectionType(field, "007")).toBe("Number");
+  expect(detector.selectionInfo(field, "007")?.rawType).toBe("Number");
 });
 
 it.each([
@@ -464,4 +470,127 @@ it("ignores other case tables and drops the alert grid after same-document navig
   expect(pairs()).toEqual([["Rule", "Demo"]]);
   history.pushState(null, "", casePath + "#?tabId=attachments");
   expect(pairs()).toEqual([]);
+});
+
+const alertField = (name: string, value: string) =>
+  alertRow("").replaceAll("event.id", name).replace("007", value);
+const visibleAlert =
+  "<table>" +
+  alertField("_id", "web-a") +
+  alertField("_index", "alerts-1") +
+  alertField("kibana.alert.rule.name", "Failed login") +
+  alertField("host.name", "web-01") +
+  alertField("user.name", "alice") +
+  alertField("@timestamp", "2026-01-02T03:04:05Z") +
+  "</table>";
+
+function sources() {
+  const detector = Reflect.get(globalThis, "socstashDetection");
+  const items = detector.detectCandidates();
+  const map = detector.alertSources(items);
+  return items.map((item: { text: string }) => [item.text, map.get(item)]);
+}
+
+it.each([attachments, casePath, "/s/demo/app/security/alerts"])(
+  "uses only the selected alert's visible fields on %s",
+  (path) => {
+    history.replaceState(null, "", path);
+    document.body.innerHTML =
+      visibleAlert + '<label>comment<input value="Other"></label>';
+    const expected = {
+      id: "web-a",
+      index: "alerts-1",
+      rule: "Failed login",
+      host: "web-01",
+      user: "alice",
+      timestamp: "2026-01-02T03:04:05Z",
+      detail: true,
+    };
+    expect(sources()).toContainEqual(["alice", expected]);
+    expect(sources()).toContainEqual(["Other", undefined]);
+    const detector = Reflect.get(globalThis, "socstashDetection");
+    const field = document.querySelector(
+      '[data-test-subj="event-field-user.name"]',
+    );
+    expect(detector.selectionInfo(field, "ali").source).toEqual(expected);
+    expect(
+      detector.selectionInfo(field.closest("table"), "mixed"),
+    ).toBeUndefined();
+  },
+);
+
+it("never guesses between conflicting IDs, detail tables or hidden fields", () => {
+  history.replaceState(null, "", attachments);
+  document.body.innerHTML = visibleAlert.replace(
+    "</table>",
+    alertField("_id", "db-b") + "</table>",
+  );
+  expect(sources()).toContainEqual(["alice", undefined]);
+  document.body.innerHTML =
+    visibleAlert + visibleAlert.replace("web-a", "db-b");
+  expect(sources()).toContainEqual(["alice", undefined]);
+  document.body.innerHTML = visibleAlert.replace("<tr>", "<tr hidden>");
+  expect(sources()).toContainEqual([
+    "alice",
+    expect.objectContaining({ id: "", detail: true }),
+  ]);
+});
+
+it("uses the matching row only and ignores Discover IDs", () => {
+  history.replaceState(null, "", attachments);
+  const fields = (id: string) =>
+    cell.replace(
+      "</span></div></div>",
+      "</span></div>" +
+        '<div role="gridcell" data-gridcell-column-id="_id"><div data-datagrid-cellcontent="true">' +
+        id +
+        "</div></div></div>",
+    );
+  const body = grid(
+    header +
+      header.replace("kibana.alert.rule.name", "_id").replace("Rule", "_id") +
+      fields("first") +
+      fields("second").replace("Demo", "Other"),
+  );
+  document.body.innerHTML =
+    '<div data-test-subj="case-view-alerts">' + body + "</div>" + visibleAlert;
+  expect(sources()).toContainEqual([
+    "Demo",
+    expect.objectContaining({ id: "first", rule: "Demo" }),
+  ]);
+  expect(sources()).toContainEqual([
+    "Other",
+    expect.objectContaining({ id: "second", rule: "Other" }),
+  ]);
+  history.replaceState(null, "", "/app/discover");
+  expect(sources()).toContainEqual(["Demo", undefined]);
+});
+
+it("takes metadata from the owning visible flyout only", () => {
+  history.replaceState(null, "", attachments);
+  const title =
+    '<span data-test-subj="securitySolutionFlyoutAlertTitleText">Verified</span>';
+  const when =
+    '<time data-test-subj="securitySolutionFlyoutHeaderTimestamp" datetime="2026-03-04T05:06:07Z">an hour ago</time>';
+  const table = "<table>" + alertRow("") + "</table>";
+  document.body.innerHTML =
+    '<div role="dialog">' + title + when + table + "</div>";
+  expect(sources()).toContainEqual([
+    "007",
+    expect.objectContaining({
+      id: "",
+      rule: "Verified",
+      timestamp: "2026-03-04T05:06:07Z",
+    }),
+  ]);
+  document.body.innerHTML =
+    title +
+    '<div role="dialog">' +
+    title.replace("<span", "<span hidden") +
+    table +
+    "</div>";
+  expect(sources()).toContainEqual([
+    "007",
+    expect.objectContaining({ rule: undefined }),
+  ]);
 });

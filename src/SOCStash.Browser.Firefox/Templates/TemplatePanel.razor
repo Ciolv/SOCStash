@@ -235,7 +235,9 @@
                                     <option value="">@L("tplChoose")</option>
                                     @foreach (var pair in part.Matches)
                                     {
-                                        <option value="@pair.Seq">@pair.Value</option>
+                                        <option value="@pair.Seq">
+                                            @EvidenceContext.QueryChoice(Active, pair, L)
+                                        </option>
                                     }
                                 </select>
                             </label>

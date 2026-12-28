@@ -22,7 +22,7 @@ public partial class StashPanel
         CopyPairAsync(stashId, sequence, (key, value), target);
 
     [JSInvokable]
-    public async Task RunFieldAction(Guid stashId, int sequence, string action)
+    public async Task RunFieldAction(Guid stashId, int sequence, string action, Guid? section = null)
     {
         if (action is "edit-key" or "edit-value" && _edit is not null && !await FinishInterruptionAsync()) return;
         if (_busy || (_state?.ActiveId != stashId && _inspectedStash != stashId) ||
@@ -31,14 +31,17 @@ public partial class StashPanel
 
         switch (action)
         {
-            case "delete":
+            case "delete" or "delete-all":
                 await DeletePairAsync(stashId, pair);
                 break;
             case "edit-key" or "edit-value":
-                await BeginEdit(stash, pair, action == "edit-key");
+                await BeginEdit(stash, pair, action == "edit-key", section);
                 break;
             case "key" or "value" or "pair":
                 await CopyPairAsync(stashId, sequence, (pair.Key, pair.Value), action);
+                break;
+            default:
+                await Sections.OrganizePairAsync(stash, pair, action, section);
                 break;
         }
         StateHasChanged();

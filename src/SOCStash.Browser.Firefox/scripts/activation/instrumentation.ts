@@ -12,10 +12,14 @@
   const label = (key: string) => browser.i18n.getMessage(key);
   let modifierLatched = false;
   let dismiss: (() => void) | undefined;
+  type AlertSource = import("../stashes/store.js").AlertSource;
   type Draft = {
     value: string;
     rect: DOMRect;
-    declaration: ReturnType<typeof typeFor>;
+    declaration: ReturnType<typeof typeFor> & {
+      source?: AlertSource;
+      sourceUrl?: string;
+    };
     key: string;
   };
   let snapshot: (() => Draft | undefined) | undefined;
@@ -38,7 +42,11 @@
       includeRoot: (tree: ShadowRoot) => boolean,
       requireUncovered?: boolean,
     ): Candidate[];
-    selectionType(element: Element, text: string): string | undefined;
+    selectionInfo(
+      element: Element,
+      text: string,
+    ): { rawType?: string; source?: AlertSource } | undefined;
+    alertSources(items: Candidate[]): Map<Candidate, AlertSource>;
     shownValue(element: HTMLElement): string;
     validKey(key: string): boolean;
   };
@@ -288,41 +296,6 @@
   let clearFields: (() => void) | undefined;
   let refreshFields: (() => void) | undefined;
 
-  function alertField(item: Candidate) {
-    if (
-      /^(?:kibana\.alert\.rule\.name|alert\.name|alert name)$/iu.test(
-        item.displayKey,
-      )
-    )
-      return true;
-    if (
-      !item.profile ||
-      !/\/app\/security\/(?:alerts|cases|timelines)(?:\/|$)/u.test(
-        location.pathname,
-      )
-    )
-      return false;
-    return /^(?:rule|rule name|rule\.name)$/iu.test(item.displayKey);
-  }
-
-  function rowAlerts(items: Candidate[]) {
-    const rows = new Map<Element, string | undefined>();
-    const names = new Set<string>();
-    for (const item of items) {
-      if (!alertField(item) || item.text.length > 256) continue;
-      names.add(item.text);
-      const row = item.value.closest('tr,[role="row"]');
-      if (row) rows.set(row, rows.has(row) ? undefined : item.text);
-    }
-    return {
-      names: [...names],
-      forField(item: Candidate) {
-        const row = item.value.closest('tr,[role="row"]');
-        return row ? rows.get(row) : undefined;
-      },
-    };
-  }
-
   function monitorFields(signal: AbortSignal) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let revision = 0;
@@ -363,7 +336,7 @@
         true,
       );
       const { automatic, token } = plan;
-      const alerts = rowAlerts(visibleFields);
+      const sources = detector.alertSources(visibleFields);
       const fields: NonNullable<
         import("../capture/insights.js").Observation["fields"]
       > = [];
@@ -371,21 +344,20 @@
         if (automatic.includes(item.displayKey) && item.text.length <= 8192) {
           fields.push({
             key: item.displayKey,
-            alert: alerts.forField(item),
+            source: sources.get(item),
             value: item.text,
             pageTitle: document.title,
             ...typeFor(item.value, item.rawType),
           });
         }
       }
-      if ((!fields.length && !alerts.names.length) || !visible()) return;
+      if (!fields.length || !visible()) return;
       const url = location.href;
       try {
         const saved = (await browser.runtime.sendMessage({
           type: "observe-fields",
           url,
           token,
-          alerts: alerts.names,
           fields,
         })) as Plan | undefined;
         if (saved?.added && visible() && location.href === url)
@@ -649,7 +621,7 @@
     }
     const draft = {
       key: current.key,
-      alert: rowAlerts(live).forField(current),
+      source: detector?.alertSources(live).get(current),
       value: current.text,
       sourceUrl: location.href,
       pageTitle: document.title,
@@ -885,20 +857,26 @@
           )
           .join("")
       : selection.toString();
+    const info =
+      ranges.length === 1 && element
+        ? detector?.selectionInfo(element, text)
+        : undefined;
     return {
       text,
       rect: first.getBoundingClientRect(),
-      declaration: typeFor(
-        // Kibana Summary lists use data-type="inline" for layout, never for a field declaration.
-        ranges.length === 1
-          ? (element?.closest(
-              '[data-type]:not(dl[data-test-subj="discoverCellDescriptionList"][data-type="inline"])',
-            ) ?? null)
-          : null,
-        ranges.length === 1 && element
-          ? detector?.selectionType(element, text)
-          : undefined,
-      ),
+      declaration: {
+        source: info?.source,
+        sourceUrl: location.href,
+        ...typeFor(
+          // Kibana Summary lists use data-type="inline" for layout, never for a field declaration.
+          ranges.length === 1
+            ? (element?.closest(
+                '[data-type]:not(dl[data-test-subj="discoverCellDescriptionList"][data-type="inline"])',
+              ) ?? null)
+            : null,
+          info?.rawType,
+        ),
+      },
     };
   }
 
@@ -1251,7 +1229,7 @@
   function renderPrompt(
     value: string,
     rect: DOMRect,
-    declaration: ReturnType<typeof typeFor>,
+    declaration: Draft["declaration"],
     initialKey = "",
   ) {
     const focus = focusedElement();
@@ -1391,8 +1369,8 @@
       const draft = {
         key: trimmedKey,
         value,
-        ...declaration,
         sourceUrl: location.href,
+        ...declaration,
         pageTitle: document.title,
       };
       void browser.runtime
