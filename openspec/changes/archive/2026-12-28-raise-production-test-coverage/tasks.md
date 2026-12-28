@@ -31,9 +31,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 - [x] 3.1 Run TypeScript format and lint checks, Vitest with coverage, the .NET suite including ArchUnitNET,
   and the regular Firefox workflows. Verify all pass and the ordinary build contains no coverage instrumentation.
-- [ ] 3.2 Use SonarQube MCP to query overall `coverage` for a full analysis of the implementation revision. Sum the
-  paginated coverable and uncovered line and condition counts outside `tests/`. Record the analyzed revision,
-  baseline, and final counts. Confirm at least 80% without rounding up or broadening production exclusions.
+- 3.2 **Waived on 2026-12-28.** The maintainer waived the hosted SonarQube check for this archive.
+  The planned check would have verified the implementation revision and at least 80% overall coverage
+  from production line and condition counts outside `tests/`.
 
 ## Verification evidence
 
@@ -41,5 +41,4 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - A disposable SonarQube 26.12 instance measured the uncommitted implementation based on `371198c` at 86.8%.
   It counted 1,674 of 1,881 lines and 501 of 626 conditions. The scanner imported both LCOV and .NET XML.
   The file-level totals matched the project totals without any test or generated source files.
-- The local result exceeded 80%, so task 2.4 did not require extra tests. The SonarQube Cloud check remains
-  pending until the implementation has a full analysis on the hosted project.
+- The local result exceeded 80%, so task 2.4 did not require extra tests.
