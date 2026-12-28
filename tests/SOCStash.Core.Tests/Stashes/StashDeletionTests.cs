@@ -14,6 +14,57 @@ public sealed class StashDeletionTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    [Fact]
+    public void DeletingTheFirstStashDoesNotFillAnInteriorGap()
+    {
+        var commands = new StashCommands(new Clock());
+        var three = commands.Create(commands.Create(commands.Create(null)));
+        var remaining = commands.DeleteStash(three, three.Stashes[0].Id, new(null, false, [], false)).State;
+
+        var created = commands.Create(remaining).Stashes[^1];
+        Assert.Equal(4, created.Number);
+        Assert.Equal(4, created.FallbackNumber ?? created.Number);
+    }
+
+    [Fact]
+    public void DeletingTheHighestTwoStashesReusesTheirLabelsInOrder()
+    {
+        var commands = new StashCommands(new Clock());
+        var three = commands.Create(commands.Create(commands.Create(null)));
+        var remaining = commands.DeleteStash(three, three.Stashes[1].Id, new(null, false, [], false)).State;
+        var next = commands.DeleteStash(remaining, remaining.ActiveId, new(null, false, [], true)).State;
+
+        Assert.Equal(4, next.Stashes[^1].Number);
+        Assert.Equal(2, next.Stashes[^1].FallbackNumber);
+        var following = commands.Create(next).Stashes[^1];
+        Assert.Equal(5, following.Number);
+        Assert.Equal(3, following.FallbackNumber);
+    }
+
+    [Fact]
+    public void ExpiringAllStashesRestartsLabelsWithoutRevivingAnUndoTarget()
+    {
+        var clock = new Clock();
+        var commands = new StashCommands(clock);
+        var first = commands.Append(null, new("field", "original", "", "")).State!;
+        var pair = first.Stashes[0].Pairs[0];
+        var state = commands.DeletePair(first, first.ActiveId, pair).State;
+        for (var i = 2; i <= 15; i++) state = commands.Create(state);
+        clock.Now = clock.Now.AddHours(1);
+        state = commands.Append(commands.Create(state), new("field", "value", "", "")).State!;
+        clock.Now = clock.Now.AddHours(3);
+        state = commands.PruneExpired(state, 180)!;
+        Assert.Equal(16, Assert.Single(state.Stashes).Number);
+
+        clock.Now = clock.Now.AddMinutes(1);
+        var replacement = commands.Read(commands.PruneExpired(state, 180));
+        var active = Assert.Single(replacement.Stashes);
+        Assert.Equal(17, active.Number);
+        Assert.Equal(1, active.FallbackNumber);
+        Assert.NotEqual(first.ActiveId, active.Id);
+        Assert.Equal(EditStatus.Conflict, commands.RestorePair(replacement, first.ActiveId, pair).Status);
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]

@@ -491,6 +491,7 @@ test("whole-stash deletion is atomic and never retargets a stale confirmation", 
       {
         id: result.afterCapture.activeId,
         number: 2,
+        fallbackNumber: 1,
         pairs: [{ key: "after-delete" }],
       },
     ],
@@ -501,7 +502,14 @@ test("whole-stash deletion is atomic and never retargets a stale confirmation", 
   });
   expect(result.finalState).toMatchObject({
     lastIssuedNumber: 3,
-    stashes: [{ id: result.finalState.activeId, number: 3, pairs: [] }],
+    stashes: [
+      {
+        id: result.finalState.activeId,
+        number: 3,
+        fallbackNumber: 1,
+        pairs: [],
+      },
+    ],
   });
 });
 

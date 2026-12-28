@@ -74,6 +74,11 @@ Choose **Undo** before the notification disappears to restore it.
 Choose the ellipsis beside **New stash** or beside a stash in the switcher.
 Choose **Rename**, enter a name and press Enter. Escape cancels.
 
+Every stash keeps a number even when you give it a name. A new stash takes the next number above
+the highest remaining one, skipping labels already used as names. For example, if you delete Stash 1
+and keep Stashes 2 and 3, the next is Stash 4. If only Stash 1 remains, the next is Stash 2.
+When every stash expires or you delete the last one, the empty replacement starts at Stash 1.
+
 ![The active stash menu gives access to Rename, Pin and deletion actions](../images/user/menu.png)
 
 **Clear all pairs** leaves the investigation intact. **Delete stash** removes the entire investigation.

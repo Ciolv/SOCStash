@@ -62,7 +62,7 @@ public sealed partial class StashPanelTests
         Assert.Contains("Stash 1 and all its pairs (1)", panel.Find("dialog").TextContent, StringComparison.Ordinal);
 
         var saved = status == "Saved";
-        var current = saved ? new StashState(Second.Id, [Second]) : original;
+        var current = saved ? new StashState(Second.Id, [Second with { FallbackNumber = 1 }]) : original;
         read.SetResult(new(current, false));
         deletion.SetResult(new(current, saved, status));
         await panel.Find("dialog .destructive-action").ClickAsync();
@@ -72,7 +72,7 @@ public sealed partial class StashPanelTests
         Assert.Equal(new StashDeletion(owner.Name, owner.Pinned, owner.Pairs, true,
             owner.CreationUrl, owner.CreationUrlSource, owner.NoteVersion, owner.Bookmarks), command[1]);
         Assert.Empty(panel.FindAll("dialog, .undo-toast"));
-        Assert.Equal(saved ? "Created and activated Stash 2" : "", panel.Find("[role=status]").TextContent);
+        Assert.Equal(saved ? "Created and activated Stash 1" : "", panel.Find("[role=status]").TextContent);
         Assert.Equal(status switch
         {
             "Saved" => "",

@@ -37,6 +37,10 @@ public sealed class StashCommands(TimeProvider clock)
         ? state.LastIssuedNumber
         : state?.Stashes.Select(stash => stash.Number).DefaultIfEmpty().Max() ?? 0;
 
+    // A named stash keeps its fallback so clearing its name cannot take another stash's label.
+    private static int HighestFallback(IEnumerable<Stash> stashes) =>
+        stashes.Select(stash => stash.FallbackNumber ?? stash.Number).DefaultIfEmpty().Max();
+
     public static StashState ResolveLabels(StashState state, string format)
     {
         var names = state.Stashes.Select(stash => stash.Name).OfType<string>().ToHashSet(StringComparer.Ordinal);
@@ -45,7 +49,7 @@ public sealed class StashCommands(TimeProvider clock)
         string Label(int number) => format.Replace("{0}", number.ToString(CultureInfo.InvariantCulture),
             StringComparison.Ordinal);
 
-        var last = LastIssuedNumber(state);
+        var last = HighestFallback(state.Stashes);
         Stash[]? updated = null;
         for (var index = 0; index < state.Stashes.Count; index++)
         {
@@ -57,7 +61,7 @@ public sealed class StashCommands(TimeProvider clock)
             updated[index] = stash with { FallbackNumber = last };
         }
 
-        return updated is null ? state : state with { Stashes = updated, LastIssuedNumber = last };
+        return updated is null ? state : state with { Stashes = updated };
     }
 
     public StashState Create(StashState? state) => CreateNew(state, null);
@@ -87,9 +91,11 @@ public sealed class StashCommands(TimeProvider clock)
     {
         var existing = state?.Stashes ?? [];
         var number = checked(LastIssuedNumber(state) + 1);
+        var fallback = checked(HighestFallback(existing) + 1);
         var now = clock.GetUtcNow();
         var stash = new Stash(Guid.NewGuid(), number, now, [],
-            CreationUrl: url, CreationUrlSource: url is null ? null : "observed", CreatedAt: now);
+            CreationUrl: url, CreationUrlSource: url is null ? null : "observed",
+            FallbackNumber: fallback == number ? null : fallback, CreatedAt: now);
         return new StashState(stash.Id, [.. existing, stash], number) { Insights = state?.Insights };
     }
 

@@ -27,13 +27,15 @@ public sealed class StashRenameTests
         var resolved = StashCommands.ResolveLabels(state, "Case {0}");
         Assert.Equal(first.Stashes[0] with { FallbackNumber = 6 }, resolved.Stashes[0]);
         Assert.Equal(state.Stashes.Skip(1), resolved.Stashes.Skip(1));
-        Assert.Equal(6, resolved.LastIssuedNumber);
+        Assert.Equal(4, resolved.LastIssuedNumber);
         Assert.Same(resolved, StashCommands.ResolveLabels(resolved, "Case {0}"));
 
         var cleared = commands.Rename(resolved, resolved.Stashes[1].Id, "Case 1", "").State!;
         cleared = commands.Rename(cleared, cleared.Stashes[2].Id, "Case 1", "").State!;
         Assert.Same(cleared, StashCommands.ResolveLabels(cleared, "Case {0}"));
-        Assert.Equal(7, commands.Create(cleared).Stashes[^1].Number);
+        var next = commands.Create(cleared).Stashes[^1];
+        Assert.Equal(5, next.Number);
+        Assert.Equal(7, next.FallbackNumber);
     }
 
     [Fact]

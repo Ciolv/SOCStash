@@ -877,9 +877,11 @@ attention stays on the page content.
 
 1. **Optional name.** `name` MUST be optional. Creation MUST NOT prompt for it (`STASH-04 §3`); the
    stash MUST be usable while unnamed.
-2. **Derived label.** An unnamed stash MUST be displayed with a derived label `Stash N`, where N comes
-   from a monotonic creation counter that is never reset and never reused. The derived label MUST be
-   unique among all stashes at any time.
+2. **Derived label.** Each new stash MUST reserve a localized fallback `Stash N`. Start at one above
+   the highest fallback number among surviving stashes, including named stashes, or 1 if none survive.
+   Apply this rule after deletion and expiry, including automatic replacement. If a custom name occupies
+   a fallback label, the unnamed stash MUST take the next free label above all current fallback numbers.
+   Removing a stash MUST NOT renumber survivors. The internal creation counter MUST remain monotonic.
 3. **Rename triggers.** Renaming MUST be possible by double-clicking the stash's label in the list,
    and by an explicit control on the stash's entry. Double-click on the label is used consistently
    with in-place field editing (`CAP-06 §1`) and with group alias editing (`GRP-04 §8`).
@@ -908,7 +910,7 @@ stable derived label keeps unnamed stashes distinguishable without inventing ide
 | Parameter          | Default                                                    | Reason                                                                      |
 | ------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Name required      | no                                                         | Naming mid-triage is friction                                               |
-| Derived label      | `Stash N`, monotonic, never reused                         | Unique and short; no ambiguity when several are unnamed                     |
+| Derived label      | `Stash N`, above the highest surviving fallback            | Stable surviving labels and short numbers after expiry                      |
 | Rename trigger     | double-click on the label, or the entry's explicit control | Consistent with field editing, and discoverable without knowing the gesture |
 | Rename editor keys | `Enter` saves and exits; `Esc` reverts and exits           | Same keys as `CAP-06 §9`                                                    |
 | Name length        | 1–64 chars                                                 | Fits the list column without truncation games                               |

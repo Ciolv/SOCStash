@@ -15,7 +15,7 @@ public sealed class StashDispatchTests
 #pragma warning disable CA1416
         const string id = "4ac6718c-3161-4429-871b-707498727acb";
         var legacy = $$"""
-            {"activeId":"{{id}}","stashes":[{"id":"{{id}}","number":1,"name":"Fall 2",
+            {"activeId":"{{id}}","lastIssuedNumber":15,"stashes":[{"id":"{{id}}","number":1,"name":"Fall 2",
             "lastActivityAt":"{{DateTimeOffset.UtcNow:O}}","pairs":[]}]}
             """;
         using var created = JsonDocument.Parse(StashDispatch.Apply(legacy, """
@@ -97,6 +97,7 @@ public sealed class StashDispatchTests
         using var next = JsonDocument.Parse(StashDispatch.Apply(afterCapture.GetRawText(), """
             {"type":"stash-create"}
             """));
+        Assert.Equal(8, next.RootElement.GetProperty("stashNumber").GetInt32());
         Assert.Equal(9, next.RootElement.GetProperty("state").GetProperty("stashes")[1].GetProperty("number")
             .GetInt32());
 #pragma warning restore CA1416
@@ -220,6 +221,8 @@ public sealed class StashDispatchTests
         Assert.NotEqual(id, state.GetProperty("activeId").GetString());
         Assert.Equal(state.GetProperty("activeId").GetString(), replacement.GetProperty("id").GetString());
         Assert.Equal(8, replacement.GetProperty("number").GetInt32());
+        Assert.Equal(1, replacement.GetProperty("fallbackNumber").GetInt32());
+        if (pairCount == 1) Assert.Equal(1, reply.GetProperty("stashNumber").GetInt32());
         Assert.Equal(pairCount, replacement.GetProperty("pairs").GetArrayLength());
 #pragma warning restore CA1416
     }

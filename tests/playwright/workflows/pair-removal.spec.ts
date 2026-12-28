@@ -601,7 +601,7 @@ test("whole-stash confirmation preserves a real field draft until commit", async
   await dialog.getByRole("button", { name: "Delete stash" }).press("Enter");
   await expect(field).toHaveCount(0);
   await expect(sidebar.locator("#stash-switcher")).toHaveAccessibleName(
-    "Switch stash, active: Stash 2",
+    "Switch stash, active: Stash 1",
   );
 });
 
