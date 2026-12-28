@@ -343,6 +343,63 @@ const attachments = casePath + "/?tabId=attachments";
 const caseGrid =
   '<div data-test-subj="case-view-alerts">' + grid(header + cell) + "</div>";
 
+const automaticPairs = () => {
+  const detector = Reflect.get(globalThis, "socstashDetection");
+  return detector
+    .automaticFields(detector.detectCandidates())
+    .map(({ text }: { text: string }) => text);
+};
+
+it.each([attachments, casePath, "/s/team" + casePath + "?tabId=activity"])(
+  "limits automatic capture to the visible alert detail on %s",
+  (path) => {
+    history.replaceState(null, "", path);
+    const table = "<table>" + alertRow(icon("Number")) + "</table>";
+    document.body.innerHTML =
+      caseGrid + '<label>event.id<input value="generic"></label>';
+    expect(automaticPairs()).toEqual([]);
+    document.body.insertAdjacentHTML("beforeend", table);
+    expect(automaticPairs()).toEqual(["007"]);
+    document.body.insertAdjacentHTML("beforeend", table);
+    expect(automaticPairs()).toEqual([]);
+    document.querySelectorAll("table").forEach((item) => (item.hidden = true));
+    expect(automaticPairs()).toEqual([]);
+    expect(pairs()).toContainEqual(["event.id", "generic"]);
+  },
+);
+
+it("excludes a detail-like row nested in the case alerts grid", () => {
+  history.replaceState(null, "", attachments);
+  document.body.innerHTML = grid(
+    "<table>" + alertRow(icon("Number")) + "</table>",
+  );
+  expect(pairs()).toContainEqual(["event.id", "007"]);
+  expect(automaticPairs()).toEqual([]);
+});
+
+it("does not mistake the case route in a query or a similar route for Cases", () => {
+  document.body.innerHTML = '<label>event.id<input value="generic"></label>';
+  for (const path of [
+    "/app/security/cases-other",
+    "/app/security/alerts?return=" + casePath,
+  ]) {
+    history.replaceState(null, "", path);
+    expect(automaticPairs()).toEqual(["generic"]);
+  }
+});
+
+it.each([
+  "/app/security/cases",
+  casePath + "/other",
+  casePath + "?tabId=files",
+  attachments + "&tabId=activity",
+])("never automates generic case content on %s", (path) => {
+  history.replaceState(null, "", path);
+  document.body.innerHTML = '<label>event.id<input value="generic"></label>';
+  expect(pairs()).toContainEqual(["event.id", "generic"]);
+  expect(automaticPairs()).toEqual([]);
+});
+
 it.each([
   attachments,
   "/s/team" + casePath + "?timeline=closed&tabId=attachments#alerts",

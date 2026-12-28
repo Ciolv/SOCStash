@@ -99,6 +99,9 @@ be attributed to an arbitrary alert.
    Different Kibana cases and individual alert flyouts MUST remain separate. Recheck access and identity on write.
 2. Use STAT-02's ten ranked names plus explicit automatic names, subject to exclusions. Highlight-only overrides do
    not imply automatic capture. Observe visible candidates at authorization and after scrolling or content changes.
+   On Kibana Security Cases, only visible fields from a single open alert detail table qualify.
+   Ignore other case content, including the Alerts grid on Attachments. Keep STAT-04 alert names and
+   manual capture available.
 3. Append distinct pairs through the existing capture rules. Preserve existing pairs and allow new values per key.
    Remember removed and edited key-value combinations as stash-scoped digests so automation never restores them.
    Discard this memory with the stash. Manual capture remains available.

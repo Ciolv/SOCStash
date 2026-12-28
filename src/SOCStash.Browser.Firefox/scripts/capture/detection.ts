@@ -8,6 +8,7 @@
     priority: number;
     rawType?: string;
     profile?: boolean;
+    caseDetail?: HTMLTableElement;
     column?: boolean;
   };
 
@@ -241,6 +242,11 @@
     typeIcon:
       '[data-test-subj="securitySolutionFlyoutTableFieldNameCellIcon"] svg[role="img"]',
   };
+  const caseDetail = {
+    url: cases,
+    caseTabs: ["attachments", "activity"],
+    ...alertDetail,
+  };
   const resultGrid = {
     // Document grids have their own row labels, never use "Field" or "Value".
     container:
@@ -262,7 +268,7 @@
       value: '[data-gridcell-column-id="value"] .kbnDocViewer__value',
     })),
     ...security.map((url) => ({ url, ...alertDetail })),
-    { url: cases, caseTabs: ["attachments", "activity"], ...alertDetail },
+    caseDetail,
     ...kibana.map((url) => ({
       url,
       container: 'dl[data-test-subj="discoverCellDescriptionList"]',
@@ -490,6 +496,10 @@
       value,
       priority: -1,
       profile: true,
+      caseDetail:
+        rule === caseDetail
+          ? (container.closest("table") ?? undefined)
+          : undefined,
       rawType: iconType(label, rule, scan),
     };
   }
@@ -731,6 +741,18 @@
     return relations;
   }
 
+  // Case grids and generic fields stay available for manual capture and alert names.
+  // Only a single visible Security alert detail table identifies the alert under review.
+  function automaticFields(items: Candidate[]) {
+    if (!/\/app\/security\/cases(?:\/|$)/u.test(location.pathname))
+      return items;
+    const details = items.filter((item) => item.caseDetail);
+    const table = details[0]?.caseDetail;
+    if (!table || table.closest('[data-test-subj="euiDataGridBody"]'))
+      return [];
+    return details.every((item) => item.caseDetail === table) ? details : [];
+  }
+
   function detectCandidates(
     root: Document = document,
     rules: readonly Profile[] = profiles,
@@ -776,6 +798,7 @@
     globalThis as typeof globalThis & Record<string, unknown>
   ).socstashDetection = {
     resolveAssociations,
+    automaticFields,
     detectCandidates,
     shownValue,
     validKey,

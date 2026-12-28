@@ -31,6 +31,7 @@
     text: string;
   };
   type Detector = {
+    automaticFields(items: Candidate[]): Candidate[];
     detectCandidates(
       root: Document,
       rules: undefined,
@@ -366,7 +367,7 @@
       const fields: NonNullable<
         import("../capture/insights.js").Observation["fields"]
       > = [];
-      for (const item of visibleFields) {
+      for (const item of detector.automaticFields(visibleFields)) {
         if (automatic.includes(item.displayKey) && item.text.length <= 8192) {
           fields.push({
             key: item.displayKey,

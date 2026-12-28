@@ -20,6 +20,11 @@ the ten most frequently captured fields in this group and any names you explicit
 A notification reports the number added together. Editing or removing a pair prevents automatic recapture
 of its old value in this stash. You can still capture that pair manually.
 
+In a Kibana Security case, open an individual alert from **Attachments** or **Activity**.
+Automatic capture considers visible fields in that alert's detail table only. Close the detail to stop it.
+Use **Ctrl+click** or **Ctrl+Shift+Space** to capture an Alerts grid cell yourself.
+Visible rule names can still appear under **Alert names**.
+
 Hold **Ctrl** to see a dashed border around recommended fields. In **Ctrl+Shift+Space**, listen for
 **Recommended**. Highlighting a field explicitly does not automatically store it.
 
