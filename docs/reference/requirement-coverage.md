@@ -511,6 +511,11 @@ Evidence: [creation URL spec][url-spec], [archived Firefox ESR findings][stash-u
 | [GRP-01][resume-id]  | §1–14         | Partial         | Offer and activate one unambiguous record on managed sites |
 | [USE-01][use-01]     | §3, §6–9, §11 | Partial         | URL actions, live updates, and keyboard use at 196 px      |
 
+For STASH-04 §2, [case URL tests][stash-url-core-tests] and the
+[Firefox case workflow](../../tests/playwright/workflows/kibana-persistence.spec.ts) cover initial naming,
+fallback and reuse. The [shortcut tests](../../tests/vitest/stash-shortcut.test.ts) cover title changes
+during editor saves.
+
 The [settings review workflow](../../tests/playwright/workflows/settings-errors.spec.ts) and
 [validation tests](../../tests/vitest/settings-errors.test.ts) cover GRP-03 §11 and BIND-03 §8
 for rejection under CAP-01 §10. The settings file keeps its version 1 format. A newer version

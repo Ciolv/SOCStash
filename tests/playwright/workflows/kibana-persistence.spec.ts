@@ -104,9 +104,63 @@ async function installBackground(page: Page) {
         }),
       },
     });
+    Reflect.set(globalThis, "fromSidebar", (message: unknown) =>
+      receive(message, {
+        ...sender,
+        url: new URL("/index.html", location.origin).href,
+      }),
+    );
     await import("/js/activation/background.js");
   }, messages);
 }
+
+test("New stash names a verified case once and preserves the name on another case tab", async ({
+  page,
+}) => {
+  const root =
+    "/s/demo/app/security/cases/11111111-2222-4333-a444-555555555555";
+  await page.route("**/cases/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Web - 42 - Cases - Security - Kibana</title>",
+    }),
+  );
+  await page.goto(root + "?tabId=activity");
+  await installBackground(page);
+  const result = await page.evaluate(async () => {
+    const send = Reflect.get(globalThis, "fromSidebar");
+    Reflect.set(browser.tabs, "query", async () => [
+      { id: 1, windowId: 1, url: location.href, title: document.title },
+    ]);
+    const create = async () => {
+      const observation = await send({
+        type: "stash-url-observe",
+        windowId: 1,
+      });
+      return send({ type: "stash-url-create", observation });
+    };
+    const first = await create();
+    history.pushState(null, "", "?tabId=attachments");
+    document.title = "Renamed in Kibana - Cases - Security - Kibana";
+    const second = await create();
+    const { peekStoredState } = await import("/js/stashes/store.js");
+    return { first, second, saved: JSON.parse(await peekStoredState()) };
+  });
+  expect(result.first).toMatchObject({
+    status: "Created",
+    stashName: "Web - 42",
+  });
+  expect(result.second).toMatchObject({
+    status: "Reused",
+    stashName: "Web - 42",
+  });
+  expect(result.saved.stashes).toHaveLength(1);
+  expect(result.saved.stashes[0]).toMatchObject({
+    name: "Web - 42",
+    creationUrl: new URL(root, page.url()).href,
+  });
+  expect(JSON.stringify(result.saved)).not.toContain(" - Cases - ");
+});
 
 test("Kibana captures persist across navigation and supply typed values to all three query languages", async ({
   page,

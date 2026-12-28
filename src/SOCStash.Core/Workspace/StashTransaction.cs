@@ -72,7 +72,7 @@ public sealed class StashTransaction(TimeProvider clock)
             "stash-sweep" => new(state),
             "stash-read" => new(state ?? _commands.Create(null), Initialized: state is null),
             "stash-peek" => new(state ?? new StashState(Guid.Empty, [])),
-            "stash-create" => Create(state, command.CreationUrl),
+            "stash-create" => Create(state, command),
             "stash-language" => state is not null && command.Language?.Apply(state, command.Id) is { } updated
                 ? new(updated, "Saved")
                 : new(state, "Conflict"),
@@ -127,9 +127,9 @@ public sealed class StashTransaction(TimeProvider clock)
         }), "Saved");
     }
 
-    private StashReply Create(StashState? state, string? url)
+    private StashReply Create(StashState? state, StashRequest command)
     {
-        var (next, stash, reused) = _commands.CreateOrSelect(state, url);
+        var (next, stash, reused) = _commands.CreateOrSelect(state, command.CreationUrl, command.TabTitle);
         return new(next, reused ? "Reused" : "Created", stash.Number, StashName: stash.Name);
     }
 

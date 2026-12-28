@@ -37,6 +37,11 @@ For **Kibana Security Cases**, the saved link ends at the case ID. Creating a st
 and then choosing **New stash** on **Attachments** returns to the same stash. The same rule applies
 when you set or paste a case link. Each captured field keeps its original page link.
 
+When you choose **New stash** or use the shortcut on a case, SOCStash uses up to 64 characters of
+the case name from the authorized tab title. If the page is still loading or the title is unavailable
+or unrecognized, you get a numbered label. You can rename or clear the name at any time.
+Reopening a case or changing the stash URL leaves your name unchanged.
+
 If older stashes share a case, **New stash** keeps an active owner. Otherwise, it prefers
 an exact match to the original link, then the first saved owner. Use the stash switcher
 to choose another investigation.

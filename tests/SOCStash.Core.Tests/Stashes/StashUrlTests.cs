@@ -17,6 +17,48 @@ public sealed class StashUrlTests
     private const string CaseId = "11111111-2222-4333-a444-555555555555";
     private const string CaseUrl = "https://example.test:9443/base/s/team/app/security/cases/" + CaseId;
 
+    [Theory]
+    [InlineData("  Web - 42  - Cases - Security - Kibana", "Web - 42")]
+    [InlineData("Alert - Cases - Kibana", "Alert")]
+    [InlineData("Incident - Cases - Security - Elastic", "Incident")]
+    [InlineData("Incident - Tickets - Security - Kibana", "Incident")]
+    [InlineData("Incident - Cas - Sécurité - Kibana", "Incident")]
+    [InlineData("Incident - Casos - Segurança - Kibana", "Incident")]
+    [InlineData("Incident - ケース - セキュリティ - Kibana", "Incident")]
+    [InlineData("Incident - 案例 - 安全 - Kibana", "Incident")]
+    [InlineData("Cases - Security - Kibana", null)]
+    [InlineData("Cases - Kibana", null)]
+    [InlineData("Generic page title", null)]
+    [InlineData("  - Cases - Security - Kibana", null)]
+    [InlineData("Injected\nheading - Cases - Security - Kibana", null)]
+    [InlineData(null, null)]
+    public void CaseTitlesSupplyAnOptionalInitialName(string? title, string? expected)
+    {
+        var commands = new StashCommands(new Clock());
+        var (state, stash, _) = commands.CreateOrSelect(null, CaseUrl + "?tabId=attachments", title);
+        Assert.Equal(expected, stash.Name);
+        Assert.Equal(stash, Assert.Single(state.Stashes));
+        Assert.Equal(CaseUrl, stash.CreationUrl);
+        Assert.Equal(stash.CreatedAt, stash.LastActivityAt);
+        Assert.Null(commands.CreateOrSelect(null, "https://example.test/other", title).Stash.Name);
+    }
+
+    [Fact]
+    public void CaseNamesRespectUnicodeLengthAndDoNotReplaceAnEditedName()
+    {
+        var commands = new StashCommands(new Clock());
+        var prefix = new string('a', 63) + "🔎";
+        var title = prefix + " beyond the limit - Cases - Security - Kibana";
+        var (state, stash, _) = commands.CreateOrSelect(null, CaseUrl, title);
+        Assert.Equal(prefix, stash.Name);
+        var renamed = commands.Rename(state, stash.Id, prefix, "Reviewed");
+        var (_, owner, reused) = commands.CreateOrSelect(renamed.State, CaseUrl + "/activity", title);
+        Assert.True(reused);
+        Assert.Equal("Reviewed", owner.Name);
+        var cleared = commands.Rename(renamed.State, stash.Id, owner.Name, "");
+        Assert.Null(commands.CreateOrSelect(cleared.State, CaseUrl, title).Stash.Name);
+    }
+
     [Fact]
     public void CaseViewsShareOneOwnerButKeepPairProvenance()
     {

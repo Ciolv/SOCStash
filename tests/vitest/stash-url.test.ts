@@ -103,3 +103,32 @@ it.each([0, 1])(
     expect(await reader.observe(2)).toBeNull();
   },
 );
+
+it("only supplies a stable title from a rechecked tab, never from a sidebar observation", async () => {
+  const tab = {
+    id: 8,
+    windowId: 2,
+    url: "https://allowed.test/app/security/cases/11111111-2222-4333-a444-555555555555",
+    title: "Host - Cases - Security - Kibana",
+  };
+  const query = vi.fn().mockResolvedValue([tab]);
+  const reader = createUrlTabReader(
+    { query } as unknown as FirefoxApi["tabs"],
+    async () => true,
+  );
+  const observed = await reader.observe(2);
+  expect(observed).not.toHaveProperty("tabTitle");
+  expect(await reader.recheck(observed)).toMatchObject({ tabTitle: tab.title });
+  for (const change of [
+    { status: "loading" },
+    { title: "Different case" },
+    { title: undefined },
+  ]) {
+    query
+      .mockResolvedValueOnce([tab])
+      .mockResolvedValueOnce([{ ...tab, ...change }]);
+    const current = await reader.recheck(observed);
+    expect(current?.url).toBe(tab.url);
+    expect(current?.tabTitle).toBeUndefined();
+  }
+});

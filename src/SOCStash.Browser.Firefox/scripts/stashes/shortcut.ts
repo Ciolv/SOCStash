@@ -17,6 +17,7 @@ import {
 import type { createCoordinator } from "../activation/coordinator.js";
 import type { createStashRetention } from "./retention.js";
 import { sanitizeStashUrl } from "./url.js";
+import { stableTitle } from "./url-tab.js";
 
 export const shortcutName = "stash-new";
 export const shortcutEditorPort = "stash-shortcut-editor";
@@ -108,16 +109,15 @@ export function createStashShortcut(
       invalidate(invocation);
       return null;
     }
-    return invocation.invalidated || frame?.url !== invocation.url
+    return invocation.invalidated || !frame || frame.url !== invocation.url
       ? null
-      : frame;
+      : { ...frame, tab };
   }
 
-  async function authorize(page: ActivePage) {
-    return (
-      (await coordinator.hasCaptureGrant(page.url)) &&
-      (await currentFrame(page))?.documentId === page.documentId
-    );
+  async function authorizedTab(page: ActivePage) {
+    if (!(await coordinator.hasCaptureGrant(page.url))) return null;
+    const frame = await currentFrame(page);
+    return frame?.documentId === page.documentId ? frame.tab : null;
   }
 
   async function showInactive(invocation: Invocation, frameUrl?: string) {
@@ -160,8 +160,7 @@ export function createStashShortcut(
       url: frame.url,
       documentId: frame.documentId,
     });
-    const stillAuthorized = () => authorize(page);
-    if (!(await stillAuthorized())) {
+    if (!(await authorizedTab(page))) {
       if ((await currentFrame(invocation))?.documentId === page.documentId)
         await showInactive(invocation, page.url);
       return;
@@ -179,6 +178,11 @@ export function createStashShortcut(
           observed?.id === page.tabId && observed.url === page.url
             ? sanitizeStashUrl(observed.url)
             : null;
+        const command = {
+          type: "stash-create" as const,
+          creationUrl: normalized?.url,
+          tabTitle: undefined as string | undefined,
+        };
         const { stashNumber, stashName, status } = await coordinator.capture(
           {
             url: page.url,
@@ -187,10 +191,14 @@ export function createStashShortcut(
             frameId: 0,
           },
           () =>
-            retention.run(
-              { type: "stash-create", creationUrl: normalized?.url },
-              stillAuthorized,
-            ),
+            retention.run(command, async () => {
+              const current = await authorizedTab(page);
+              if (!current) return false;
+              // Bind the title during the final check, after editor saves and queued commands.
+              if (normalized && observed)
+                command.tabTitle = stableTitle(observed, current);
+              return true;
+            }),
         );
         const label =
           stashName ??
@@ -209,7 +217,7 @@ export function createStashShortcut(
       text = api.i18n.getMessage("stashFailed");
     }
 
-    if (await stillAuthorized()) feedback(page.documentId, text, outcome);
+    if (await authorizedTab(page)) feedback(page.documentId, text, outcome);
   }
 
   function invoke(name: string, tab: Tab) {
