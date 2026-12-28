@@ -67,11 +67,11 @@ Blazor behavior such as retained drafts and accessible feedback. Keep ArchUnitNE
 - Analyses of pull requests can report new-code coverage only. Use a full analysis of the implementation
   revision for acceptance, not the pull request quality gate or a local coverage percentage.
 
-[SonarQube workflow]: ../../../.github/workflows/build.yml
-[Vitest]: ../../../vitest.config.mts
-[Capture instrumentation]: ../../../src/SOCStash.Browser.Firefox/scripts/activation/instrumentation.ts
-[Activation scripts]: ../../../src/SOCStash.Browser.Firefox/scripts/activation/
-[Stash store]: ../../../src/SOCStash.Browser.Firefox/scripts/stashes/store.ts
-[Detection]: ../../../src/SOCStash.Browser.Firefox/scripts/capture/detection.ts
-[Stash dispatch]: ../../../src/SOCStash.Browser.Firefox/Stashes/StashDispatch.cs
-[Rename panel]: ../../../src/SOCStash.Browser.Firefox/Stashes/StashPanel.Rename.cs
+[SonarQube workflow]: ../../../../.github/workflows/build.yml
+[Vitest]: ../../../../vitest.config.mts
+[Capture instrumentation]: ../../../../src/SOCStash.Browser.Firefox/scripts/activation/instrumentation.ts
+[Activation scripts]: ../../../../src/SOCStash.Browser.Firefox/scripts/activation/
+[Stash store]: ../../../../src/SOCStash.Browser.Firefox/scripts/stashes/store.ts
+[Detection]: ../../../../src/SOCStash.Browser.Firefox/scripts/capture/detection.ts
+[Stash dispatch]: ../../../../src/SOCStash.Browser.Firefox/Stashes/StashDispatch.cs
+[Rename panel]: ../../../../src/SOCStash.Browser.Firefox/Stashes/StashPanel.Rename.cs

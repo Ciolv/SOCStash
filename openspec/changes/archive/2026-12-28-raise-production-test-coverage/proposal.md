@@ -42,4 +42,4 @@ The change affects test suites and coverage tooling for TypeScript, Blazor, and 
 APIs, browser permissions, or persisted data. No new runtime dependency is planned.
 
 [SonarQube Cloud dashboard]: https://sonarcloud.io/dashboard?id=Ciolv_SOCStash
-[requirement coverage index]: ../../../docs/reference/requirement-coverage.md
+[requirement coverage index]: ../../../../docs/reference/requirement-coverage.md
