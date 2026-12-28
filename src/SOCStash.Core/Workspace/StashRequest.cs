@@ -29,7 +29,8 @@ public sealed record StashRequest(
     InsightRequest? Insight = null,
     BookmarkEdit? Bookmarks = null,
     Notebook? Notes = null,
-    long? NoteVersion = null);
+    long? NoteVersion = null,
+    string? TabTitle = null);
 
 public sealed record ResumeOffer(Guid Id, int Number, string? Name, int Count, DateTimeOffset Activity, string Key);
 

@@ -66,6 +66,9 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashExpiry.cs` schedules expiry in the open
   sidebar. See `StashTransactionTests.cs`, `StashDispatchTests.cs`, `stash-retention.test.ts` and
   `stash-transactions.spec.ts`. See [transaction flow](../explanation/architecture.md#durable-state-and-capture-flow).
+- **Case names.** Firefox `scripts/stashes/url-tab.ts` and `shortcut.ts` check the authorized tab title.
+  Core `Stashes/KibanaCase.cs` extracts the name when `StashCommands.CreateOrSelect` creates a case stash.
+  See `StashUrlTests.cs`, `stash-url.test.ts`, `stash-shortcut.test.ts` and `kibana-persistence.spec.ts`.
 - **Resume offers.** Core `Stashes/StashResume.cs` resolves a unique match. `Stashes/KibanaAlert.cs`
   distinguishes alert links. `Stashes/KibanaCase.cs` supplies the case root for resume and
   `StashCommands` creation and edits. Firefox `scripts/stashes/resume.ts` uses the Core key for temporary

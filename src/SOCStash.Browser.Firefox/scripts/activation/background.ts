@@ -252,7 +252,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
             current !== null &&
             (current.removedCredentials ||
               message.observation?.removedCredentials === true);
-          return { type: "stash-create", creationUrl: current?.url };
+          return {
+            type: "stash-create",
+            creationUrl: current?.url,
+            tabTitle: current?.tabTitle,
+          };
         });
         return { ...result, removedCredentials };
       })();

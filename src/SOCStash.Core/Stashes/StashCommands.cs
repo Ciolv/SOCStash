@@ -9,6 +9,7 @@ namespace SOCStash.Core.Stashes;
 
 public sealed class StashCommands(TimeProvider clock)
 {
+    internal const int NameLimit = 64;
     public const int DefaultIdleMinutes = 180;
     public const int MinimumIdleMinutes = 1;
     public const int MaximumIdleMinutes = 1440;
@@ -62,10 +63,12 @@ public sealed class StashCommands(TimeProvider clock)
 
     public StashState Create(StashState? state) => CreateNew(state, null);
 
-    public (StashState State, Stash Stash, bool Reused) CreateOrSelect(StashState? state, string? url)
+    public (StashState State, Stash Stash, bool Reused) CreateOrSelect(
+        StashState? state, string? url, string? tabTitle = null)
     {
         var original = url;
-        url = KibanaCase.Normalize(url);
+        var root = KibanaCase.Root(url);
+        url = root?.OriginalString ?? url;
         // Older libraries can contain one owner per case tab. Never merge those investigations.
         var owner = state?.Stashes.Where(stash => Owns(stash, url))
             .OrderByDescending(stash => stash.Id == state.ActiveId)
@@ -77,6 +80,8 @@ public sealed class StashCommands(TimeProvider clock)
         }
 
         var created = CreateNew(state, url);
+        if (root is not null && KibanaCase.InitialName(tabTitle) is { } name)
+            created = Replace(created, created.Stashes[^1] with { Name = name });
         return (created, created.Stashes[^1], false);
     }
 
@@ -155,7 +160,7 @@ public sealed class StashCommands(TimeProvider clock)
             return new(RenameStatus.Conflict, state);
 
         var name = proposedName.Trim();
-        if (name.EnumerateRunes().Count() > 64 || name.IndexOfAny(['\r', '\n', '\v', '\f', '\u0085',
+        if (name.EnumerateRunes().Count() > NameLimit || name.IndexOfAny(['\r', '\n', '\v', '\f', '\u0085',
             '\u2028', '\u2029']) >= 0)
             return new(RenameStatus.InvalidName, state);
 

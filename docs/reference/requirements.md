@@ -81,7 +81,7 @@ replacing wish-list items 1–29. `WF` and `STAT` specify items 30–35 and 37�
 | Field                | Rule                                                                                                                  |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `stashId`            | immutable, assigned at creation, never reused                                                                         |
-| `name`               | optional, user-assigned only (`STASH-06`); `null` = unnamed                                                           |
+| `name`               | optional, editable by the analyst, initially from a case under STASH-04 §2                                            |
 | `createdAt`          | immutable                                                                                                             |
 | `creationUrl`        | the stash's site; full URL minus userinfo, `null` if unrecorded; changeable only by explicit user action (`STASH-10`) |
 | `creationUrlSource`  | `observed` \| `user`; set with `creationUrl` (`STASH-10 §1`, `§6`)                                                    |
@@ -783,8 +783,11 @@ one answer.
 
 1. **Creation activates.** Creating a stash MUST make it the active stash immediately. The previously
    active stash MUST remain in the list, inactive and unmodified (`STASH-02 §2`).
-2. **Initial state.** A new stash MUST be created empty, unnamed, unpinned, with its capture counter
-   at 0.
+2. **Initial state.** A new stash MUST be empty and unpinned, with its capture counter at 0.
+   On explicit creation from an authorized Kibana Security case (PLAT-02 §9), use the case name
+   from the stable tab title, trimmed and limited to 64 Unicode scalars. Leave the stash unnamed
+   for other URLs, automatic creation or an unavailable or unrecognized title. Reuse and URL edits
+   MUST preserve the current name, including when the analyst has cleared it.
 3. **No prompt.** Creation MUST NOT ask for a name and MUST NOT show a creation dialogue
    (`STASH-06 §1`).
 4. **Deterministic, subject to URL uniqueness.** Creation MUST produce a new stash, regardless of the

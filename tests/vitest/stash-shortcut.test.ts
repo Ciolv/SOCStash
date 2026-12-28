@@ -285,3 +285,48 @@ it("does not commit when tab metadata changes ahead of the navigation frame", as
   expect(retention.run).not.toHaveBeenCalled();
   expect(shortcut.readOffer(tab.windowId)).toBeNull();
 });
+
+it("supplies the case tab title to creation and confirms the committed name", async () => {
+  const { api, retention, feedback, shortcut } = setup();
+  const url =
+    "https://fixture.test/app/security/cases/11111111-2222-4333-a444-555555555555";
+  const title = "Host - Cases - Security - Kibana";
+  const active = { ...tab, url, title };
+  api.tabs.query.mockResolvedValue([active]);
+  api.webNavigation.getFrame.mockResolvedValue({ ...frame, url });
+  retention.run.mockImplementationOnce(async (_command, authorize) => {
+    expect(await authorize()).toBe(true);
+    return { status: "Created", stashName: "Host", stashNumber: 7 };
+  });
+  await shortcut.invoke(shortcutName, active);
+  expect(retention.run).toHaveBeenCalledWith(
+    { type: "stash-create", creationUrl: url, tabTitle: title },
+    expect.any(Function),
+  );
+  expect(feedback).toHaveBeenCalledWith("original", "Created Host", "success");
+});
+
+it("discards a stale case title when an editor delayed the shortcut", async () => {
+  const { api, retention, shortcut } = setup();
+  const url =
+    "https://fixture.test/app/security/cases/11111111-2222-4333-a444-555555555555";
+  const active = { ...tab, url, title: "Old - Cases - Security - Kibana" };
+  api.tabs.query.mockResolvedValue([active]);
+  api.webNavigation.getFrame.mockResolvedValue({ ...frame, url });
+  const view = editor(shortcut);
+  const result = shortcut.invoke(shortcutName, active);
+  await vi.waitFor(() => expect(view.postMessage).toHaveBeenCalledOnce());
+  api.tabs.query.mockResolvedValue([
+    { ...active, title: "New - Cases - Security - Kibana" },
+  ]);
+  view.receive({
+    type: "shortcut-editor-result",
+    requestId: view.postMessage.mock.calls[0][0].requestId,
+    resolved: true,
+  });
+  await result;
+  expect(retention.run).toHaveBeenCalledWith(
+    { type: "stash-create", creationUrl: url, tabTitle: undefined },
+    expect.any(Function),
+  );
+});

@@ -11,7 +11,7 @@ export type StashRequest =
   | { type: "stash-note"; id: string; notes: unknown; noteVersion: number }
   | { type: "stash-bookmarks"; id: string; bookmarks: unknown }
   | { type: "stash-read"; windowId?: number }
-  | { type: "stash-create"; creationUrl?: string }
+  | { type: "stash-create"; creationUrl?: string; tabTitle?: string }
   | { type: "stash-sweep" | "stash-peek" }
   | {
       type: "stash-language";

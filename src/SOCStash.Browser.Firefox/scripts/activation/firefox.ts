@@ -65,6 +65,8 @@ export type RegisteredScript = {
 };
 
 export type Tab = {
+  title?: string;
+  status?: string;
   id?: number;
   url?: string;
   windowId?: number;
