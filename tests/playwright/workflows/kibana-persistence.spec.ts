@@ -328,13 +328,15 @@ test("visible case rules and automatic fields use the foreground record and surv
         '<span class="euiDataGridHeaderCell__content">Rule</span></div>' +
         '<div role="row"><div role="gridcell" data-gridcell-column-id="kibana.alert.rule.name">' +
         '<div data-datagrid-cellcontent="true"><a href="#rule">Demo rule</a></div></div></div></div></div>' +
+        '<label>host<input value="generic"></label>' +
+        '<section id="detail" hidden>' +
         detail("host", "String", "one") +
         "<div hidden>" +
         detail("host", "String", "hidden") +
         "</div>" +
         '<div style="margin-top:140vh">' +
         detail("host", "String", "two") +
-        "</div>",
+        "</div></section>",
     }),
   );
   await page.goto(url + "/?tabId=attachments");
@@ -352,7 +354,7 @@ test("visible case rules and automatic fields use the foreground record and surv
           enabled: true,
           exclude: [],
           always: ["host"],
-          auto: ["host"],
+          auto: ["host", "Rule"],
         },
       },
     });
@@ -379,6 +381,14 @@ test("visible case rules and automatic fields use the foreground record and surv
   );
   expect((await read()).stashes[0].pairs).toEqual([]);
   await refresh(false);
+  // A rule observation proves the grid was scanned, without relying on a delay.
+  await expect
+    .poll(async () => (await read()).stashes[0].signals?.alerts)
+    .toEqual(["Demo rule"]);
+  expect((await read()).stashes[0].pairs).toEqual([]);
+  await page
+    .locator("#detail")
+    .evaluate((detail) => detail.removeAttribute("hidden"));
   await expect(page.getByRole("status")).toContainText(
     /automatically captured 1/i,
     { timeout: 10000 },
@@ -417,4 +427,13 @@ test("visible case rules and automatic fields use the foreground record and surv
       (await read()).stashes[0].pairs.map((p: { value: string }) => p.value),
     )
     .toEqual(["one", "three"]);
+
+  await page.evaluate(() => {
+    document.getElementById("detail")!.remove();
+    document.querySelector('[href="#rule"]')!.textContent = "Next rule";
+  });
+  await expect
+    .poll(async () => (await read()).stashes[0].signals.alerts)
+    .toContain("Next rule");
+  expect((await read()).stashes[0].pairs).toHaveLength(2);
 });

@@ -325,6 +325,8 @@ a Firefox sender that retains the injection URL while the document changes locat
 that saved pairs carry the full URL from the current frame and keep their original declarations.
 The sidebar uses the saved data to copy a KQL query to a simulated clipboard. The
 [coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale and unauthorized writes.
+The same workflow checks that STAT-05 captures only visible detail fields while a case alert is open.
+It verifies that the grid still contributes STAT-04 alert names before and after the detail is shown.
 These checks do not exercise an installed extension on a live tenant. Eligibility depends on visible labels
 and supported markup, which can vary by view and release.
 
