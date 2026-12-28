@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import {
-  groupFor,
+  matcher,
   groupReference,
   readSettings,
   settingsKey,
@@ -12,6 +12,7 @@ import {
   type State,
 } from "./groups.js";
 import { cleanPools, editPools, type Pool } from "./language-pools.js";
+import { languageChoices } from "./resolution.js";
 
 let registered: string[] = [];
 export function setRegistry(ids: string[]) {
@@ -38,13 +39,19 @@ export function changePool(
   });
 }
 
-export function choices(settings: Settings, url?: string | null) {
-  const poolId = groupFor(settings.groups, url)?.poolId;
-  const pools = settings.pools ?? [];
-  const assigned = pools.find((pool) => pool.id === poolId);
-  return [
-    ...new Set(assigned?.members ?? pools.flatMap((pool) => pool.members)),
-  ].filter((id) => registered.includes(id));
+// Build one lookup for this snapshot, only if a stash actually has an override.
+export function choicesFor(
+  settings: Settings,
+  match = matcher(settings.groups),
+) {
+  let table: Map<string, string[]>;
+  return (url?: string | null) => {
+    table ??= languageChoices(settings.pools ?? []);
+    const poolId = match(url)?.poolId;
+    const eligible = table.get(poolId ?? "") ?? table.get("");
+    if (!eligible) throw new Error("Missing language choices");
+    return eligible;
+  };
 }
 
 export async function changeLanguage(
@@ -54,7 +61,8 @@ export async function changeLanguage(
   language: string | null,
 ) {
   return navigator.locks.request(settingsKey, async () => {
-    const eligible = choices(await readSettings(), expectedUrl);
+    const eligible =
+      language === null ? [] : choicesFor(await readSettings())(expectedUrl);
     if (language !== null && !eligible.includes(language)) return false;
     const result = (await browser.runtime.sendMessage({
       type: "stash-language",
@@ -137,16 +145,18 @@ export async function languageView(current: Settings, state: State) {
     }
   }
 
+  const match = matcher(settings.groups);
   const reconcile = async () => {
     const { saved, recovering } = await pendingClears();
     const invalidated = unsaved ?? saved;
     const remaining = new Map<string, string>();
+    const choices = choicesFor(settings, match);
     for (const stash of state.stashes) {
       const value = stash.languageOverrideId;
       if (
         !value ||
         (invalidated.get(stash.id) !== value &&
-          choices(settings, stash.creationUrl).includes(value))
+          choices(stash.creationUrl).includes(value))
       )
         continue;
       stash.languageOverrideId = null;
@@ -170,7 +180,7 @@ export async function languageView(current: Settings, state: State) {
   };
   if (navigator.locks) await navigator.locks.request(retryKey, reconcile);
   else await reconcile();
-  return { settings, notices, failed: false };
+  return { settings, notices, failed: false, match };
 }
 
 async function savePending(

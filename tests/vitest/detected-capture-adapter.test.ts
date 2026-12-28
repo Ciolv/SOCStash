@@ -7,12 +7,14 @@ import { renamePort } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/r
 
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
+  backgroundOrder: vi.fn(),
   capturePage: vi.fn(),
   connect: vi.fn(),
   request: vi.fn(),
 }));
 vi.mock("../../src/SOCStash.Browser.Firefox/scripts/stashes/store.js", () => ({
   dispatch: mocks.dispatch,
+  backgroundOrder: mocks.backgroundOrder,
 }));
 vi.mock(
   "../../src/SOCStash.Browser.Firefox/scripts/activation/coordinator.js",
@@ -209,6 +211,60 @@ it("uses the verified frame URL and the authorization callback at dispatch", asy
   );
   expect(mocks.dispatch.mock.calls[0][1]).toBe(authorize);
 });
+
+it.each(["stash-append", "stash-append-detected", "observe-fields"])(
+  "%s keeps its place ahead of a stash switch while group resolution loads",
+  async (type) => {
+    const listener = await handler();
+    const url = "https://example.test/verified";
+    const groups = [
+      { id: "wide", pattern: "https://example.test/*" },
+      { id: "specific", pattern: url },
+    ];
+    const started = Promise.withResolvers<void>();
+    const ready = Promise.withResolvers<() => number[]>();
+    mocks.backgroundOrder.mockImplementation(() => {
+      started.resolve();
+      return ready.promise;
+    });
+    const authorize = vi.fn().mockResolvedValue(true);
+    mocks.capturePage.mockImplementation((_sender, _expected, action) =>
+      action(url, authorize),
+    );
+    Object.assign(browser.storage.local, {
+      get: async () => ({ socstashSettings: { groups } }),
+    });
+    Object.assign(browser.tabs, {
+      get: async () => ({ active: true, url, windowId: 1 }),
+    });
+    Object.assign(browser, {
+      windows: { getCurrent: async () => ({ id: 1, focused: true }) },
+    });
+    mocks.dispatch.mockImplementation(async (_command, check) => {
+      if (check && !(await check())) throw new Error("authorization lost");
+      return { changed: false };
+    });
+
+    const capture = listener(
+      { ...request, type, url, draft: request.detectedDraft },
+      { tab: { id: 1 } },
+    );
+    await started.promise;
+    const select = listener(
+      { type: "stash-select", id: "next" },
+      { url: browser.runtime.getURL("index.html") },
+    );
+    expect(authorize).not.toHaveBeenCalled();
+    ready.resolve(() => [1, 0]);
+    await Promise.all([capture, select]);
+    expect(mocks.dispatch.mock.calls.map(([command]) => command.type)).toEqual([
+      type === "observe-fields" ? "stash-insights" : type,
+      "stash-select",
+    ]);
+    expect(mocks.dispatch.mock.calls[0][0].insight.group).toBe("specific");
+    expect(authorize).toHaveBeenCalledOnce();
+  },
+);
 
 it("does not write when authorization is absent or retry an interrupted write", async () => {
   const listener = await handler();

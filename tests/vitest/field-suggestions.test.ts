@@ -7,11 +7,13 @@ import type { FirefoxApi } from "../../src/SOCStash.Browser.Firefox/scripts/acti
 import { fieldSuggestions } from "../../src/SOCStash.Browser.Firefox/scripts/capture/field-suggestions";
 import { createStashRetention } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/retention";
 import {
+  backgroundOrder,
   suggestKeys,
   type dispatch,
 } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/store";
 
 vi.mock("../../src/SOCStash.Browser.Firefox/scripts/stashes/store", () => ({
+  backgroundOrder: vi.fn(async () => () => Int32Array.of(0, 1, 2)),
   suggestKeys: vi.fn(),
 }));
 afterEach(() => {
@@ -38,7 +40,12 @@ function fixture() {
       local: {
         get: async () => ({
           siteActivation: { entries: [{ pattern: "https://logs.example/*" }] },
-          socstashSettings: { groups: [{ ...group }] },
+          socstashSettings: {
+            groups: [
+              { ...group },
+              { id: "unused", pattern: "https://unused.test/*" },
+            ],
+          },
         }),
       },
     },
@@ -119,3 +126,13 @@ it.each(["revocation", "replacement", "route", "background", "regroup"])(
     expect(suggestKeys).toHaveBeenCalledWith(["host"], "ho");
   },
 );
+
+it("withholds suggestions when the background cannot resolve group precedence", async () => {
+  const { lookup, apply } = fixture();
+  vi.mocked(backgroundOrder).mockRejectedValueOnce(
+    new Error("runtime unavailable"),
+  );
+  expect(await lookup()).toEqual([]);
+  expect(apply).not.toHaveBeenCalled();
+  expect(suggestKeys).not.toHaveBeenCalled();
+});

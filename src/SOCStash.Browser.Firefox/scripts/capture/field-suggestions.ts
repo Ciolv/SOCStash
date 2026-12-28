@@ -5,7 +5,7 @@ import type { createCoordinator } from "../activation/coordinator.js";
 import type { FirefoxApi, Sender } from "../activation/firefox.js";
 import type { createStashRetention } from "../stashes/retention.js";
 import {
-  groupFor,
+  backgroundMatcher,
   project,
   readSettings,
   type State,
@@ -44,7 +44,8 @@ export async function fieldSuggestions(
   return coordinator
     .capturePage(sender, sourceUrl, async (url, authorize) => {
       const settings = await readSettings();
-      const group = groupFor(settings.groups, url);
+      const match = await backgroundMatcher(settings.groups);
+      const group = match(url);
       if (!group) return [];
 
       const current = async () => {
@@ -65,7 +66,7 @@ export async function fieldSuggestions(
 
       return retention.inspect(current, async (raw) => {
         const state = raw as Workspace;
-        const view = project(settings, state);
+        const view = project(settings, state, match);
         const owner = view.groups.find(
           (g) =>
             g.id === group.id &&

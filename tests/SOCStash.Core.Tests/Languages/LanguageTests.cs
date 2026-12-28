@@ -74,6 +74,20 @@ public sealed class LanguageTests
     }
 
     [Fact]
+    public void PoolChoicesPreserveOrderAndKeepEmptyAssignmentsSeparateFromTheUnion()
+    {
+        LanguagePool withdrawn = new("empty", "Empty", ["gone"], "gone");
+        LanguagePool shared = new("Other", "Shared", ["esql", "kql"], null);
+        var choices = LanguageContext.ChoiceTable([withdrawn, shared, Kibana])
+            .ToDictionary(row => row.PoolId, row => row.Choices);
+        Assert.Empty(choices[withdrawn.Id]);
+        Assert.Equal(["esql", "kql"], choices[shared.Id]);
+        Assert.Equal(["kql", "lucene"], choices[Kibana.Id]);
+        Assert.Equal(["esql", "kql", "lucene"], choices[""]);
+        Assert.Empty(Assert.Single(LanguageContext.ChoiceTable([])).Choices);
+    }
+
+    [Fact]
     public void ExplicitOverrideSurvivesDefaultChangesUntilInvalidated()
     {
         var changed = Kibana with { DefaultId = "lucene" };

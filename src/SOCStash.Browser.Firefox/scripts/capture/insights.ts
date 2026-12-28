@@ -4,7 +4,7 @@
 import type { createCoordinator } from "../activation/coordinator.js";
 import type { FirefoxApi, Sender } from "../activation/firefox.js";
 import type { createStashRetention } from "../stashes/retention.js";
-import { groupFor, readSettings } from "../stashes/groups.js";
+import { backgroundMatcher, readSettings } from "../stashes/groups.js";
 
 export type CapturePlan = {
   token: string | null;
@@ -29,7 +29,8 @@ export type Observation = {
 
 export async function captureGroup(url: string) {
   const { groups } = await readSettings();
-  return { action: "capture", group: groupFor(groups, url)?.id ?? "" };
+  const match = await backgroundMatcher(groups);
+  return { action: "capture", group: match(url)?.id ?? "" };
 }
 
 export async function observeFields(
@@ -45,39 +46,41 @@ export async function observeFields(
     sender,
     message.url,
     async (url, authorize) => {
-      const { group } = await captureGroup(url);
+      const result = await retention.capture(async () => {
+        const { group } = await captureGroup(url);
 
-      const current = async () => {
-        const [tab, window, match] = await Promise.all([
-          api.tabs.get(tabId),
-          api.windows.getCurrent(),
-          captureGroup(url),
-        ]);
-        return (
-          tab.active === true &&
-          tab.url === url &&
-          window.id === tab.windowId &&
-          window.focused === true &&
-          match.group === group &&
-          (await authorize())
-        );
-      };
-      const result = await retention.run(
-        {
-          type: "stash-insights",
-          creationUrl: url,
-          insight: {
-            action: message.token ? "observe" : "plan",
-            group,
-            token: message.token,
-            alerts: message.alerts?.slice(0, 500),
-            fields: message.fields
-              ?.slice(0, 500)
-              .map((field) => ({ ...field, sourceUrl: url })),
+        const current = async () => {
+          const [tab, window, match] = await Promise.all([
+            api.tabs.get(tabId),
+            api.windows.getCurrent(),
+            captureGroup(url),
+          ]);
+          return (
+            tab.active === true &&
+            tab.url === url &&
+            window.id === tab.windowId &&
+            window.focused === true &&
+            match.group === group &&
+            (await authorize())
+          );
+        };
+        return {
+          command: {
+            type: "stash-insights",
+            creationUrl: url,
+            insight: {
+              action: message.token ? "observe" : "plan",
+              group,
+              token: message.token,
+              alerts: message.alerts?.slice(0, 500),
+              fields: message.fields
+                ?.slice(0, 500)
+                .map((field) => ({ ...field, sourceUrl: url })),
+            },
           },
-        },
-        current,
-      );
+          authorize: current,
+        };
+      });
       return result.plan;
     },
   );

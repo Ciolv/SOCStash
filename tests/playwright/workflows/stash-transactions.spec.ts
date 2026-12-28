@@ -706,7 +706,12 @@ test("field suggestions expose only live active-group keys to the current docume
   const results = await page.evaluate(async () => {
     const sourceUrl = "https://alerts.example/view";
     const tab = { id: 1, windowId: 1, url: sourceUrl, active: true };
-    const settings = { groups: [{ id: "alerts", pattern: "alerts.example" }] };
+    const settings = {
+      groups: [
+        { id: "broad", pattern: "https://alerts.example/*" },
+        { id: "alerts", pattern: "https://alerts.example/view*" },
+      ],
+    };
     const api = {
       storage: {
         local: {
@@ -761,8 +766,11 @@ test("field suggestions expose only live active-group keys to the current docume
         },
       });
     };
+    const { captureGroup } = await import("/js/capture/insights.js");
+    const insight = await captureGroup(sourceUrl);
     await add(sourceUrl + "/1", "host.expired");
     await add(sourceUrl + "/2", "host.peer");
+    await add("https://alerts.example/other", "host.broad");
     await add("https://other.example/", "host.unrelated");
     const unrelated = await lookup();
     await add(sourceUrl, "host");
@@ -783,9 +791,10 @@ test("field suggestions expose only live active-group keys to the current docume
     db.close();
     const keys = await lookup();
     settings.groups = [];
-    return { unrelated, keys, noGroup: await lookup() };
+    return { insight, unrelated, keys, noGroup: await lookup() };
   });
   expect(results).toEqual({
+    insight: { action: "capture", group: "alerts" },
     unrelated: [],
     keys: ["host", "host.peer"],
     noGroup: [],

@@ -22,6 +22,7 @@ import {
   toastPositionKey,
 } from "./activation/theme.js";
 import {
+  matcher,
   project,
   groupReference,
   settingsDocument,
@@ -31,7 +32,7 @@ import {
   type State,
 } from "./stashes/groups.js";
 import { planSettings } from "./stashes/language-transfer.js";
-import { languageIds, choices } from "./stashes/language-settings.js";
+import { languageIds, choicesFor } from "./stashes/language-settings.js";
 import { BadPool, type Decision } from "./stashes/language-pools.js";
 import { utcDay } from "./stashes/statistics.js";
 export { statisticsSnapshot } from "./stashes/statistics.js";
@@ -242,11 +243,13 @@ function plan({ input, base, decisions, groupIds }: Pending) {
   const hosts = [...new Set([...before.hosts, ...after.hosts])];
   const { idleMinutes, ...settings } = result;
   delete settings.resume;
+  const match = matcher(settings.groups);
+  const choices = choicesFor(settings, match);
   const lost = base.state.stashes
     .filter(
       (s) =>
         s.languageOverrideId &&
-        !choices(settings, s.creationUrl).includes(s.languageOverrideId),
+        !choices(s.creationUrl).includes(s.languageOverrideId),
     )
     .map((s) =>
       [s.name || s.fallbackNumber || s.number, s.languageOverrideId].join(
@@ -258,7 +261,7 @@ function plan({ input, base, decisions, groupIds }: Pending) {
     ...base.state,
     stashes: base.state.stashes.filter((s) => !base.expired.includes(s.id)),
   };
-  const selected = project(settings, remaining).selected;
+  const selected = project(settings, remaining, match).selected;
   const previous = project(base.settings, base.state).selected;
   const name = (id: string) => {
     const group = settings.groups.find((g) => g.id === id);

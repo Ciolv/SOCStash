@@ -6,7 +6,7 @@ import { idleKey, validIdleMinutes } from "./time-settings.js";
 import { createOperationQueue } from "../operation-queue.js";
 import { writer } from "../transfer-lock.js";
 import type { FirefoxApi } from "../activation/firefox.js";
-import type { dispatch } from "./store.js";
+import type { dispatch, StashRequest } from "./store.js";
 
 export type RetentionRequest = { type: "stash-retention"; minutes: number };
 
@@ -24,6 +24,15 @@ export function createStashRetention(
   async function minutes() {
     const value = (await storage.get(idleKey))[idleKey];
     return validIdleMinutes(value) ? value : undefined;
+  }
+
+  async function execute(
+    command: Parameters<typeof dispatch>[0],
+    authorize?: () => Promise<boolean>,
+  ) {
+    const result = await apply(command, authorize, await minutes());
+    if (result.changed) notify();
+    return result;
   }
 
   return {
@@ -45,10 +54,18 @@ export function createStashRetention(
       command: Parameters<typeof dispatch>[0],
       authorize?: () => Promise<boolean>,
     ) {
+      return enqueue(() => execute(command, authorize));
+    },
+    // Reserve the capture target before loading Core. Dispatch rechecks access after preparation.
+    capture(
+      prepare: () => Promise<{
+        command: StashRequest;
+        authorize: () => Promise<boolean>;
+      }>,
+    ) {
       return enqueue(async () => {
-        const result = await apply(command, authorize, await minutes());
-        if (result.changed) notify();
-        return result;
+        const { command, authorize } = await prepare();
+        return execute(command, authorize);
       });
     },
     save(minutes: number) {

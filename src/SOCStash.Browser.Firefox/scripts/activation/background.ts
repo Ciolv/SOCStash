@@ -198,21 +198,25 @@ browser.runtime.onMessage.addListener((message, sender) => {
       sender,
       expected,
       async (sourceUrl, authorize) => {
-        const insight = await captureGroup(sourceUrl).catch(() => undefined);
-        const command =
-          message.type === "stash-append"
-            ? {
-                type: message.type,
-                insight,
-                draft: { ...message.draft, sourceUrl },
-              }
-            : {
-                type: message.type,
-                insight,
-                detectedDraft: { ...message.detectedDraft, sourceUrl },
-              };
         const { status, stashNumber, stashName, initialized } =
-          await retention.run(command, authorize);
+          await retention.capture(async () => {
+            const insight = await captureGroup(sourceUrl).catch(
+              () => undefined,
+            );
+            const command =
+              message.type === "stash-append"
+                ? {
+                    type: message.type,
+                    insight,
+                    draft: { ...message.draft, sourceUrl },
+                  }
+                : {
+                    type: message.type,
+                    insight,
+                    detectedDraft: { ...message.detectedDraft, sourceUrl },
+                  };
+            return { command, authorize };
+          });
         return { status, stashNumber, stashName, initialized };
       },
     );

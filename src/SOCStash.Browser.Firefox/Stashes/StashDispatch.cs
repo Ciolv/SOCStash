@@ -6,6 +6,8 @@ using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.JSInterop;
+using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 using SOCStash.Core.Workspace;
 
@@ -15,6 +17,13 @@ namespace SOCStash.Browser.Firefox.Stashes;
 public static partial class StashDispatch
 {
     private static readonly StashTransaction Transaction = new(TimeProvider.System);
+
+    // The Blazor sidebar and the standalone background runtime share the same ordering.
+    [JSInvokable, JSExport]
+    public static int[] OrderPatterns(string[] patterns) => GroupPrecedence.Order(patterns);
+
+    [JSInvokable]
+    public static PoolChoices[] LanguageChoices(LanguagePool[] pools) => LanguageContext.ChoiceTable(pools);
 
     [JSExport]
     public static string Suggest(string json, string prefix)

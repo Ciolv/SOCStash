@@ -183,4 +183,46 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
       .filter({ hasText: "Could not clear the override for stash 1 (kql)." }),
   ).toBeVisible();
   await expect(selector).toHaveValue("");
+
+  // Pool IDs come from imported documents and can coincide with JavaScript property names.
+  await page.evaluate(() => {
+    localStorage.removeItem("rejectWrites");
+    localStorage.setItem(
+      "socstashSettings",
+      JSON.stringify({
+        version: 1,
+        mode: "all",
+        selected: "",
+        groups: [
+          { id: "wide", pattern: "https://*.example/*", poolId: "constructor" },
+          { id: "exact", pattern: "alpha.example", poolId: "__proto__" },
+        ],
+        pools: [
+          {
+            id: "constructor",
+            name: "Other",
+            members: ["esql"],
+            defaultId: "esql",
+          },
+          {
+            id: "__proto__",
+            name: "Assigned",
+            members: ["kql", "lucene"],
+            defaultId: "lucene",
+          },
+        ],
+      }),
+    );
+  });
+  await openStashSidebar(page, "reload");
+  // The pending clear still wins when the new pool makes the old language eligible.
+  await expect(selector).toHaveValue("");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("choice")))
+    .toBe("null");
+  await expect(selector.locator('option[value="esql"]')).toHaveCount(0);
+  await selector.selectOption("lucene");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("choice")))
+    .toBe('"lucene"');
 });
