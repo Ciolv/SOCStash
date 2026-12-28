@@ -193,6 +193,10 @@ background idle timeout. See the [rendered manual capture test][rendered-tests] 
 
 ## Captured pair removal
 
+The [toast feedback contract](../../openspec/specs/toast-feedback/spec.md) covers CAP-07 §6–10 on both surfaces.
+[Website capture][detected-workflows] and [sidebar removal][removal-workflows]
+exercise notifications and independent Undo actions.
+
 Evidence: [pair removal spec][removal-spec], [analyst stashes spec][stashes-spec],
 [archived verification][removal-verification], [shared rules tests][removal-core-tests],
 [sidebar tests][removal-sidebar-tests], [rendered workflows][removal-workflows],
@@ -249,8 +253,10 @@ Core tests exercise body selection, duplicate languages and order-independent re
 [preferences workflow](../../tests/playwright/workflows/preferences-transfer.spec.ts) changes one
 language during review and verifies all sources survive a complete preferences round trip.
 The [template guide](../how-to-guides/use-query-templates.md) describes the local file and clipboard flows.
-Sidebar tests cover the three session shortcuts, ten-result name search, copy ranking and independent
-library filter. Browser workflows check downloaded JSON for a single checked entry and the whole library,
+The [capture insights workflows](../../tests/playwright/workflows/capture-insights.spec.ts) cover group usage.
+Outside a URL group, the three shortcuts use successful copies in the current sidebar session.
+Sidebar tests cover ten-result name search and the independent library filter.
+Browser workflows check downloaded JSON for a single checked entry and the whole library,
 including templates hidden by filtering and pagination. They also cover returning to the active investigation.
 
 | Requirement | Clauses | Status      | Coverage                                                                |
@@ -681,13 +687,19 @@ and refreshed previews after another import or a change to Firefox access.
 
 | Requirement | Scope                        | Status      | Evidence                                                  |
 | ----------- | ---------------------------- | ----------- | --------------------------------------------------------- |
-| WF-01       | Notes                        | Implemented | [Core][notes-tests], [UI][notes-ui], [Tests][notes-panel] |
-| WF-02–05    | [Analysis][report-scope]     | Implemented | [Workflow][report-ui], [Review][report-tests]             |
-| STAT-01–05  | [Capture][stats-scope]       | Implemented | [Counters][counters], [Firefox][signals]                  |
-| STAT-06     | Statistics transfer, PREF-01 | Implemented | [Codec][codec], [Firefox][transfer]                       |
+| WF-01       | [Notes][notes-spec]          | Implemented | [Core][notes-tests], [UI][notes-ui], [Tests][notes-panel] |
+| WF-02–05    | [Analysis][report-spec]      | Implemented | [Workflow][report-ui], [Review][report-tests]             |
+| STAT-01–05  | [Capture][stats-spec]        | Implemented | [Counters][counters], [Firefox][signals]                  |
+| STAT-06     | [Transfer][counts], PREF-01  | Implemented | [Codec][codec], [Firefox][transfer]                       |
 
 WF-01 covers §1–6, the CAP-07 §2–4 exceptions and STASH-07 §3.
 
+See the [analysis requirements][report-scope] and [statistics requirements][stats-scope] for clause scope.
+
+[notes-spec]: ../../openspec/specs/stash-notebook/spec.md
+[report-spec]: ../../openspec/specs/outcome-workflows/spec.md
+[stats-spec]: ../../openspec/specs/capture-insights/spec.md
+[counts]: ../../openspec/specs/statistics-transfer/spec.md
 [report-scope]: outcome-workflows.md
 [stats-scope]: capture-statistics.md
 [notes-tests]: ../../tests/SOCStash.Core.Tests/Stashes/NotebookTests.cs

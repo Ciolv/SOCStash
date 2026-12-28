@@ -113,7 +113,7 @@ alternative that does not require pointer use or change the host page.
 ### Requirement: Resolve structural and nearby field associations
 
 The extension SHALL extend bounded discovery to declarative structural rules and nearby labels under
-CAP-03 and CAP-04. The shipped profile list SHALL be empty for MVP.
+CAP-03 and CAP-04. The shipped profiles SHALL follow PLAT-02.
 
 #### Scenario: Nearby labels and terms
 
@@ -186,3 +186,148 @@ Under CAP-03 §7 and CAP-04 §1 the extension SHALL reject a pair if an ancestor
 
 - **WHEN** scrolling exposes part of both elements of an otherwise eligible pair
 - **THEN** the pair becomes eligible for detection and capture
+
+### Requirement: Capture visible Kibana fields
+
+On authorized Kibana routes the extension SHALL resolve each unambiguous visible field and value under
+PLAT-02, using the existing CAP-03 limits and CAP-04 capture path.
+
+#### Scenario: An analyst chooses a visible field
+
+- **WHEN** a supported Discover, Alerts or Timeline view shows a value with one identifiable visible field label
+- **THEN** the pointer and keyboard paths offer the same field and current value
+- **AND** choosing a value saves only that pair and uses CAP-07 feedback without changing the page
+
+#### Scenario: Several rows share one visible header
+
+- **WHEN** a Kibana grid links multiple values to the same visible column header
+- **THEN** each value independently selects its pair using the visible header text
+- **AND** clicking the shared header cannot capture an arbitrary row
+
+#### Scenario: Summary lists contain multiple fields
+
+- **WHEN** a Summary cell contains separate visible terms and values
+- **THEN** each unambiguous pair is selectable independently and the whole list is never offered as a value
+
+#### Scenario: The page uses virtualized rows
+
+- **WHEN** a previously offered field or value has changed or left the viewport before capture
+- **THEN** the extension does not save the stale pair
+
+#### Scenario: Deeply nested content
+
+- **WHEN** a matching container lies beneath application layout wrappers
+- **THEN** discovery applies the depth limit from that container and shares the scan budget with generic detection
+
+#### Scenario: Outside the supported structure
+
+- **WHEN** the route appears only in a query parameter or the field relationship is ambiguous
+- **THEN** the profile contributes no candidate and ordinary detection remains available
+
+#### Scenario: An analyst opens alert details or Timeline without reloading
+
+- **WHEN** an analyst chooses a highlighted field by Ctrl-click or keyboard after a same-document route change
+- **THEN** the current authorized document can save the pair with its full current URL
+- **AND** a stale route, replaced document or lost permission prevents the write
+
+#### Scenario: A row action toolbar overlaps the Rule header
+
+- **WHEN** hovering an upper row temporarily covers the Rule header with grid actions
+- **THEN** the visible Rule values retain their association and remain selectable
+
+#### Scenario: Navigation controls appear beside alert data
+
+- **WHEN** the Detections navigation contains Views, Attacks and Alerts
+- **THEN** the navigation group is absent from both highlights and the keyboard chooser
+
+### Requirement: Preserve declared Kibana types
+
+Under CAP-05 §5 the extension SHALL store the explicit field declaration and normalized category with
+the captured value when unambiguously available in Alerts, Discover or Timeline.
+
+#### Scenario: A field has a type marker
+
+- **WHEN** the selected field has an associated type marker
+- **THEN** capture preserves its raw declaration and normalized category alongside the displayed string
+
+#### Scenario: Missing or ambiguous markers
+
+- **WHEN** a marker is missing with no other declaration, or declarations conflict
+- **THEN** capture records an unknown category without guessing from the field name or displayed value
+
+#### Scenario: Expanded results and Summary lists
+
+- **WHEN** an analyst expands a Discover or Timeline ES|QL result with typed document fields
+- **THEN** each field uses its own declaration
+- **AND** layout metadata on a Summary list cannot declare any field type
+
+#### Scenario: Manual selection
+
+- **WHEN** an analyst selects the complete displayed value of one typed Kibana field
+- **THEN** manual capture preserves that field's declaration
+- **AND** a partial selection does not inherit the Kibana field's type
+
+### Requirement: Capture fields in a Kibana case attachment
+
+On authorized Kibana Security case Attachments tabs, SOCStash SHALL offer recognized alert grid
+and detail fields through the same CAP-03 and CAP-04 paths as Alerts under PLAT-02.
+
+#### Scenario: An analyst investigates an attached alert
+
+- **WHEN** a visible attached alert cell has a unique visible column heading
+- **THEN** Ctrl+click and the keyboard chooser offer the current cell with the visible heading
+- **AND** opening its alert detail allows capture of individual fields and available type declarations
+
+#### Scenario: An analyst opens an alert from case Activity
+
+- **WHEN** a recognized alert detail table opens on Activity, including the default case tab
+- **THEN** SOCStash SHALL offer its fields without treating other case grids as attachment alerts
+
+#### Scenario: The tab changes within the same document
+
+- **WHEN** the current case URL leaves Attachments while a chooser is open
+- **THEN** a previously offered grid cell cannot be captured through a stale profile match
+- **AND** generic detection remains available on authorized pages
+
+### Requirement: Offer usable fields within the capture budget
+
+Firefox SHALL limit discovery to CAP-03 §13 and offer only fields with a valid key under CAP-02 §7
+after CAP-04 §3 normalization.
+
+#### Scenario: Dense virtualized results
+
+- **WHEN** a settled grid contains visible results and offscreen rows and columns
+- **THEN** discovery yields visible fields within 50 ms and returns at most 500 candidates
+- **AND** hidden rows and columns are unavailable
+
+#### Scenario: Invalid detected label
+
+- **WHEN** the extracted name is empty, exceeds 128 characters or contains whitespace other than spaces
+- **THEN** neither the pointer highlights nor the chooser offer the pair
+
+#### Scenario: Known validation rejection
+
+- **WHEN** the stash rejects a detected key or an empty value
+- **THEN** CAP-07 feedback identifies the rejection without suggesting a write might have succeeded
+
+### Requirement: Limit case automation to the open alert
+
+On Kibana Security Cases, STAT-05 SHALL consider only visible fields belonging to a single recognized open
+alert detail table. Manual CAP-03 and CAP-04 capture and STAT-04 alert names SHALL remain available.
+
+#### Scenario: An analyst browses case attachments
+
+- **WHEN** the Alerts table shows a recommended or explicitly configured field
+- **THEN** the extension does not automatically capture its value
+- **AND** the analyst can still deliberately capture the field
+
+#### Scenario: An analyst opens an alert from Activity or Attachments
+
+- **WHEN** a single recognized detail table displays eligible fields
+- **THEN** only visible eligible fields in that detail may be captured automatically
+- **AND** other case fields and the underlying grid remain excluded
+
+#### Scenario: An analyst closes the alert
+
+- **WHEN** no detail remains visible or multiple detail tables are ambiguous
+- **THEN** the extension submits no automatic field values for the case
