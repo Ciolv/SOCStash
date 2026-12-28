@@ -171,10 +171,10 @@ test("pinning and a shorter setting refresh two 196px views without switching to
   for (const sidebar of [page, other]) {
     await expect(sidebar.locator(".stash-display-name")).toHaveText([
       "Keep",
-      "Stash 3",
+      "Stash 2",
     ]);
     await expect(sidebar.locator("#stash-switcher")).toHaveAccessibleName(
-      "Switch stash, active: Stash 3",
+      "Switch stash, active: Stash 2",
     );
     await expect(sidebar.locator(".stash-empty")).toBeVisible();
     const alerts = sidebar.locator(".stash-panel [role=alert]");
@@ -214,12 +214,13 @@ for (const mode of ["selection", "detected"] as const) {
     expect(reply).toMatchObject({
       status: "Saved",
       initialized: true,
-      stashNumber: 3,
+      stashNumber: 2,
+      state: { lastIssuedNumber: 3 },
     });
     await openStashSidebar(page);
     await expect(page.locator(".stash-value")).toHaveText("0007");
     await expect(page.locator(".stash-display-name")).toHaveText([
-      "Stash 3",
+      "Stash 2",
       "Keep",
     ]);
     await expect(page.locator(`#select-${activeId}`)).toHaveCount(0);
