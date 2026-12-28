@@ -27,7 +27,7 @@ and make each stash created from the sidebar active, subject to URL reuse (`STAS
 #### Scenario: Create while a stash already exists
 
 - **WHEN** an analyst chooses New stash and no retained stash owns the observed creation URL
-- **THEN** a distinct, empty, unnamed, unpinned stash with a zero capture counter becomes active without a dialog
+- **THEN** a distinct, empty, unpinned stash with a zero capture counter becomes active without a dialog
 - **AND** a brief confirmation identifies it by its displayed label
 - **AND** an unexpired prior stash remains reachable and its contents are unchanged
 
@@ -36,7 +36,7 @@ and make each stash created from the sidebar active, subject to URL reuse (`STAS
 - **GIVEN** the persisted active stash has expired, even if another retained stash exists
 - **WHEN** the extension next evaluates stash state without an explicit request that reuses a URL owner
 - **THEN** it commits the removal and a fresh empty active stash together
-- **AND** the replacement has a new identity and number rather than selecting another existing stash
+- **AND** the replacement receives a new identity and internal creation number
 - **AND** the next valid manual or detected capture can save into the replacement without sidebar interaction
 - **AND** normal active-stash creation feedback identifies the replacement without announcing expiry
 
@@ -45,6 +45,19 @@ and make each stash created from the sidebar active, subject to URL reuse (`STAS
 - **WHEN** a pointer or keyboard capture of a detected field creates the destination stash and saves the pair
 - **THEN** one non-modal notice names the newly created active stash and identifies the saved key and value
 - **AND** later captures into that same stash do not announce creation again
+
+#### Scenario: Name a new stash from a Kibana Security case
+
+- **WHEN** an analyst creates a new stash from a verified case tab with the sidebar or shortcut
+- **THEN** the application SHALL use the case title without the application breadcrumb as its initial name
+- **AND** it SHALL trim the title and retain up to 64 Unicode scalars under STASH-06
+- **AND** the analyst can rename or clear it as usual
+
+#### Scenario: Preserve the fallback or the existing name
+
+- **WHEN** the case title is unavailable or unrecognized, or creation is automatic
+- **THEN** a new stash SHALL keep its numbered label
+- **AND** selecting an existing URL owner or changing a creation URL SHALL never overwrite a name
 
 ### Requirement: Stash selection and captured data are durable
 
@@ -210,8 +223,21 @@ The application SHALL use an optional name or a stable localized fallback label 
 - **GIVEN** a profile saved before stash names were supported
 - **WHEN** the profile reopens and the analyst creates a stash
 - **THEN** existing stashes keep their original numbers and display labels
-- **AND** the new stash receives the next unused number and remains usable without a name or naming prompt
-- **AND** once assigned, a number is never reused even when the highest numbered stash is no longer present
+- **AND** a new stash gets a permanent internal creation number and a separate fallback label without a prompt
+- **AND** the fallback starts one above the highest surviving fallback, including those reserved by named stashes
+
+#### Scenario: An interior gap remains
+
+- **GIVEN** stashes 1, 2 and 3
+- **WHEN** stash 1 is deleted and the analyst creates a new stash
+- **THEN** its fallback is Stash 4
+
+#### Scenario: Expiry leaves no survivors
+
+- **GIVEN** stashes 1 through 15 have expired and active stash 16 holds a captured pair
+- **WHEN** stash 16 expires
+- **THEN** the replacement receives Stash 1 and a new identity
+- **AND** capture feedback uses the new label
 
 #### Scenario: Reference a named stash consistently
 
@@ -395,15 +421,21 @@ The Firefox sidebar SHALL support whole-stash deletion under [STASH-09], distinc
 ### Requirement: Preserve one active stash when deleting
 
 The application SHALL commit whole-stash deletion and the active selection as one change under
-`STASH-09 §3` and `STASH-03 §1–2, §4–5`, without reusing previously assigned stash numbers
+`STASH-09 §3` and `STASH-03 §1–2, §4–5`, without reusing previously assigned internal creation numbers
 (`STASH-06 §2`).
 
 #### Scenario: Delete the active stash
 
 - **WHEN** the analyst confirms deletion of the active stash, whether or not other stashes remain
 - **THEN** the deletion and a new empty, unnamed, unpinned active stash commit together
-- **AND** the replacement has a new identity, the next unused number, and a zero capture counter
+- **AND** the replacement has a new identity, a fallback based on the survivors, and a zero capture counter
 - **AND** normal active-stash creation feedback identifies the replacement and the next valid capture targets it
+
+#### Scenario: Remove the highest numbers
+
+- **GIVEN** stashes 1, 2 and 3 with stash 3 active
+- **WHEN** stash 2 is deleted and then stash 3 is deleted
+- **THEN** the new active stash is labelled Stash 2 and the first stash retains Stash 1
 
 #### Scenario: Reopen after a commit or interruption
 
@@ -434,8 +466,14 @@ allowlisted host access for observed URLs under `BIND-03 §1–3, §9`.
 - **GIVEN** two windows have different active tabs and the initiating tab is currently readable and authorized
 - **WHEN** an analyst creates a stash from its sidebar or invokes the authorized shortcut in that window
 - **THEN** the new stash stores the initiating tab's URL with source `observed`, not the other window's URL
-- **AND** normalization removes URL userinfo without rewriting scheme, host, port, path, query, or fragment
+- **AND** normalization removes URL userinfo and otherwise preserves the URL except for PLAT-02 case links
 - **AND** removal of userinfo is reported without exposing it
+
+#### Scenario: Save an investigation from a case tab
+
+- **WHEN** the authorized URL has a path containing `/app/security/cases/<uuid>` as complete segments
+- **THEN** the stash stores the URL through the UUID, excluding later path segments, query and fragment
+- **AND** authorization and pair source links continue to use the full page location
 
 #### Scenario: The sidebar cannot observe a usable URL
 
@@ -473,8 +511,15 @@ selection under `STASH-03 §1, §4–5`.
 
 - **WHEN** a creation or edit attempts to claim a URL
 - **THEN** differences only in userinfo do not distinguish ownership
-- **AND** distinct query strings or fragments remain distinct, as do other differences in the normalized string
+- **AND** distinct normalized strings remain distinct, including queries and fragments outside case links
+- **AND** different tabs for the same case share one owner
 - **AND** absent URLs do not participate in uniqueness
+
+#### Scenario: Existing case stashes
+
+- **WHEN** more than one previously saved URL identifies the same case
+- **THEN** explicit creation prefers the active owner, then an exact original link, then the first retained owner
+- **AND** no automatic changes or resume offers resolve the ambiguity
 
 #### Scenario: Competing claims for one URL
 
@@ -511,7 +556,12 @@ URL changes SHALL preserve the stash's identity, pairs, selection, and retention
 - **THEN** a platform-parseable HTTP or HTTPS URL is saved with source `user` after credential removal
 - **AND** invalid, unsupported, or already owned values produce an inline error without changing the saved URL
 - **AND** any credential removal is indicated in the editor without echoing credentials
-- **AND** long valid URLs are never truncated for validation or storage
+- **AND** long valid URLs have no additional length cap
+
+#### Scenario: Change a stash URL to a case
+
+- **WHEN** a manual or current-tab edit supplies a supported case link
+- **THEN** the same case URL normalization applies before checking ownership and saving
 
 #### Scenario: Cancel or leave the URL editor
 
@@ -554,7 +604,7 @@ Navigation and copy SHALL not depend on host access or change the current tab or
 ### Requirement: Keep unnamed labels distinct from custom names
 
 For STASH-06 §2 and §5, the application SHALL preserve custom names, including duplicates, and
-allocate a fresh localized fallback from the monotonic counter when an unnamed label conflicts.
+allocate a fresh localized fallback above all current fallback numbers when an unnamed label conflicts.
 The replacement SHALL persist independently of the original creation number and stash identity.
 
 #### Scenario: An analyst claims an existing fallback

@@ -13,7 +13,7 @@ capture profiles are empty. Analysts need to capture visible Kibana fields witho
 
 ## What Changes
 
-- Define PLAT-01 and PLAT-02 in [requirements](../../../docs/reference/requirements.md).
+- Define PLAT-01 and PLAT-02 in [requirements](../../../../docs/reference/requirements.md).
 - Validate built-in output registrations as a unit and extend the existing conformance tests.
 - Ship declarative profiles for Discover, Alerts and Timeline through the CAP-03 detection path.
 - Reconcile the original empty profile list with the first shipped platform under CAP-03 §14.

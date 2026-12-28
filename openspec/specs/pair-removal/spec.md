@@ -15,14 +15,22 @@ Allow analysts to remove captured data deliberately while retaining a short reco
 ### Requirement: Delete one pair immediately
 
 The sidebar SHALL support immediate single-pair deletion for any visible stash under `CAP-07 §1–2, §13–16`
-and the affected controls in `USE-01 §3, §11`. It SHALL NOT offer multi-select deletion.
+except for referenced pairs under WF-01. It SHALL preserve the affected controls in `USE-01 §3, §11`.
+It SHALL NOT offer multi-select deletion.
 
 #### Scenario: Delete a focused pair
 
 - **WHEN** an analyst invokes delete on a pair, including with Delete while the pair is focused
-- **THEN** the pair is durably removed without confirmation and its own undo toast appears
+- **THEN** an unreferenced pair is durably removed without confirmation and its own undo toast appears
 - **AND** remaining positions are contiguous, their relative order and capture sequences are unchanged
 - **AND** the capture counter remains unchanged and stash activity is updated
+
+#### Scenario: Remove a referenced field
+
+- **WHEN** removing a field would break a notebook reference
+- **THEN** the analyst must confirm the warning before committing the removal
+- **AND** the warning identifies the field by key and displayed position, including during duplicate resolution
+- **AND** only a warning for another stash names the owner
 
 #### Scenario: Delete during editing
 
@@ -38,6 +46,12 @@ and the affected controls in `USE-01 §3, §11`. It SHALL NOT offer multi-select
 
 Each single deletion SHALL have an independent transient undo under `CAP-07 §2–3, §5, §11`.
 The chosen restoration order is capture sequence, with displayed positions recomputed.
+
+#### Scenario: Replace a referenced duplicate on undo
+
+- **WHEN** restoring a pair would remove a referenced duplicate
+- **THEN** warn about the current duplicate by key and displayed position before replacement
+- **AND** keep the duplicate reference unresolved if confirmed
 
 #### Scenario: Undo deletions out of order
 
@@ -95,6 +109,7 @@ The sidebar SHALL provide confirmed, irreversible clearing for any visible stash
 
 - **WHEN** the analyst requests clear all
 - **THEN** confirmation names the stash and current pair count and provides a destructively styled action
+- **AND** confirmation warns about affected notebook references collectively
 - **AND** confirmation durably removes all pairs without an undo toast
 - **AND** the stash, its identity, pin state, and capture counter remain unchanged
 - **AND** its activity time is updated
