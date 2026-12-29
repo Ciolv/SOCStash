@@ -75,6 +75,26 @@ test("deletion distinguishes keeping and deleting exclusive fields and preserves
       await expect(button).toBeInViewport({ ratio: 1 });
       await expect(button).toHaveCSS("border-top-width", "1px");
     }
+    const safeStyle = (button: HTMLElement) => {
+      const css = getComputedStyle(button);
+      return [
+        css.backgroundColor,
+        css.borderTopColor,
+        css.color,
+        css.fontWeight,
+        css.padding,
+      ];
+    };
+    expect(await move.evaluate(safeStyle)).toEqual(
+      await cancel.evaluate(safeStyle),
+    );
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(move).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(remove).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
     await expect(remove).toHaveClass(/destructive-action/);
     await expect(remove).toHaveCSS("background-color", "rgb(165, 29, 45)");
     expect(
