@@ -32,7 +32,7 @@ To help me understand and resolve the issue quickly, please include:
 
 ### Encryption (Optional but Recommended)
 
-For sensitive reports, you may encrypt your email using my [PGP Key](SECURITY.MD#PGP%20Key).
+For sensitive reports, you may encrypt your email using my [PGP Key](#pgp-key).
 When reaching out via PGP encrypted email, please also attach your public key or a fingerprint and the keyserver your
 key is available at.
 
