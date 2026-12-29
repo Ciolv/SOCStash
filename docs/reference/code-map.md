@@ -23,6 +23,9 @@ Follow the relevant change's tasks. Archived proposals can contain obsolete path
 
 ### Find an owner and a regression test
 
+For UI work, choose a control in [UI patterns](ui-patterns.md) and
+[plan the Firefox comparisons](../how-to-guides/review-ui-changes.md) before assigning implementation.
+
 Paths below start in [Core](../../src/SOCStash.Core/), [Common](../../src/SOCStash.Browser.Common/)
 or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) by the example filenames.
 

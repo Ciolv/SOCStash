@@ -27,12 +27,23 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - Practice Detroit-school TDD. Use xUnit with controlled time and test adapters for rules, bUnit for Blazor,
   Vitest for TypeScript and Playwright with deterministic fixtures for rendered workflows.
 
+## Reuse UI patterns
+
+- Read [UI patterns](docs/reference/ui-patterns.md) before assigning or starting UI work.
+  Follow [Plan and review UI changes](docs/how-to-guides/review-ui-changes.md). In the OpenSpec design or work plan,
+  list each affected surface and state, including secondary menus, dialogs and destructive paths.
+  Name the closest caller and component for each.
+- Prefer reuse, then extension, then extraction of a shared control. Explain why a new pattern is necessary.
+  Update the reference and its examples when adding or changing reusable controls.
+- Open each listed state in Firefox and compare it with its reference. Record evidence and gaps per surface in the PR.
+  For significant UI changes, have an independent reviewer check the inventory and rendered results before submission.
+
 ## Design for analysts
 
 - WCAG 2.2 AA takes precedence. Adapt GNOME hierarchy, progressive disclosure and consistent navigation
   to the Firefox sidebar. Prioritize active investigations, query templates and captured fields.
 - Keep frequent actions one click away. Place configuration and infrequent management in Preferences.
-  Scope menus to application, stash or field. Preserve keyboard access, visible focus, meaningful labels
+  Scope menus to application, stash, section or field. Preserve keyboard access, visible focus, meaningful labels
   and discoverable alternatives to hover and double-click.
 - Localize text. Check compact layouts with long translations at narrow, medium and wide widths.
   Reuse colours, typography, spacing and symbolic icons. Respect system appearance and user overrides.

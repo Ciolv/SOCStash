@@ -34,6 +34,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ### How-to guides for developers
 
+- [Plan and review UI changes](how-to-guides/review-ui-changes.md)
 - [Run browser tests and package the Firefox extension](how-to-guides/run-browser-tests.md)
 - [Check Firefox integration](how-to-guides/check-firefox-integration.md)
 - [Trace a sidebar test](how-to-guides/trace-a-sidebar-test.md)
@@ -42,6 +43,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 ### Developer reference
 
 - [Code map](reference/code-map.md) and [tech stack](reference/tech-stack-reference.md)
+- [UI patterns and shared controls](reference/ui-patterns.md)
 - [Requirements](reference/requirements.md) and [requirement coverage](reference/requirement-coverage.md)
 - [Analysis templates and bookmarks](reference/outcome-workflows.md)
 - [Capture statistics](reference/capture-statistics.md)

@@ -29,6 +29,15 @@ rules:
     - Distinguish delivered behavior from proposed work.
     - create a new feature branch with the proposal
     - Reference requirement IDs from @docs/reference/requirements.md rather than copying them
+  design:
+    - For UI changes, consult docs/reference/ui-patterns.md before assigning work.
+    - Inventory each UI surface and state including nested menus, dialogs and destructive paths.
+    - Name the closest UI caller and control. Choose reuse, extension, extraction or creation. Justify new patterns.
+  tasks:
+    - For UI changes, schedule Firefox comparisons per inventory entry using docs/how-to-guides/review-ui-changes.md.
+    - Include keyboard focus, responsive widths, long translations and both themes in UI checks.
+    - Plan UI reference updates and evidence per affected surface. Record verification gaps.
+    - For significant UI changes, assign an independent reviewer to check the inventory and rendered results.
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
 # This is separate from artifact rules above.
