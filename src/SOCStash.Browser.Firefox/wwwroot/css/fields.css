@@ -170,28 +170,12 @@
 .section-new, .shared-label { color: var(--brand); font-size: 0.77rem; }
 .shared-label { grid-column: 1 / -1; padding-inline: 0.25rem; }
 .shared-label svg { inline-size: 0.875rem; }
-.section-menu {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  padding: 0.35rem;
-  inline-size: min(15rem, 100vw - 0.75rem);
-  max-block-size: calc(100vh - 0.75rem);
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 0.5rem 1.5rem #0002;
-}
-.section-menu button,
 #section-dialog button {
   display: block;
   inline-size: 100%;
   text-align: start;
   overflow-wrap: anywhere;
 }
-.section-menu .danger:hover { color: var(--danger); }
 #section-dialog {
   color: var(--ink);
   background: var(--paper);
@@ -227,9 +211,13 @@
 .temporary-target, .drag-help { display: none; }
 [data-drag="pair"] .temporary-target { display: flex; border-style: dashed; }
 [data-drag] .drag-help { display: block; color: var(--quiet); }
-[data-drag="pair"] [data-hover] { outline: 2px solid var(--brand); flex-wrap: wrap; }
-[data-drag="pair"] [data-hover]::after {
+[data-drag="pair"] [data-hover] { outline: 2px solid var(--brand); }
+[data-drag="pair"] [data-hover] > .section-heading,
+[data-drag="pair"] .section-heading[data-hover] { flex-wrap: wrap; }
+[data-drag="pair"] [data-hover] > .section-heading::after,
+[data-drag="pair"] .section-heading[data-hover]::after {
   content: attr(data-drop);
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: var(--brand);
   pointer-events: none;

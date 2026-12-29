@@ -24,8 +24,10 @@ The same field number under two headings means both show one shared pair.
    Select an existing section or **New sub-stash…**, enter a name and choose **Create and move**.
    To start empty, use **+ Sub-stash** beside **Captured fields**. The top + starts a separate investigation.
 
-Press **Shift+F10** on a field to open its menu. Alternatively, drag its handle onto a heading,
-even when collapsed. The destination opens. Drop on **Move to parent** to remove a section association.
+Press **Shift+F10** on a field to open its menu. Alternatively, drag its handle anywhere inside
+the destination section, including onto an existing row. Existing fields keep their order and values.
+If the section is collapsed, drop on its heading to move the field and expand the section.
+Drop on **Move to parent** to remove a section association.
 Press **Escape** or release outside a target to cancel. Moving keeps the original source and Notes references.
 Use **Undo** promptly, before another evidence change.
 
@@ -44,6 +46,11 @@ Use **Undo** promptly, before another evidence change.
 Select a heading to collapse or expand it. Drag the section handle or choose **Move up** or **Move down**
 in its menu. Use **Rename sub-stash** to add context. **Restore automatic name** returns to the alert label.
 When available, **View source alert** opens the linked alert. The order and collapsed state persist.
+
+Open the three-dot menu beside a section heading to act on that section.
+Use the menu beside **Captured fields** for actions across the whole stash.
+
+![The first alert's menu offers rename, copy, move down and delete actions](../images/user/sub-stash-actions.png)
 
 - **Copy fields in sub-stash** copies one section.
 - **Copy all** copies each field once in capture order, including independent copies.

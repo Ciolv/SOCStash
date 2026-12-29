@@ -82,7 +82,8 @@ can link to an existing pair without counting a new capture. Only deliberate unl
 
 - **WHEN** an analyst uses field actions
 - **THEN** Move, Link, Unlink, remove association and delete everywhere appear where applicable
-- **AND** dropping a handle onto a heading moves one field and expands the destination without modifier linking
+- **AND** dropping a field anywhere in an expanded section or on a collapsed heading moves it and expands the target
+- **AND** a drop on another field uses its containing section and never reorders fields or links by modifier
 - **AND** section reordering and moves support keyboard alternatives, edge scrolling and Escape or outside cancellation
 - **AND** collapsed headings and a temporary parent target accept drops without interfering with text selection
 

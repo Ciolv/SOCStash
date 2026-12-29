@@ -64,6 +64,7 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
 - **[Sub-stashes](../how-to-guides/organize-captured-fields.md).** Core `Stashes/SubStash.cs` projects
   sections and field origins. `AlertCapture.cs` verifies source identity and `SectionEdit.cs` changes memberships.
   `Workspace/StashTransaction.cs` and Firefox `scripts/stashes/store.ts` persist the parent and evidence together.
+  Common `ActionMenu` and `MenuAction` present stash, Captured fields and sub-stash actions.
   Common `EvidenceList`, `EvidenceDialog` and `EvidenceContext` share section controls and labels.
   Firefox `Stashes/StashPanel.Sections.cs` routes actions and `scripts/stashes/evidence.ts` handles dragging.
   See `SubStashTests.cs`, `sub-stashes.spec.ts`, `kibana.test.ts` and `kibana-persistence.spec.ts`.

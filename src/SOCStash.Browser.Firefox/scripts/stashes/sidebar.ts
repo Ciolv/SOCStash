@@ -230,7 +230,7 @@ function observeStashDisclosures(listener: Subscriber, signal: AbortSignal) {
   // A fixed menu can extend past the scrolling group without enlarging it.
   function positionMenu() {
     const menu = document.querySelector<HTMLElement>(
-      ".stash-menu:not([hidden])",
+      ".stash-menu:not([hidden]), .section-menu:popover-open",
     );
     const trigger = menu?.previousElementSibling;
     if (menu && trigger instanceof HTMLElement) positionActions(trigger, menu);

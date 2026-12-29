@@ -98,7 +98,11 @@ export function observeEvidence(listener: Subscriber, signal: AbortSignal) {
       if (step && !frame) frame = requestAnimationFrame(scroll);
       const target =
         event.target instanceof Element
-          ? event.target.closest<HTMLElement>("[data-section-target]")
+          ? event.target.closest<HTMLElement>(
+              sequence
+                ? "[data-section-target]"
+                : ".section-heading[data-section-target]",
+            )
           : null;
       destination?.removeAttribute("data-hover");
       destination = undefined;

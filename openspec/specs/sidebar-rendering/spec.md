@@ -49,6 +49,12 @@ the workspace, Preferences, query templates, popup and capture controls under US
 - **WHEN** the analyst uses light, dark or forced colors
 - **THEN** interactive controls remain distinguishable from ordinary text and keyboard focus remains visible
 
+#### Scenario: Consistent evidence menus
+
+- **WHEN** an analyst opens the stash, Captured fields or individual sub-stash actions
+- **THEN** each action has a leading symbolic icon and uses the stash menu typography and spacing
+- **AND** dividers separate command groups and destructive commands use the same danger style
+
 ### Requirement: Fit vertical group navigation beside stashes
 
 For GRP-04 §6 and BIND-03 §7, Firefox SHALL show bottom-to-top group labels in columns beside

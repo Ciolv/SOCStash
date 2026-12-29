@@ -346,7 +346,8 @@ and supported markup, which can vary by view and release.
 [Core tests](../../tests/SOCStash.Core.Tests/Stashes/SubStashTests.cs) cover verified association, suppression,
 independent copies, relinking and stale revisions.
 The [sidebar workflow](../../tests/playwright/workflows/sub-stashes.spec.ts)
-covers keyboard and pointer moves, shared copy, editing an independent value and section removal with Undo.
+covers keyboard menu access and styling, drops on headings and rows, shared copy,
+editing an independent value and section removal with Undo.
 [Notebook tests](../../tests/SOCStash.Sidebar.Tests/NotebookPanelTests.cs) exercise section suggestions.
 [Report tests](../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs) cover live names.
 

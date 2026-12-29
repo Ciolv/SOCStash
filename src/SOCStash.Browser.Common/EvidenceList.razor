@@ -6,6 +6,7 @@
 @{
     var sections = Owner.Sections();
     var grouped = sections.Length > 0;
+    var canCopyGrouped = Active && grouped && Owner.Pairs.Count > 0;
     var menu = $"fields-menu-{Owner.Id}";
 }
 <div class="evidence" data-evidence="@Owner.Id" data-revision="@Owner.EvidenceRevision">
@@ -27,24 +28,28 @@
                     popovertarget="@menu" data-edit-interruption>
                 <Icon Name="ellipsis-vertical" />
             </button>
-            <div class="section-menu" id="@menu" popover="auto" role="group" aria-label="@Label("subActions")">
+            <ActionMenu Popover Id="@menu" Label="@Label("subActions")">
                 @if (sections.Any(s => s.Collapsed))
                 {
-                    @Action("expand", "subExpand")
+                    @Action("expand", "chevron-down", "subExpand")
                 }
                 @if (sections.Any(s => !s.Collapsed))
                 {
-                    @Action("collapse", "subCollapse")
+                    @Action("collapse", "chevron-right", "subCollapse")
                 }
-                @if (Active && grouped && Owner.Pairs.Count > 0)
+                @if (grouped && (canCopyGrouped || Owner.DeletedSubStashes.Length > 0))
                 {
-                    @Action("copy-grouped", "subCopyGrouped")
+                    <hr />
+                }
+                @if (canCopyGrouped)
+                {
+                    @Action("copy-grouped", "copy", "subCopyGrouped")
                 }
                 @if (Owner.DeletedSubStashes.Length > 0)
                 {
-                    @Action("restore", "subRestore")
+                    @Action("restore", "undo-2", "subRestore")
                 }
-            </div>
+            </ActionMenu>
         }
     </div>
     @if (Owner.Pairs.Count == 0 && !grouped)
@@ -56,7 +61,7 @@
         var title = Owner.Label(section);
         var menuId = $"section-menu-{section.Id}";
         var rows = Owner.Fields(section.Id);
-        <section @key="section.Id" class="sub-section" aria-label="@title">
+        <section @key="section.Id" class="sub-section" aria-label="@title" data-section-target="@section.Id">
             <div class="section-heading" data-section-target="@section.Id" data-drop="@Label("subDrop")">
                 @if (sections.Length > 1)
                 {
@@ -79,33 +84,38 @@
                         data-edit-interruption>
                     <Icon Name="ellipsis-vertical" />
                 </button>
-                <div id="@menuId" class="section-menu" popover="auto" role="group" aria-label="@title">
-                    @Action("rename", "subRename", section)
+                <ActionMenu Popover Id="@menuId" Label="@title">
+                    @Action("rename", "pencil", "subRename", section)
                     @if (section.Alert is not null)
                     {
                         @if (section.Renamed)
                         {
-                            @Action("reset", "subReset", section)
+                            @Action("reset", "undo-2", "subReset", section)
                         }
                         @if (section.CanOpen())
                         {
-                            @Action("open", "subSource", section)
+                            @Action("open", "external-link", "subSource", section)
                         }
                     }
                     @if (rows.Length > 0)
                     {
-                        @Action("copy", "subCopy", section)
+                        @Action("copy", "copy", "subCopy", section)
+                    }
+                    @if (sections.Length > 1)
+                    {
+                        <hr />
                     }
                     @if (sections[0].Id != section.Id)
                     {
-                        @Action("up", "subUp", section)
+                        @Action("up", "arrow-up", "subUp", section)
                     }
                     @if (sections[^1].Id != section.Id)
                     {
-                        @Action("down", "subDown", section)
+                        @Action("down", "arrow-down", "subDown", section)
                     }
-                    @Action("delete", "subDelete", section)
-                </div>
+                    <hr />
+                    @Action("delete", "trash", "subDelete", section)
+                </ActionMenu>
             </div>
             @if (!section.Collapsed)
             {
@@ -144,9 +154,9 @@
 
     private Task Send(string action, SubStash? section = null) => Select.InvokeAsync(new(action, section));
 
-    private RenderFragment Action(string action, string label, SubStash? section = null) =>
-        @<button type="button" class="@(action == "delete" ? "danger" : null)" disabled="@Busy"
-                 @onclick="() => Send(action, section)">@Label(label)</button>;
+    private RenderFragment Action(string action, string icon, string label, SubStash? section = null) =>
+        @<MenuAction Symbol="@icon" Label="@Label(label)" class="@(action == "delete" ? "danger" : null)"
+                     disabled="@Busy" OnClick="() => Send(action, section)" />;
 
     private RenderFragment Grip(string kind, Guid? source, string label) =>
         @<span class="@($"{kind}-grip")" draggable="@(!Busy ? "true" : "false")" aria-hidden="true"

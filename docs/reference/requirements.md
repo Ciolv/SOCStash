@@ -496,6 +496,9 @@ without inventing it.
 6. **Reuse.** Copy all and template pickers MUST include each sequence once, including collapsed sections.
    Copy grouped repeats shared fields under each heading. Use global capture order within each section.
    Show all associated labels in value choices and preserve explicit choice for ambiguous query values.
+7. **Controls.** Captured fields and section actions MUST share the stash menu's icon, type and divider styles.
+   A field MUST move when dropped anywhere in another expanded section, including on an existing row,
+   or on a collapsed heading. Section reordering MUST remain separate from field transfers.
 
 ### CAP-06: Edit a key or value
 

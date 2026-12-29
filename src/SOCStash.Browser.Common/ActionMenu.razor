@@ -1,0 +1,15 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<div class="action-menu @(Popover ? "section-menu" : "stash-menu")" id="@Id"
+     popover="@(Popover ? "auto" : null)" hidden="@Hidden" role="group" aria-label="@Label">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public bool Popover { get; set; }
+    [Parameter] public bool Hidden { get; set; }
+}

@@ -484,19 +484,17 @@
                     aria-controls="@($"menu-{id}")" @onclick="() => _menuOwner = expanded ? null : id">
                 <Icon Name="ellipsis" />
             </button>
-            <div class="stash-menu" hidden="@(!expanded)" id="@($"menu-{id}")" role="group" aria-label="@help">
-                <button type="button" id="@PinControlId(id)" aria-label="@Format("stashPinFor", name)"
+            <ActionMenu Id="@($"menu-{id}")" Hidden="@(!expanded)" Label="@help">
+                <MenuAction Symbol="pin" Label="@Label(stash.Pinned ? "stashUnpin" : "stashPin")"
+                        id="@PinControlId(id)" aria-label="@Format("stashPinFor", name)"
                         aria-pressed="@Expanded(stash.Pinned)" aria-disabled="@(_busy ? "true" : null)"
-                        data-edit-interruption @onclick="() => PinAsync(id, !stash.Pinned)">
-                    <Icon Name="pin" /> @Label(stash.Pinned ? "stashUnpin" : "stashPin")
-                </button>
+                        data-edit-interruption="true" OnClick="() => PinAsync(id, !stash.Pinned)" />
                 @if (_rename?.StashId != id)
                 {
-                    <button type="button" id="@RenameControlId(id)" class="stash-rename"
-                            aria-label="@Format("stashRenameFor", name)" disabled="@_busy" data-edit-interruption
-                            @onclick="async () => { _menuOwner = null; await BeginRenameAsync(id); }">
-                        <Icon Name="pencil" /> @Label("stashRename")
-                    </button>
+                    <MenuAction Symbol="pencil" Label="@Label("stashRename")"
+                            id="@RenameControlId(id)" class="stash-rename"
+                            aria-label="@Format("stashRenameFor", name)" disabled="@_busy" data-edit-interruption="true"
+                            OnClick="async () => { _menuOwner = null; await BeginRenameAsync(id); }" />
                 }
                 @if (showDetails && _urlDraft?.Id != id)
                 {
@@ -505,45 +503,39 @@
                     {
                         <small class="stash-url-empty">@Label("stashUrlEmpty")</small>
                     }
-                    <button type="button" id="@UrlControlId(id)" disabled="@_busy" data-edit-interruption
-                            @onclick="async () => { _menuOwner = null; await BeginUrlEditAsync(id); }">
-                        <Icon Name="link" /> @Label("stashUrlEdit")
-                    </button>
-                    <button type="button" class="stash-set-tab" disabled="@(_busy || !_urlTabAvailable)"
+                    <MenuAction Symbol="link" Label="@Label("stashUrlEdit")"
+                            id="@UrlControlId(id)" disabled="@_busy" data-edit-interruption="true"
+                            OnClick="async () => { _menuOwner = null; await BeginUrlEditAsync(id); }" />
+                    <MenuAction Symbol="monitor" Label="@Label("stashUrlSetTab")"
+                            class="stash-set-tab" disabled="@(_busy || !_urlTabAvailable)"
                             aria-describedby="@(!_urlTabAvailable ? UrlHelpId(id) : null)"
-                            @onclick="() => SetUrlFromTabAsync(id)" data-edit-interruption>
-                        <Icon Name="monitor" /> @Label("stashUrlSetTab")
-                    </button>
+                            OnClick="() => SetUrlFromTabAsync(id)" data-edit-interruption="true" />
                     @if (!_urlTabAvailable)
                     {
                         <small class="stash-url-help" id="@UrlHelpId(id)">@Label("stashUrlUnavailable")</small>
                     }
                     @if (stash.CreationUrl is { } savedUrl)
                     {
-                        <button type="button" @onclick="() => UseUrlAsync(id, savedUrl, copy: true)">
-                            <Icon Name="copy" /> @Label("stashUrlCopy")
-                        </button>
-                        <button type="button" disabled="@_busy" data-edit-interruption
-                                @onclick="() => ClearUrlAsync(id)">
-                            <Icon Name="link-broken" /> @Label("stashUrlClear")
-                        </button>
+                        <MenuAction Symbol="copy" Label="@Label("stashUrlCopy")"
+                                OnClick="() => UseUrlAsync(id, savedUrl, copy: true)" />
+                        <MenuAction Symbol="link-broken" Label="@Label("stashUrlClear")"
+                                disabled="@_busy" data-edit-interruption="true"
+                                OnClick="() => ClearUrlAsync(id)" />
                     }
                 }
                 <hr />
                 @if (showDetails && stash.Pairs.Count > 0)
                 {
-                    <button type="button" id="@($"clear-{id}")" class="stash-clear danger"
+                    <MenuAction Symbol="trash" Label="@Label("stashClear")"
+                            id="@($"clear-{id}")" class="stash-clear danger"
                             disabled="@_busy" aria-label="@Format("stashClearName", name)"
-                            @onclick="() => RequestClearAsync(id)" data-edit-interruption>
-                        <Icon Name="trash" /> @Label("stashClear")
-                    </button>
+                            OnClick="() => RequestClearAsync(id)" data-edit-interruption="true" />
                 }
-                <button type="button" id="@DeleteControlId(id)" class="stash-delete danger"
+                <MenuAction Symbol="trash" Label="@Label("stashDelete")"
+                        id="@DeleteControlId(id)" class="stash-delete danger"
                         aria-label="@Format("stashDeleteFor", name)" aria-disabled="@(_busy ? "true" : null)"
-                        data-edit-interruption data-stash-delete @onclick="() => RequestDeleteAsync(id)">
-                    <Icon Name="trash" /> @Label("stashDelete")
-                </button>
-            </div>
+                        data-edit-interruption="true" data-stash-delete="true" OnClick="() => RequestDeleteAsync(id)" />
+            </ActionMenu>
         </div>;
     }
 

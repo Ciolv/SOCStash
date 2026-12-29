@@ -1,0 +1,14 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<button type="button" @attributes="Attributes" @onclick="OnClick">
+    <Icon Name="@Symbol" /> @Label
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Symbol { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback OnClick { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}
