@@ -14,7 +14,8 @@ export {
 } from "./language-transfer.js";
 export { changeLanguage, changePool } from "./language-settings.js";
 import { setRegistry } from "./language-settings.js";
-import { observeGroups, projectGroups, type State } from "./groups.js";
+import { projectGroups } from "./group-follow.js";
+import { observeGroups, type State } from "./groups.js";
 export {
   changeGroup,
   suggestions,
@@ -1000,7 +1001,7 @@ export function saveBookmarks(id: string, bookmarks: unknown) {
 export { attachNotebook, positionNotebook } from "./notebook.js";
 
 export async function querySources() {
-  const { exchange } = await import("../templates/library.js");
+  const { exchange } = await import("../templates/library-store.js");
   return (await exchange()).library.items;
 }
 

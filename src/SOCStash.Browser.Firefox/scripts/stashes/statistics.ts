@@ -9,7 +9,7 @@ import {
   statisticsPointer,
   withStatisticsReplacement,
 } from "./store.js";
-import { activeLibrary, readOrSave } from "../templates/library.js";
+import { activeLibrary, readOrSave } from "../templates/library-store.js";
 import { writer } from "../transfer-lock.js";
 
 export const utcDay = () => new Date().toISOString().slice(0, 10);

@@ -3,8 +3,8 @@
 
 import { afterEach, expect, it, vi } from "vitest";
 import { stubResolution } from "./resolution";
+import { projectGroups } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/group-follow";
 import {
-  projectGroups,
   settingsKey,
   type Settings,
 } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups";
