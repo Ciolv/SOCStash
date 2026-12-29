@@ -335,9 +335,30 @@ that saved pairs carry the full URL from the current frame and keep their origin
 The sidebar uses the saved data to copy a KQL query to a simulated clipboard. The
 [coordinator tests](../../tests/vitest/activation-coordinator.test.ts) cover stale and unauthorized writes.
 The same workflow checks that STAT-05 captures only visible detail fields while a case alert is open.
-It verifies that the grid still contributes STAT-04 alert names before and after the detail is shown.
+It checks that only captured alert evidence contributes STAT-04 rule names. Manual selections and detected
+captures share the verified alert identity while unrelated comments stay at parent level.
+Two alerts from one rule exercise quoted and unquoted IDs, shared field attribution and statistics.
+The [Core tests](../../tests/SOCStash.Core.Tests/Stashes/SubStashTests.cs) distinguish reading `_id`
+as metadata from capturing it as ordinary evidence.
 These checks do not exercise an installed extension on a live tenant. Eligibility depends on visible labels
 and supported markup, which can vary by view and release.
+
+## Sub-stashes
+
+[SUB-01](requirements.md#sub-01-organize-fields-in-sub-stashes) extends CAP-05 §6, CAP-07 §1–4 and WF-01.
+[Core tests](../../tests/SOCStash.Core.Tests/Stashes/SubStashTests.cs) cover verified association, suppression,
+independent copies, relinking and stale revisions.
+The [sidebar workflow](../../tests/playwright/workflows/sub-stashes.spec.ts)
+covers keyboard menu access and styling, drops on headings and rows, shared copy,
+editing an independent value, section removal with Undo, compact naming forms and keyboard access to full source URLs.
+[Sidebar tests](../../tests/SOCStash.Sidebar.Tests/ParentSectionTests.cs) check menu scope, global expansion,
+flat lists, empty drop targets and Notes warnings.
+The [parent section workflow](../../tests/playwright/workflows/parent-section.spec.ts) checks heading alignment,
+persistent disclosure, drops, scoped copy, deletion warnings and Undo while retaining grouped fields.
+The [dialog workflow](../../tests/playwright/workflows/evidence-dialogs.spec.ts) checks deletion focus,
+action styling, shared field preservation, Undo and keyboard access to evidence choices.
+[Notebook tests](../../tests/SOCStash.Sidebar.Tests/NotebookPanelTests.cs) exercise section suggestions.
+[Report tests](../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs) cover live names.
 
 ## Language pools and stash overrides
 
@@ -696,6 +717,8 @@ and refreshed previews after another import or a change to Firefox access.
 | STAT-06     | [Transfer][counts], PREF-01  | Implemented | [Codec][codec], [Firefox][transfer]                       |
 
 WF-01 covers §1–6, the CAP-07 §2–4 exceptions and STASH-07 §3.
+For WF-02, the [Firefox workflow][report-ui] exercises the analysis chooser for both copying and insertion.
+[Sidebar tests](../../tests/SOCStash.Sidebar.Tests/OutcomePanelTests.cs) check stale selections.
 
 See the [analysis requirements][report-scope] and [statistics requirements][stats-scope] for clause scope.
 

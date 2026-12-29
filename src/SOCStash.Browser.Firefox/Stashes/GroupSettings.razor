@@ -1,0 +1,241 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Languages
+
+<section class="language-settings pool-settings">
+    <h2>@Label("languagePools")</h2>
+    <fieldset disabled="@(Editing || Settings.SavingGroup || Settings.LanguageFailed)">
+        @foreach (var pool in Settings.Pools)
+        {
+            <div class="group-definition settings-record" @key="pool.Id">
+                <strong>@pool.Name</strong>
+                <dl class="record-details">
+                    <dt>@Label("poolLanguages")</dt>
+                    <dd class="pool-members">
+                        @if (pool.Members.Length == 0)
+                        {
+                            @Label("poolNoMembers")
+                        }
+                        @foreach (var id in pool.Members)
+                        {
+                            <span>@Settings.Registered(id)</span>
+                        }
+                    </dd>
+                    <dt>@Label("poolDefault")</dt>
+                    <dd>@Settings.Registered(pool.DefaultId)</dd>
+                    <dt>@Label("groups")</dt>
+                    <dd>@(Settings.Assigned(pool).Any() ? Settings.UsedBy(pool) : Label("poolUnassigned"))</dd>
+                </dl>
+                @if (pool.DefaultId is null && pool.Members.Length > 0)
+                {
+                    <p>@Label("poolRequired")</p>
+                }
+                <div class="site-actions">
+                    <button type="button" @onclick="() => Settings.EditPool(pool)">
+                        <Icon Name="pencil" /> @Label("poolEdit")
+                    </button>
+                    <button type="button" class="danger"
+                            @onclick="() => { Settings.CancelPool(); Settings.DeletingPool = pool; }">
+                        <Icon Name="trash" /> @Label("poolConfirm")
+                    </button>
+                </div>
+                @if (Settings.DeletingPool is { } deleting && deleting.Id == pool.Id)
+                {
+                    <DeleteConfirmation Prompt="@string.Format(Label("poolDelete"), deleting.Name)"
+                                        Target="@Settings.UsedBy(deleting)"
+                                        CancelLabel="@Label("stashCancel")" ActionLabel="@Label("poolConfirm")"
+                                        Cancel="Settings.CancelPool"
+                                        Confirm="() => Settings.WritePoolAsync(deleting, null)" />
+                }
+            </div>
+        }
+        @if (Settings.PoolDraft is { } editing)
+        {
+            <form @onsubmit="Settings.SavePoolAsync" @onsubmit:preventDefault>
+                <label for="pool-name">@Label("poolName")</label>
+                <input id="pool-name" @bind="editing.Name" @bind:event="oninput" />
+                <fieldset class="pool-choices">
+                    <legend>@Label("poolLanguages")</legend>
+                    @foreach (var entry in LanguageRegistry.Labels)
+                    {
+                        <label>
+                            <input type="checkbox" checked="@editing.Members.Contains(entry.Key)"
+                                   @onchange="e => editing.Toggle(entry.Key, e.Value is true)" />
+                            @entry.Value
+                        </label>
+                    }
+                </fieldset>
+                <label for="pool-default">@Label("poolDefault")</label>
+                @if (editing.Members.Count == 0)
+                {
+                    <span id="pool-empty">@Label("poolUnavailable")</span>
+                }
+                <select id="pool-default" value="@(editing.DefaultId ?? "")"
+                        aria-describedby="@(editing.Members.Count == 0 ? "pool-empty" : null)"
+                        disabled="@(editing.Members.Count == 0)"
+                        @onchange='e => editing.Select(e.Value?.ToString() ?? "")'>
+                    @if (editing.DefaultId is null)
+                    {
+                        <option value="" disabled>@Label("tplChoose")</option>
+                    }
+                    @foreach (var id in editing.Members)
+                    {
+                        <option value="@id">@Settings.Registered(id)</option>
+                    }
+                </select>
+                <div class="site-actions">
+                    <button type="submit" class="primary">
+                        <Icon Name="check" /> @Label("poolSave")
+                    </button>
+                    <button type="button" @onclick="Settings.CancelPool">@Label("stashCancel")</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <button id="new-pool" class="primary" type="button" @onclick="() => Settings.EditPool()">
+                <Icon Name="plus" /> @Label("poolNew")
+            </button>
+        }
+    </fieldset>
+    @if (Settings.PoolError is not null)
+    {
+        <Notification Inline Alert Message="@Settings.PoolError" />
+    }
+</section>
+@if (Settings.OverrideError is not null)
+{
+    <Notification Alert Message="@Settings.OverrideError" />
+}
+@if (Settings.LanguageFailed)
+{
+    <Notification Inline Alert Class="language-feedback" Message="@Label("poolFailed")" />
+}
+@if (Settings.PoolNotices.Length > 0)
+{
+    var failed = Settings.PoolNotices.Any(n => n.Key is "poolFailed" or "poolOverrideFailed");
+    <Notification Failed="failed" Message="@Settings.FormatNotices(Settings.PoolNotices)" />
+}
+<section class="group-settings">
+    <h2>@Label("groups")</h2>
+    <fieldset disabled="@(Editing || Settings.SavingGroup)">
+        <label for="group-mode">@Label("groupMode")</label>
+        <select id="group-mode" value="@Settings.Mode"
+                @onchange='e => Settings.ChangeGroupAsync("mode", e.Value?.ToString() ?? "")'>
+            <option value="horizontal-tabs">@Label("groupHorizontal")</option>
+            <option value="vertical-tabs">@Label("groupVertical")</option>
+            <option value="all">@Label("groupAll")</option>
+        </select>
+        @foreach (var entry in Settings.Groups.Where(g => g.Pattern.Length > 0))
+        {
+            <div class="group-definition settings-record" @key="entry.Id">
+                @if (entry.Alias is not null)
+                {
+                    <strong>@entry.Alias</strong>
+                }
+                <dl class="record-details">
+                    <dt>@Label("groupPattern")</dt>
+                    <dd><bdi dir="ltr">@entry.Pattern</bdi></dd>
+                    <dt>@Label("poolAssignment")</dt>
+                    <dd>@(Settings.Pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</dd>
+                </dl>
+                <div class="site-actions">
+                    <button type="button" @onclick="() => Settings.EditGroup(entry)">
+                        <Icon Name="pencil" /> @Label("groupEdit")
+                    </button>
+                    <button type="button" class="danger" @onclick="() => Settings.RemovingGroup = entry">
+                        <Icon Name="trash" /> @Label("groupRemove")
+                    </button>
+                </div>
+                @if (Settings.RemovingGroup is { } pending && pending.Id == entry.Id &&
+                     pending.Pattern == entry.Pattern && pending.Alias == entry.Alias)
+                {
+                    <DeleteConfirmation Prompt="@Label("removeGroupPrompt")" Target="@Settings.GroupDescription(entry)"
+                                        CancelLabel="@Label("stashCancel")" ActionLabel="@Label("groupRemove")"
+                                        Cancel="() => Settings.RemovingGroup = null"
+                                        Confirm="() => Settings.RemoveGroupAsync(entry)" />
+                }
+            </div>
+        }
+        @if (Settings.Inline is null)
+        {
+            <form @onsubmit='() => Settings.ChangeGroupAsync("save", Settings.GroupId)' @onsubmit:preventDefault>
+                <label for="group-pattern">@Label("groupPattern")</label>
+                <input id="group-pattern" @bind="Settings.Pattern" @bind:event="oninput" required />
+                <label for="group-alias">@Label("groupAlias")</label>
+                <input id="group-alias" @bind="Settings.Alias" @bind:event="oninput" />
+                <label for="group-pool">@Label("poolAssignment")</label>
+                <select id="group-pool" @bind="Settings.PoolId">
+                    <option value="">@Label("poolNone")</option>
+                    @foreach (var pool in Settings.Pools)
+                    {
+                        <option value="@pool.Id">@pool.Name</option>
+                    }
+                </select>
+                <div class="site-actions">
+                    <button type="submit" class="primary">
+                        <Icon Name='@(Settings.GroupId == "" ? "plus" : "check")' />
+                        @Label(Settings.GroupId == "" ? "groupAdd" : "groupSave")
+                    </button>
+                    <button type="button" @onclick="() => Settings.EditGroup()">@Label("stashCancel")</button>
+                </div>
+            </form>
+        }
+        <button type="button" class="group-suggest" @onclick="() => Settings.PreviewAsync()">
+            <Icon Name="sparkles" /> @Label("groupPreview")
+        </button>
+        @if (Settings.Preview is not null)
+        {
+            @if (Settings.Preview.Length == 0)
+            {
+                <p>@Label("groupNoHosts")</p>
+            }
+            @foreach (var item in Settings.Preview)
+            {
+                <label>
+                    <input type="checkbox" checked="@Settings.Chosen.Contains(item.Pattern)"
+                           @onchange="() => Settings.PreviewAsync(item.Pattern)" />
+                    <span aria-live="polite">@item.Pattern (@item.Count)</span>
+                </label>
+            }
+            <button type="button" class="primary" disabled="@(Settings.SavingGroup || Settings.Chosen.Count == 0)"
+                    @onclick='() => Settings.ChangeGroupAsync("create", "")'>
+                <Icon Name="plus" /> @Label("groupConfirm")
+            </button>
+        }
+        <JsonTransferActions InputId="group-file" ImportLabel="@Label("groupImport")"
+                             ExportLabel="@Label("groupExport")"
+                             Import="Settings.ReviewAsync" Export="Settings.ExportGroupsAsync" />
+        <TransferNotice Success="Settings.GroupSuccess" />
+        @if (Settings.Review is { } review)
+        {
+            <ImportReview Labels="Labels" Busy="Settings.SavingGroup" Ready="review.Complete"
+                          ApplyLabel="@Label("groupApply")" Confirm="Settings.ImportAsync"
+                          Cancel="() => Settings.Review = null">
+                <GroupImportReview Labels="Labels" Patterns="review.Patterns" Rows="review.Rows"
+                                   Notices="review.Notices"
+                                   Decide="choice => Settings.DecideAsync(choice.Id, choice.Value)" />
+            </ImportReview>
+        }
+    </fieldset>
+</section>
+@if (Settings.Alias.Trim().Length > 0 &&
+    Settings.Groups.Any(g => g.Id != Settings.GroupId && g.Alias == Settings.Alias.Trim()))
+{
+    <Notification Inline Class="@(Settings.Inline is null ? "group-feedback" : "workspace-only")"
+                  Message="@Label("groupCollision")" />
+}
+@if (Settings.GroupError is not null)
+{
+    <div class="@(Settings.WorkspaceGroupAction ? "workspace-only" : "group-feedback")">
+        <SettingsError Heading="@Label("settingsError")" Message="@Settings.GroupError" />
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public StashPanel.GroupSession Settings { get; set; } = default!;
+    [Parameter, EditorRequired] public Dictionary<string, string> Labels { get; set; } = [];
+    [Parameter] public bool Editing { get; set; }
+    private string Label(string key) => Labels.GetValueOrDefault(key, "");
+}

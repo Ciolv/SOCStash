@@ -8,11 +8,8 @@
     {
         <p id="@_details"><bdi>@Target</bdi></p>
     }
-    <div class="delete-actions">
-        <button type="button" disabled="@Busy" @ref="_cancel" @onclick="Cancel">@CancelLabel</button>
-        @ChildContent
-        <button type="button" disabled="@Busy" class="destructive-action" @onclick="Confirm">@ActionLabel</button>
-    </div>
+    <DeleteActions @ref="_actions" Busy="Busy" CancelLabel="@CancelLabel" ActionLabel="@ActionLabel"
+                   Cancel="Cancel" Confirm="Confirm" ChildContent="ChildContent" />
 </div>
 
 @code {
@@ -27,11 +24,11 @@
 
     private readonly string _heading = $"delete-{Guid.NewGuid():N}";
     private string _details => $"{_heading}-details";
-    private ElementReference _cancel;
+    private DeleteActions _actions = default!;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await _cancel.FocusAsync();
+        if (firstRender) await _actions.FocusCancelAsync();
     }
 
     private Task HandleKey(KeyboardEventArgs args) =>

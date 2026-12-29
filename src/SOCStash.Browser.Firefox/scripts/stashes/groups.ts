@@ -293,6 +293,28 @@ export async function projectGroups(state: State) {
 }
 
 export function observeGroups(refresh: () => void, signal: AbortSignal) {
+  // GroupSession moves focus. Native scrolling can then push the selected tab out of the viewport.
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (!(event.target instanceof HTMLButtonElement)) return;
+      const tabs = event.target.closest(".group-tabs");
+      if (!tabs) return;
+      const layout = tabs.parentElement?.classList;
+      const vertical = layout?.contains("vertical-tabs");
+      if (!vertical && !layout?.contains("horizontal-tabs")) return;
+      const arrows = vertical
+        ? ["ArrowUp", "ArrowDown"]
+        : ["ArrowLeft", "ArrowRight"];
+      if (
+        event.key === "Home" ||
+        event.key === "End" ||
+        arrows.includes(event.key)
+      )
+        event.preventDefault();
+    },
+    { signal },
+  );
   // Measure only the sidebar. A column fits as many rotated labels as its
   // height permits, then another column grows into the half-width budget.
   const layout = () => {

@@ -1,0 +1,133 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+
+@{
+    var source = Owner.SubStashes.FirstOrDefault(item => item.Id == Request.From);
+    var pair = Owner.Pairs.FirstOrDefault(item => item.Seq == Request.Seq);
+    var action = Request.Action;
+    var details = action == "details";
+    var naming = action is "create" or "rename" || _new;
+    var deleting = action is "delete" or "delete-parent";
+}
+<dialog id="section-dialog" class="evidence-dialog @(deleting ? "delete-confirmation" : null)"
+        aria-labelledby="section-title" aria-describedby="@(deleting ? "section-impact" : null)"
+        @oncancel="Cancel" @oncancel:preventDefault>
+    @if (deleting)
+    {
+        var parent = action == "delete-parent";
+        var items = Owner.Fields(Request.From);
+        var shared = items.Count(item => Owner.Groups(item.Seq).Length > 1);
+        var remove = parent ? Request : Request with { Action = "delete-fields" };
+        <strong id="section-title"><Icon Name="trash" />@Label(parent ? "subDeleteFields" : "subDelete")</strong>
+        <div id="section-impact">
+            @if (parent)
+            {
+                <p>@string.Format(Label("subDeleteParentConfirm"), ParentLabel, items.Length)</p>
+            }
+            else if (source is not null)
+            {
+                <p><bdi>@string.Format(Label("subDeleteConfirm"), Owner.Label(source))</bdi></p>
+                <p>@string.Format(Label("subDeleteCount"), items.Length - shared, shared)</p>
+            }
+            @if ((source is not null && Owner.Notes?.Uses(source.Id) == true) ||
+                items.Any(item => Owner.Groups(item.Seq).Length <= 1 && Owner.Notes?.Uses(item.Seq) == true))
+            {
+                <p role="alert">@Label("subWarning")</p>
+            }
+        </div>
+        <DeleteActions CancelLabel="@Label("stashCancel")" Cancel="Cancel" AutoFocus="true" Busy="Busy"
+                       ActionLabel="@Label(parent || items.Length > 0 ? "subDeleteFields" : "subDelete")"
+                       Confirm="() => Confirm.InvokeAsync(remove)">
+            @if (!parent && items.Length > 0)
+            {
+                <button type="button" disabled="@Busy" @onclick="() => Confirm.InvokeAsync(Request)">
+                    @Label("subKeep")
+                </button>
+            }
+        </DeleteActions>
+    }
+    else
+    {
+        <h2 id="section-title">@Label(naming ? (action == "rename" ? "subRename" : "subNew") : action switch
+            {
+                "details" => "subDetails", "move" => "subMove", "restore" => "subRestore",
+                "relink" => "subRelink", _ => "subLink"
+            })</h2>
+        @if (details && pair is not null)
+        {
+            <FieldDetails Owner="Owner" Pair="pair" Label="Label" ParentLabel="@ParentLabel" />
+        }
+        else
+        {
+            <div class="evidence-body">
+                @if (pair is not null)
+                {
+                    <FieldSummary Owner="Owner" Pair="pair" Label="Label" />
+                }
+                @if (naming)
+                {
+                    <form id="section-name" @onsubmit="SaveName" @onsubmit:preventDefault>
+                        <label>@Label("subName")
+                            <input @ref="_nameField" type="text" required autofocus @bind="_name" @bind:event="oninput"
+                                   aria-invalid="@(Invalid ? "true" : null)" />
+                        </label>
+                        @if (Invalid)
+                        {
+                            <small role="alert">@Label("subInvalid")</small>
+                        }
+                    </form>
+                }
+                else
+                {
+                    <EvidenceChoices Owner="Owner" Request="Request" Pair="pair" Label="Label" Busy="Busy"
+                                     ParentLabel="@ParentLabel" Confirm="Confirm" NewSection="StartNaming" />
+                }
+            </div>
+        }
+        <div class="site-actions">
+            @if (naming)
+            {
+                <button type="submit" form="section-name" class="primary" disabled="@(Busy || Invalid)">
+                    @Label(pair is not null ? "subCreateMove" : action == "rename" ? "pairSave" : "subCreate")
+                </button>
+            }
+            <button type="button" class="@(details ? "primary" : null)" disabled="@Busy"
+                    @onclick="Cancel" autofocus="@(!naming)">
+                @Label(details ? "subClose" : "stashCancel")
+            </button>
+        </div>
+    }
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public Stash Owner { get; set; } = default!;
+    [Parameter, EditorRequired] public SectionEdit Request { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
+    [Parameter, EditorRequired] public string ParentLabel { get; set; } = "";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<SectionEdit> Confirm { get; set; }
+    [Parameter] public EventCallback Cancel { get; set; }
+
+    private string _name = "";
+    private bool _new, _focusName;
+    private ElementReference _nameField;
+
+    private void StartNaming() => _new = _focusName = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusName) return;
+        _focusName = false;
+        await _nameField.FocusAsync();
+    }
+
+    private bool Invalid => _name.Length > 0 &&
+        (string.IsNullOrWhiteSpace(_name) || _name.Trim().EnumerateRunes().Count() > 64);
+
+    protected override void OnInitialized() => _name = Request.Name ?? "";
+
+    private Task SaveName() => Invalid ? Task.CompletedTask :
+        Confirm.InvokeAsync(Request with { Action = _new ? "create" : Request.Action, Name = _name });
+}

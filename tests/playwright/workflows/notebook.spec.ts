@@ -218,7 +218,7 @@ test("Notes keeps typed suggestions at the caret without moving the toolbar", as
   const offset = await controlOffset(field, actions);
   await field.pressSequentially("{{");
   await expectBesideCaret(field, list);
-  await expect(list.getByRole("option")).toHaveCount(8);
+  await expect(list.getByRole("option")).toHaveCount(9);
   await expect(list.getByRole("option").first()).toHaveText(
     "1. source.ip = 192.0.2.42",
   );
@@ -327,7 +327,7 @@ test("Notes suggests live placeholders without captures and distinguishes same-n
   const options = list.getByRole("option");
   await field.pressSequentially("{{");
   await expectBesideCaret(field, list);
-  await expect(options).toHaveCount(6);
+  await expect(options).toHaveCount(7);
   for (const token of [
     "stash.name",
     "stash.url",
@@ -335,12 +335,13 @@ test("Notes suggests live placeholders without captures and distinguishes same-n
     "bookmarks",
     "date",
     "datetime",
+    "substash.names",
   ]) {
     await expect(options.filter({ hasText: `{{${token}}}` })).toHaveCount(1);
   }
   await expect(options.filter({ hasText: "{{notes}}" })).toHaveCount(0);
   await field.pressSequentially("STASH.N");
-  await expect(options).toHaveCount(1);
+  await expect(options).toHaveCount(2);
   await field.press("ArrowDown");
   await field.press("Enter");
   await expect(field).toHaveValue("{{stash.name}}");
@@ -354,9 +355,9 @@ test("Notes suggests live placeholders without captures and distinguishes same-n
   await expect(page.locator(".stash-pairs li")).toHaveCount(1);
   await field.press("Control+End");
   await field.pressSequentially(" / {{stash.n");
-  await expect(options).toHaveCount(2);
+  await expect(options).toHaveCount(3);
   await expect(options.first()).toHaveText("1. stash.name = fixture-value");
-  await expect(options.last()).toContainText("{{stash.name}}");
+  await expect(options.nth(1)).toContainText("{{stash.name}}");
   await options.first().click();
   await field.pressSequentially(" / {{}}");
   await field.press("ArrowLeft");

@@ -18,6 +18,8 @@ type Snapshot = {
     id: string;
     number: number;
     captureCount: number;
+    evidenceRevision: number;
+    subStashes: { id: string }[];
     pairs: CapturedPair[];
     notes?: { source: string; references: { seq: number | null }[] };
     bookmarks: { url: string; name: string | null }[];

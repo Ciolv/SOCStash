@@ -3,6 +3,12 @@
 
 export type StashRequest =
   | {
+      type: "stash-section";
+      id: string;
+      section: unknown;
+      noteVersion?: number;
+    }
+  | {
       type: "stash-insights";
       insight: unknown;
       id?: string;
@@ -56,6 +62,7 @@ export type StashRequest =
         sourceUrl: string;
         pageTitle: string;
         rawType: string | null;
+        source?: AlertSource;
       };
     }
   | {
@@ -79,6 +86,7 @@ export type StashRequest =
         sourceUrl: string;
         pageTitle: string;
         rawType?: string | null;
+        source?: AlertSource;
       };
     };
 
@@ -89,6 +97,7 @@ export type UrlEdit = {
 };
 
 export type StashDeletion = {
+  evidenceRevision?: number;
   noteVersion?: number;
   bookmarks?: { url: string; name: string | null }[];
   creationUrl?: string | null;
@@ -320,3 +329,13 @@ export async function peekStoredState() {
     db.close();
   }
 }
+
+export type AlertSource = {
+  id: string;
+  index?: string;
+  rule?: string;
+  host?: string;
+  user?: string;
+  timestamp?: string;
+  detail?: boolean;
+};

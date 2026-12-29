@@ -3,7 +3,12 @@
 
 import { attachCompletion } from "../completion.js";
 
-type Choice = { seq: number | null; macro: string | null; label: string };
+type Choice = {
+  seq: number | null;
+  macro: string | null;
+  label: string;
+  sectionId: string | null;
+};
 
 export function attachNotebook(
   field: HTMLTextAreaElement,
@@ -21,7 +26,11 @@ export function attachNotebook(
     (text, caret) =>
       listener.invokeMethod("SuggestNotes", text, caret) as Choice[],
     (choice) => choice.label,
-    (a, b) => a.seq === b.seq && a.macro === b.macro && a.label === b.label,
+    (a, b) =>
+      a.seq === b.seq &&
+      a.macro === b.macro &&
+      a.sectionId === b.sectionId &&
+      a.label === b.label,
     (choice, text, caret) =>
       listener.invokeMethod(
         "CompleteNote",
@@ -29,6 +38,7 @@ export function attachNotebook(
         caret,
         choice.seq,
         choice.macro,
+        choice.sectionId,
       ),
   );
   field.addEventListener("compositionend", () => input());

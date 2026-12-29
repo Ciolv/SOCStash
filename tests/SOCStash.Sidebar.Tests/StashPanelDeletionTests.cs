@@ -70,7 +70,8 @@ public sealed partial class StashPanelTests
         var command = Assert.Single(deletion.Invocations).Arguments;
         Assert.Equal(First.Id.ToString(), command[0]);
         Assert.Equal(new StashDeletion(owner.Name, owner.Pinned, owner.Pairs, true,
-            owner.CreationUrl, owner.CreationUrlSource, owner.NoteVersion, owner.Bookmarks), command[1]);
+            owner.CreationUrl, owner.CreationUrlSource, owner.NoteVersion, owner.Bookmarks,
+            owner.EvidenceRevision), command[1]);
         Assert.Empty(panel.FindAll("dialog, .undo-toast"));
         Assert.Equal(saved ? "Created and activated Stash 1" : "", panel.Find("[role=status]").TextContent);
         Assert.Equal(status switch

@@ -5,10 +5,12 @@
 namespace SOCStash.Core.Stashes;
 
 public sealed record CaptureDraft(
-    string Key, string Value, string SourceUrl, string PageTitle, string? RawType = null);
+    string Key, string Value, string SourceUrl, string PageTitle, string? RawType = null,
+    AlertSource? Source = null);
 
 public sealed record DetectedCaptureDraft(
-    string Key, string Value, string SourceUrl, string PageTitle, string? RawType, string? Alert = null);
+    string Key, string Value, string SourceUrl, string PageTitle, string? RawType,
+    AlertSource? Source = null);
 
 public sealed record DeclaredType(string? Raw, string Category)
 {

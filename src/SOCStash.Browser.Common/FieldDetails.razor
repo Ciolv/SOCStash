@@ -1,0 +1,81 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+
+@{
+    var sections = Owner.Groups(Pair.Seq);
+}
+<div class="field-details-body" tabindex="0" role="region" aria-labelledby="section-title">
+    <FieldSummary Owner="Owner" Pair="Pair" Label="Label" />
+
+    <h3>@Label("subBelongs")</h3>
+    <ul class="field-sections">
+        @if (sections.Length == 0)
+        {
+            <li>@ParentLabel</li>
+        }
+        @foreach (var section in sections)
+        {
+            <li><bdi>@Owner.Label(section)</bdi></li>
+        }
+    </ul>
+
+    <h3>@Label("subOrigin")</h3>
+    @foreach (var entry in Owner.Origins(Pair.Seq))
+    {
+        <article class="field-source">
+            @if (!string.IsNullOrWhiteSpace(entry.PageTitle))
+            {
+                <h4><bdi>@entry.PageTitle</bdi></h4>
+            }
+            <dl>
+                <div>
+                    <dt>@Label("subCaptured")</dt>
+                    <dd>
+                        <time datetime="@entry.Timestamp.ToString("O")">
+                            @entry.Timestamp.ToLocalTime().ToString("g")
+                        </time>
+                    </dd>
+                </div>
+                <div>
+                    <dt>@Label("subMethod")</dt>
+                    <dd class="field-method">@Method(entry.CaptureMethod)</dd>
+                </div>
+                @if (entry.Alert is { } alert)
+                {
+                    @if (alert.Rule is { } rule)
+                    {
+                        <div>
+                            <dt>@Label("subAlertName")</dt>
+                            <dd><bdi>@rule</bdi></dd>
+                        </div>
+                    }
+                    <div class="field-identifier">
+                        <dt>@Label("subAlertId")</dt>
+                        <dd><code>@alert.Id</code></dd>
+                    </div>
+                }
+            </dl>
+            <details>
+                <summary>@Label("subSourceUrl")</summary>
+                <bdi>@entry.SourceUrl</bdi>
+            </details>
+        </article>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Stash Owner { get; set; } = default!;
+    [Parameter, EditorRequired] public CapturedPair Pair { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
+    [Parameter, EditorRequired] public string ParentLabel { get; set; } = "";
+
+    private string Method(string method) => method switch
+    {
+        "automatic" => Label("subAutomatic"),
+        "selection" => Label("subSelection"),
+        "click" => Label("subClick"),
+        _ => method
+    };
+}

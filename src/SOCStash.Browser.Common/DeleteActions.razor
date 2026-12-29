@@ -1,0 +1,29 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<div class="delete-actions">
+    <button type="button" id="@CancelId" disabled="@Busy" autofocus="@AutoFocus" @ref="_cancel" @onclick="Cancel">
+        @CancelLabel
+    </button>
+    @ChildContent
+    <button type="button" class="destructive-action" disabled="@Busy" @attributes="Attributes" @onclick="Confirm">
+        @ActionLabel
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string CancelLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string ActionLabel { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback Cancel { get; set; }
+    [Parameter, EditorRequired] public EventCallback Confirm { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool AutoFocus { get; set; }
+    [Parameter] public string? CancelId { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private ElementReference _cancel;
+
+    public ValueTask FocusCancelAsync() => _cancel.FocusAsync();
+}

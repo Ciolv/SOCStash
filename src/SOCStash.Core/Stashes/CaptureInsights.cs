@@ -9,33 +9,23 @@ namespace SOCStash.Core.Stashes;
 public sealed record UsageDay(DateOnly Day, string Group, string Key, bool Query, bool Automatic, string? Alert,
     int Total = 1, string? TemplateName = null);
 
-public sealed record CapturePolicy(string Group, bool Enabled, string[] Exclude, string[] Always, string[] Auto);
+public sealed record CapturePolicy(string Group, bool Enabled, string[] Exclude, string[] Always, string[] Auto,
+    bool GroupAutomatic = true, bool GroupManual = true);
 
 public sealed record CapturePlan(string[] Highlight, string[] Automatic, string? Token, int Added = 0);
 
 public sealed record InsightRequest(string Action, string Group = "", CapturePolicy? Policy = null,
-    string? Key = null, string? Token = null, string[]? Alerts = null, DetectedCaptureDraft[]? Fields = null,
-    UsageDay? Entry = null, bool Enabled = true, string[]? Expected = null);
+    string? Key = null, string? Token = null, DetectedCaptureDraft[]? Fields = null,
+    UsageDay? Entry = null, bool Enabled = true);
 
-public sealed record StashSignals(string[] Alerts, string[] Seen, string[] Ignored)
+public sealed record StashSignals(string[] Alerts, string[] Seen)
 {
-    internal static readonly StashSignals Empty = new([], [], []);
+    internal static readonly StashSignals Empty = new([], []);
 
     internal static string Digest(Guid id, string key, string value)
     {
         var input = FormattableString.Invariant($"{id:D}/{key.Length}:{key}{value}");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
-    }
-
-    internal StashSignals Observe(string[]? names, bool replace)
-    {
-        if (names is null) return this;
-        var source = names.Select(name => name.Trim()).Where(name => name.Length is > 0 and <= 256)
-            .Distinct(StringComparer.Ordinal).ToArray();
-        if (replace)
-            return this with { Alerts = source, Ignored = [.. Ignored.Union(Alerts).Except(source)] };
-        var additions = source.Except(Ignored).Except(Alerts).ToArray();
-        return additions.Length == 0 ? this : this with { Alerts = [.. Alerts, .. additions] };
     }
 }
 

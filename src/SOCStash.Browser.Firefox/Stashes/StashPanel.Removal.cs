@@ -58,9 +58,6 @@ public partial class StashPanel
         _inspectedStash = _inspectedStash == id ? null : id;
     }
 
-    private Task PairKeyDownAsync(KeyboardEventArgs args, Guid id, CapturedPair pair) =>
-        args.Key == "Delete" && !args.Repeat ? DeletePairAsync(id, pair) : Task.CompletedTask;
-
     private async Task DeletePairAsync(Guid id, CapturedPair pair)
     {
         if (!await FinishRenameAsync()) return;

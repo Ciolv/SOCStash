@@ -42,6 +42,7 @@ export function observeFieldActions(
         row.dataset.copyStash,
         Number(row.dataset.copySequence),
         command,
+        row.dataset.section ?? null,
       )
       .catch(() => undefined);
   }
@@ -51,6 +52,19 @@ export function observeFieldActions(
     if (!trigger) return;
     cancelPending();
     owner = row;
+    const visibility: Record<string, boolean> = {
+      link: row.hasAttribute("data-link"),
+      unlink: row.hasAttribute("data-shared"),
+      remove: row.hasAttribute("data-section"),
+      relink: row.hasAttribute("data-relink"),
+      delete: !row.hasAttribute("data-shared"),
+      "delete-all": row.hasAttribute("data-shared"),
+    };
+    for (const button of popover.querySelectorAll<HTMLButtonElement>(
+      "[data-field-action]",
+    )) {
+      button.hidden = visibility[button.dataset.fieldAction ?? ""] === false;
+    }
     trigger.focus({ preventScroll: true });
     popover.showPopover();
     positionActions(trigger, popover, point);
@@ -139,11 +153,17 @@ export function observeFieldActions(
         event.defaultPrevented
       )
         return;
-      if (menu.contains(target)) {
+      const actions = target.closest(".action-menu[popover]");
+      if (actions) {
         if (key === "ArrowDown" || key === "ArrowUp") {
           event.preventDefault();
-          const items = Array.from(menu.querySelectorAll("button"));
-          const index = items.findIndex((item) => item === target);
+          const items = Array.from(
+            actions.querySelectorAll<HTMLButtonElement>(
+              "button:enabled:not([hidden])",
+            ),
+          );
+          const index = items.indexOf(target as HTMLButtonElement);
+          if (index < 0) return;
           items[
             (index + (key === "ArrowDown" ? 1 : -1) + items.length) %
               items.length

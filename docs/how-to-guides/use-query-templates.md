@@ -109,6 +109,10 @@ This choice applies to one copy. Changing the stash language cancels any open pi
 ![Choose a language for one copy of a template](../images/user/template-language.png)
 
 When the same key has several captures, select a value for each highlighted occurrence and choose **Copy**.
+The newest capture appears first. Look for [sub-stash labels](organize-captured-fields.md) to match the
+right host and address. Collapsed sections still participate. A shared pair appears once with all its labels.
+Use the number beside each grouped value to match it to **Captured fields**. Independent copies
+keep their own numbers, even when both the text and the section match.
 Press **Esc** to cancel. A missing key contributes no text. Check the notice for missing keys and
 review the pasted text before running a query. SOCStash never submits it.
 

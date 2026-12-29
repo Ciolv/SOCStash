@@ -10,7 +10,7 @@ public sealed record StashState(Guid ActiveId, IReadOnlyList<Stash> Stashes, int
     public long GroupRevision { get; init; }
 }
 
-public sealed record Stash(
+public sealed partial record Stash(
     Guid Id,
     int Number,
     DateTimeOffset LastActivityAt,
@@ -44,4 +44,5 @@ public sealed record CapturedPair(
     string PageTitle,
     string CaptureMethod,
     DateTimeOffset? ModifiedAt = null,
-    DeclaredType? DeclaredType = null);
+    DeclaredType? DeclaredType = null,
+    FieldTrace? Trace = null);

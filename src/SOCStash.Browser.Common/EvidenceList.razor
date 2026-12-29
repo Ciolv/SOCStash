@@ -1,0 +1,235 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+
+@{
+    var sections = Owner.Sections();
+    var grouped = sections.Length > 0;
+    var ungrouped = Owner.Fields(null);
+    var showParent = grouped && ungrouped.Length > 0;
+    // Null represents the parent, just as it does in field transfers.
+    var headings = showParent ? sections.Append<SubStash?>(null) : sections;
+    var canCopyGrouped = Active && grouped && Owner.Pairs.Count > 0;
+    var menu = $"fields-menu-{Owner.Id}";
+}
+<div class="evidence" data-wide-markers="@(Owner.Pairs.Count >= 100)"
+     data-evidence="@Owner.Id" data-revision="@Owner.EvidenceRevision">
+    <div class="fields-heading">
+        <h2 tabindex="-1" id="@($"fields-{Owner.Id}")">@Label("stashFields") <span>@Owner.Pairs.Count</span></h2>
+        <button type="button" disabled="@Busy" aria-label="@Label("subNew")" data-edit-interruption
+                @onclick='() => Send("create")'>
+            <Icon Name="plus" /> @Label("subShort")
+        </button>
+        @if (Active && Owner.Pairs.Count > 0)
+        {
+            <button type="button" data-copy-all-stash="@Owner.Id" aria-label="@Label("stashCopyAll")">
+                <Icon Name="copy" /> @Label("stashCopyShort")
+            </button>
+        }
+        @if (grouped || Owner.DeletedSubStashes.Length > 0)
+        {
+            <button type="button" class="icon-button" disabled="@Busy" aria-label="@Label("subActions")"
+                    popovertarget="@menu" data-edit-interruption>
+                <Icon Name="ellipsis-vertical" />
+            </button>
+            <ActionMenu Popover Id="@menu" Label="@Label("subActions")">
+                @if (headings.Any(s => s?.Collapsed ?? Owner.ParentCollapsed))
+                {
+                    @Action("expand", "chevron-down", "subExpand")
+                }
+                @if (headings.Any(s => !(s?.Collapsed ?? Owner.ParentCollapsed)))
+                {
+                    @Action("collapse", "chevron-right", "subCollapse")
+                }
+                @if (grouped && (canCopyGrouped || Owner.DeletedSubStashes.Length > 0))
+                {
+                    <hr />
+                }
+                @if (canCopyGrouped)
+                {
+                    @Action("copy-grouped", "copy", "subCopyGrouped")
+                }
+                @if (Owner.DeletedSubStashes.Length > 0)
+                {
+                    @Action("restore", "undo-2", "subRestore")
+                }
+            </ActionMenu>
+        }
+    </div>
+    @if (Owner.Pairs.Count == 0 && !grouped)
+    {
+        <p class="stash-empty">@Label("stashEmpty")</p>
+    }
+    @foreach (var section in headings)
+    {
+        var title = section is null ? ParentLabel : Owner.Label(section);
+        var id = section?.Id.ToString() ?? $"parent-{Owner.Id}";
+        var menuId = $"section-menu-{id}";
+        var rows = section is null ? ungrouped : Owner.Fields(section.Id);
+        var collapsed = section?.Collapsed ?? Owner.ParentCollapsed;
+        var toggle = collapsed ? "expand" : "collapse";
+        var target = section?.Id.ToString() ?? "";
+        <section @key="id" class="@(section is null ? "parent-section" : "sub-section")"
+                 aria-label="@title" data-section-target="@target">
+            <div class="section-heading" data-section-target="@target" data-drop="@Label("subDrop")">
+                @if (sections.Length > 1 && section is not null)
+                {
+                    @Grip("section", section.Id, "subDragSection")
+                }
+                <h3>
+                    <button class="section-toggle" type="button" disabled="@Busy" id="@($"section-{id}")"
+                            aria-expanded="@(collapsed ? "false" : "true")" data-edit-interruption
+                            @onclick='() => Send(section is null ? $"{toggle}-parent" : toggle, section)'>
+                        <Icon Name="chevron-down" /> <bdi>@title</bdi>
+                        @if (section?.Unread ?? Owner.ParentUnread)
+                        {
+                            <span class="section-new">@Label("subUnread")</span>
+                        }
+                        <span class="section-count">@rows.Length</span>
+                    </button>
+                </h3>
+                <button class="icon-button section-actions" disabled="@Busy" type="button"
+                        aria-label="@string.Format(Label("subMenu"), title)" popovertarget="@menuId"
+                        data-edit-interruption>
+                    <Icon Name="ellipsis-vertical" />
+                </button>
+                <ActionMenu Popover Id="@menuId" Label="@title">
+                    @if (section is null)
+                    {
+                        @Action("copy", "copy", "subCopyParent")
+                        <hr />
+                        @Action("delete-parent", "trash", "subDeleteFields")
+                    }
+                    else
+                    {
+                        @Action("rename", "pencil", "subRename", section)
+                        @if (section.Alert is not null)
+                        {
+                            @if (section.Renamed)
+                            {
+                                @Action("reset", "undo-2", "subReset", section)
+                            }
+                            @if (section.CanOpen())
+                            {
+                                @Action("open", "external-link", "subSource", section)
+                            }
+                        }
+                        @if (rows.Length > 0)
+                        {
+                            @Action("copy", "copy", "subCopy", section)
+                        }
+                        @if (sections.Length > 1)
+                        {
+                            <hr />
+                        }
+                        @if (sections[0].Id != section.Id)
+                        {
+                            @Action("up", "arrow-up", "subUp", section)
+                        }
+                        @if (sections[^1].Id != section.Id)
+                        {
+                            @Action("down", "arrow-down", "subDown", section)
+                        }
+                        <hr />
+                        @Action("delete", "trash", "subDelete", section)
+                    }
+                </ActionMenu>
+            </div>
+            @if (!collapsed)
+            {
+                @Rows(rows, section, sections)
+            }
+        </section>
+    }
+    @if (!grouped)
+    {
+        @Rows(ungrouped, null, sections)
+    }
+    else if (!showParent)
+    {
+        <h3 class="section-heading temporary-target" data-section-target="" data-drop="@Label("subDrop")">
+            @Label("subDropParent")
+        </h3>
+    }
+    <p class="drag-help" role="status">@Label("subDragCancel")</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Stash Owner { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
+    [Parameter, EditorRequired] public string ParentLabel { get; set; } = "";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Active { get; set; }
+    [Parameter] public string? Shortcuts { get; set; }
+    [Parameter, EditorRequired] public RenderFragment<Row> Content { get; set; } = default!;
+    [Parameter] public EventCallback<Selection> Select { get; set; }
+    [Parameter] public EventCallback<CapturedPair> Delete { get; set; }
+
+    public sealed record Row(CapturedPair Pair, Guid? Section);
+    public sealed record Selection(string Action, SubStash? Section);
+
+    private Task Send(string action, SubStash? section = null) => Select.InvokeAsync(new(action, section));
+
+    private RenderFragment Action(string action, string icon, string label, SubStash? section = null) =>
+        @<MenuAction Symbol="@icon" Label="@Label(label)"
+                     class="@(action is "delete" or "delete-parent" ? "danger" : null)"
+                     disabled="@Busy" OnClick="() => Send(action, section)" />;
+
+    private RenderFragment Grip(string kind, Guid? source, string label) =>
+        @<span class="@($"{kind}-grip")" draggable="@(!Busy ? "true" : "false")" aria-hidden="true"
+               title="@Label(label)" data-grip="@kind" data-from="@source">⠿</span>;
+
+    private RenderFragment Rows(CapturedPair[] rows, SubStash? section, SubStash[] sections) => @<text>
+        @if (rows.Length > 0)
+        {
+            <ol class="stash-pairs" aria-label="@Label("stashPairs")">
+                @foreach (var pair in rows)
+                {
+                    var memberships = Owner.Groups(pair.Seq);
+                    var shared = memberships.Length > 1;
+                    var id = $"pair-{Owner.Id}-{pair.Seq}";
+                    if (shared && memberships[0].Id != section?.Id) id += $"-{section?.Id}";
+                    <li @key="pair.Seq" tabindex="0" id="@id" value="@pair.Position"
+                        data-copy-stash="@Owner.Id" data-copy-sequence="@pair.Seq" data-section="@section?.Id"
+                        data-shared="@shared" data-link="@(sections.Length > memberships.Length)"
+                        data-relink="@_duplicates.Contains((pair.Key, pair.Value))" aria-keyshortcuts="@Shortcuts"
+                        @onkeydown="args => OnKey(args, pair)">
+                        <div class="pair-body" @onkeydown:stopPropagation>
+                            @if (sections.Length > 0)
+                            {
+                                @Grip("pair", section?.Id, "subDrag")
+                            }
+                            <div class="pair-fields">
+                                @Content(new(pair, section?.Id))
+                                @if (shared)
+                                {
+                                    <small class="shared-label"><Icon Name="link" /> @Label("subShared")</small>
+                                }
+                            </div>
+                            <button type="button" class="icon-button pair-copy" disabled="@Busy"
+                                    aria-label="@Label("pairCopy")" title="@Label("pairCopy")"
+                                    data-field-action="pair">
+                                <Icon Name="copy" />
+                            </button>
+                            <button type="button" class="icon-button pair-more" disabled="@Busy"
+                                    aria-label="@Label("pairActions")" title="@Label("pairActions")"
+                                    aria-controls="pair-actions" data-edit-interruption>
+                                <Icon Name="ellipsis-vertical" />
+                            </button>
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+    </text>;
+
+    private HashSet<(string Key, string Value)> _duplicates = [];
+
+    protected override void OnParametersSet() =>
+        _duplicates = Owner.Pairs.GroupBy(p => (p.Key, p.Value))
+            .Where(items => items.Skip(1).Any()).Select(items => items.Key).ToHashSet();
+
+    private Task OnKey(KeyboardEventArgs args, CapturedPair pair) =>
+        args.Key == "Delete" && !args.Repeat ? Delete.InvokeAsync(pair) : Task.CompletedTask;
+}

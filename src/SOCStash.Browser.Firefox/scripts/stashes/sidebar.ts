@@ -23,6 +23,7 @@ export {
 } from "./groups.js";
 export { translate } from "../activation/controls.js";
 import { pairPort } from "./pair-session.js";
+import { observeEvidence } from "./evidence.js";
 import { observeFieldActions, positionActions } from "./field-actions.js";
 import type { Port } from "../activation/firefox.js";
 import { renamePort, type RenameMessage } from "./rename-session.js";
@@ -96,6 +97,7 @@ export function observe(listener: Subscriber, ids: string[] = []) {
     { signal: copyEvents.signal },
   );
   observePairClicks(listener, copyEvents.signal);
+  observeEvidence(listener, copyEvents.signal);
   observeStashDisclosures(listener, copyEvents.signal);
   const options = { signal: copyEvents.signal, capture: true };
   document.addEventListener(
@@ -228,7 +230,7 @@ function observeStashDisclosures(listener: Subscriber, signal: AbortSignal) {
   // A fixed menu can extend past the scrolling group without enlarging it.
   function positionMenu() {
     const menu = document.querySelector<HTMLElement>(
-      ".stash-menu:not([hidden])",
+      ".stash-menu:not([hidden]), .section-menu:popover-open",
     );
     const trigger = menu?.previousElementSibling;
     if (menu && trigger instanceof HTMLElement) positionActions(trigger, menu);
@@ -247,7 +249,9 @@ function observeStashDisclosures(listener: Subscriber, signal: AbortSignal) {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (
-      target.closest(".stash-tools, .clear-confirmation, #stash-delete-dialog")
+      target.closest(
+        ".stash-tools, .clear-confirmation, #stash-delete-dialog, #section-dialog",
+      )
     )
       return;
     const menu = document.querySelector(
@@ -755,6 +759,23 @@ export async function copyStashUrl(id: string, creationUrl: string) {
   return true;
 }
 
+export async function openAlertSource(url: string) {
+  const { id: windowId } = await browser.windows.getCurrent();
+  if (windowId === undefined) return false;
+  return browser.runtime.sendMessage({
+    type: "alert-source-open",
+    url,
+    windowId,
+  });
+}
+
+export function showEvidenceDialog() {
+  const dialog = document.querySelector<HTMLDialogElement>(
+    "#section-dialog:not([open])",
+  );
+  dialog?.showModal();
+}
+
 export async function openStashUrl(id: string, url: string) {
   const { id: windowId } = await browser.windows.getCurrent();
   if (windowId === undefined) return false;
@@ -988,4 +1009,13 @@ export { attachNotebook, positionNotebook } from "./notebook.js";
 export async function querySources() {
   const { exchange } = await import("../templates/library.js");
   return (await exchange()).library.items;
+}
+
+export function section(id: string, section: unknown, noteVersion?: number) {
+  return browser.runtime.sendMessage({
+    type: "stash-section",
+    id,
+    section,
+    noteVersion,
+  });
 }

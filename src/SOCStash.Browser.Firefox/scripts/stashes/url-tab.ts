@@ -8,6 +8,7 @@ import { sanitizeStashUrl, type SanitizedUrl } from "./url.js";
 
 export type UrlTab = SanitizedUrl & { tabId: number; windowId: number };
 export type UrlTabRequest =
+  | { type: "alert-source-open"; url: string; windowId: number }
   | { type: "stash-url-observe"; windowId: number }
   | { type: "stash-url-create"; observation: UrlTab | null }
   | {
@@ -16,7 +17,12 @@ export type UrlTabRequest =
       urlEdit: UrlEdit;
       observation: UrlTab;
     }
-  | { type: "stash-url-open"; id: string; url: string; windowId: number };
+  | {
+      type: "stash-url-open";
+      id: string;
+      url: string;
+      windowId: number;
+    };
 
 // Only use a stable title from the same authorized tab. Navigation can briefly leave the old title visible.
 export function stableTitle(first: Tab, current: Tab) {

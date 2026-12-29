@@ -17,6 +17,14 @@ public static class PairClipboardText
 
     public static string Format(CapturedPair pair) => $"{pair.Key}: {pair.Value}";
 
+    public static string FormatGrouped(Stash stash, string parentLabel)
+    {
+        var sections = stash.Sections().Select(item => (Label: stash.Label(item), Fields: stash.Fields(item.Id)))
+            .Append((Label: parentLabel, Fields: stash.Fields(null)));
+        return string.Join("\n\n", sections.Where(section => section.Fields.Length != 0)
+            .Select(section => section.Label + "\n" + FormatAll(section.Fields)));
+    }
+
     public static string FormatAll(IEnumerable<CapturedPair> pairs) =>
         string.Join('\n', pairs.OrderBy(pair => pair.Position).Select(Format));
 }

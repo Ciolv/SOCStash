@@ -53,14 +53,28 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   See [Use analysis templates](../how-to-guides/write-an-outcome.md) and `outcomes.spec.ts`.
 - **Shared template controls and rules.** Core `Templates/TemplateName.cs` validates names in both libraries.
   `TemplateDiscovery.cs` filters names and ranks eligible matches. `QueryRecommendations.cs` handles empty
-  searches for grouped queries. Common `TemplateSearch`, `TemplateCopy` and `ManualCopy` serve both panels.
+  searches for grouped queries.
+  Common `TemplateSearch`, `TemplateCopy`, `TemplateChoices` and `ManualCopy` serve both panels.
   `TemplateLibrary` manages selection and editing actions. See `TemplateDiscoveryTests.cs`,
   `TemplatePanelTests.cs`, `OutcomePanelTests.cs`, `templates.spec.ts` and `outcomes.spec.ts`.
 - **[Capture statistics](capture-statistics.md).** Core `Workspace/InsightTransaction.cs` counts events.
   Firefox `scripts/capture/insights.ts` observes fields and `Stashes/CaptureDashboard.razor` manages settings.
-  Common `NameListEditor.razor` serves the dashboard and `Stashes/AlertNames.razor`.
+  Common `NameListEditor.razor` serves the dashboard. Core `Stashes/AlertCapture.cs` derives captured rule names.
   See [Configure capture assistance](../how-to-guides/configure-capture-assistance.md),
   `CaptureInsightsTests.cs`, `capture-insights.spec.ts`, `statistics.spec.ts` and `kibana-persistence.spec.ts`.
+- **[Sub-stashes](../how-to-guides/organize-captured-fields.md).** Core `Stashes/SubStash.cs` projects
+  sections and field origins. `AlertCapture.cs` verifies source identity and `SectionEdit.cs` changes memberships.
+  `Workspace/StashTransaction.cs` and Firefox `scripts/stashes/store.ts` persist the parent and evidence together.
+  Common `ActionMenu` and `MenuAction` present stash, section and individual field actions.
+  Common `EvidenceList`, `EvidenceDialog` and `EvidenceContext` share section controls and labels.
+  `EvidenceDialog` handles naming and hosts `FieldDetails` for current memberships and original sources.
+  `FieldSummary` identifies the field above `EvidenceChoices` and in `FieldDetails`.
+  `DeleteActions` shares the Cancel and destructive buttons across inline and modal confirmations.
+  See `EvidenceDialogTests.cs`, `evidence-dialogs.spec.ts`
+  and the [guide](../how-to-guides/organize-captured-fields.md).
+  Firefox `Stashes/StashPanel.Sections.cs` routes actions and `scripts/stashes/evidence.ts` handles dragging.
+  See `SubStashTests.cs`, `sub-stashes.spec.ts`, `kibana.test.ts` and `kibana-persistence.spec.ts`.
+  See `ParentSectionTests.cs` and `parent-section.spec.ts` for alignment and actions on Case level and Ungrouped.
 - **Stash commands and expiry.** Core `Stashes/StashCommands.cs` owns eligibility. `Workspace/StashTransaction.cs`
   applies commands and computes the next expiry. Firefox `scripts/stashes/time-settings.ts` validates settings
   and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashExpiry.cs` schedules expiry in the open

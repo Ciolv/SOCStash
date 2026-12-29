@@ -11,122 +11,124 @@ namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class StashPanel
 {
-    private sealed record Review(GroupImportReview.PatternRow[] Patterns, string? Error,
-        GroupImportReview.PoolRow[] Rows, PoolNotice[] Notices, bool Complete, string? Location);
-
-    private LanguagePool[] _pools = [];
-    private PoolDraft? _poolDraft;
-    private LanguagePool? _deletingPool;
-    private string? _poolError;
-    private string? _overrideError;
-    private PoolNotice[] _poolNotices = [];
-    private string _poolId = "";
-    private bool _languageFailed;
-
-    private LanguageContext ActiveLanguage
+    public sealed partial class GroupSession
     {
-        get
+        internal sealed record ImportData(GroupImportReview.PatternRow[] Patterns, string? Error,
+            GroupImportReview.PoolRow[] Rows, PoolNotice[] Notices, bool Complete, string? Location);
+
+        internal LanguagePool[] Pools = [];
+        internal PoolDraft? PoolDraft;
+        internal LanguagePool? DeletingPool;
+        internal string? PoolError;
+        internal string? OverrideError;
+        internal PoolNotice[] PoolNotices = [];
+        internal string PoolId = "";
+        internal bool LanguageFailed;
+
+        internal LanguageContext ActiveLanguage
         {
-            var active = _state?.Stashes.FirstOrDefault(stash => stash.Id == _state.ActiveId);
-            return _languageFailed ? new(null, []) :
-                LanguageContext.Resolve(_pools, ActivePool?.Id, active?.LanguageOverrideId);
+            get
+            {
+                var active = panel._state?.Stashes.FirstOrDefault(stash => stash.Id == panel._state.ActiveId);
+                return LanguageFailed ? new(null, []) :
+                    LanguageContext.Resolve(Pools, ActivePool?.Id, active?.LanguageOverrideId);
+            }
         }
-    }
 
-    private LanguagePool? ActivePool
-    {
-        get
+        internal LanguagePool? ActivePool
         {
-            var poolId = _groups.FirstOrDefault(group => group.Id == _activeGroup)?.PoolId;
-            return _pools.FirstOrDefault(item => item.Id == poolId);
+            get
+            {
+                var poolId = Groups.FirstOrDefault(group => group.Id == ActiveGroup)?.PoolId;
+                return Pools.FirstOrDefault(item => item.Id == poolId);
+            }
         }
-    }
 
-    private async Task<LanguageContext> ReadLanguageAsync()
-    {
-        if (!await RefreshSnapshotAsync()) throw new JSException("Unable to read languages.");
-        return ActiveLanguage;
-    }
-
-    private void RefreshLanguages(GroupView? view)
-    {
-        _pools = view?.Pools ?? [];
-        _languageFailed = view?.Failed == true;
-        if (view?.Notices is { Length: > 0 } notices) _poolNotices = notices;
-    }
-
-    private string FormatNotices(PoolNotice[] notices) =>
-        string.Join(" ", notices.Select(n => Format(n.Key, GroupImportReview.NoticeArgs(n))));
-
-    private string ShortLanguage(string? id) => id == "kql" ? "KQL" : Registered(id);
-
-    private string Registered(string? id) =>
-        id is not null && LanguageRegistry.Labels.TryGetValue(id, out var value) ? value : Label("poolNoDefault");
-
-    private IEnumerable<Group> Assigned(LanguagePool pool) => _groups.Where(g => g.PoolId == pool.Id);
-    private string UsedBy(LanguagePool pool) => string.Join(", ", Assigned(pool).Select(GroupDescription));
-    private static string GroupDescription(Group group) =>
-        group.Alias is null ? group.Pattern : $"{group.Alias} ({group.Pattern})";
-    private string MemberLabels(LanguagePool pool) => string.Join(", ", pool.Members.Select(Registered));
-
-    private void EditPool(LanguagePool? pool = null)
-    {
-        CancelPool();
-        _poolDraft = new(pool);
-    }
-
-    private void CancelPool()
-    {
-        _poolDraft = null;
-        _deletingPool = null;
-        _poolError = null;
-    }
-
-    private async Task SavePoolAsync()
-    {
-        if (_poolDraft is not { } draft) return;
-        var next = draft.Save(_pools);
-        if (next is null)
+        internal async Task<LanguageContext> ReadLanguageAsync()
         {
-            _poolError = Label(draft.Members.Count > 0 && draft.DefaultId is null ? "poolRequired" : "poolInvalid");
-            return;
+            if (!await panel.RefreshSnapshotAsync()) throw new JSException("Unable to read languages.");
+            return ActiveLanguage;
         }
-        await WritePoolAsync(draft.Original, next);
-    }
 
-    private Task WritePoolAsync(LanguagePool? original, LanguagePool? next) => RunGroupAsync(async () =>
-    {
-        try
+        internal void RefreshLanguages(GroupView? view)
         {
-            var expected = original is null ? [] : Assigned(original).Select(g => g.Id).ToArray();
-            await _module!.InvokeVoidAsync("changePool", original, next, expected);
+            Pools = view?.Pools ?? [];
+            LanguageFailed = view?.Failed == true;
+            if (view?.Notices is { Length: > 0 } notices) PoolNotices = notices;
+        }
+
+        internal string FormatNotices(PoolNotice[] notices) =>
+            string.Join(" ", notices.Select(n => panel.Format(n.Key, GroupImportReview.NoticeArgs(n))));
+
+        internal string Registered(string? id) =>
+            id is not null && LanguageRegistry.Labels.TryGetValue(id, out var value)
+                ? value : panel.Label("poolNoDefault");
+
+        internal IEnumerable<Group> Assigned(LanguagePool pool) => Groups.Where(g => g.PoolId == pool.Id);
+        internal string UsedBy(LanguagePool pool) => string.Join(", ", Assigned(pool).Select(GroupDescription));
+        internal string GroupDescription(Group group) =>
+            group.Alias is null ? group.Pattern : $"{group.Alias} ({group.Pattern})";
+
+        internal void EditPool(LanguagePool? pool = null)
+        {
             CancelPool();
-            await RefreshStashes();
+            PoolDraft = new(pool);
         }
-        catch (JSException)
-        {
-            _poolError = Label("poolFailed");
-        }
-    });
 
-    private Task ChooseLanguageAsync(Stash target, string? value) => RunGroupAsync(async () =>
-    {
-        _overrideError = null;
-        try
+        internal void CancelPool()
         {
-            var saved = await _module!.InvokeAsync<bool>("changeLanguage", target.Id, target.CreationUrl,
-                target.LanguageOverrideId, string.IsNullOrEmpty(value) ? null : value);
-            if (!saved) _overrideError = Label("poolFailed");
+            PoolDraft = null;
+            DeletingPool = null;
+            PoolError = null;
         }
-        catch (JSException)
-        {
-            _overrideError = Label("poolFailed");
-        }
-        await RefreshStashes();
-    });
 
-    private Task DecideAsync(string id, string decision) => RunGroupAsync(async () =>
-    {
-        _review = await GroupCallAsync<Review>("decidePool", id, decision);
-    });
+        internal async Task SavePoolAsync()
+        {
+            if (PoolDraft is not { } draft) return;
+            var next = draft.Save(Pools);
+            if (next is null)
+            {
+                PoolError = panel.Label(draft.Members.Count > 0 && draft.DefaultId is null
+                    ? "poolRequired" : "poolInvalid");
+                return;
+            }
+            await WritePoolAsync(draft.Original, next);
+        }
+
+        internal Task WritePoolAsync(LanguagePool? original, LanguagePool? next) => RunGroupAsync(async () =>
+        {
+            try
+            {
+                var expected = original is null ? [] : Assigned(original).Select(g => g.Id).ToArray();
+                await panel._module!.InvokeVoidAsync("changePool", original, next, expected);
+                CancelPool();
+                await panel.RefreshStashes();
+            }
+            catch (JSException)
+            {
+                PoolError = panel.Label("poolFailed");
+            }
+        });
+
+        internal Task ChooseLanguageAsync(Stash target, string? value) => RunGroupAsync(async () =>
+        {
+            OverrideError = null;
+            try
+            {
+                var saved = await panel._module!.InvokeAsync<bool>("changeLanguage", target.Id, target.CreationUrl,
+                    target.LanguageOverrideId, string.IsNullOrEmpty(value) ? null : value);
+                if (!saved) OverrideError = panel.Label("poolFailed");
+            }
+            catch (JSException)
+            {
+                OverrideError = panel.Label("poolFailed");
+            }
+            await panel.RefreshStashes();
+        });
+
+        internal Task DecideAsync(string id, string decision) => RunGroupAsync(async () =>
+        {
+            Review = await GroupCallAsync<ImportData>("decidePool", id, decision);
+        });
+    }
 }

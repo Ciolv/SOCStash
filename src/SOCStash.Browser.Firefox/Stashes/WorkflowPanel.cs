@@ -102,7 +102,7 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
     private static readonly string[] Keys = """
         outcomeTitle outcomeSearch outcomeBody outcomeHint outcomeGlobal outcomeFields
         outcomeScope outcomeAddGroup outcomeNoGroups outcomeRemoveGroup
-        analysisNotes
+        analysisNotes tplPick subCase subUngrouped
         tplMore tplNew tplLibrarySearch tplNoResults tplResults tplSelectAll
         outcomeGroups outcomeEmpty outcomeFile outcomeSyntax outcomeIssue
         outcomeMissing outcomeBlank outcomeInsert outcomeChoose outcomeAppend

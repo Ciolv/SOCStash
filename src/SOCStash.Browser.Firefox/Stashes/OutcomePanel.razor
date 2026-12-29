@@ -104,12 +104,12 @@
     else if (_insert is { } pending)
     {
         <div class="template-results">
-            <p><strong>@pending.Name</strong> · @T("outcomeChoose")</p>
+            <p><strong>@pending.Template.Name</strong> · @T("outcomeChoose")</p>
             <div class="workflow-actions">
                 <button type="button" class="template-action primary" @ref="_append" disabled="@Busy"
-                        @onclick="() => Insert(pending, true)">@T("outcomeAppend")</button>
+                        @onclick="() => Confirm(pending, true)">@T("outcomeAppend")</button>
                 <button type="button" class="template-action" disabled="@Busy"
-                        @onclick="() => Insert(pending, false)">@T("outcomeOverwrite")</button>
+                        @onclick="() => Confirm(pending, false)">@T("outcomeOverwrite")</button>
                 <button type="button" disabled="@Busy" @onclick="CancelInsertion">@T("tplCancel")</button>
             </div>
         </div>
@@ -129,13 +129,23 @@
                 {
                     <div class="analysis-result" @key="report.Name">
                         <TemplateCopy Name="@report.Name" Label="@($"{T("tplCopy")} {report.Name}")"
-                                      Busy="Busy" Copy="() => Copy(report)" />
+                                      Busy="Busy" Copy="() => Prepare(report, false)" />
                         <button type="button" class="template-action" disabled="@Busy"
                                 aria-label="@($"{T("outcomeInsert")} {report.Name}")"
-                                @onclick="() => Insert(report)">@T("outcomeInsert")</button>
+                                @onclick="() => Prepare(report, true)">@T("outcomeInsert")</button>
                     </div>
                 }
             </div>
+        }
+        @if (_picker is { } picker)
+        {
+            <dialog @key="picker" @ref="_dialog" aria-labelledby="outcome-pick" class="template-picker"
+                    @onkeydown="PickerKeyDown">
+                <h3 id="outcome-pick">@picker.Template.Name</h3>
+                <TemplateChoices Active="Active" Parts="picker.Plan.Parts" Label="key => T(key)"
+                                 ActionLabel="@T(picker.Inserting ? "outcomeInsert" : "tplCopy")"
+                                 Busy="Busy" Confirm="() => Confirm(picker)" Cancel="CancelInsertion" />
+            </dialog>
         }
         @if (_manual is not null)
         {

@@ -16,7 +16,8 @@ These rules cover items 35–40. Use the existing URL groups, capture permission
 **Statement**
 
 1. A successful manual or automatic capture MUST increment one field-name count for the source URL group.
-   Duplicates, previews, failures, edits and undo MUST NOT increment it. Automatic counts MUST remain distinguishable.
+   Duplicates, previews, failures, edits and undo MUST NOT increment it. Linking a new alert to a pair, moving,
+   unlinking or relinking evidence MUST NOT add a count. Automatic counts MUST remain distinguishable.
 2. Collection MUST default to enabled for configured URL groups only.
    Use GRP-02 precedence and the stable group identifier.
    Keep the UTC day, field name or local template ID, group, capture mode, optional alert name and count.
@@ -68,24 +69,34 @@ Keep the existing name search and ungrouped session fallback.
 A query that can be filled from the current investigation is immediately useful. Group usage distinguishes
 templates with similar coverage. Local IDs keep that history through renames.
 
-## STAT-04: Recognize and correct alert names
+## STAT-04: Attribute captured evidence to verified alerts
 
 **Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `CAP-01`, `CAP-03`, `STAT-01` ·
 **Trace:** items 38, 39
 
 **Statement**
 
-Detect visible alert names at creation and as the authorized foreground document changes.
-Use explicit alert-name fields and Kibana Security rule fields recognized by the capture profiles.
-The active stash MUST support multiple distinct names in an initially collapsed editor.
-Offer the same individual add and remove controls as field lists, with Save and Cancel.
-A removed name MUST stay suppressed in that stash unless explicitly restored.
-Attribute usage to the matching row or an unambiguous single alert. Never infer alert identity from hidden data.
+1. Verify the source of each field within the active investigation. Accept a visible Kibana Security alert row
+   with a document ID or a single recognized detail table with an ID from its fields or an unambiguous flyout URL.
+   Check the index when available. Conflicting identities MUST prevent attribution.
+   A single Kibana flyout document may use a plain or single-quoted 64-digit hexadecimal ID.
+   Both spellings MUST resolve to the same alert. Preserve the source URL for authorization and navigation.
+   Read `_id` metadata independently of the automatic list. Using it for attribution MUST NOT create a field
+   or usage count. Capturing `_id` manually or through STAT-05 remains subject to STAT-01.
+2. Collect distinct original rule names in first-seen order from captured evidence for `{{alert.name}}`.
+   Derive them from the identified row, visible detail fields or the matching visible flyout title.
+   A visible but uncaptured alert MUST NOT contribute a name. Use verified rules for counts independently of
+   sub-stash names and grouping choices. Never use a different row or an unrelated open panel.
+3. Group automatic and manual captures independently, both enabled by default for each URL group.
+   Outside a configured URL group, authorized manual capture uses the enabled grouping default.
+   Automatic collection still requires a matching group under STAT-05.
+   Without a reliable identity, eligible evidence MUST remain available at parent level. Grouping choices MUST
+   preserve existing associations and MUST NOT enable automatic collection when it is off.
 
 **Rationale**
 
-A case can include several alerts. Analysts need to correct names, and ambiguous fields should not
-be attributed to an arbitrary alert.
+A case can include several alerts from the same rule. A document ID distinguishes their evidence.
+An analyst can rename a section without changing the source attribution.
 
 ## STAT-05: Capture visible fields automatically
 
@@ -100,8 +111,7 @@ be attributed to an arbitrary alert.
 2. Use STAT-02's ten ranked names plus explicit automatic names, subject to exclusions. Highlight-only overrides do
    not imply automatic capture. Observe visible candidates at authorization and after scrolling or content changes.
    On Kibana Security Cases, only visible fields from a single open alert detail table qualify.
-   Ignore other case content, including the Alerts grid on Attachments. Keep STAT-04 alert names and
-   manual capture available.
+   Ignore other case content, including the Alerts grid on Attachments. Manual capture remains available.
 3. Append distinct pairs through the existing capture rules. Preserve existing pairs and allow new values per key.
    Remember removed and edited key-value combinations as stash-scoped digests so automation never restores them.
    Discard this memory with the stash. Manual capture remains available.

@@ -81,6 +81,48 @@ public sealed class TemplatePanelTests : BunitContext
     }
 
     [Fact]
+    public void PickerShowsSharedSequenceOnceWithAllHeadingsIncludingCollapsedSections()
+    {
+        Setup(Host);
+        SubStash first = new(Guid.NewGuid(), "Web", Collapsed: true);
+        SubStash second = new(Guid.NewGuid(), "VPN");
+        var pair = Active.Pairs[1] with { Trace = new([first.Id, second.Id], [], []) };
+        var stash = Active with { SubStashes = [first, second], Pairs = [Active.Pairs[0], pair] };
+        var panel = Render<TemplatePanel>(builder => builder.Add(p => p.Active, stash)
+            .Add(p => p.Language, Pool).Add(p => p.ReadLanguage, () => Task.FromResult(Pool)));
+        panel.Find(".template-copy").Click();
+        var choices = panel.FindAll("dialog select option");
+        Assert.Equal(3, choices.Count);
+        Assert.Equal("2. y · Web, VPN", choices[1].TextContent.Trim());
+        Assert.Contains("x", choices[2].TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true, " · VPN")]
+    [InlineData(false, "")]
+    public void UnlinkedCopiesShowGlobalPositionsAndKeepSequenceValues(bool grouped, string suffix)
+    {
+        Setup(Host);
+        SubStash section = new(Guid.NewGuid(), "VPN");
+        FieldTrace trace = new(grouped ? [section.Id] : [], [], [], Independent: true);
+        var original = Active.Pairs[0] with { Seq = 7, Trace = trace };
+        var stash = Active with
+        {
+            SubStashes = grouped ? [section] : [],
+            Pairs = [original, original with { Seq = 11, Position = 2 }],
+            CaptureCount = 11
+        };
+        var panel = Render<TemplatePanel>(builder => builder.Add(p => p.Active, stash)
+            .Add(p => p.Language, Pool).Add(p => p.ReadLanguage, () => Task.FromResult(Pool)));
+        panel.Find(".template-copy").Click();
+        var choices = panel.FindAll("dialog select option");
+        Assert.Equal("2. x" + suffix, choices[1].TextContent.Trim());
+        Assert.Equal("11", choices[1].GetAttribute("value"));
+        Assert.Equal("1. x" + suffix, choices[2].TextContent.Trim());
+        Assert.Equal("7", choices[2].GetAttribute("value"));
+    }
+
+    [Fact]
     public void PickerSurvivesOnlyUnrelatedUpdates()
     {
         Setup(Host);

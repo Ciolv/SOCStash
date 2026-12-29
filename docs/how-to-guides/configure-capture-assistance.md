@@ -23,18 +23,37 @@ of its old value in this stash. You can still capture that pair manually.
 In a Kibana Security case, open an individual alert from **Attachments** or **Activity**.
 Automatic capture considers visible fields in that alert's detail table only. Close the detail to stop it.
 Use **Ctrl+click** or **Ctrl+Shift+Space** to capture an Alerts grid cell yourself.
-Visible rule names can still appear under **Alert names**.
 
 Hold **Ctrl** to see a dashed border around recommended fields. In **Ctrl+Shift+Space**, listen for
 **Recommended**. Highlighting a field explicitly does not automatically store it.
 
-## Correct an alert name
+## Choose which captures to group
 
-Expand **Alert names** in the active stash. Enter a name, then choose **Add** or press **Enter**.
-To correct a name, remove it with the trash button and add the corrected name. Select **Save** or
-choose **Cancel** to discard your changes.
-A case can have several names. Removing a name prevents automatic detection of that name in this stash.
-If the page has no recognized visible rule or alert name, enter one yourself.
+Select the URL group in **Capture assistance**. Two settings start enabled.
+
+- **Group automatic captures by alert** puts eligible automatic captures into the matching alert sub-stash.
+- **Group manual captures by alert** does the same for fields you click or select in a verified alert.
+
+Clear either checkbox and select **Save** to keep new captures of that kind at parent level.
+Existing sections and links stay in place. These controls do not turn automatic capture on.
+
+On an authorized site outside any configured URL group, automatic capture stays off. Manual captures
+still group by default when SOCStash can verify the alert in your active investigation. To change
+that default for a site, add a matching URL group and adjust its manual grouping setting.
+
+For example, open an alert's **Table** tab in a case and capture `host.name`. When SOCStash can verify
+the alert ID, the first capture creates a sub-stash. Capture another field there to reuse the same section.
+A different alert from the same rule gets its own section. Renaming a section keeps the original rule
+name for usage counts and `{{alert.name}}` in Notes.
+
+You do not need to configure `_id` to group alerts. SOCStash uses it as metadata without adding a field
+or usage count. For example, two alerts that share `event.dataset: sample_web_logs` show the same numbered
+field in both sections with one capture count. To include `_id` in your evidence too, capture it manually
+or add it to the automatic field list. The normal counting rules apply to that field.
+
+A grid row without an alert ID, a selection across multiple alerts, a case comment or a Discover result
+stays at parent level. An open alert beside the selection is not enough to establish a match.
+Use **Move** in the field menu to organize that evidence yourself.
 
 ## Review or clear counts
 

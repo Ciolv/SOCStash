@@ -19,8 +19,14 @@ internal sealed class InsightTransaction(TimeProvider clock)
         if (result.Status == "Saved")
         {
             if (command.Type is "stash-append" or "stash-append-detected" && command.Insight is { } request)
-                state = CountCapture(state, request.Group, false, command.DetectedDraft?.Alert);
-            if (command.Type is "stash-edit" or "stash-delete" or "stash-delete-duplicate" or "stash-clear")
+            {
+                var active = state.Stashes.Single(item => item.Id == state.ActiveId);
+                var count = before?.Stashes.FirstOrDefault(item => item.Id == active.Id)?.CaptureCount ?? 0;
+                if (active.CaptureCount > count)
+                    state = CountCapture(state, request.Group, false);
+            }
+            if (command.Type is "stash-edit" or "stash-delete" or "stash-delete-duplicate" or "stash-clear" ||
+                command.Section?.Action is "delete-fields" or "delete-parent" or "clear" or "clear-all")
                 state = RememberRemoved(before, state, command.Id);
         }
         return result with { State = state };
@@ -43,13 +49,13 @@ internal sealed class InsightTransaction(TimeProvider clock)
 
     private static string? Alert(Stash stash) => stash.Signals?.Alerts is [var name] ? name : null;
 
-    private StashState CountCapture(StashState state, string group, bool automatic, string? rowAlert)
+    private StashState CountCapture(StashState state, string group, bool automatic)
     {
         if (string.IsNullOrEmpty(group) || group == "ungrouped" || state.Insights?.Enabled == false) return state;
         var stash = state.Stashes.Single(item => item.Id == state.ActiveId);
         var pair = stash.Pairs[^1];
         var associated = StashResume.Key(pair.SourceUrl) is { } key && StashResume.Key(stash.CreationUrl) == key;
-        var alert = rowAlert is not null && stash.Signals?.Alerts.Contains(rowAlert) == true ? rowAlert : Alert(stash);
+        var alert = pair.Trace?.Sources.FirstOrDefault()?.Alert?.Rule;
         var usage = new UsageDay(Today, group, pair.Key, false, automatic, associated ? alert : null);
         return state with { Insights = (state.Insights ?? CaptureInsights.Empty).Count(usage) };
     }
@@ -61,13 +67,6 @@ internal sealed class InsightTransaction(TimeProvider clock)
         var insights = (state.Insights ?? CaptureInsights.Empty).Current(Today);
         if (input.Action is "plan" or "observe")
             return Observe(state, stash, insights, input, command.CreationUrl);
-        if (input.Action == "alerts" && stash?.Id == command.Id &&
-            (stash.Signals?.Alerts ?? []).SequenceEqual(input.Expected ?? []))
-        {
-            var signals = (stash.Signals ?? StashSignals.Empty).Observe(input.Alerts, true);
-            return new(Update(state, stash, signals), "Saved");
-        }
-
         var updated = input.Action switch
         {
             "query" when stash?.Id == command.Id && input.Key is { Length: > 0 } key =>
@@ -98,17 +97,21 @@ internal sealed class InsightTransaction(TimeProvider clock)
         if (input.Action == "plan") return new(state, Plan: plan);
         if (stash is null || plan.Token is null || input.Token != plan.Token) return new(state, "Conflict");
         var signals = stash.Signals ?? StashSignals.Empty;
-        var updated = signals.Observe(input.Alerts, false);
-        if (!ReferenceEquals(updated, signals)) state = Update(state, stash, updated);
         var seen = signals.Seen.ToHashSet(StringComparer.Ordinal);
+        // Seen prevents recreating deleted evidence. A live sequence can still acquire new origins after Undo.
+        if (seen.Count != 0)
+            seen.ExceptWith(stash.Pairs.Select(pair => StashSignals.Digest(stash.Id, pair.Key, pair.Value)));
         var added = 0;
         foreach (var field in (input.Fields ?? []).Take(500))
         {
             if (field.SourceUrl != url || !plan.Automatic.Contains(field.Key, StringComparer.Ordinal) ||
                 seen.Contains(StashSignals.Digest(stash.Id, field.Key, field.Value.Trim()))) continue;
-            var result = _commands.AppendField(state, field, automatic: true);
+            var previous = state.Stashes.Single(item => item.Id == state.ActiveId).CaptureCount;
+            var result = _commands.AppendField(state, field, automatic: true, input.Group);
             if (result.Status != CaptureStatus.Saved) continue;
-            state = CountCapture(result.State!, input.Group, true, field.Alert);
+            state = result.State!;
+            if (state.Stashes.Single(item => item.Id == state.ActiveId).CaptureCount == previous) continue;
+            state = CountCapture(state, input.Group, true);
             added++;
         }
         return new(state, "Saved", Plan: plan with { Added = added });

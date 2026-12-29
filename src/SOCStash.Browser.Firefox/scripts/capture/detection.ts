@@ -509,15 +509,112 @@
       profiles.filter((rule) => rule.typeIcon).map((rule) => rule.value),
     ),
   ].join(",");
-  // Manual capture can select part of a field or several fields. Only a whole, single value inherits its type.
-  function selectionType(element: Element, text: string) {
+  type AlertSource = import("../stashes/store.js").AlertSource;
+
+  // Associate only visible profile fields. A row is one document, whereas a flyout table spans many rows.
+  function alertSources(items: Candidate[]) {
+    const result = new Map<Candidate, AlertSource>();
+    if (!/\/app\/security\/(?:alerts|cases)(?:\/|$)/u.test(location.pathname))
+      return result;
+    const groups = new Map<Element, Candidate[]>();
+    const tables = new Set<Element>();
+    for (const item of items) {
+      if (!item.profile) continue;
+      const owner = item.column
+        ? item.value.closest('[role="row"]')
+        : item.label.matches(alertDetail.label) &&
+            !item.value.closest('[data-test-subj="euiDataGridBody"]')
+          ? item.value.closest("table")
+          : null;
+      if (!owner) continue;
+      if (!item.column) tables.add(owner);
+      const fields = groups.get(owner) ?? [];
+      fields.push(item);
+      groups.set(owner, fields);
+    }
+    for (const [owner, fields] of groups) {
+      const detail = tables.has(owner);
+      if (detail && tables.size !== 1) continue;
+      const source = alertMetadata(fields, detail, owner);
+      if (source) for (const field of fields) result.set(field, source);
+    }
+    return result;
+  }
+
+  function alertMetadata(
+    fields: Candidate[],
+    detail: boolean,
+    owner: Element,
+  ): AlertSource | undefined {
+    const values = new Map<string, string | null>();
+    for (const field of fields) {
+      const name = field.column
+        ? field.value
+            .closest('[role="gridcell"]')
+            ?.getAttribute("data-gridcell-column-id")
+        : field.displayKey;
+      if (!name) continue;
+      const current = values.get(name);
+      values.set(
+        name,
+        current === undefined || current === field.text ? field.text : null,
+      );
+    }
+    // Core may complete an absent ID from a verified single-document URL for the foreground detail only.
+    const id = values.get("_id");
+    const index = values.get("_index");
+    if (id === null || index === null || (!id && !detail)) return;
+    const dialog = detail ? owner.closest('[role="dialog"]') : null;
+    const scan: Scan = { started: performance.now(), clips: new Map() };
+    function header(selector: string) {
+      const nodes = dialog?.querySelectorAll<HTMLElement>(selector);
+      if (
+        nodes?.length === 1 &&
+        nodes[0].closest('[role="dialog"]') === dialog &&
+        visible(nodes[0], scan, true)
+      )
+        return nodes[0];
+    }
+    const time = header(
+      '[data-test-subj="securitySolutionFlyoutHeaderTimestamp"]',
+    );
+    const timestamp =
+      time?.getAttribute("datetime") ??
+      header(
+        '[data-test-subj="securitySolutionFlyoutHeaderTimestamp"] time[datetime]',
+      )?.getAttribute("datetime") ??
+      values.get("@timestamp");
+    return {
+      id: id ?? "",
+      detail,
+      index: index ?? undefined,
+      rule:
+        values.get("kibana.alert.rule.name") ??
+        header(
+          '[data-test-subj="securitySolutionFlyoutAlertTitleText"]',
+        )?.innerText.trim() ??
+        values.get("rule.name") ??
+        undefined,
+      host: values.get("host.name") ?? undefined,
+      user: values.get("user.name") ?? undefined,
+      timestamp:
+        timestamp &&
+        /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/u.test(timestamp)
+          ? timestamp
+          : undefined,
+    };
+  }
+
+  // Partial selections in one verified value retain their source. Only a complete value inherits its type.
+  function selectionInfo(element: Element, text: string) {
     if (!element.closest(typedValues)) return;
-    return detectCandidates(element.ownerDocument).find(
-      (candidate) =>
-        candidate.rawType &&
-        candidate.value.contains(element) &&
-        candidate.text === text.trim(),
-    )?.rawType;
+    const items = detectCandidates(element.ownerDocument);
+    const item = items.find((candidate) => candidate.value.contains(element));
+    if (!item) return;
+    return {
+      rawType: item.text === text.trim() ? item.rawType : undefined,
+      source: alertSources(items).get(item),
+    };
   }
 
   function collectProfiles(
@@ -741,7 +838,7 @@
     return relations;
   }
 
-  // Case grids and generic fields stay available for manual capture and alert names.
+  // Case grids and generic fields stay available for manual capture.
   // Only a single visible Security alert detail table identifies the alert under review.
   function automaticFields(items: Candidate[]) {
     if (!/\/app\/security\/cases(?:\/|$)/u.test(location.pathname))
@@ -802,6 +899,7 @@
     detectCandidates,
     shownValue,
     validKey,
-    selectionType,
+    selectionInfo,
+    alertSources,
   };
 })();

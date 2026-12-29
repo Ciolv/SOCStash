@@ -17,6 +17,59 @@ public sealed class OutcomePanelTests : BunitContext
         Notes = Notebook.Literal("Existing")
     };
 
+    private static Stash Versions => Active with
+    {
+        Pairs =
+        [
+            new("_version", "1", 10, 1, DateTimeOffset.UnixEpoch, "", "", "selection"),
+            new("_version", "2", 20, 2, DateTimeOffset.UnixEpoch, "", "", "selection")
+        ]
+    };
+
+    [Fact]
+    public void ChoicesRequireAllFieldsAndPreserveBindingsThroughAppend()
+    {
+        Setup(new OutcomeTemplate("Test", "{{_version}} {{_version}}", []));
+        Notebook? written = null;
+        var panel = Render<OutcomePanel>(builder => builder.Add(p => p.Active, Versions)
+            .Add(p => p.Groups, []).Add(p => p.ActiveName, "A")
+            .Add(p => p.SaveNotes, (_, note) => { written = note; return Task.FromResult(true); }));
+        panel.Find("[aria-label='outcomeInsert Test']").Click();
+        Assert.Equal(["", "20", "10"], panel.FindAll("select")[0].Children.Select(o => o.GetAttribute("value")));
+        panel.FindAll("select")[0].Change("20");
+        Assert.True(panel.Find("dialog .primary").HasAttribute("disabled"));
+        panel.FindAll("select")[1].Change("10");
+        Assert.False(panel.Find("dialog .primary").HasAttribute("disabled"));
+        panel.Find("dialog .primary").Click();
+        Assert.Null(written);
+        panel.Find(".workflow-actions .primary").Click();
+        Assert.Equal("Existing\n\n{{_version#2}} {{_version#1}}", written!.Source);
+        Assert.Equal(new int?[] { 20, 10 }, written.References.Select(r => r.Seq));
+    }
+
+    [Fact]
+    public void CancelAndStaleChoicesDoNotCopyOrWriteNotes()
+    {
+        var module = Setup(new OutcomeTemplate("Test", "{{_version}}", []));
+        var panel = Render<OutcomePanel>(builder => builder.Add(p => p.Active, Versions)
+            .Add(p => p.Groups, []).Add(p => p.ActiveName, "A")
+            .Add(p => p.SaveNotes, (_, _) => throw new InvalidOperationException()));
+        panel.Find(".template-copy").Click();
+        panel.Find("dialog select").Change("10");
+        panel.Find("dialog button:not(.primary)").Click();
+        Assert.Empty(panel.FindAll("dialog"));
+        panel.Find(".template-copy").Click();
+        panel.Render(builder => builder.Add(p => p.Active, Versions with { EvidenceRevision = 1 }));
+        Assert.Empty(panel.FindAll("dialog"));
+        Assert.Contains("tplChanged", panel.Markup, StringComparison.Ordinal);
+        Assert.Empty(JSInterop.Invocations["writePairText"]);
+        module.SetupVoid("writePairText", "2").SetVoidResult();
+        panel.Find(".template-copy").Click();
+        panel.Find("dialog select").Change("20");
+        panel.Find("dialog .primary").Click();
+        Assert.Single(JSInterop.Invocations["writePairText"]);
+    }
+
     [Fact]
     public void RejectedCopyOffersTheResolvedTextUntilClosed()
     {
@@ -145,6 +198,7 @@ public sealed class OutcomePanelTests : BunitContext
         var module = JSInterop.SetupModule("./js/templates/outcomes.js");
         module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult([]);
         module.Setup<int>("observeOutcomes", _ => true).SetResult(1);
+        module.SetupVoid("modal", _ => true).SetVoidResult();
         module.SetupVoid("unobserveOutcomes", _ => true).SetVoidResult();
         return module;
     }

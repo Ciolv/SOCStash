@@ -313,7 +313,7 @@ after CAP-04 §3 normalization.
 ### Requirement: Limit case automation to the open alert
 
 On Kibana Security Cases, STAT-05 SHALL consider only visible fields belonging to a single recognized open
-alert detail table. Manual CAP-03 and CAP-04 capture and STAT-04 alert names SHALL remain available.
+alert detail table. Manual CAP-03 and CAP-04 capture and STAT-04 attribution for captured rules SHALL remain available.
 
 #### Scenario: An analyst browses case attachments
 

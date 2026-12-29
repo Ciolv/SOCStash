@@ -5,6 +5,7 @@
 import { readSelection } from "../file-transfer.js";
 import { writer } from "../transfer-lock.js";
 export {
+  modal,
   translate,
   writePairText,
   exportFile,

@@ -27,6 +27,8 @@
             </label>
             <label><input type="checkbox" @bind="_automatic" /> @Label("insightAuto")</label>
             <small>@Label("insightHelp")</small>
+            <label><input type="checkbox" @bind="_groupAuto" /> @Label("subGroupAuto")</label>
+            <label><input type="checkbox" @bind="_groupManual" /> @Label("subGroupManual")</label>
             <div class="capture-rules" @key="_group">
                 @foreach (var list in _rules)
                 {
@@ -101,7 +103,7 @@
     private readonly RuleList _exclude = new("insightExclude"), _always = new("insightAlways"),
         _auto = new("insightManual");
     private RuleList[] _rules = [];
-    private bool _saving, _automatic, _confirm, _restoreReset;
+    private bool _saving, _automatic, _groupAuto, _groupManual, _confirm, _restoreReset;
     private ElementReference _filter, _reset;
     private int _limit = 30;
     private Dictionary<string, string> _templates = [];
@@ -112,12 +114,12 @@
 
     internal static readonly string[] Keys =
     [
-        .. StatisticsTransfer.Keys, "insightAdd", "insightRemove", "insightDuplicate", "insightAlertName",
+        .. StatisticsTransfer.Keys, "insightAdd", "insightRemove", "insightDuplicate",
         "insightTitle", "insightPrivacy", "insightCollect", "insightAuto", "insightGroup", "insightExclude",
         "insightAlways", "insightManual", "insightHelp", "insightFilter", "insightHistory", "insightEmpty",
         "insightAutoCount", "insightManualCount", "insightQuery", "insightDelete", "insightReset", "insightConfirm",
-        "insightSaved", "insightFailed", "insightGroupNeeded", "insightAlerts", "insightAlertHelp", "insightSave",
-        "insightCancel", "insightInvalid", "insightAlertSaved", "insightMore"
+        "insightSaved", "insightFailed", "insightGroupNeeded", "insightSave",
+        "insightCancel", "insightInvalid", "subGroupAuto", "subGroupManual", "insightMore"
     ];
 
     private string Describe(UsageDay row)
@@ -154,6 +156,8 @@
     {
         var policy = Insights.ForGroup(_group);
         _automatic = policy.Enabled;
+        _groupAuto = policy.GroupAutomatic;
+        _groupManual = policy.GroupManual;
         _rules = [_exclude, _always, _auto];
         _exclude.Items = policy.Exclude;
         _always.Items = policy.Always;
@@ -163,7 +167,8 @@
 
     private Task SavePolicyAsync()
     {
-        var policy = new CapturePolicy(_group, _automatic, _exclude.Items, _always.Items, _auto.Items);
+        var policy = new CapturePolicy(_group, _automatic, _exclude.Items, _always.Items, _auto.Items,
+            _groupAuto, _groupManual);
         return ChangeAsync(new("policy", _group, policy));
     }
 

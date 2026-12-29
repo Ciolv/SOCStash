@@ -58,11 +58,11 @@ public sealed class CaptureInsightsTests
         var plan = _transaction.Apply(state, request).Plan!;
         Assert.Null(_transaction.Apply(state, request with { CreationUrl = Url + "x" }).Plan!.Token);
         var batch = new StashRequest("stash-insights", CreationUrl: view, Insight:
-            new("observe", "g", Token: plan.Token, Alerts: ["R1", "R2"],
+            new("observe", "g", Token: plan.Token,
                 Fields: [new("host", "one", view, "", null), new("other", "two", view, "", null)]));
         state = _transaction.Apply(state, batch).State!;
         var stash = state.Stashes.Single();
-        Assert.Equal(["R1", "R2"], stash.Signals!.Alerts);
+        Assert.Empty(stash.Signals?.Alerts ?? []);
         Assert.True(Assert.Single(state.Insights!.Counts).Automatic);
         var pair = Assert.Single(stash.Pairs);
         state = _transaction.Apply(state, new("stash-delete", stash.Id, Pair: pair)).State!;
@@ -90,19 +90,17 @@ public sealed class CaptureInsightsTests
     }
 
     [Fact]
-    public void UngroupedAlertsDoNotEnableAutomaticFieldsOrCountsAndCanBeRemoved()
+    public void UngroupedAlertsDoNotEnableAutomaticFieldsOrCountsOrRegisterUncapturedRules()
     {
         var state = _transaction.Apply(null, new("stash-create", CreationUrl: Url)).State!;
         var plan = _transaction.Apply(state, new("stash-insights", CreationUrl: Url, Insight: new("plan"))).Plan!;
         Assert.Empty(plan.Automatic);
         var batch = new StashRequest("stash-insights", CreationUrl: Url, Insight: new("observe",
-            Token: plan.Token, Alerts: ["sample"], Fields: [new("host", "one", Url, "", null)]));
+            Token: plan.Token, Fields: [new("host", "one", Url, "", null)]));
         state = _transaction.Apply(state, batch).State!;
         Assert.Null(state.Insights);
         Assert.Empty(state.Stashes.Single().Pairs);
-        state = _transaction.Apply(state, new("stash-insights", state.ActiveId,
-            Insight: new("alerts", Alerts: [], Expected: ["sample"]))).State!;
-        Assert.Empty(_transaction.Apply(state, batch).State!.Stashes.Single().Signals!.Alerts);
+        Assert.Null(state.Stashes.Single().Signals);
     }
 
     [Fact]
@@ -133,9 +131,9 @@ public sealed class CaptureInsightsTests
         var edit = new EditDraft(1, "host", "web-01", "host", "corrected");
         state = _transaction.Apply(state, new("stash-edit", state.ActiveId, Edit: edit)).State!;
         var batch = new StashRequest("stash-insights", CreationUrl: Url, Insight: new("observe", "g",
-            Token: plan.Token, Alerts: ["A", "B"], Fields: [
-                new("host", "web-01", Url, "", null, "A"),
-                new("host", "web-02", Url, "", null, "B")
+            Token: plan.Token, Fields: [
+                new("host", "web-01", Url, "", null),
+                new("host", "web-02", Url, "", null, new("id", Rule: "B"))
             ]));
         var result = _transaction.Apply(state, batch);
         Assert.Equal(1, result.Plan!.Added);
