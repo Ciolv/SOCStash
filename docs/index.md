@@ -42,6 +42,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ### Developer reference
 
+- [Repository quality checks](reference/quality-checks.md)
 - [Code map](reference/code-map.md) and [tech stack](reference/tech-stack-reference.md)
 - [UI patterns and shared controls](reference/ui-patterns.md)
 - [Requirements](reference/requirements.md) and [requirement coverage](reference/requirement-coverage.md)
