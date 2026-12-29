@@ -45,6 +45,22 @@ npm run test:browser -- pair-editing.spec.ts pair-removal.spec.ts notebook.spec.
   check that moving fields resembles Cancel, that deletion stays distinct and that Tab reaches each action.
   For a new caller, add its trigger to the comparison and inspect the open state alongside the reference.
 
+## Identify the failing CI job
+
+The [Build and test workflow](../../.github/workflows/build.yml) starts three independent jobs on pushes to
+`main` and pull requests. After `npm ci`, choose the checks that match the failing job.
+
+- **TypeScript formatting and lint** runs `npm run format:check` and `npm run lint`.
+- **Firefox workflows** runs the full suite with traces retained on failure.
+- **Build and analyze** collects [combined coverage](#collect-firefox-workflow-coverage), runs
+  `dotnet build --no-incremental` and checks architecture before collecting XML coverage for Core and Sidebar.
+  Run architecture tests without coverage so ArchUnitNET sees only the types in the original assemblies.
+  The coverage tool adds a tracker type that fails the Core slice check.
+  Run `dotnet test --solution SOCStash.slnx --no-build` to reproduce those tests without collecting coverage.
+  SonarQube analysis runs only on main pushes and same-repository pull requests with `SONAR_TOKEN` available.
+
+Both Firefox runs use the same local port. Run them sequentially when sharing a machine.
+
 ## Diagnose a workflow failure
 
 On failure, download the `browser-smoke-failures` artifact from the GitHub Actions run within seven days.
@@ -67,7 +83,7 @@ npm run test:coverage:all
 ```
 
 This command runs Vitest and the rendered Firefox capture and IndexedDB workflows. It writes
-combined TypeScript coverage to `coverage/lcov.info`, which CI imports into SonarQube alongside
+combined TypeScript coverage to `coverage/lcov.info`, which the analysis step imports into SonarQube alongside
 the .NET coverage reports. The instrumented scripts live under `.playwright/coverage-scripts/`
 and are never packaged. Use `npm run test:coverage` for Vitest-only coverage.
 
