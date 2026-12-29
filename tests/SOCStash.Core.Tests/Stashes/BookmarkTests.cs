@@ -26,6 +26,6 @@ public sealed class BookmarkTests
         Assert.Null(new BookmarkEdit(saved.Bookmarks, [first, first]).Apply(saved));
         var moved = new BookmarkEdit(saved.Bookmarks, [second, first]).Apply(saved)!;
         Assert.Equal("- <https://example.org/?q=a>\n- [Example](<https://example.org/?q=A>)",
-            NoteMacros.Resolve("bookmarks", moved, "Case"));
+            NoteMacros.Resolve("bookmarks", moved, "Case", DateTimeOffset.UnixEpoch));
     }
 }

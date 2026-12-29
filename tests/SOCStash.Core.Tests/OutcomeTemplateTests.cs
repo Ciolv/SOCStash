@@ -56,15 +56,16 @@ public sealed class OutcomeTemplateTests
         var note = Notebook.Literal("").InsertSection(first.Id, 0, 0);
         var stash = Active with { Notes = note, SubStashes = [first, second] };
         OutcomeTemplate template = new("A", "{{notes}} / {{substash.names}}", []);
+        var now = DateTimeOffset.UnixEpoch;
         var report = template.Bind(stash).Draft!;
         Assert.True(report.Uses(first.Id));
         Assert.False(report.Uses(second.Id));
         Assert.True(report.Valid(3));
-        Assert.Equal("First / First, Second", report.Resolve(stash, "Case"));
+        Assert.Equal("First / First, Second", report.Resolve(stash, "Case", now));
         var reordered = stash with { SubStashes = [second, first with { Name = "Updated" }] };
-        Assert.Equal("Updated / Second, Updated", report.Resolve(reordered, "Case"));
-        Assert.Null(report.Resolve(stash with { SubStashes = [first with { Id = Guid.NewGuid() }] }, "Case"));
-        Assert.Equal("First / First, Second", report.Resolve(stash, "Case"));
+        Assert.Equal("Updated / Second, Updated", report.Resolve(reordered, "Case", now));
+        Assert.Null(report.Resolve(stash with { SubStashes = [first with { Id = Guid.NewGuid() }] }, "Case", now));
+        Assert.Equal("First / First, Second", report.Resolve(stash, "Case", now));
     }
 
     [Fact]

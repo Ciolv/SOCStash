@@ -15,6 +15,17 @@ public sealed class NotebookTests
     private static readonly CapturedPair Second = Pair("host.name", "srv-12", 8, 2);
 
     [Fact]
+    public void DateAndTimeUseTheSameSuppliedLocalInstantForEachResolution()
+    {
+        var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, []);
+        var note = Notebook.Parse("{{date}} / {{datetime}}", []);
+        var midnight = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.FromMinutes(330));
+
+        Assert.Equal("2026-12-30 / 2026-12-30T23:59:59+05:30", note.Resolve(stash, "", midnight.AddSeconds(-1)));
+        Assert.Equal("2026-12-31 / 2026-12-31T00:00:00+05:30", note.Resolve(stash, "", midnight));
+    }
+
+    [Fact]
     public void InsertedMacrosStayDynamicAndKeepAdjacentSequenceBindings()
     {
         var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, [First, Second]);
@@ -24,8 +35,8 @@ public sealed class NotebookTests
         Assert.Equal("{{host.name#1}} {{stash.name}} {{host.name#2}}", result.Source);
         Assert.True(result.Valid(8));
         Assert.Null(result.References[1].Seq);
-        Assert.Equal("srv Now srv-12", result.Resolve(stash.Pairs, key => NoteMacros.Resolve(key, stash, "Now")));
-        Assert.Equal("srv Later srv-12", result.Resolve(stash.Pairs, key => NoteMacros.Resolve(key, stash, "Later")));
+        Assert.Equal("srv Now srv-12", result.Resolve(stash, "Now", DateTimeOffset.UnixEpoch));
+        Assert.Equal("srv Later srv-12", result.Resolve(stash, "Later", DateTimeOffset.UnixEpoch));
         Assert.Throws<ArgumentException>(() => draft.InsertMacro("notes", start, start + 4));
     }
 

@@ -351,7 +351,7 @@ public sealed class SubStashTests
         var enriched = First with { Timestamp = "2026-01-02T03:04:05Z" };
         Observe(enriched);
         Assert.Equal("Team", Active.Sections()[0].Name);
-        Assert.Equal("Login", NoteMacros.Resolve("alert.name", Active, ""));
+        Assert.Equal("Login", NoteMacros.Resolve("alert.name", Active, "", DateTimeOffset.UnixEpoch));
         Assert.True(Active.Sections()[0].Collapsed);
         Assert.False(Active.Sections()[0].Unread);
         Change("rename", section.Id);

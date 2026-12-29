@@ -1,0 +1,17 @@
+P:System.DateTime.Now;Supply time from the host.
+P:System.DateTime.UtcNow;Supply time from the host.
+P:System.DateTime.Today;Supply time from the host.
+P:System.DateTimeOffset.Now;Supply time from the host.
+P:System.DateTimeOffset.UtcNow;Supply time from the host.
+P:System.TimeProvider.System;Inject TimeProvider.
+T:System.Environment;Pass host configuration explicitly.
+T:System.IO.File;Leave file access to the host.
+T:System.IO.FileInfo;Leave file access to the host.
+T:System.IO.FileStream;Leave file access to the host.
+T:System.IO.Directory;Leave directory access to the host.
+T:System.IO.DirectoryInfo;Leave directory access to the host.
+T:System.IO.DriveInfo;Leave drive access to the host.
+T:System.IO.FileSystemWatcher;Leave file access to the host.
+N:System.Net.Http;Leave network access to the host.
+N:System.Runtime.InteropServices.JavaScript;Leave JavaScript interop to the host.
+N:Microsoft.JSInterop;Leave JavaScript interop to the host.

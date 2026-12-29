@@ -12,6 +12,7 @@ namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class OutcomePanel
 {
+    [Inject] private TimeProvider Clock { get; set; } = null!;
     [Parameter, EditorRequired] public string ActiveName { get; set; } = "";
     [Parameter, EditorRequired] public StashPanel.Group[] Groups { get; set; } = [];
     [Parameter] public string? GroupPattern { get; set; }
@@ -314,7 +315,7 @@ public partial class OutcomePanel
 
     private async Task Copy(OutcomeTemplate item, Notebook draft)
     {
-        var text = draft.Resolve(Active, ActiveName);
+        var text = draft.Resolve(Active, ActiveName, Clock.GetLocalNow());
         if (text is null) { Error = T("outcomeMissing"); return; }
         if (string.IsNullOrWhiteSpace(text)) { Error = T("outcomeBlank"); return; }
         var context = _context;

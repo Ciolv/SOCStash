@@ -122,12 +122,9 @@ public sealed partial record Notebook(string Source, NoteReference[] References)
         return new(builder.ToString(), [.. updated]);
     }
 
-    public string? Resolve(Stash stash, string activeName)
-    {
-        var now = DateTimeOffset.Now;
-        return Resolve(stash.Pairs, key => NoteMacros.Resolve(key, stash, activeName, now),
+    public string? Resolve(Stash stash, string activeName, DateTimeOffset now) =>
+        Resolve(stash.Pairs, key => NoteMacros.Resolve(key, stash, activeName, now),
             id => stash.SubStashes.FirstOrDefault(section => section.Id == id)?.Name);
-    }
 
     public string? Resolve(IReadOnlyList<CapturedPair> pairs, Func<string, string?>? special = null,
         Func<Guid, string?>? section = null)

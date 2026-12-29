@@ -12,6 +12,7 @@ namespace SOCStash.Browser.Firefox.Stashes;
 
 public sealed partial class NotebookPanel
 {
+    [Inject] private TimeProvider Clock { get; set; } = null!;
     [Parameter, EditorRequired] public Stash Active { get; set; } = null!;
     [Parameter, EditorRequired] public string ActiveName { get; set; } = "";
     [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = null!;
@@ -203,7 +204,7 @@ public sealed partial class NotebookPanel
     private IEnumerable<NoteReference> Broken() => _draft.References.Where(r => r.Seq is { } seq
         ? Active.Pairs.All(p => p.Seq != seq)
         : r.SectionId is { } id ? Active.SubStashes.All(s => s.Id != id)
-        : NoteMacros.Resolve(_draft.Source.Substring(r.Start + 2, r.Length - 4), Active, ActiveName) is null);
+        : !NoteMacros.IsKnown(_draft.Source.Substring(r.Start + 2, r.Length - 4)));
 
     private async Task InsertAsync(CapturedPair pair)
     {
@@ -296,7 +297,7 @@ public sealed partial class NotebookPanel
         StateHasChanged();
     }
 
-    private string? ResolveDraft() => _draft.Resolve(Active, ActiveName);
+    private string? ResolveDraft() => _draft.Resolve(Active, ActiveName, Clock.GetLocalNow());
 
     private string PairLabel(CapturedPair pair) =>
         $"{pair.Position}. {pair.Key} = {pair.Value}" + EvidenceContext.Suffix(Active, pair, Label);
