@@ -203,13 +203,13 @@
 .section-new, .shared-label { color: var(--brand); font-size: 0.77rem; }
 .shared-label { grid-column: 1 / -1; padding-inline: 0.25rem; }
 .shared-label svg { inline-size: 0.875rem; }
-.evidence-options {
+.evidence-options, .note-values {
   padding: 0.25rem;
   border-radius: var(--radius);
   border: 1px solid var(--line);
   font-size: 0.875rem;
 }
-.evidence-options button + button { border-block-start: 1px solid var(--line); }
+.evidence-options button + button, .note-values li + li { border-block-start: 1px solid var(--line); }
 .evidence-body .field-summary { margin-block-end: 0.625rem; }
 #section-impact p { margin: 0.5rem 0 0; text-wrap: balance; }
 #section-impact p:first-child { font-weight: 600; }

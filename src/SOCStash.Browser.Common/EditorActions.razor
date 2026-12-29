@@ -1,0 +1,15 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<div class="site-actions">
+    <button type="submit" class="template-action primary">@SaveLabel</button>
+    @ChildContent
+    <button type="button" class="template-action" @onclick="Cancel">@CancelLabel</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string SaveLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string CancelLabel { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback Cancel { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

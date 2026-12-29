@@ -117,19 +117,32 @@ test("bookmark and report workflows persist in the active stash without enabling
   await second.close();
   await page.locator("#workspace-back").press("Enter");
   await expect(page.getByLabel(prompt)).toBeHidden();
-  await links.getByText("Enter URL").click();
+  const enterUrl = links.getByText("Enter URL");
+  await expect(enterUrl).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await enterUrl.click();
+  await links.getByLabel("URL").fill("https://discard.test/");
+  await links.getByText("Cancel").press("Enter");
+  await expect(links.locator("li")).toHaveCount(1);
+  await enterUrl.click();
   await expect(name).toHaveCount(0);
   await links.getByLabel("URL").fill("https://outside.test/incident");
   await links.getByText("Save bookmark").click();
   await expect(links.getByRole("alert")).toContainText("already bookmarked");
   await links.getByLabel("URL").fill("https://reports.test/jan");
+  await expect(links.getByRole("alert")).toHaveCount(0);
   await links.getByText("Save bookmark").click();
   await links
     .getByRole("button", { name: "Rename bookmark https://reports.test/jan" })
     .click();
   await expect(name).toBeFocused();
   await name.fill("Analyst report");
-  await links.getByText("Save bookmark").click();
+  const cancel = links.getByRole("button", { name: "Cancel" });
+  await expect(links.locator("form .site-actions button")).toHaveText([
+    "Save bookmark",
+    "Cancel",
+  ]);
+  await expect(cancel).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await name.press("Enter");
   await links
     .getByRole("button", { name: "Move up Analyst report" })
     .press("Enter");
@@ -187,6 +200,10 @@ test("bookmark and report workflows persist in the active stash without enabling
   expect(await reports.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
+  await expect(reports.locator("form .site-actions button")).toHaveText([
+    "Save template",
+    "Cancel",
+  ]);
   await reports.getByText("Save template").click();
   await expect(reports.getByRole("alert")).toHaveCount(0);
   await expect(
@@ -221,6 +238,10 @@ test("bookmark and report workflows persist in the active stash without enabling
   const insert = reports.getByText("Insert to notes");
   await insert.click();
   await expect(reports.getByText("Append")).toBeFocused();
+  await expect(reports.getByText("Cancel")).not.toHaveCSS(
+    "border-top-color",
+    "rgba(0, 0, 0, 0)",
+  );
   await reports.getByText("Cancel").click();
   await expect(search).toBeFocused();
   expect((await read()).notes?.source).toBe("Reviewed");

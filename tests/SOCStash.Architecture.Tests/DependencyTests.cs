@@ -69,6 +69,19 @@ public class DependencyTests
         Types().That().Are(caller).Should().DependOnAny(control)
             .Because("evidence actions and summaries share the same Razor controls").Check(Application);
 
+    [Theory]
+    [InlineData(typeof(Browser.Firefox.Templates.TemplatePanel), typeof(JsonTransferActions))]
+    [InlineData(typeof(OutcomePanel), typeof(JsonTransferActions))]
+    [InlineData(typeof(Browser.Firefox.Templates.TemplatePanel), typeof(EditorActions))]
+    [InlineData(typeof(OutcomePanel), typeof(EditorActions))]
+    [InlineData(typeof(BookmarkPanel), typeof(EditorActions))]
+    [InlineData(typeof(Browser.Firefox.Templates.TemplatePanel), typeof(ManualCopy))]
+    [InlineData(typeof(OutcomePanel), typeof(ManualCopy))]
+    [InlineData(typeof(NotebookPanel), typeof(ManualCopy))]
+    public void InvestigationPanelsComposeSharedControls(System.Type caller, System.Type control) =>
+        Types().That().Are(caller).Should().DependOnAny(control)
+            .Because("editors, file transfer and clipboard recovery share controls").Check(Application);
+
     [Fact]
     public void EveryCoreTypeBelongsToAKnownSlice()
     {

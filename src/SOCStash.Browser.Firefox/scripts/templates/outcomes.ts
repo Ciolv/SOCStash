@@ -2,13 +2,13 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { readSelection } from "../file-transfer.js";
 import { writer } from "../transfer-lock.js";
 export {
   modal,
   translate,
   writePairText,
   exportFile,
+  readTemplates,
   setIndeterminate,
   restoreTemplateFocus,
 } from "./library.js";
@@ -68,10 +68,6 @@ export async function openLink(url: string) {
   const { id } = await browser.windows.getCurrent();
   if (id === undefined) throw new Error("Missing window");
   await browser.tabs.create({ windowId: id, active: true, url });
-}
-
-export function readOutcomes(input: HTMLInputElement) {
-  return readSelection(input, "strict");
 }
 
 type Listener = { invokeMethodAsync(name: string): Promise<void> };

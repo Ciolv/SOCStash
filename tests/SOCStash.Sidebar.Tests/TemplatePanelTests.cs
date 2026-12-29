@@ -234,6 +234,5 @@ public sealed class TemplatePanelTests : BunitContext
         module.SetupVoid("modal", _ => true).SetVoidResult();
         module.SetupVoid("unobserve").SetVoidResult();
         module.Setup<TemplatePanel.Exchange>("exchange").SetResult(new(false, new(1, items)));
-        JSInterop.SetupVoid("Blazor._internal.InputFile.init", _ => true).SetVoidResult();
     }
 }

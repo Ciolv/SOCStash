@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { downloadJson } from "../file-transfer.js";
+import { downloadJson, readSelection } from "../file-transfer.js";
 import { writer } from "../transfer-lock.js";
 export { translate } from "../activation/controls.js";
 export { writePairText, updateInsights } from "../stashes/sidebar.js";
@@ -129,6 +129,10 @@ export function restoreTemplateFocus(create: HTMLButtonElement, name: string) {
 
 export function modal(dialog: HTMLDialogElement) {
   if (!dialog.open) dialog.showModal();
+}
+
+export function readTemplates(input: HTMLInputElement) {
+  return readSelection(input, "strict");
 }
 
 export function exportFile(

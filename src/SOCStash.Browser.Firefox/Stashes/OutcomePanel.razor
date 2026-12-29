@@ -65,10 +65,7 @@
                             </div>
                         }
                     }
-                    <div class="site-actions">
-                        <button type="button" @onclick="Reset">@T("tplCancel")</button>
-                        <button type="submit" class="primary">@T("tplSave")</button>
-                    </div>
+                    <EditorActions SaveLabel="@T("tplSave")" CancelLabel="@T("tplCancel")" Cancel="CancelEditor" />
                 </form>
             }
             else if (_review is { } plan)
@@ -110,7 +107,9 @@
                         @onclick="() => Confirm(pending, true)">@T("outcomeAppend")</button>
                 <button type="button" class="template-action" disabled="@Busy"
                         @onclick="() => Confirm(pending, false)">@T("outcomeOverwrite")</button>
-                <button type="button" disabled="@Busy" @onclick="CancelInsertion">@T("tplCancel")</button>
+                <button type="button" class="template-action" disabled="@Busy" @onclick="CancelInsertion">
+                    @T("tplCancel")
+                </button>
             </div>
         </div>
     }

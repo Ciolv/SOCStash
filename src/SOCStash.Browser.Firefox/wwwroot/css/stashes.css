@@ -32,7 +32,7 @@
 
 .stash-header :is(#stash-switcher, #stash-new),
 .fields-heading > button,
-:is(.action-menu, .evidence-options) button {
+:is(.action-menu, .evidence-options, .note-values) button {
   display: flex;
   align-items: center;
   gap: 0.375rem;
@@ -67,7 +67,7 @@
   max-block-size: min(70vh, 30rem);
   overflow: auto;
 }
-:is(.action-menu, .evidence-options) button { inline-size: 100%; overflow-wrap: anywhere; }
+:is(.action-menu, .evidence-options, .note-values) button { inline-size: 100%; overflow-wrap: anywhere; }
 .clear-confirmation { margin-block: 0.75rem; }
 .rename-stash-editor .feedback { display: block; }
 .action-menu button[hidden] { display: none; }

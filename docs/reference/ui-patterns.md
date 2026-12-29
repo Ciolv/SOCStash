@@ -103,7 +103,11 @@ and Escape to cancel. See [dialog tests][dialog-test].
 Bind [TemplateSearch][search] to the filter in [query templates][query], [analysis templates][analysis]
 or [TemplateLibrary][library]. Give the native search input a localized label. Use its focus method when handing
 off from a shortcut. Keep disabled reasons below long names when space runs out.
-See [template workflows][templates-test].
+For management, use [JsonTransferActions][transfer] in both libraries with the strict template file reader.
+Use [EditorActions][editor-actions] inside a form for query templates, analysis templates and
+[bookmarks][bookmarks]. Put Save first, followed by any optional warning action, then Cancel.
+The caller owns submission, error feedback, initial field focus and cancellation.
+See [template workflows][templates-test] and [bookmark workflows][outcome-test].
 
 ![Search field above a frequently used query template](../images/user/templates.png)
 
@@ -123,9 +127,13 @@ See [analysis workflows][outcome-test] and [query workflows][templates-test].
 [NotebookPanel][notes] resolves references before passing text to [MarkdownPreview][preview].
 Use its supported headings, lists, emphasis and code blocks. Keep embedded HTML as encoded text.
 Keep the editor and preview switch keyboard accessible and contain long lines within the sidebar.
-See [notebook tests][notes-test].
+Keep the inline capture picker a list. Use [MenuAction][item] for each value and return focus to the
+trigger on Escape. For rejected clipboard writes, reuse [ManualCopy][manual] with the same visible label and Close
+action as template recovery. Keep resolved text out of storage. See [notebook tests][notes-test].
 
 ![Notes preview with a heading, bold label and source address](../images/ui/preview.png)
+
+![Notes preview and selectable Markdown after a rejected copy](../images/ui/manual-notes.png)
 
 ## Review an import
 
@@ -166,6 +174,8 @@ Preserve full accessible names in field choosers. See [capture tests][capture-te
 [details]: ../../src/SOCStash.Browser.Common/FieldDetails.razor
 [choices]: ../../src/SOCStash.Browser.Common/EvidenceChoices.razor
 [search]: ../../src/SOCStash.Browser.Common/TemplateSearch.razor
+[editor-actions]: ../../src/SOCStash.Browser.Common/EditorActions.razor
+[bookmarks]: ../../src/SOCStash.Browser.Firefox/Stashes/BookmarkPanel.razor
 [query]: ../../src/SOCStash.Browser.Firefox/Templates/TemplatePanel.razor
 [analysis]: ../../src/SOCStash.Browser.Firefox/Stashes/OutcomePanel.razor
 [library]: ../../src/SOCStash.Browser.Common/TemplateLibrary.razor

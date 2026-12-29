@@ -13,32 +13,33 @@
         }
         @if (_expected is not null)
         {
-            @if (_index < 0)
-            {
-                <label>@T("bookmarkUrl")
-                    <input @ref="_urlField" type="url" @bind="_url" @bind:event="oninput" />
-                </label>
-            }
-            else
-            {
-                <small>@_url</small>
-            }
-            @if (_index >= 0 || Saved.Prompt)
-            {
-                <label>@T("bookmarkName")
-                    <input @ref="_nameField" @bind="_name" @bind:event="oninput" />
-                </label>
-            }
-            <div class="workflow-actions">
-                <button type="button" class="primary" @onclick="Save">@T("bookmarkSave")</button>
-                <button type="button" @onclick="Cancel">@T("tplCancel")</button>
-            </div>
+            <form novalidate @onsubmit="Save" @onsubmit:preventDefault>
+                @if (_index < 0)
+                {
+                    <label>@T("bookmarkUrl")
+                        <input @ref="_urlField" type="url" @bind="_url" @bind:event="oninput"
+                               @bind:after="ClearValidation" />
+                    </label>
+                }
+                else
+                {
+                    <small>@_url</small>
+                }
+                @if (_index >= 0 || Saved.Prompt)
+                {
+                    <label>@T("bookmarkName")
+                        <input @ref="_nameField" @bind="_name" @bind:event="oninput"
+                               @bind:after="ClearValidation" />
+                    </label>
+                }
+                <EditorActions SaveLabel="@T("bookmarkSave")" CancelLabel="@T("tplCancel")" Cancel="Cancel" />
+            </form>
         }
         else
         {
             <div class="workflow-actions">
-                <button type="button" class="primary" @onclick="Current">@T("bookmarkCurrent")</button>
-                <button type="button" @onclick="() => Begin(-1)">@T("bookmarkManual")</button>
+                <button type="button" class="template-action primary" @onclick="Current">@T("bookmarkCurrent")</button>
+                <button type="button" class="template-action" @onclick="() => Begin(-1)">@T("bookmarkManual")</button>
             </div>
             <ol>
                 @foreach (var entry in Active.Bookmarks.Select((item, index) => (item, index)))
@@ -115,6 +116,11 @@
         var field = _index >= 0 || (_url.Length > 0 && Saved.Prompt) ? _nameField : _urlField;
         try { await field.FocusAsync(); }
         catch (JSException) { /* The sidebar closed. */ }
+    }
+
+    private void ClearValidation()
+    {
+        if (Error == T("bookmarkInvalid") || Error == T("bookmarkDuplicate")) Error = null;
     }
 
     private void Cancel()

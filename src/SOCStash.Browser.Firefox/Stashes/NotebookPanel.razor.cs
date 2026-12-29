@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using SOCStash.Browser.Common;
 using SOCStash.Core.Stashes;
@@ -23,10 +24,11 @@ public sealed partial class NotebookPanel
         "noteTitle", "noteSource", "notePicker", "noteEdit", "notePreview", "noteCopy", "noteCopied", "noteUndo",
         "noteRedo", "noteBroken", "noteWarning", "noteWarningOther", "noteClearWarning",
         "noteContinue", "noteFailure", "noteSaving", "noteSaved",
-        "noteRetry", "noteCopyFailed", "noteHelp", "noteSuggestions", .. NoteFields.All.Select(field => field.Label)
+        "noteRetry", "noteCopyFailed", "tplManual", "tplClose",
+        "noteHelp", "noteSuggestions", .. NoteFields.All.Select(field => field.Label)
     ];
 
-    private ElementReference _field;
+    private ElementReference _field, _copy, _insert;
     private DotNetObjectReference<NotebookPanel>? _self;
     private readonly Stack<Notebook> _undo = new();
     private readonly Stack<Notebook> _redo = new();
@@ -156,6 +158,13 @@ public sealed partial class NotebookPanel
         _start = null;
     }
 
+    private async Task DismissPickerAsync(KeyboardEventArgs args)
+    {
+        if (!_picker || args.Key != "Escape") return;
+        _picker = false;
+        await _insert.FocusAsync();
+    }
+
     public sealed record NoteChoice(int? Seq, string Label, string? Macro = null, Guid? SectionId = null);
 
     [JSInvokable]
@@ -264,11 +273,6 @@ public sealed partial class NotebookPanel
     {
         _draft = next;
         _manual = null;
-        if (!ReferenceEquals(_last, Active))
-        {
-            _manual = null;
-            _last = Active;
-        }
         if (!_saving && !_failed) _ = FlushAsync();
     }
 
@@ -297,9 +301,18 @@ public sealed partial class NotebookPanel
     private string PairLabel(CapturedPair pair) =>
         $"{pair.Position}. {pair.Key} = {pair.Value}" + EvidenceContext.Suffix(Active, pair, Label);
 
+    private async Task CloseManualAsync()
+    {
+        _manual = null;
+        try { await _copy.FocusAsync(); }
+        catch (JSException) { /* The sidebar closed. */ }
+    }
+
     private async Task CopyAsync()
     {
         if (ResolveDraft() is not { } text) return;
+        var source = _draft;
+        var owner = Active;
         try
         {
             await Module.InvokeVoidAsync("writePairText", text);
@@ -308,6 +321,7 @@ public sealed partial class NotebookPanel
         }
         catch (JSException)
         {
+            if (!_open || !ReferenceEquals(owner, Active) || !ReferenceEquals(source, _draft)) return;
             _manual = text;
             Toasts.Show(Label("noteCopyFailed"), failed: true);
         }

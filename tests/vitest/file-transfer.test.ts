@@ -4,7 +4,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { downloadGroups } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/groups.js";
 import { readStatistics } from "../../src/SOCStash.Browser.Firefox/scripts/stashes/statistics.js";
-import { readOutcomes } from "../../src/SOCStash.Browser.Firefox/scripts/templates/outcomes.js";
+import { readTemplates } from "../../src/SOCStash.Browser.Firefox/scripts/templates/library.js";
 import { importSites } from "../../src/SOCStash.Browser.Firefox/scripts/activation/sidebar.js";
 
 afterEach(() => {
@@ -19,7 +19,7 @@ function input(file?: File) {
   } as unknown as HTMLInputElement;
 }
 
-it.each([readOutcomes, readStatistics])(
+it.each([readTemplates, readStatistics])(
   "rejects malformed UTF-8 before review and permits retry (%s)",
   async (read) => {
     expect(await read(input())).toBeNull();

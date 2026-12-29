@@ -2,9 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-using System.Text;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using SOCStash.Browser.Common;
 using SOCStash.Core.Templates;
@@ -21,7 +19,6 @@ public sealed partial class TemplatePanel
     private string? _focusAfterSave;
     private QueryTemplate[] _deleting = [];
     private string? _removeLanguage;
-    private int _fileKey;
     private TemplateReview? _review;
 
     private void SelectAll(ChangeEventArgs args)
@@ -117,16 +114,16 @@ public sealed partial class TemplatePanel
         }
     }
 
-    private async Task ImportAsync(InputFileChangeEventArgs args)
+    private async Task ImportAsync(ElementReference input)
     {
         if (_busy) return;
         Cancel();
         _busy = true;
         try
         {
-            await using var stream = args.File.OpenReadStream(long.MaxValue);
-            using var reader = new StreamReader(stream, new UTF8Encoding(false, true), false);
-            var file = TemplateDocument.Read((await reader.ReadToEndAsync()).TrimStart('\uFEFF'), Languages.Keys);
+            var text = await _module!.InvokeAsync<string?>("readTemplates", input);
+            if (text is null) return;
+            var file = TemplateDocument.Read(text.TrimStart('\uFEFF'), Languages.Keys);
             if (file.Error is { } key)
             {
                 var reason = file.Invalid > 0 ? F("tplInvalid", file.Invalid, file.Entry) : L("tplZero");
@@ -136,13 +133,12 @@ public sealed partial class TemplatePanel
             await ReadAsync();
             _review = new(_library.Items, file.Items);
         }
-        catch (Exception ex) when (ex is JSException or IOException or DecoderFallbackException)
+        catch (JSException)
         {
             _settingsError = L("tplZero") + " " + L("tplFile");
         }
         finally
         {
-            _fileKey++;
             _busy = false;
         }
     }
