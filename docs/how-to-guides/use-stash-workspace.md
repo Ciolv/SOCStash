@@ -64,6 +64,10 @@ Click a name or value to copy it. **Copy pair** copies both as `name: value`.
 See [keyboard shortcuts](../reference/shortcuts.md).
 
 Double-click a name or value to edit it, or focus the field and press F2.
+The editor stays in the field's column. Use the check mark to save or the × to cancel.
+
+![Editing a captured name beside its value with Save and Cancel](../images/user/inline-field-editing.png)
+
 Press Enter to save, Escape to cancel or Tab to save and move to the next field.
 
 Right-click a row or choose **Field actions** (⋮), then **Delete pair**.

@@ -485,7 +485,9 @@ item 6
    mode for exactly that field. No modifier MUST be required. The gesture applies only to
    extension-owned UI; content in the page MUST remain unaffected.
 2. **Scoping.** Only the field in edit mode MUST visually change. The other field of the pair, and
-   every other pair, MUST remain static and visible.
+   every other pair, MUST remain static and visible. The editor MUST stay in its field's column.
+   Save and Cancel MUST sit beside the input when they fit. Wrapped values keep their original row height
+   when editing starts. Allow additional room for validation, duplicate prompts and accessible controls.
 3. **Keyboard traversal.** While edit mode is active, `Tab` MUST save the current field's changes and
    move edit mode to the next field; `Shift+Tab` MUST save and move to the previous field. Traversal
    order MUST follow `position` order, visiting key then value within each pair. Traversal MUST wrap

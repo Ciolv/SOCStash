@@ -855,6 +855,9 @@
         }
         @if (!edit.Duplicate && IsInlineEdit(edit))
         {
+            @* Preserve the read view's clamped height while the draft scrolls in the same grid cell. *@
+            <span class="edit-size @(edit.Key ? "key-size" : "value-size")"
+                  aria-hidden="true">@(edit.Key ? edit.Pair.Key : edit.Pair.Value)</span>
             <div class="pair-edit-controls" data-edit-interruption>
                 <button type="button" class="icon-button" disabled="@_busy" aria-label="@Label("pairSave")"
                         @onclick="async () => await SaveEditAsync()"><Icon Name="check" /></button>

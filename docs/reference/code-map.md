@@ -73,6 +73,9 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   distinguishes alert links. `Stashes/KibanaCase.cs` supplies the case root for resume and
   `StashCommands` creation and edits. Firefox `scripts/stashes/resume.ts` uses the Core key for temporary
   suppression. See `StashResumeTests.cs`, `stash-resume.test.ts` and `stash-resume.spec.ts`.
+- **Inline field editing.** Firefox `Stashes/StashPanel.razor` renders the editor and its sizing text.
+  `wwwroot/css/fields.css` preserves the stored field layout. See `StashPanelTests.cs`,
+  `inline-editing.spec.ts` and `pair-editing.spec.ts`.
 - **Editor recovery.** Firefox `scripts/stashes/editor-recovery.ts` stores per-window recovery notices.
   Reuse `scripts/operation-queue.ts` for sequencing. Each editor owns its save policy. See `editor-recovery.test.ts`.
 - **Site access and capture.** Firefox `scripts/activation/coordinator.ts` checks access,

@@ -143,6 +143,9 @@ contract, not evidence that every clause is satisfied.
 | [CAP-06][cap-06] | §1–17   | Partial | Editing, validation, traversal, and persistence for this slice |
 | [CAP-07][cap-07] | §5      | Partial | Duplicate-resolution deletion preserves sequence and renumbers |
 
+[Inline layout checks](../../tests/playwright/workflows/inline-editing.spec.ts) compare field and row
+positions before and during edits in wide and stacked layouts.
+
 The [pair session tests](../../tests/vitest/pair-session.test.ts) exercise background save on disconnect,
 cancellation and one-shot rejection notices for `CAP-06 §10`. Native teardown timing and competing
 packaged windows still need separate verification.

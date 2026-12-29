@@ -43,6 +43,24 @@ public sealed partial class StashPanelTests : BunitContext
             Assert.Equal("draft", panel.Find("input.edit-field").GetAttribute("value"));
     }
 
+    [Theory]
+    [InlineData("key", "field", "value")]
+    [InlineData("value", "<saved value>", "key")]
+    public void InlineEditSizesToTheOriginalTextOnly(string field, string original, string neighbour)
+    {
+        var module = SetUpModule();
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(First.Id, [First]), false));
+        var panel = Render<StashPanel>();
+        panel.Find($".stash-{field}").DoubleClick(new());
+        panel.Find(".edit-field").Input("a different draft");
+
+        var size = panel.Find(".pair-editor .edit-size");
+        Assert.Equal("true", size.GetAttribute("aria-hidden"));
+        Assert.Equal(original, size.TextContent);
+        Assert.Single(panel.FindAll($"[data-copy-field='{neighbour}']"));
+        Assert.Equal(2, panel.FindAll(".pair-editor .pair-edit-controls button[aria-label]").Count);
+    }
+
     [Fact]
     public void KeyEditorAcceptsSpacedKeyOnSuccessfulSave()
     {
