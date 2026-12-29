@@ -21,6 +21,16 @@ SPDX-License-Identifier: CC0-1.0
     <PackageReference Include="xunit.v3.mtp-v2" Version="3.2.2" />
   </ItemGroup>
 
+  <!-- Use the same Razor grammar as the pinned SDK that builds the extension. -->
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis.Razor.Compiler"
+               HintPath="$(MSBuildSDKsPath)/Microsoft.NET.Sdk.Razor/tools/Microsoft.CodeAnalysis.Razor.Compiler.dll" />
+    <Reference Include="Microsoft.CodeAnalysis"
+               HintPath="$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp"
+               HintPath="$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

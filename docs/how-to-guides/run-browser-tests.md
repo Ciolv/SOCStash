@@ -25,7 +25,6 @@ After installing the prerequisites above, run these checks when changing menus, 
 
 ```shell
 dotnet test --solution SOCStash.slnx
-npm run test:unit -- shared-controls
 npm run test:browser -- sub-stashes.spec.ts evidence-dialogs.spec.ts parent-section.spec.ts
 npm run test:browser -- pair-editing.spec.ts pair-removal.spec.ts notebook.spec.ts stash-resume.spec.ts
 ```
@@ -35,10 +34,9 @@ npm run test:browser -- pair-editing.spec.ts pair-removal.spec.ts notebook.spec.
   and update the dependency examples. A reference alone cannot prove every branch renders that control.
 - **Confirmation behaviour.** [bUnit](../../tests/SOCStash.Sidebar.Tests/DeleteConfirmationTests.cs) checks
   the target description, initial focus on Cancel and Escape handling while idle and busy.
-- **Markup.** [Vitest](../../tests/vitest/shared-controls.test.ts) flags inline styling and copies of selected
-  wrapper classes. Use the named component and shared stylesheets. All stash confirmation groups use
+- **Markup.** [Razor compiler checks](../reference/razor-checks.md) in the architecture suite flag inline
+  styling, duplicated wrappers, missing labels and untranslated text. All stash confirmation groups use
   `DeleteActions`, including referenced fields, duplicate edits and stash deletion.
-  This check reads literal attributes and can miss dynamic markup or nested Razor expressions.
 - **Rendered controls.** [Menu tests](../../tests/playwright/workflows/sub-stashes.spec.ts) compare visible
   action typography, spacing, icon size and danger colours with the stash menu. They exercise keyboard navigation
   after resizing in both themes. [Dialog tests](../../tests/playwright/workflows/evidence-dialogs.spec.ts)
