@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: 2026 Ciolv
+// SPDX-License-Identifier: EUPL-1.2
+
+using Bunit;
+using SOCStash.Browser.Common;
+
+namespace SOCStash.Sidebar.Tests;
+
+public sealed class DeleteConfirmationTests : BunitContext
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConfirmationNamesTheTargetAndOnlyCancelsWhenIdle(bool busy)
+    {
+        var cancelled = 0;
+        var confirmed = 0;
+        var view = Render<DeleteConfirmation>(parameters => parameters
+            .Add(p => p.Prompt, "Delete stash?")
+            .Add(p => p.Target, "Case 42")
+            .Add(p => p.CancelLabel, "Cancel")
+            .Add(p => p.ActionLabel, "Delete stash")
+            .Add(p => p.Busy, busy)
+            .Add(p => p.Cancel, () => { cancelled++; })
+            .Add(p => p.Confirm, () => { confirmed++; }));
+
+        var group = view.Find("[role=group]");
+        Assert.Equal("Delete stash?", view.Find("#" + group.GetAttribute("aria-labelledby")).TextContent.Trim());
+        Assert.Equal("Case 42", view.Find("#" + group.GetAttribute("aria-describedby")).TextContent.Trim());
+        var buttons = view.FindAll("button");
+        Assert.Equal(["Cancel", "Delete stash"], buttons.Select(button => button.TextContent.Trim()));
+        Assert.All(buttons, button => Assert.Equal(busy, button.HasAttribute("disabled")));
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(buttons[0]);
+        buttons[1].KeyDown("Escape");
+        Assert.Equal(busy ? 0 : 1, cancelled);
+        Assert.Equal(0, confirmed);
+    }
+}

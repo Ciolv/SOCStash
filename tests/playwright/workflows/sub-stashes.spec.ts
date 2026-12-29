@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "@playwright/test";
-import { observeClipboard, sidebarFixture } from "./sidebar-fixture";
+import {
+  observeClipboard,
+  sidebarFixture,
+  sidebarWidth,
+} from "./sidebar-fixture";
 
 test("organize a shared field with keyboard, drag, unlink and Undo", async ({
   context,
@@ -83,9 +87,88 @@ test("organize a shared field with keyboard, drag, unlink and Undo", async ({
   await expect(page.locator(".stash-key")).toHaveCount(0);
 });
 
-test("action menus share icon and text styles and moves accept a section's middle rows", async ({
+test("actions match the stash menu and keep keyboard navigation after resize", async ({
   context,
 }) => {
+  test.setTimeout(60_000);
+  const fixture = await sidebarFixture(context);
+  await fixture.capture("host.name");
+  const { state } = await fixture.capture("user.name");
+  const stash = state.stashes[0];
+  await fixture.send({
+    type: "stash-section",
+    id: stash.id,
+    noteVersion: 0,
+    section: {
+      action: "create",
+      name: "Web",
+      seq: 1,
+      revision: stash.evidenceRevision,
+    },
+  });
+  const page = await fixture.open();
+  const header = page.locator(".stash-header");
+  const menu = page.locator(".action-menu:popover-open");
+  const actions = menu.getByRole("button");
+  const style = (button: HTMLElement) => {
+    const css = getComputedStyle(button);
+    const icon = button.querySelector("svg.symbolic")?.getBoundingClientRect();
+    return {
+      font: css.fontSize,
+      weight: css.fontWeight,
+      gap: css.gap,
+      padding: css.padding,
+      color: css.color,
+      icon: icon && [icon.width, icon.height],
+    };
+  };
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 380, height: 900 });
+    const toggle = header.locator(".stash-menu-toggle");
+    await toggle.press("Enter");
+    const regular = await header
+      .locator(".stash-menu button")
+      .first()
+      .evaluate(style);
+    const danger = await header.locator(".stash-delete").evaluate(style);
+    for (const reference of [regular, danger]) {
+      expect(reference.icon?.[0]).toBeGreaterThan(0);
+      expect(reference.icon?.[1]).toBeGreaterThan(0);
+    }
+    expect(danger.color).not.toBe(regular.color);
+    await toggle.press("Escape");
+    for (const trigger of [
+      page.getByRole("button", { name: "Captured fields actions" }),
+      page.locator(".sub-section .section-actions"),
+      page.locator(".parent-section .section-actions"),
+      page.locator(".sub-section .pair-more"),
+    ]) {
+      await trigger.press("Enter");
+      await expect(actions.first()).toBeFocused();
+      await expect(menu.locator("hr").first()).toBeVisible();
+      for (const action of await actions.all()) {
+        const label = (await action.innerText()).trim();
+        expect(await action.evaluate(style), label).toEqual(
+          label.startsWith("Delete ") ? danger : regular,
+        );
+      }
+      await page.setViewportSize({ width: sidebarWidth, height: 640 });
+      await expect(menu).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("ArrowUp");
+      await expect(actions.last()).toBeFocused();
+      await expect(actions.last()).toBeInViewport({ ratio: 1 });
+      await expect(actions.last()).toHaveCSS("outline-style", "solid");
+      await page.keyboard.press("ArrowDown");
+      await expect(actions.first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await page.setViewportSize({ width: 380, height: 900 });
+    }
+  }
+});
+
+test("moves accept a section's middle rows", async ({ context }) => {
   test.setTimeout(60000);
   const fixture = await sidebarFixture(context);
   const keys = Array.from({ length: 9 }, (_, index) => "field." + index);
@@ -109,35 +192,6 @@ test("action menus share icon and text styles and moves accept a section's middl
   await page.setViewportSize({ width: 380, height: 1100 });
   const web = page.locator(".sub-section").filter({ hasText: "Web" });
   const vpn = page.locator(".sub-section").filter({ hasText: "VPN" });
-  const stash = page.locator(".stash-header .stash-menu-toggle");
-  await stash.press("Enter");
-  const style = (element: HTMLElement) => {
-    const css = getComputedStyle(element);
-    return [css.fontSize, css.fontWeight, css.gap, css.padding, css.color];
-  };
-  const expected = await page
-    .locator(".stash-header .stash-menu button")
-    .first()
-    .evaluate(style);
-  await stash.press("Escape");
-  for (const trigger of [
-    page.getByRole("button", { name: "Captured fields actions" }),
-    web.locator(".section-actions"),
-    web.locator(".pair-more"),
-  ]) {
-    await trigger.press("Enter");
-    const menu = page.locator(".action-menu:popover-open");
-    const first = menu.locator("button").first();
-    await expect(first).toBeFocused();
-    expect(await first.evaluate(style)).toEqual(expected);
-    await expect(menu.locator("button:not(:has(svg.symbolic))")).toHaveCount(0);
-    await expect(menu.locator("hr").first()).toBeVisible();
-    await page.setViewportSize({ width: 196, height: 640 });
-    await expect(menu).toBeInViewport({ ratio: 1 });
-    await page.keyboard.press("Escape");
-    await expect(trigger).toBeFocused();
-    await page.setViewportSize({ width: 380, height: 1100 });
-  }
   const grip = web.locator(".pair-grip");
   const middle = vpn.locator(".stash-value").nth(4);
   // Pause a body drop long enough to inspect its translated hint on a compact sidebar.

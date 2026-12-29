@@ -5,6 +5,8 @@
 using ArchUnitNET.Fluent.Syntax.Elements.Types;
 using ArchUnitNET.Loader;
 using ArchUnitNET.xUnitV3;
+using SOCStash.Browser.Common;
+using SOCStash.Browser.Firefox.Stashes;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using Assembly = System.Reflection.Assembly;
 
@@ -53,6 +55,19 @@ public class DependencyTests
     [InlineData(JSInteropAssembly)]
     public void SharedComponentsRemainPortable(string target) =>
         Forbid(TypesIn(CommonAssembly), TypesIn(target), "the browser host supplies integration callbacks");
+
+    [Theory]
+    [InlineData(typeof(StashPanel), typeof(ActionMenu))]
+    [InlineData(typeof(StashPanel), typeof(DeleteActions))]
+    [InlineData(typeof(EvidenceList), typeof(ActionMenu))]
+    [InlineData(typeof(EvidenceChoices), typeof(MenuAction))]
+    [InlineData(typeof(DeleteConfirmation), typeof(DeleteActions))]
+    [InlineData(typeof(EvidenceDialog), typeof(DeleteActions))]
+    [InlineData(typeof(EvidenceDialog), typeof(FieldSummary))]
+    [InlineData(typeof(FieldDetails), typeof(FieldSummary))]
+    public void EvidenceCallersComposeSharedControls(System.Type caller, System.Type control) =>
+        Types().That().Are(caller).Should().DependOnAny(control)
+            .Because("evidence actions and summaries share the same Razor controls").Check(Application);
 
     [Fact]
     public void EveryCoreTypeBelongsToAKnownSlice()

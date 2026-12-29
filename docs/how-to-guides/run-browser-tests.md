@@ -19,6 +19,31 @@ npm run test:browser
 Playwright starts the Blazor host at `http://127.0.0.1:5255` and exercises the sidebar and browser adapters
 with test data. CI runs this suite without an installed extension or a persistent profile.
 
+## Check shared sidebar controls
+
+After installing the prerequisites above, run these checks when changing menus, field summaries or confirmations.
+
+```shell
+dotnet test --solution SOCStash.slnx
+npm run test:unit -- shared-controls
+npm run test:browser -- sub-stashes.spec.ts evidence-dialogs.spec.ts parent-section.spec.ts
+```
+
+- **Ownership.** [ArchUnitNET](../../tests/SOCStash.Architecture.Tests/DependencyTests.cs) checks compiled
+  references to Common controls. When extracting a component, follow the new caller through to the shared control
+  and update the dependency examples. A reference alone cannot prove every branch renders that control.
+- **Confirmation behaviour.** [bUnit](../../tests/SOCStash.Sidebar.Tests/DeleteConfirmationTests.cs) checks
+  the target description, initial focus on Cancel and Escape handling while idle and busy.
+- **Markup.** [Vitest](../../tests/vitest/shared-controls.test.ts) flags inline styling and copies of selected
+  wrapper classes. Use the named component and shared stylesheets. The three older wrappers in StashPanel
+  cover referenced fields, duplicate edits and stash deletion. Reduce that allowance as each is migrated.
+  This check reads literal attributes and can miss dynamic markup or nested Razor expressions.
+- **Rendered controls.** [Menu tests](../../tests/playwright/workflows/sub-stashes.spec.ts) compare visible
+  action typography, spacing, icon size and danger colours with the stash menu. They exercise keyboard navigation
+  after resizing in both themes. [Dialog tests](../../tests/playwright/workflows/evidence-dialogs.spec.ts)
+  check that moving fields resembles Cancel, that deletion stays distinct and that Tab reaches each action.
+  For a new caller, add its trigger to the comparison and inspect the open state alongside the reference.
+
 ## Diagnose a workflow failure
 
 On failure, download the `browser-smoke-failures` artifact from the GitHub Actions run within seven days.
