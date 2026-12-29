@@ -163,3 +163,166 @@ test("action menus share icon and text styles and moves accept a section's middl
   await expect(vpn.locator(".stash-key")).toHaveText(["transfer", ...keys]);
   await expect(vpn.locator(".shared-label")).toHaveCount(0);
 });
+
+test("field details separate shared sources and disclose each full URL by keyboard", async ({
+  context,
+}) => {
+  test.setTimeout(60_000);
+  const fixture = await sidebarFixture(context);
+  const root =
+    "https://siem.example.org/app/security/cases/18f35590-208b-4ee2-9751-aea84f7343df";
+  await fixture.send({ type: "stash-create", creationUrl: root });
+  const ids = ["fa12be08".repeat(8), "7b2c3d9a".repeat(8)];
+  const index = ".alerts-security.alerts-default";
+  const urls = ids.map(
+    (id) =>
+      root +
+      "/?tabId=attachments&flyoutV2=" +
+      encodeURIComponent(
+        `!((documentId:${id},indexName:${index},kind:document))`,
+      ),
+  );
+  for (const [i, id] of ids.entries()) {
+    await fixture.send({
+      type: "stash-append",
+      draft: {
+        key: "event.dataset",
+        value: "sample_web_logs",
+        pageTitle: "Case 42 - Cases - Security - Elastic",
+        sourceUrl: urls[i],
+        source: { id, index, rule: "Test Alert", detail: true },
+      },
+    });
+  }
+  const page = await fixture.open(940);
+  await page.setViewportSize({ width: 380, height: 940 });
+  const show = async () => {
+    await page.locator(".stash-key").first().press("Shift+F10");
+    await page
+      .locator("#pair-actions")
+      .getByText("Field details")
+      .press("Enter");
+  };
+  await show();
+  const dialog = page.getByRole("dialog", { name: "Field details" });
+  const close = dialog.getByRole("button", { name: "Close" });
+  const records = dialog.locator(".field-source");
+  await expect(dialog.locator(".field-summary")).toContainText("event.dataset");
+  await expect(dialog.locator(".field-summary")).toContainText(
+    "sample_web_logs",
+  );
+  await expect(dialog.locator(".shared-label")).toHaveText("Shared");
+  await expect(dialog.locator(".field-sections li")).toHaveText(
+    ids.map((id) => "Test Alert · " + id.slice(0, 8)),
+  );
+  await expect(records).toHaveCount(2);
+  for (const [i, id] of ids.entries()) {
+    const source = records.nth(i);
+    await expect(source.locator("time")).toBeVisible();
+    await expect(source.locator("dt")).toHaveText([
+      "Captured",
+      "Method",
+      "Alert name",
+      "Alert ID",
+    ]);
+    await expect(source.locator("summary")).toHaveText("Source URL");
+    await expect(source.getByText("Test Alert", { exact: true })).toBeVisible();
+    await expect(source.getByText(id, { exact: true })).toBeVisible();
+    await expect(source.getByText("Text selection")).toBeVisible();
+    await expect(source.getByText(urls[i], { exact: true })).toBeHidden();
+  }
+  const firstUrl = records.first().getByText(urls[0], { exact: true });
+  const lastUrl = records.last().getByText(urls[1], { exact: true });
+  await records.first().locator("summary").press("Enter");
+  await expect(firstUrl).toBeVisible();
+  await expect(lastUrl).toBeHidden();
+  await records.last().locator("summary").press("Space");
+  await expect(lastUrl).toBeVisible();
+  await expect(firstUrl).toBeVisible();
+  for (const width of [380, 196]) {
+    await page.emulateMedia({ colorScheme: width === 196 ? "dark" : "light" });
+    await page.setViewportSize({ width, height: 480 });
+    await lastUrl.scrollIntoViewIfNeeded();
+    const ink = width === 196 ? "rgb(234, 246, 240)" : "rgb(24, 45, 38)";
+    await expect(dialog.locator(".field-summary code")).toHaveCSS("color", ink);
+    await expect(records.first().locator("code")).toHaveCSS("color", ink);
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expect(close).toHaveClass(/primary/);
+    await expect(close).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(
+      await dialog
+        .locator(".field-details-body")
+        .evaluate(
+          (body) =>
+            body.scrollHeight > body.clientHeight &&
+            body.scrollWidth <= body.clientWidth,
+        ),
+    ).toBe(true);
+  }
+  await records.last().locator("summary").press("Enter");
+  await expect(lastUrl).toBeHidden();
+  await expect(firstUrl).toBeVisible();
+  await close.press("Enter");
+  await expect(dialog).toBeHidden();
+  await show();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
+test("naming controls stay visible for create, rename and create during a move", async ({
+  context,
+}) => {
+  test.setTimeout(60_000);
+  const fixture = await sidebarFixture(context);
+  await fixture.capture("source.ip");
+  const page = await fixture.open();
+  const dialog = page.getByRole("dialog");
+  const input = dialog.getByRole("textbox", { name: "Sub-stash name" });
+  const cancel = dialog.getByRole("button", { name: "Cancel" });
+  const checkForm = async (label: string, value: string) => {
+    const primary = dialog.getByRole("button", { name: label, exact: true });
+    await expect(input).toBeFocused();
+    await input.fill(value);
+    await expect(primary).toBeEnabled();
+    await expect(primary).toHaveClass(/primary/);
+    await expect(cancel).not.toHaveClass(/primary/);
+    for (const element of [input, primary, cancel])
+      await expect(element).toBeInViewport({ ratio: 1 });
+    expect(
+      await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true);
+  };
+  const create = page.getByRole("button", {
+    name: "New sub-stash",
+    exact: true,
+  });
+  await page.setViewportSize({ width: 380, height: 640 });
+  await create.press("Enter");
+  await checkForm("Create", "VPN baseline");
+  await cancel.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".section-toggle")).toHaveCount(0);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 196, height: 480 });
+  await create.press("Enter");
+  await checkForm("Create", "Web");
+  await input.press("Enter");
+  const web = page.locator(".sub-section").filter({ hasText: "Web" });
+  await web.locator(".section-actions").press("Enter");
+  await page.getByRole("button", { name: "Rename sub-stash" }).press("Enter");
+  await expect(input).toHaveValue("Web");
+  await checkForm("Save edit", "Gateway");
+  await input.press("Enter");
+  await expect(web).toHaveCount(0);
+  await page.locator(".stash-key").press("Shift+F10");
+  await page.locator("#pair-actions").getByText("Move to…").press("Enter");
+  await dialog.getByText("New sub-stash…").press("Enter");
+  await checkForm("Create and move", "Remote");
+  await input.press("Enter");
+  await expect(
+    page
+      .locator(".sub-section")
+      .filter({ hasText: "Remote" })
+      .locator(".stash-key"),
+  ).toHaveText("source.ip");
+});

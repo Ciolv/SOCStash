@@ -1688,6 +1688,27 @@
   "subDragCancel": {
     "message": "Press Escape to cancel."
   },
+  "subCaptured": {
+    "message": "Captured"
+  },
+  "subMethod": {
+    "message": "Method"
+  },
+  "subAlertName": {
+    "message": "Alert name"
+  },
+  "subAlertId": {
+    "message": "Alert ID"
+  },
+  "subSourceUrl": {
+    "message": "Source URL"
+  },
+  "subSelection": {
+    "message": "Text selection"
+  },
+  "subClick": {
+    "message": "Field click"
+  },
   "subAutomatic": {
     "message": "Automatic"
   },

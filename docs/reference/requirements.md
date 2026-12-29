@@ -499,6 +499,12 @@ without inventing it.
 7. **Controls.** Captured fields and section actions MUST share the stash menu's icon, type and divider styles.
    A field MUST move when dropped anywhere in another expanded section, including on an existing row,
    or on a collapsed heading. Section reordering MUST remain separate from field transfers.
+8. **Field details.** Distinguish the numbered field and value, sharing status and current sections from
+   the original sources. Each source MUST label the capture time, method and available alert name and ID.
+   The full URL MUST be selectable through an independent keyboard disclosure without navigating.
+   Keep **Close** visible when scrolling long records.
+9. **Naming.** New sub-stash, Rename and Create and move MUST focus the labeled name input and present
+   a clear primary action and a separate Cancel button, including at the minimum sidebar width.
 
 ### CAP-06: Edit a key or value
 

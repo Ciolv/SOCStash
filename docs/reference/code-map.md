@@ -67,6 +67,8 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   `Workspace/StashTransaction.cs` and Firefox `scripts/stashes/store.ts` persist the parent and evidence together.
   Common `ActionMenu` and `MenuAction` present stash, Captured fields and sub-stash actions.
   Common `EvidenceList`, `EvidenceDialog` and `EvidenceContext` share section controls and labels.
+  `EvidenceDialog` handles naming and hosts `FieldDetails` for current memberships and original sources.
+  See `EvidenceDialogTests.cs` and the [guide](../how-to-guides/organize-captured-fields.md#compare-capture-sources).
   Firefox `Stashes/StashPanel.Sections.cs` routes actions and `scripts/stashes/evidence.ts` handles dragging.
   See `SubStashTests.cs`, `sub-stashes.spec.ts`, `kibana.test.ts` and `kibana-persistence.spec.ts`.
 - **Stash commands and expiry.** Core `Stashes/StashCommands.cs` owns eligibility. `Workspace/StashTransaction.cs`

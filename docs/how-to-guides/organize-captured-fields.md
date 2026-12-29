@@ -17,12 +17,11 @@ The same field number under two headings means both show one shared pair.
 1. [Capture a field](use-stash-workspace.md#capture-a-kibana-field) from a verified alert in the active investigation.
    With [grouping enabled](configure-capture-assistance.md), the first capture creates an alert section.
    Another alert with the same rule gets its own section when its identity is clear.
-2. Check **Field actions → Field details** for the source, time and section memberships.
+2. [Check the capture sources](#compare-capture-sources) and section memberships.
    A Discover result or a selection across multiple alerts stays at **Case level** or **Ungrouped**.
    With no visible sections the fields stay in a single list.
 3. To organize a field yourself, choose **Move to…** in the sidebar notification or field menu.
    Select an existing section or **New sub-stash…**, enter a name and choose **Create and move**.
-   To start empty, use **+ Sub-stash** beside **Captured fields**. The top + starts a separate investigation.
 
 Press **Shift+F10** on a field to open its menu. Alternatively, drag its handle anywhere inside
 the destination section, including onto an existing row. Existing fields keep their order and values.
@@ -30,6 +29,24 @@ If the section is collapsed, drop on its heading to move the field and expand th
 Drop on **Move to parent** to remove a section association.
 Press **Escape** or release outside a target to cancel. Moving keeps the original source and Notes references.
 Use **Undo** promptly, before another evidence change.
+
+## Name a sub-stash
+
+Choose **+ Sub-stash** beside **Captured fields**, enter a name and press **Enter** or choose **Create**.
+Choose **Cancel** to leave your fields as they are. The top **+ New stash** starts a separate investigation.
+
+![New sub-stash with the name VPN baseline and separate Cancel and Create buttons](../images/user/new-sub-stash.png)
+
+## Compare capture sources
+
+Choose **Field actions → Field details**. **In sections** shows where the field appears now.
+The **Shared** label means that editing the value affects all listed sections.
+
+![Shared event.dataset with two section names and separate capture records](../images/user/field-details.png)
+
+Under **Capture sources**, compare the alert IDs when the alert names match.
+Each record shows when and how you captured the field. Expand **Source URL** to select the full address
+without opening the page. Press **Escape** or choose **Close** to return to the stash.
 
 ## Correct one alert without changing another
 

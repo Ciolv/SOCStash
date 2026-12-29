@@ -347,7 +347,7 @@ and supported markup, which can vary by view and release.
 independent copies, relinking and stale revisions.
 The [sidebar workflow](../../tests/playwright/workflows/sub-stashes.spec.ts)
 covers keyboard menu access and styling, drops on headings and rows, shared copy,
-editing an independent value and section removal with Undo.
+editing an independent value, section removal with Undo, compact naming forms and keyboard access to full source URLs.
 [Notebook tests](../../tests/SOCStash.Sidebar.Tests/NotebookPanelTests.cs) exercise section suggestions.
 [Report tests](../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs) cover live names.
 

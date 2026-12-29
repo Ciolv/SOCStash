@@ -170,7 +170,7 @@
 .section-new, .shared-label { color: var(--brand); font-size: 0.77rem; }
 .shared-label { grid-column: 1 / -1; padding-inline: 0.25rem; }
 .shared-label svg { inline-size: 0.875rem; }
-#section-dialog button {
+#section-dialog > button {
   display: block;
   inline-size: 100%;
   text-align: start;
@@ -187,11 +187,88 @@
   overflow-wrap: anywhere;
 }
 #section-dialog::backdrop { background: rgb(0 0 0 / 40%); }
-#section-dialog h2 { margin: 0 0 0.625rem; }
+#section-dialog h2 { margin: 0 0 0.625rem; color: var(--brand); }
 #section-dialog h3 { font-size: 0.9rem; }
-#section-dialog input { inline-size: 100%; margin-block: 0.375rem; }
-#section-dialog button { min-block-size: 2rem; margin-block-start: 0.25rem; }
+#section-name label { display: grid; gap: 0.375rem; font-weight: 550; }
+#section-name input { inline-size: 100%; font-weight: 400; }
+#section-dialog > button { min-block-size: 2rem; margin-block-start: 0.25rem; }
 #section-dialog [role="alert"] { color: var(--danger); }
+
+/* Only the evidence scrolls. Leave the dialog title and Close in view. */
+.field-details[open] {
+  display: flex;
+  flex-direction: column;
+}
+.field-details-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem;
+  margin: -0.25rem;
+  container-type: inline-size;
+}
+.field-details-body h3 { margin: 0.875rem 0 0.375rem; }
+.field-summary, .field-sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.field-summary {
+  border-radius: 0.5rem;
+  background: var(--base);
+  padding: 0.625rem;
+}
+.field-summary strong { color: var(--quiet); font-size: 0.8125rem; }
+.field-summary .shared-label {
+  background: var(--soft);
+  border-radius: 1rem;
+  padding: 0.125rem 0.5rem;
+  margin-inline-start: auto;
+  font-weight: 600;
+}
+.field-details-body code, .field-source details bdi {
+  color: var(--ink);
+  font: 0.8125rem/1.4 ui-monospace, monospace;
+  user-select: text;
+  white-space: pre-wrap;
+}
+.field-summary code { flex-basis: 100%; font-size: 0.95rem; }
+.field-sections { list-style: none; margin: 0; padding: 0; }
+.field-sections li {
+  font-size: 0.8125rem;
+  padding: 0.1875rem 0.5rem;
+  background: var(--soft);
+  border-radius: 0.375rem;
+}
+.field-source {
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  padding: 0.625rem;
+}
+.field-source + .field-source { margin-block-start: 0.5rem; }
+.field-source h4 { margin: 0; font-weight: 600; }
+.field-source dl { margin: 0.5rem 0; display: grid; gap: 0.375rem; }
+.field-source dl > div {
+  display: grid;
+  grid-template-columns: minmax(5rem, 32%) minmax(0, 1fr);
+  gap: 0.375rem;
+}
+.field-source dt { color: var(--quiet); font-size: 0.8125rem; }
+.field-source dd { margin: 0; }
+.field-source dl > .field-identifier { grid-template-columns: 1fr; gap: 0.125rem; }
+.field-source details { border-block-start: 1px solid var(--line); padding-block-start: 0.375rem; }
+.field-source summary {
+  color: var(--brand);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding-block: 0.25rem;
+}
+.field-source details bdi { display: block; margin-block-start: 0.25rem; }
+@container (max-width: 16rem) {
+  .field-source dl > div { grid-template-columns: 1fr; gap: 0.125rem; }
+  .field-summary .shared-label { margin-inline-start: 0; }
+}
+
 .evidence [data-grip] {
   display: grid;
   place-content: center;

@@ -7,33 +7,32 @@
     var source = Owner.SubStashes.FirstOrDefault(item => item.Id == Request.From);
     var pair = Owner.Pairs.FirstOrDefault(item => item.Seq == Request.Seq);
     var action = Request.Action;
+    var details = action == "details";
     var naming = action is "create" or "rename" || _new;
     var choices = Owner.Groups(Request.Seq);
 }
-<dialog id="section-dialog" aria-labelledby="section-title" @oncancel="Cancel" @oncancel:preventDefault>
+<dialog id="section-dialog" class="evidence-dialog @(details ? "field-details" : null)"
+        aria-labelledby="section-title" @oncancel="Cancel" @oncancel:preventDefault>
     <h2 id="section-title">@Label(naming ? (action == "rename" ? "subRename" : "subNew") : action switch
         {
             "details" => "subDetails", "move" => "subMove", "restore" => "subRestore",
             "delete" => "subDelete", "relink" => "subRelink", _ => "subLink"
         })</h2>
-    @if (pair is not null)
+    @if (!details && pair is not null)
     {
         <p><strong>@pair.Position. @pair.Key</strong><br /><bdi>@pair.Value</bdi></p>
     }
     @if (naming)
     {
-        <form @onsubmit="SaveName" @onsubmit:preventDefault>
+        <form id="section-name" @onsubmit="SaveName" @onsubmit:preventDefault>
             <label>@Label("subName")
-                <input type="text" required autofocus @bind="_name" @bind:event="oninput"
+                <input @ref="_nameField" type="text" required autofocus @bind="_name" @bind:event="oninput"
                        aria-invalid="@(Invalid ? "true" : null)" />
             </label>
             @if (Invalid)
             {
                 <small role="alert">@Label("subInvalid")</small>
             }
-            <button type="submit" class="primary" disabled="@(Busy || Invalid)">
-                @Label(pair is not null ? "subCreateMove" : action == "rename" ? "pairSave" : "subCreate")
-            </button>
         </form>
     }
     else if (action == "delete" && source is not null)
@@ -58,31 +57,9 @@
             @Label(items.Length > 0 ? "subDeleteFields" : "subDelete")
         </button>
     }
-    else if (action == "details" && pair is not null)
+    else if (details && pair is not null)
     {
-        <h3>@Label("subBelongs")</h3>
-        <p>@(choices.Length > 0 ? string.Join(", ", choices.Select(Owner.Label)) : ParentLabel)</p>
-        @if (choices.Length > 1)
-        {
-            <strong>@Label("subShared")</strong>
-        }
-        @if (Owner.IsUnlinked(pair.Seq))
-        {
-            <strong>@Label("subDetached")</strong>
-        }
-        <h3>@Label("subOrigin")</h3>
-        @foreach (var entry in Owner.Origins(pair.Seq))
-        {
-            <p>
-                <strong>@entry.PageTitle</strong><br />
-                <bdi>@entry.SourceUrl</bdi><br />
-                @entry.Timestamp.ToLocalTime().ToString("g") · @entry.CaptureMethod
-                @if (entry.Alert is { } alert)
-                {
-                    <br />@alert.Rule <bdi>@alert.Id</bdi>
-                }
-            </p>
-        }
+        <FieldDetails Owner="Owner" Pair="pair" Label="Label" ParentLabel="@ParentLabel" />
     }
     else if (action == "relink" && pair is not null)
     {
@@ -127,12 +104,21 @@
         }
         @if (action == "move")
         {
-            <button type="button" @onclick="() => _new = true"><Icon Name="plus" /> @Label("subNewMove")</button>
+            <button type="button" @onclick="StartNaming"><Icon Name="plus" /> @Label("subNewMove")</button>
         }
     }
-    <button type="button" disabled="@Busy" @onclick="Cancel" autofocus="@(!naming)">
-        @Label(action == "details" ? "subClose" : "stashCancel")
-    </button>
+    <div class="site-actions">
+        @if (naming)
+        {
+            <button type="submit" form="section-name" class="primary" disabled="@(Busy || Invalid)">
+                @Label(pair is not null ? "subCreateMove" : action == "rename" ? "pairSave" : "subCreate")
+            </button>
+        }
+        <button type="button" class="@(details ? "primary" : null)" disabled="@Busy"
+                @onclick="Cancel" autofocus="@(!naming)">
+            @Label(details ? "subClose" : "stashCancel")
+        </button>
+    </div>
 </dialog>
 
 @code {
@@ -145,7 +131,18 @@
     [Parameter] public EventCallback Cancel { get; set; }
 
     private string _name = "";
-    private bool _new;
+    private bool _new, _focusName;
+    private ElementReference _nameField;
+
+    private void StartNaming() => _new = _focusName = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusName) return;
+        _focusName = false;
+        await _nameField.FocusAsync();
+    }
+
     private bool Invalid => _name.Length > 0 &&
         (string.IsNullOrWhiteSpace(_name) || _name.Trim().EnumerateRunes().Count() > 64);
 
