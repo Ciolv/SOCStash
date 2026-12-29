@@ -5,6 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectDeletion,
+  expectModal,
   expectFileActions,
   expectSettingsAction,
 } from "./preferences";
@@ -259,7 +260,8 @@ test("site files round trip by keyboard at minimum width", async ({ page }) => {
   await expect(result.locator("svg")).toBeVisible();
   await expect(result).toHaveCSS("color", "rgb(163, 44, 53)");
   await input.setInputFiles(path);
-  const review = page.getByRole("group", { name: "Review changes" });
+  const review = page.getByRole("dialog", { name: "Review changes" });
+  await expectModal(review);
   const confirm = review.getByRole("button", { name: "Confirm import" });
   await expect(review).toContainText(pattern);
   await expect(review).toContainText("Inactive");

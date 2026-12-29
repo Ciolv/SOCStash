@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { expectDeletion } from "./preferences";
+import { expectDeletion, expectModal } from "./preferences";
 import { expect, test } from "@playwright/test";
 import {
   sidebarWidth,
@@ -495,15 +495,22 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
   const clear = primary.locator(".stash-clear");
   await expect(clear).toBeEnabled();
   await clear.press("Enter");
-  const confirm = primary.getByRole("group", {
+  const confirm = primary.getByRole("dialog", {
     name: "Clear 4 pairs from Stash 1? This cannot be undone.",
   });
   await expectDeletion(confirm);
   const cancel = confirm.getByRole("button", { name: "Cancel" });
+  // A native modal makes even programmatic focus outside the decision inert.
+  await primary.locator("#application-menu").evaluate((el) => el.focus());
+  await expect(cancel).toBeFocused();
+  await primary.keyboard.press("Tab");
+  await expect(confirm.locator(".destructive-action")).toBeFocused();
+  await primary.keyboard.press("Shift+Tab");
   await expect(cancel).toBeFocused();
   await cancel.press("Escape");
   await expect(confirm).toHaveCount(0);
   await expect(pairs).toHaveCount(4);
+  await expect(clear).toBeFocused();
   await clear.press("Enter");
   await confirm.getByRole("button", { name: "Clear all pairs" }).press("Enter");
   await expect(primary.locator(".stash-empty")).toBeVisible();
@@ -515,6 +522,29 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
     captureCount: 5,
     pairs: [],
   });
+});
+
+test("a stale clear confirmation cannot delete a new capture", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  await fixture.capture("source.ip");
+  const page = await fixture.open();
+  await page.locator(".stash-header .stash-menu-toggle").click();
+  await page.locator(".stash-clear").click();
+  const dialog = page.locator(".clear-confirmation");
+  await expectModal(dialog);
+  await fixture.capture("host.name");
+  await expect(page.locator(".stash-key")).toHaveCount(2);
+  await dialog.locator(".destructive-action").click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".stash-key")).toHaveText([
+    "source.ip",
+    "host.name",
+  ]);
+  await expect(
+    page.getByText(messages.stashRemovalConflict.message),
+  ).toBeVisible();
 });
 
 test("inactive stash deletion and toast overflow stay usable without activation or horizontal overflow", async ({
@@ -755,7 +785,14 @@ test("the narrow sidebar refreshes saved stash URLs across views and copies them
   ).toBeVisible();
 
   await actions.press("Enter");
-  await second.getByRole("button", { name: "Remove URL" }).click();
+  const remove = second.getByRole("button", { name: "Remove URL" });
+  await remove.click();
+  const confirm = second.locator("#remove-url-dialog");
+  await expectModal(confirm);
+  await second.keyboard.press("Escape");
+  await expect(second.locator(".stash-url-link")).toHaveText(url);
+  await remove.click();
+  await confirm.locator(".destructive-action").click();
   await expect(first.locator(".stash-url-link")).toHaveCount(0);
   await expect(second.locator(".stash-url-link")).toHaveCount(0);
   await fixture.capture("next", url);

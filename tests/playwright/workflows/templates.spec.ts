@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "./coverage-fixture";
 import {
   expectDeletion,
+  expectModal,
   expectFileActions,
   expectSettingsAction,
   expectTransferNotice,
@@ -181,7 +182,8 @@ test("reviews conflicts and offers exact text on clipboard rejection", async ({
   await expectTransferNotice(panel, "Download requested.");
   await page.setViewportSize({ width: 196, height: 700 });
   await load("second");
-  const preview = panel.getByRole("group", { name: "Review changes" });
+  const preview = panel.getByRole("dialog", { name: "Review changes" });
+  await expectModal(preview);
   await expect(preview.locator("pre")).toHaveText(["first", "second"]);
   await preview.getByLabel("Resolve conflict").selectOption("Rename");
   await expect(preview.locator(".settings-error")).toBeVisible();
@@ -246,7 +248,10 @@ test("rejects stale library writes and refreshes an open conflict", async ({
   expect(await write("external", 1)).toBe(true);
   expect(await write("stale", 1)).toBe(false);
   await expect(confirm).toBeDisabled();
-  await expect(panel.getByRole("alert")).toContainText("library changed");
+  const review = panel.getByRole("dialog", { name: "Review changes" });
+  await expect(review.getByRole("alert")).toContainText("library changed");
+  await page.keyboard.press("Escape");
+  await expect(review).toBeHidden();
   await page.locator("#workspace-back").click();
   await panel.locator(".template-copy").click();
   await expect(page.locator(".toast-announcement")).toContainText("Copied");
@@ -297,6 +302,17 @@ test("template choices and recovery remain legible on a narrow dark sidebar", as
   await expect(close).toHaveCSS("border-top-style", "solid");
   await close.click();
   await expect(panel.getByRole("alert")).toBeEmpty();
+  await page.locator("#application-menu").click();
+  await page.locator("#manage-templates").click();
+  const review = panel.getByRole("button", {
+    name: "Review removal for retired",
+  });
+  await review.click();
+  await expectModal(dialog);
+  await expect(dialog).toContainText("Legacy query");
+  await expect(dialog.getByText("Export and then delete")).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(review).toBeFocused();
 });
 
 test("startup recovery uses a labeled keyboard control in dark mode", async ({

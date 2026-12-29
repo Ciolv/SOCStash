@@ -10,6 +10,27 @@ namespace SOCStash.Sidebar.Tests;
 public sealed partial class StashPanelTests
 {
     [Fact]
+    public async Task RemovingUrlOnlySubmitsTheValueReviewedBeforeAnExternalChange()
+    {
+        var module = SetUpModule();
+        var saved = First with { CreationUrl = "https://example.test/a" };
+        var read = module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(saved.Id, [saved]), false));
+        var remove = module.Setup<StashPanel.UrlOutcome>("clearStashUrl", _ => true).SetResult(new("Conflict"));
+        var panel = Render<StashPanel>();
+        panel.FindAll(".stash-menu button").Single(button => button.TextContent.Trim() == "Remove URL").Click();
+        Assert.Empty(remove.Invocations);
+        var changed = saved with { CreationUrl = "https://example.test/b" };
+        read.SetResult(new(new(changed.Id, [changed]), false));
+        await panel.InvokeAsync(panel.Instance.RefreshStashes);
+        Assert.Contains(saved.CreationUrl, panel.Find("#remove-url-dialog").TextContent, StringComparison.Ordinal);
+        panel.Find("#remove-url-dialog .destructive-action").Click();
+        var expected = Assert.Single(remove.Invocations).Arguments[1];
+        var request = System.Text.Json.JsonSerializer.SerializeToElement(expected);
+        Assert.Equal(saved.CreationUrl, request.GetProperty("ExpectedUrl").GetString());
+        Assert.Equal(changed.CreationUrl, panel.Find(".stash-url-link").TextContent.Trim());
+    }
+
+    [Fact]
     public async Task UrlEditorKeepsAConflictingDraftAndRestoresFocusOnEscape()
     {
         var module = SetUpModule();

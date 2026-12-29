@@ -61,7 +61,8 @@ Use **Move** in the field menu to organize that evidence yourself.
 
 Under **Capture assistance**, expand **Usage history**. Filter by group, field, template or alert name.
 Each row shows a daily total, including whether field captures were manual or automatic.
-Choose **Delete count** for one row. To clear every group, including hidden rows, choose **Reset all counts**.
+Choose **Delete count** and confirm to remove one row. To clear every group, including hidden rows,
+choose **Reset all counts**.
 Focus moves to **Cancel**. Press Escape to return without deleting anything, or choose **Reset all counts**
 again to confirm. After a reset, focus returns to the history filter.
 Deleting a stash leaves this three-month local history in place.

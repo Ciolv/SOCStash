@@ -25,7 +25,7 @@ These rules cover items 35–40. Use the existing URL groups, capture permission
 3. Retain the current UTC date and preceding three calendar months, pruning older days on the next transaction.
    Stash deletion and expiry MUST leave usage intact. Transfer only by local files under STAT-06.
 4. Preferences MUST present Capture assistance separately from Stash groups. Include a collection switch,
-   inspection, text filtering, selective deletion and confirmed reset.
+   inspection and text filtering. Confirm individual count deletion and full reset in a modal.
    Pausing collection and resetting counts MUST preserve group controls.
 
 **Rationale**

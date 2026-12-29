@@ -644,6 +644,12 @@
   "stashIdleMinutes": {
     "message": "Expire unpinned stashes after (minutes)"
   },
+  "stashRetentionOne": {
+    "message": "Shorten retention to {0} minute? Unpinned stashes past this limit will be permanently deleted."
+  },
+  "stashConfirmRetention": {
+    "message": "Shorten retention to {0} minutes? Unpinned stashes past this limit will be permanently deleted."
+  },
   "stashRetentionSave": {
     "message": "Save"
   },
@@ -679,6 +685,9 @@
   },
   "stashUrlCopy": {
     "message": "Copy URL"
+  },
+  "stashConfirmUrl": {
+    "message": "Remove the URL from {0}?"
   },
   "stashUrlClear": {
     "message": "Remove URL"
@@ -772,6 +781,15 @@
   },
   "stashClearName": {
     "message": "Clear all pairs in {0}"
+  },
+  "stashClearGroupedOne": {
+    "message": "Clear {0} pair from {1}?"
+  },
+  "stashClearGrouped": {
+    "message": "Clear {0} pairs from {1}?"
+  },
+  "stashClearOne": {
+    "message": "Clear {0} pair from {1}? This cannot be undone."
   },
   "stashClearConfirm": {
     "message": "Clear {0} pairs from {1}? This cannot be undone."
@@ -1364,6 +1382,9 @@
   "bookmarkOpen": {
     "message": "Open in a new tab"
   },
+  "bookmarkConfirmRemove": {
+    "message": "Remove this bookmark?"
+  },
   "bookmarkRemove": {
     "message": "Remove bookmark"
   },
@@ -1498,6 +1519,9 @@
   },
   "insightQuery": {
     "message": "Query"
+  },
+  "insightConfirmDelete": {
+    "message": "Delete this usage count?"
   },
   "insightDelete": {
     "message": "Delete count"

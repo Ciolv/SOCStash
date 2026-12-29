@@ -42,7 +42,11 @@ public sealed class OutcomePanelTests : BunitContext
         Assert.False(panel.Find("dialog .primary").HasAttribute("disabled"));
         panel.Find("dialog .primary").Click();
         Assert.Null(written);
-        panel.Find(".workflow-actions .primary").Click();
+        Assert.Equal("icons/lucide.svg#pencil", panel.Find("#insert-dialog strong use").GetAttribute("href"));
+        var actions = panel.FindAll("#insert-dialog button");
+        Assert.Equal(["tplCancel", "outcomeAppend", "outcomeOverwrite"], actions.Select(b => b.TextContent.Trim()));
+        Assert.True(actions[0].HasAttribute("autofocus"));
+        actions[1].Click();
         Assert.Equal("Existing\n\n{{_version#2}} {{_version#1}}", written!.Source);
         Assert.Equal(new int?[] { 20, 10 }, written.References.Select(r => r.Seq));
     }
@@ -183,6 +187,28 @@ public sealed class OutcomePanelTests : BunitContext
         Assert.DoesNotContain("private", panel.Markup, StringComparison.Ordinal);
         Assert.Single(panel.FindAll("input[type=url]"));
         Assert.Equal(0, writes);
+    }
+
+    [Fact]
+    public void BookmarkRemovalIsBoundToTheReviewedStashAndLink()
+    {
+        Setup();
+        var active = Active with { Bookmarks = [new("https://example.test", "Review")] };
+        var writes = 0;
+        var panel = Render<BookmarkPanel>(builder => builder.Add(p => p.Active, active)
+            .Add(p => p.SaveBookmarks, (_, _) => Task.FromResult(++writes > 0)));
+        panel.Find(".bookmark-panel button.danger").Click();
+        Assert.Contains("Review", panel.Find("dialog").TextContent, StringComparison.Ordinal);
+        panel.Find("dialog [autofocus]").Click();
+        Assert.Equal(0, writes);
+        panel.Find(".bookmark-panel button.danger").Click();
+        var updated = active with { Bookmarks = [new("https://other.test", null)] };
+        panel.Render(builder => builder.Add(p => p.Active, updated));
+        Assert.Empty(panel.FindAll("dialog"));
+        Assert.Equal(0, writes);
+        panel.Find(".bookmark-panel button.danger").Click();
+        panel.Find("dialog .destructive-action").Click();
+        Assert.Equal(1, writes);
     }
 
     private BunitJSModuleInterop Setup(params OutcomeTemplate[] items)

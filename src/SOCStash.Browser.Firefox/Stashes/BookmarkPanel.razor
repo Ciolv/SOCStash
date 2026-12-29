@@ -70,7 +70,7 @@
                             </button>
                             <button type="button" class="danger icon-button"
                                     aria-label="@($"{T("bookmarkRemove")} {label}")"
-                                    title="@T("bookmarkRemove")" @onclick="() => Remove(index)">
+                                    title="@T("bookmarkRemove")" @onclick="() => _removal = (Active, index)">
                                 <Icon Name="trash" />
                             </button>
                         </div>
@@ -79,6 +79,14 @@
             </ol>
         }
     </fieldset>
+    @if (_removal is { } pending)
+    {
+        var item = pending.Owner.Bookmarks[pending.Index];
+        <DeleteConfirmation id="bookmark-delete-dialog" Prompt="@T("bookmarkConfirmRemove")"
+                            Target="@(item.Name is null ? item.Url : $"{item.Name} · {item.Url}")"
+                            CancelLabel="@T("tplCancel")" Cancel="Cancel" ActionLabel="@T("bookmarkRemove")"
+                            Busy="Busy" Confirm="() => Remove(pending.Owner, pending.Index)" />
+    }
 </details>
 
 <section class="workflow bookmark-settings" aria-labelledby="bookmark-title">
@@ -101,11 +109,17 @@
     private bool _focusEditor;
     private int _index;
     private Stash? _expected;
+    private (Stash Owner, int Index)? _removal;
     private Guid _id;
 
     protected override void OnParametersSet()
     {
         if (_id != Active.Id) Cancel();
+        if (_removal is { } removal && !removal.Owner.Bookmarks.SequenceEqual(Active.Bookmarks))
+        {
+            _removal = null;
+            Error = T("bookmarkChanged");
+        }
         _id = Active.Id;
     }
 
@@ -126,6 +140,7 @@
     private void Cancel()
     {
         _focusEditor = false;
+        _removal = null;
         _expected = null;
         Error = null;
     }
@@ -198,8 +213,12 @@
         return Commit(Active, next);
     });
 
-    private Task Remove(int index) => Run(() =>
-        Commit(Active, Active.Bookmarks.Where((_, i) => i != index).ToArray()));
+    private Task Remove(Stash owner, int index) => Run(async () =>
+    {
+        if (_removal is null || owner.Id != Active.Id) return;
+        _removal = null;
+        await Commit(owner, owner.Bookmarks.Where((_, i) => i != index).ToArray());
+    });
 
     private async Task Commit(Stash stash, Bookmark[] next)
     {

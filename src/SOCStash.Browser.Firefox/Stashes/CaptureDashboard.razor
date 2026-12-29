@@ -60,7 +60,7 @@
                 <span>@description</span>
                 <button type="button" class="icon-button danger" disabled="@_saving" title="@Label("insightDelete")"
                         aria-label="@(Label("insightDelete") + " " + description)"
-                        @onclick="() => DeleteAsync(row)">
+                        @onclick="() => _removing = row">
                     <Icon Name="trash" />
                 </button>
             </div>
@@ -69,13 +69,20 @@
         {
             <button type="button" @onclick="() => _limit += 30">@Label("insightMore")</button>
         }
+        @if (_removing is { } count)
+        {
+            <DeleteConfirmation id="history-delete-dialog" Prompt="@Label("insightConfirmDelete")"
+                                Target="@Describe(count)" CancelLabel="@Label("insightCancel")"
+                                Cancel="() => _removing = null" ActionLabel="@Label("insightDelete")"
+                                Confirm="() => DeleteAsync(count)" Busy="_saving" />
+        }
         @if (_confirm)
         {
             <DeleteConfirmation Prompt="@Label("insightConfirm")" Target=""
                                 CancelLabel="@Label("insightCancel")" Cancel="CancelReset"
                                 ActionLabel="@Label("insightReset")" Confirm="ResetAsync" Busy="_saving" />
         }
-        else if (Insights.Counts.Length > 0)
+        @if (Insights.Counts.Length > 0)
         {
             <button type="button" class="danger" @ref="_reset" disabled="@_saving" @onclick="() => _confirm = true">
                 @Label("insightReset")
@@ -105,6 +112,7 @@
     private RuleList[] _rules = [];
     private bool _saving, _automatic, _groupAuto, _groupManual, _confirm, _restoreReset;
     private ElementReference _filter, _reset;
+    private UsageDay? _removing;
     private int _limit = 30;
     private Dictionary<string, string> _templates = [];
     private int _queryCount;
@@ -117,7 +125,8 @@
         .. StatisticsTransfer.Keys, "insightAdd", "insightRemove", "insightDuplicate",
         "insightTitle", "insightPrivacy", "insightCollect", "insightAuto", "insightGroup", "insightExclude",
         "insightAlways", "insightManual", "insightHelp", "insightFilter", "insightHistory", "insightEmpty",
-        "insightAutoCount", "insightManualCount", "insightQuery", "insightDelete", "insightReset", "insightConfirm",
+        "insightAutoCount", "insightManualCount", "insightQuery", "insightDelete", "insightReset",
+        "insightConfirm", "insightConfirmDelete",
         "insightSaved", "insightFailed", "insightGroupNeeded", "insightSave",
         "insightCancel", "insightInvalid", "subGroupAuto", "subGroupManual", "insightMore"
     ];
@@ -133,6 +142,11 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        if (_removing is not null && !Insights.Counts.Contains(_removing))
+        {
+            _removing = null;
+            _restoreReset = true;
+        }
         if (!Groups.ContainsKey(_group))
         {
             _group = Groups.Keys.FirstOrDefault() ?? "";
@@ -173,7 +187,13 @@
     }
 
     private Task CollectAsync(ChangeEventArgs args) => ChangeAsync(new("collect", Enabled: args.Value is true));
-    private Task DeleteAsync(UsageDay row) => ChangeAsync(new("remove", Entry: row));
+    private async Task DeleteAsync(UsageDay row)
+    {
+        if (_saving || _removing != row) return;
+        _removing = null;
+        await ChangeAsync(new("remove", Entry: row));
+        await FocusAsync(_filter);
+    }
 
     private void CancelReset()
     {
@@ -190,8 +210,9 @@
 
     private async Task ResetAsync()
     {
+        _confirm = false;
         await ChangeAsync(new("reset"));
-        if (!_confirm) await FocusAsync(_filter);
+        await FocusAsync(_filter);
     }
 
     private static async Task FocusAsync(ElementReference target)

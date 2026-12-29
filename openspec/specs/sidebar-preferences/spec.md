@@ -134,7 +134,7 @@ General Preferences SHALL provide accessible bottom actions implementing PREF-01
 
 ### Requirement: Consistent import review
 
-Full preferences, Groups, Templates and Managed sites SHALL use shared review sections, labels and accessible errors.
+All sidebar imports SHALL use one modal review with shared sections, labels and accessible errors.
 
 #### Scenario: Review at minimum width
 
@@ -151,3 +151,10 @@ Full preferences, Groups, Templates and Managed sites SHALL use shared review se
 - **WHEN** a Groups or full Preferences file repeats a pool ID or trimmed case-insensitive name
 - **THEN** reject the file without changing settings and identify the repeated value and both entry numbers
 - **AND** full Preferences identifies the affected section as `/settings/pools`
+
+#### Scenario: Decide whether to import
+
+- **WHEN** a preferences, statistics, managed sites, groups, query or analysis template import reaches review
+- **THEN** the preview blocks background interaction until dismissed or completed
+- **AND** Cancel and Escape leave saved data intact
+- **AND** confirmation remains unavailable until required decisions and acknowledgements are complete

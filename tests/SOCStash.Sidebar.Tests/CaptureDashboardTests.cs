@@ -55,7 +55,15 @@ public sealed class CaptureDashboardTests : BunitContext
         panel.Find("input[type=search]").Input("two");
         var row = Assert.Single(panel.FindAll(".usage-day"));
         Assert.Contains("user", row.TextContent, StringComparison.Ordinal);
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
         panel.Find(".usage-day button").Click();
+        Assert.Empty(save.Invocations);
+        var dialog = panel.Find("dialog#history-delete-dialog");
+        Assert.Contains("user", dialog.TextContent, StringComparison.Ordinal);
+        panel.Find("dialog [autofocus]").Click();
+        Assert.Empty(save.Invocations);
+        panel.Find(".usage-day button").Click();
+        panel.Find("dialog .destructive-action").Click();
         var request = Assert.IsType<InsightRequest>(Assert.Single(save.Invocations).Arguments[0]);
         Assert.Equal("remove", request.Action);
         Assert.Equal(second, request.Entry);
@@ -79,7 +87,7 @@ public sealed class CaptureDashboardTests : BunitContext
         Assert.True(panel.Find(".primary").HasAttribute("disabled"));
         panel.Find(".review-ack input").Change(true);
         panel.Find(".primary").Click();
-        Assert.Contains("prefStale", panel.Markup, StringComparison.Ordinal);
+        Assert.Contains("prefStale", panel.Find("dialog").TextContent, StringComparison.Ordinal);
         Assert.True(panel.Find(".primary").HasAttribute("disabled"));
         var arguments = Assert.Single(replace.Invocations).Arguments;
         Assert.Equal("initial", arguments[0]);

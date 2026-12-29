@@ -2,8 +2,8 @@
    SPDX-License-Identifier: EUPL-1.2 *@
 
 <div class="delete-actions">
-    <button type="button" id="@CancelId" disabled="@Disabled" aria-disabled="@AriaDisabled" autofocus="@AutoFocus"
-            @ref="_cancel" @onclick="() => InvokeIfIdle(Cancel)">
+    <button type="button" id="@CancelId" data-dismiss disabled="@Disabled" aria-disabled="@AriaDisabled"
+            autofocus="@AutoFocus" @onclick="() => InvokeIfIdle(Cancel)">
         @CancelLabel
     </button>
     @ChildContent
@@ -26,11 +26,7 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private ElementReference _cancel;
-
     private bool Disabled => Busy && !KeepFocusWhenBusy;
     private string? AriaDisabled => Busy && KeepFocusWhenBusy ? "true" : null;
     private Task InvokeIfIdle(EventCallback action) => Busy ? Task.CompletedTask : action.InvokeAsync();
-
-    public ValueTask FocusCancelAsync() => _cancel.FocusAsync();
 }

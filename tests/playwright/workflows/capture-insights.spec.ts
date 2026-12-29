@@ -3,7 +3,7 @@
 
 import { expect, test } from "@playwright/test";
 import { sidebarFixture } from "./sidebar-fixture";
-import { preferences } from "./preferences";
+import { preferences, expectModal } from "./preferences";
 
 test("inspect and delete local counts and configure alert grouping", async ({
   context,
@@ -87,17 +87,25 @@ test("inspect and delete local counts and configure alert grouping", async ({
   await sidebar.bringToFront();
   await dashboard.getByRole("searchbox").fill("source.ip");
   await expect(dashboard.locator(".usage-day")).toHaveCount(1);
-  await dashboard.getByRole("button", { name: /Delete count/ }).click();
+  const remove = dashboard.getByRole("button", { name: /Delete count/ });
+  await remove.click();
+  const entry = dashboard.locator("#history-delete-dialog");
+  await expectModal(entry);
+  await expect(entry).toContainText("source.ip");
+  await sidebar.keyboard.press("Escape");
+  await expect(remove).toBeFocused();
+  await remove.click();
+  await entry.locator(".destructive-action").click();
   await expect(dashboard.locator(".usage-day")).toHaveCount(0);
   await dashboard.getByRole("searchbox").fill("");
   await expect(dashboard.locator(".usage-day")).toHaveCount(1);
   const reset = dashboard.getByRole("button", { name: "Reset all counts" });
   await reset.press("Enter");
-  const prompt = dashboard.getByRole("group", {
+  const prompt = dashboard.getByRole("dialog", {
     name: "Delete all usage counts for every group?",
   });
   const cancel = prompt.getByRole("button", { name: "Cancel" });
-  await expect(cancel).toBeFocused();
+  await expectModal(prompt);
   await sidebar.setViewportSize({ width: 196, height: 840 });
   await sidebar.emulateMedia({ colorScheme: "dark" });
   expect(await prompt.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(

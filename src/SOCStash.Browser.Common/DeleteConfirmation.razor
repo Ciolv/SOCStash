@@ -1,16 +1,21 @@
 @* SPDX-FileCopyrightText: 2026 Ciolv
    SPDX-License-Identifier: EUPL-1.2 *@
 
-<div class="delete-confirmation" role="group" aria-labelledby="@_heading"
-     aria-describedby="@(Target.Length > 0 ? _details : null)" @onkeydown="HandleKey">
-    <strong id="@_heading"><Icon Name="trash" />@Prompt</strong>
+<ConfirmationDialog Class="delete-confirmation" LabelledBy="@_heading"
+                    DescribedBy="@(Target.Length > 0 ? _details : null)"
+                    Busy="Busy" @attributes="Attributes">
+    <strong id="@_heading"><Icon Name="@Symbol" />@Prompt</strong>
     @if (Target.Length > 0)
     {
         <p id="@_details"><bdi>@Target</bdi></p>
     }
-    <DeleteActions @ref="_actions" Busy="Busy" CancelLabel="@CancelLabel" ActionLabel="@ActionLabel"
+    @if (Error is not null)
+    {
+        <Notification Inline Alert Message="@Error" />
+    }
+    <DeleteActions AutoFocus KeepFocusWhenBusy Busy="Busy" CancelLabel="@CancelLabel" ActionLabel="@ActionLabel"
                    Cancel="Cancel" Confirm="Confirm" ChildContent="ChildContent" />
-</div>
+</ConfirmationDialog>
 
 @code {
     [Parameter, EditorRequired] public string Prompt { get; set; } = "";
@@ -19,18 +24,14 @@
     [Parameter, EditorRequired] public string ActionLabel { get; set; } = "";
     [Parameter, EditorRequired] public EventCallback Cancel { get; set; }
     [Parameter, EditorRequired] public EventCallback Confirm { get; set; }
+    [Parameter] public string Symbol { get; set; } = "trash";
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public bool Busy { get; set; }
 
+    [Parameter] public string? Error { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
     private readonly string _heading = $"delete-{Guid.NewGuid():N}";
     private string _details => $"{_heading}-details";
-    private DeleteActions _actions = default!;
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender) await _actions.FocusCancelAsync();
-    }
-
-    private Task HandleKey(KeyboardEventArgs args) =>
-        !Busy && args.Key == "Escape" ? Cancel.InvokeAsync() : Task.CompletedTask;
 }

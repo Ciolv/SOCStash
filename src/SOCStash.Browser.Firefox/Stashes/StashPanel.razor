@@ -84,6 +84,14 @@
                     <Notification Inline Alert Id="stash-retention-error" Message="@_retentionError" />
                 }
             </form>
+            @if (_confirmRetention is { } minutes)
+            {
+                var key = minutes == 1 ? "stashRetentionOne" : "stashConfirmRetention";
+                <DeleteConfirmation id="retention-dialog" Prompt="@Format(key, minutes)"
+                                    Target="" CancelLabel="@Label("stashCancel")" Cancel="CancelRetention"
+                                    Busy="_busy" ActionLabel="@Label("stashRetentionSave")"
+                                    Confirm="() => ApplyRetentionAsync(minutes)" />
+            }
             <TransferNotice Success="_retentionSuccess" />
         </section>
         <GroupSettings Settings="Settings" Labels="_strings" Editing="@(_edit is not null)" />
@@ -297,53 +305,69 @@
     @if (_removeReferenced is { } removal && FindStash(_warnedStash) is { } warned &&
         warned.Pairs.FirstOrDefault(p => p.Seq == _warnedSequence) is { } referenced)
     {
-        <div class="clear-confirmation delete-confirmation" role="group" aria-labelledby="note-warning"
-             data-stash-owner="@_warnedStash" @onkeydown="WarningKeyDown">
+        <ConfirmationDialog id="reference-dialog" Class="clear-confirmation delete-confirmation"
+                            LabelledBy="note-warning" data-stash-owner="@_warnedStash"
+                            Busy="_busy">
             <strong id="note-warning" role="alert">
                 <Icon Name="trash" /><span>@RemovalWarning(warned, referenced)</span>
             </strong>
-            <DeleteActions CancelId="cancel-referenced" CancelLabel="@Label("stashCancel")" Cancel="CancelWarning"
+            <DeleteActions AutoFocus KeepFocusWhenBusy
+                           CancelId="cancel-referenced" CancelLabel="@Label("stashCancel")" Cancel="CancelWarning"
                            Busy="_busy" ActionLabel="@Label("noteContinue")" id="remove-referenced"
                            Confirm="async () => { _removeReferenced = null; await removal(); }" />
-        </div>
+        </ConfirmationDialog>
     }
     @if (_confirmClear is { } confirmation)
     {
-        <div class="clear-confirmation delete-confirmation" role="group" aria-labelledby="clear-message"
-             data-stash-owner="@confirmation.Id" @onkeydown="ClearKeyDown">
-            @{ var name = DisplayLabel(FindStash(confirmation.Id) ?? confirmation); }
-            <strong><Icon Name="trash" /><span id="clear-message">@Format("stashClearConfirm",
-                    confirmation.Pairs.Count, name)</span></strong>
-            @if (confirmation.Pairs.Any(p => confirmation.Notes?.Uses(p.Seq) == true) ||
-                 confirmation.SubStashes.Any(s => confirmation.Notes?.Uses(s.Id) == true))
+        var grouped = confirmation.SubStashes.Length > 0;
+        var promptKey = (grouped, confirmation.Pairs.Count) switch
+        {
+            (false, 1) => "stashClearOne",
+            (false, _) => "stashClearConfirm",
+            (true, 1) => "stashClearGroupedOne",
+            _ => "stashClearGrouped"
+        };
+        var referencedNotes = confirmation.Pairs.Any(p => confirmation.Notes?.Uses(p.Seq) == true) ||
+            confirmation.SubStashes.Any(s => confirmation.Notes?.Uses(s.Id) == true);
+        var name = DisplayLabel(FindStash(confirmation.Id) ?? confirmation);
+        <ConfirmationDialog id="clear-dialog" Class="clear-confirmation delete-confirmation"
+                            LabelledBy="clear-message" DescribedBy="@(referencedNotes ? "clear-warning" : null)"
+                            data-stash-owner="@confirmation.Id" Busy="_busy">
+            <strong>
+                <Icon Name="trash" /><span id="clear-message">@Format(promptKey, confirmation.Pairs.Count, name)</span>
+            </strong>
+            @if (referencedNotes)
             {
-                <strong role="alert">@Label("noteClearWarning")</strong>
+                <p id="clear-warning">@Label("noteClearWarning")</p>
             }
-            @if (confirmation.SubStashes.Length > 0)
-            {
-                <DeleteActions CancelId="cancel-clear" CancelLabel="@Label("stashCancel")" Cancel="CancelClear"
-                               Busy="_busy" ActionLabel="@Label("subClearAll")"
-                               Confirm='() => ClearSectionsAsync(confirmation, "clear-all")'>
+            <DeleteActions AutoFocus KeepFocusWhenBusy CancelId="cancel-clear"
+                           CancelLabel="@Label("stashCancel")" Cancel="CancelClear" Busy="_busy"
+                           ActionLabel="@Label(grouped ? "subClearAll" : "stashClear")"
+                           Confirm='() => grouped ? ClearSectionsAsync(confirmation, "clear-all")
+                               : ConfirmClearAsync(confirmation)' data-edit-interruption>
+                @if (grouped)
+                {
                     <button type="button" class="destructive-action" disabled="@_busy"
                             @onclick='() => ClearSectionsAsync(confirmation, "clear")'>
                         @Label("subClearKeep")
                     </button>
-                </DeleteActions>
-            }
-            else
-            {
-                <DeleteActions CancelId="cancel-clear" CancelLabel="@Label("stashCancel")" Cancel="CancelClear"
-                               Busy="_busy" ActionLabel="@Label("stashClear")"
-                               Confirm="() => ConfirmClearAsync(confirmation)" data-edit-interruption />
-            }
-        </div>
+                }
+            </DeleteActions>
+        </ConfirmationDialog>
+    }
+    @if (_clearUrl is { CreationUrl: { } url } urlOwner)
+    {
+        <DeleteConfirmation id="remove-url-dialog" data-stash-owner="@urlOwner.Id"
+                            Prompt="@Format("stashConfirmUrl", DisplayLabel(urlOwner))"
+                            Target="@url" CancelLabel="@Label("stashCancel")" Cancel="CancelUrlRemoval"
+                            Busy="_busy" ActionLabel="@Label("stashUrlClear")"
+                            Confirm="() => RemoveUrlAsync(urlOwner)" />
     }
     @if (_confirmDelete is { } deletion)
     {
-        <dialog id="stash-delete-dialog" class="stash-delete-confirmation delete-confirmation"
-                aria-labelledby="stash-delete-message"
-                aria-describedby="@(HasStashDraft(deletion.Id) ? "stash-delete-warning" : null)"
-                data-stash-owner="@deletion.Id" data-edit-interruption @onkeydown="DeleteKeyDown">
+        <ConfirmationDialog id="stash-delete-dialog" Class="delete-confirmation" LabelledBy="stash-delete-message"
+                            DescribedBy="@(HasStashDraft(deletion.Id) ? "stash-delete-warning" : null)"
+                            data-stash-owner="@deletion.Id" data-edit-interruption Busy="_busy">
             <strong id="stash-delete-message">
                 <Icon Name="trash" />
                 @Format("stashDeleteConfirm", deletion.Label, deletion.Expected.Pairs.Count)
@@ -355,7 +379,7 @@
             <DeleteActions CancelLabel="@Label("stashCancel")" Cancel="CancelDelete" AutoFocus="true"
                            Busy="_busy" KeepFocusWhenBusy="true" ActionLabel="@Label("stashDelete")"
                            Confirm="() => ConfirmDeleteAsync(deletion)" />
-        </dialog>
+        </ConfirmationDialog>
     }
 </section>
 </CascadingValue>
@@ -490,7 +514,7 @@
                                 OnClick="() => UseUrlAsync(id, savedUrl, copy: true)" />
                         <MenuAction Symbol="link-broken" Label="@Label("stashUrlClear")"
                                 disabled="@_busy" data-edit-interruption="true"
-                                OnClick="() => ClearUrlAsync(id)" />
+                                OnClick="() => RequestUrlRemovalAsync(id)" />
                     }
                 }
                 <hr />
@@ -548,7 +572,8 @@
         "stashFailed", "active", "editKey", "editValue", "editInvalidKey",
         "editEmptyValue", "editValueTooLarge", "editDuplicate", "editDiscard", "editDelete", "editConflict",
         "editReverted", "editFinishFirst", "editDraft", "stashShowPairs", "stashHidePairs", "stashClear",
-        "stashClearName", "stashClearConfirm",
+        "stashClearName", "stashClearConfirm", "stashClearGrouped", "stashConfirmUrl", "stashConfirmRetention",
+        "stashClearOne", "stashClearGroupedOne", "stashRetentionOne",
         "stashDelete", "stashDeleteFor", "stashDeleteConfirm", "stashDeleteDraftWarning",
         "stashDeleted", "stashDeleteMissing", "stashDeleteChanged",
         "stashCancel", "pairDelete", "stashRemovalConflict", "stashCleared",
@@ -620,23 +645,32 @@
                         @onclick="CancelEditAsync"><Icon Name="x" /></button>
             </div>
         }
-        @if (edit.Error is not null)
-        {
-            <Notification Inline Alert Id="stash-pair-error" Message="@edit.Error" />
-        }
         @if (edit.Duplicate)
         {
-            <div class="delete-confirmation" role="group" aria-labelledby="stash-pair-duplicate"
-                 aria-describedby="@(edit.Error is null ? null : "stash-pair-error")" data-edit-interruption
-                 @onkeydown='e => !_busy && e.Key == "Escape" ? CancelEditAsync() : Task.CompletedTask'>
-                <strong id="stash-pair-duplicate" role="alert"><Icon Name="trash" />@Label("editDuplicate")</strong>
-                @if (FindStash(edit.StashId) is { } owner && owner.Notes?.Uses(edit.Pair.Seq) == true)
-                {
-                    <strong role="alert">@RemovalWarning(owner, edit.Pair)</strong>
-                }
-                <DeleteActions CancelId="discard-duplicate" CancelLabel="@Label("editDiscard")" Cancel="CancelEditAsync"
+            var warning = FindStash(edit.StashId) is { } owner && owner.Notes?.Uses(edit.Pair.Seq) == true
+                ? RemovalWarning(owner, edit.Pair) : null;
+            <ConfirmationDialog id="duplicate-dialog" Class="delete-confirmation" LabelledBy="stash-pair-duplicate"
+                                DescribedBy="@(warning is null && edit.Error is null ? null : "duplicate-impact")"
+                                data-edit-interruption Busy="_busy">
+                <strong id="stash-pair-duplicate"><Icon Name="trash" />@Label("editDuplicate")</strong>
+                <div id="duplicate-impact">
+                    @if (warning is not null)
+                    {
+                        <p>@warning</p>
+                    }
+                    @if (edit.Error is not null)
+                    {
+                        <Notification Inline Alert Id="stash-pair-error" Message="@edit.Error" />
+                    }
+                </div>
+                <DeleteActions AutoFocus KeepFocusWhenBusy CancelId="discard-duplicate"
+                               CancelLabel="@Label("editDiscard")" Cancel="CancelEditAsync"
                                Busy="_busy" ActionLabel="@Label("editDelete")" Confirm="DeleteDuplicateAsync" />
-            </div>
+            </ConfirmationDialog>
+        }
+        else if (edit.Error is not null)
+        {
+            <Notification Inline Alert Id="stash-pair-error" Message="@edit.Error" />
         }
     </div>;
 
@@ -695,7 +729,7 @@
     [JSInvokable]
     public async Task EditorBlurred()
     {
-        if (_edit is null || _busy || _confirmDelete is not null) return;
+        if (_edit is null || _busy || _confirmDelete is not null || _edit.Duplicate) return;
         await SaveEditAsync();
         if (_edit is { Error: not null, Duplicate: false } edit &&
             edit.Error != Label("stashFailed") && edit.Error != Label("editConflict"))
@@ -842,8 +876,6 @@
                 await module.InvokeVoidAsync("forgetPair");
             }
             if (Sections.Current is not null) await module.InvokeVoidAsync("showEvidenceDialog");
-            if (_confirmDelete is not null)
-                await module.InvokeVoidAsync("showStashDeletion");
         }
         catch (JSException)
         {

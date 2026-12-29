@@ -24,6 +24,7 @@ export {
 export { translate } from "../activation/controls.js";
 import { pairPort } from "./pair-session.js";
 import { observeEvidence } from "./evidence.js";
+import { confirmationSync } from "../confirmation.js";
 import { observeFieldActions, positionActions } from "./field-actions.js";
 import type { Port } from "../activation/firefox.js";
 import { renamePort, type RenameMessage } from "./rename-session.js";
@@ -235,11 +236,16 @@ function observeStashDisclosures(listener: Subscriber, signal: AbortSignal) {
     const trigger = menu?.previousElementSibling;
     if (menu && trigger instanceof HTMLElement) positionActions(trigger, menu);
   }
-  const changes = new MutationObserver(positionMenu);
+  const syncConfirmation = confirmationSync(signal);
+  const changes = new MutationObserver(() => {
+    syncConfirmation();
+    positionMenu();
+  });
+  syncConfirmation();
   changes.observe(document.body, {
     childList: true,
     subtree: true,
-    attributeFilter: ["hidden"],
+    attributeFilter: ["hidden", "data-view"],
   });
   signal.addEventListener("abort", () => changes.disconnect());
   window.addEventListener("resize", positionMenu, { signal });
@@ -248,11 +254,7 @@ function observeStashDisclosures(listener: Subscriber, signal: AbortSignal) {
   function dismiss(event: Event) {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    if (
-      target.closest(
-        ".stash-tools, .clear-confirmation, #stash-delete-dialog, #section-dialog",
-      )
-    )
+    if (target.closest(".stash-tools, .confirmation-dialog, #section-dialog"))
       return;
     const menu = document.querySelector(
       '.stash-menu-toggle[aria-expanded="true"]',
@@ -471,15 +473,6 @@ export function focusStashControl(id: string) {
       ?.querySelector<HTMLElement>(".stash-menu-toggle");
     (trigger ?? document.getElementById("stash-switcher"))?.focus();
   }
-}
-
-export function showStashDeletion() {
-  const dialog = document.querySelector<HTMLDialogElement>(
-    "#stash-delete-dialog:not([open])",
-  );
-  if (!dialog) return;
-  dialog.addEventListener("cancel", (event) => event.preventDefault());
-  dialog.showModal();
 }
 
 export function focusAfterStashRemoval(ids: string[]) {

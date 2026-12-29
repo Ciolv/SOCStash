@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using SOCStash.Core.Stashes;
 
@@ -10,7 +9,7 @@ namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class StashPanel
 {
-    private DeleteConfirmation? _confirmDelete;
+    private StashRemoval? _confirmDelete;
 
     private static string DeleteControlId(Guid id) => $"delete-stash-{id}";
 
@@ -33,11 +32,6 @@ public partial class StashPanel
                 stash.EvidenceRevision));
     }
 
-    private void DeleteKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape") CancelDelete();
-    }
-
     private void CancelDelete()
     {
         if (_busy || _confirmDelete is not { } confirmation) return;
@@ -46,7 +40,7 @@ public partial class StashPanel
         _focusTarget = DeleteReturnFocus(confirmation.Id);
     }
 
-    private async Task ConfirmDeleteAsync(DeleteConfirmation confirmation)
+    private async Task ConfirmDeleteAsync(StashRemoval confirmation)
     {
         if (_busy || _confirmDelete != confirmation || _module is not { } module) return;
 
@@ -106,5 +100,5 @@ public partial class StashPanel
         _rename?.StashId == id ? "stash-name-draft" :
         _urlDraft?.Id == id ? UrlInputId(id) : DeleteControlId(id);
 
-    private sealed record DeleteConfirmation(Guid Id, string Label, StashDeletion Expected);
+    private sealed record StashRemoval(Guid Id, string Label, StashDeletion Expected);
 }

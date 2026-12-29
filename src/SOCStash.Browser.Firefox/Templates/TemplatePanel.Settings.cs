@@ -15,7 +15,7 @@ public sealed partial class TemplatePanel
     private TransferNotice.Result? _transferSuccess;
     private string? _settingsError;
     private readonly HashSet<QueryTemplate> _selected = [];
-    private bool ShowingLibrary => !_editing && _deleting.Length == 0 && _review is null;
+    private bool ShowingLibrary => !_editing && _review is null;
     private string? _focusAfterSave;
     private QueryTemplate[] _deleting = [];
     private string? _removeLanguage;

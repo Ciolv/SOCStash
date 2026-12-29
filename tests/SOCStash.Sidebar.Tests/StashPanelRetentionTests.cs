@@ -10,6 +10,22 @@ namespace SOCStash.Sidebar.Tests;
 
 public sealed partial class StashPanelTests
 {
+    [Theory]
+    [InlineData(180)]
+    [InlineData(181)]
+    public async Task EqualOrLongerRetentionSavesWithoutConfirmation(int minutes)
+    {
+        var module = SetUpModule();
+        var state = new StashPanel.Snapshot(new(First.Id, [First]), false, IdleMinutes: 180);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(state);
+        var save = module.SetupVoid("saveRetention", minutes).SetVoidResult();
+        var panel = Render<StashPanel>();
+        panel.Find("#stash-idle-minutes").Input(minutes.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await panel.Find(".stash-retention form").SubmitAsync();
+        Assert.Empty(panel.FindAll("#retention-dialog"));
+        Assert.Single(save.Invocations);
+    }
+
     [Fact]
     public async Task PinMovesTheRowAndPreservesTheCurrentInvestigationAndFocus()
     {
@@ -53,12 +69,18 @@ public sealed partial class StashPanelTests
         save.SetException(new JSException("Failed"));
         panel.Find(input).Input("1");
         await panel.Find(form).SubmitAsync();
+        Assert.Empty(save.Invocations);
+        panel.Find("#retention-dialog [autofocus]").Click();
+        Assert.Empty(save.Invocations);
+        await panel.Find(form).SubmitAsync();
+        await panel.Find("#retention-dialog .destructive-action").ClickAsync();
         Assert.Equal("Could not confirm", panel.Find("#stash-retention-error").TextContent);
         Assert.Equal("1", panel.Find(input).GetAttribute("value"));
 
         module.SetupVoid("saveRetention", 1).SetVoidResult();
         module.Setup<StashPanel.Snapshot>("read").SetResult(state with { IdleMinutes = 1 });
         await panel.Find(form).SubmitAsync();
+        await panel.Find("#retention-dialog .destructive-action").ClickAsync();
         Assert.Empty(panel.FindAll("#stash-retention-error"));
         Assert.Contains("Stash retention saved.", panel.Find(".toast-announcement").TextContent);
         await panel.Find(".toast .icon-button").ClickAsync();

@@ -217,6 +217,21 @@ main.activation {
   .activation:has(.resume-banner) > .preference-nav { grid-row: 4 / span 6; }
 }
 
+.confirmation-dialog {
+  inline-size: min(28rem, 100vw - 1rem);
+  max-inline-size: calc(100% - 1rem);
+  max-block-size: calc(100% - 1rem);
+  margin: auto;
+  padding: 0.875rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.confirmation-dialog::backdrop { background: rgb(0 0 0 / 40%); }
 .activation .delete-confirmation {
   grid-column: 1 / -1;
   min-inline-size: 0;
@@ -245,7 +260,7 @@ main.activation {
   margin-block-start: 0.75rem;
 }
 @media (width < 30rem) {
-  .stash-panel .delete-actions { flex-direction: column; }
+  .delete-actions { flex-direction: column; }
 }
 .activation .delete-actions button {
   text-align: center;

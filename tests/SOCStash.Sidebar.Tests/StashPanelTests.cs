@@ -116,8 +116,8 @@ public sealed partial class StashPanelTests : BunitContext
         save.SetResult(new(state, false, "Duplicate"));
         panel.Find("input.edit-field").KeyDown(
             new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
-        Assert.Equal(2, panel.FindAll(".pair-field [role=group] button").Count);
-        Assert.Contains("Discard", panel.Find(".pair-field [role=group]").TextContent, StringComparison.Ordinal);
+        Assert.Equal(2, panel.FindAll(".pair-field dialog button").Count);
+        Assert.Contains("Discard", panel.Find(".pair-field dialog").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -362,8 +362,9 @@ public sealed partial class StashPanelTests : BunitContext
         panel.Find($"#actions-{First.Id}").Click();
         Assert.False(panel.Find($"#menu-{First.Id}").HasAttribute("hidden"));
         panel.Find(".stash-clear").Click();
-        Assert.Equal("Clear 1 pairs from Stash 1?", panel.Find("#clear-message").TextContent);
-        panel.Find("#cancel-clear").KeyDown("Escape");
+        Assert.Equal("Clear 1 pair from Stash 1?", panel.Find("#clear-message").TextContent);
+        Assert.Equal("cancel-clear", panel.Find("dialog.clear-confirmation [autofocus]").Id);
+        panel.Find("#cancel-clear").Click();
         Assert.Empty(clear.Invocations);
         Assert.Empty(panel.FindAll(".clear-confirmation"));
 
@@ -525,7 +526,7 @@ public sealed partial class StashPanelTests : BunitContext
         module.Setup<StashPanel.Snapshot>("read").SetResult(new(new StashState(named.Id, [named]), false));
         var panel = Render<StashPanel>();
         panel.Find(".stash-clear").Click();
-        Assert.Equal("Clear 1 pairs from <Incident>?", panel.Find("#clear-message").TextContent);
+        Assert.Equal("Clear 1 pair from <Incident>?", panel.Find("#clear-message").TextContent);
         Assert.Empty(panel.FindAll("incident"));
     }
 
@@ -552,6 +553,7 @@ public sealed partial class StashPanelTests : BunitContext
             ["editDelete"] = "Delete",
             ["editConflict"] = "The pair changed",
             ["editFinishFirst"] = "Finish the edit",
+            ["stashClearOne"] = "Clear {0} pair from {1}?",
             ["stashClearConfirm"] = "Clear {0} pairs from {1}?",
             ["stashCleared"] = "Cleared {0}",
             ["stashCancel"] = "Cancel",
@@ -585,6 +587,7 @@ public sealed partial class StashPanelTests : BunitContext
             ["stashUrlOwned"] = "{0} already uses this URL.",
             ["stashUrlCredentials"] = "Credentials were removed from the URL.",
             ["stashUrlCopy"] = "Copy URL",
+            ["stashUrlClear"] = "Remove URL",
             ["stashUrlCopied"] = "URL copied.",
             ["stashUrlOpenFailed"] = "Could not open the URL."
         });
@@ -600,7 +603,6 @@ public sealed partial class StashPanelTests : BunitContext
         module.SetupVoid("prepareRename", _ => true).SetVoidResult();
         module.SetupVoid("cancelRename").SetVoidResult();
         module.SetupVoid("focusStashControl", _ => true).SetVoidResult();
-        module.SetupVoid("showStashDeletion").SetVoidResult();
         module.SetupVoid("focusAfterStashRemoval", _ => true).SetVoidResult();
         return module;
     }

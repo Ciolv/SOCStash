@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using SOCStash.Browser.Common;
 using SOCStash.Core.Stashes;
@@ -38,11 +37,6 @@ public partial class StashPanel
     {
         _focusTarget = _returnAfterWarning;
         _removeReferenced = null;
-    }
-
-    private void WarningKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape") CancelWarning();
     }
 
     private Guid? _inspectedStash;
@@ -101,11 +95,6 @@ public partial class StashPanel
         if (FindStash(id) is not { Pairs.Count: > 0 } stash) return;
         _confirmClear = stash;
         _focusTarget = "cancel-clear";
-    }
-
-    private void ClearKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape") CancelClear();
     }
 
     private void CancelClear()

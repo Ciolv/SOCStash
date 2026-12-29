@@ -13,6 +13,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 2. Keep the suggested name, change it or leave it empty. Choose **Save bookmark** or press **Enter**.
 3. Use **Rename** to give a saved URL a label or clear it. Use the arrows to arrange the links.
    Select a bookmark to open a new tab. Neither saving nor opening a link enables capture.
+4. To remove a link, choose its trash button, check the bookmark and confirm. Press **Escape** to keep it.
 
 ![Two named bookmarks with controls to rename or reorder them](../images/user/bookmarks.png)
 
@@ -55,7 +56,8 @@ the link immediately. New links display their URL until you rename them. Existin
 3. If a highlighted field has several matches, choose one value for each occurrence. Check its sub-stash
    label to identify the right alert. Choose **Copy** or **Insert to notes** to continue.
    Press **Escape** or select **Cancel** to leave the clipboard and Notes unchanged.
-4. If notes already contain text, choose **Append**, **Overwrite** or **Cancel**.
+4. If Notes contains text, a dialog offers **Append**, **Overwrite** or **Cancel**.
+   **Overwrite** replaces your existing Notes. Press **Escape** to keep them unchanged.
    A template containing `{{notes}}` already includes the current notes. Choose overwrite to avoid duplicating them.
 
 ![Analysis template search with copy and Insert to notes actions](../images/user/outcomes.png)

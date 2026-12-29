@@ -11,10 +11,8 @@ namespace SOCStash.Sidebar.Tests;
 
 public sealed partial class StashPanelTests
 {
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task WholeStashConfirmationCanBeCanceledWithoutDeleting(bool escape)
+    [Fact]
+    public async Task WholeStashConfirmationCanBeCanceledWithoutDeleting()
     {
         var module = SetUpModule();
         var target = Second with { Name = "Pinned investigation", Pinned = true };
@@ -28,10 +26,7 @@ public sealed partial class StashPanelTests
         var dialog = panel.Find("dialog");
         Assert.Contains("Pinned investigation and all its pairs (0)", dialog.TextContent, StringComparison.Ordinal);
         Assert.Equal("Cancel", dialog.QuerySelector("[autofocus]")?.TextContent.Trim());
-        Assert.Contains(module.Invocations, invocation => invocation.Identifier == "showStashDeletion");
-
-        if (escape) await dialog.KeyDownAsync("Escape");
-        else await panel.Find("dialog [autofocus]").ClickAsync();
+        await panel.Find("dialog [data-dismiss]").ClickAsync();
         Assert.Empty(panel.FindAll("dialog"));
         Assert.Empty(deletion.Invocations);
         Assert.Equal(control[1..], module.Invocations.Last(invocation =>

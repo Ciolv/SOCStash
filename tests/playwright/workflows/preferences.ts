@@ -32,7 +32,21 @@ export async function expectFileActions(section: Locator, name: string) {
   );
 }
 
+export async function expectModal(panel: Locator, safeAction = "Cancel") {
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveRole("dialog");
+  await expect(panel).toHaveAccessibleName(/\S/);
+  await expect(panel.and(panel.page().locator(":modal"))).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: safeAction, exact: true }),
+  ).toBeFocused();
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+}
+
 export async function expectDeletion(panel: Locator) {
+  await expectModal(panel);
   await expect(panel.locator("strong svg")).toBeVisible();
   const action = panel.locator(".destructive-action");
   await panel.page().mouse.move(0, 0);
@@ -40,9 +54,6 @@ export async function expectDeletion(panel: Locator) {
   await action.hover();
   await expect(action).toHaveCSS("background-color", "rgb(130, 22, 37)");
   await expect(action).toHaveCSS("color", "rgb(255, 255, 255)");
-  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-    true,
-  );
 }
 
 export async function expectTransferNotice(panel: Locator, text: string) {

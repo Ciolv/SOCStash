@@ -45,7 +45,8 @@
                     <DeleteConfirmation Prompt="@string.Format(Label("poolDelete"), deleting.Name)"
                                         Target="@Settings.UsedBy(deleting)"
                                         CancelLabel="@Label("stashCancel")" ActionLabel="@Label("poolConfirm")"
-                                        Cancel="Settings.CancelPool"
+                                        Cancel="Settings.CancelPool" Busy="Settings.SavingGroup"
+                                        Error="@Settings.PoolError"
                                         Confirm="() => Settings.WritePoolAsync(deleting, null)" />
                 }
             </div>
@@ -153,7 +154,7 @@
                 {
                     <DeleteConfirmation Prompt="@Label("removeGroupPrompt")" Target="@Settings.GroupDescription(entry)"
                                         CancelLabel="@Label("stashCancel")" ActionLabel="@Label("groupRemove")"
-                                        Cancel="() => Settings.RemovingGroup = null"
+                                        Busy="Settings.SavingGroup" Cancel="() => Settings.RemovingGroup = null"
                                         Confirm="() => Settings.RemoveGroupAsync(entry)" />
                 }
             </div>
@@ -210,9 +211,10 @@
         <TransferNotice Success="Settings.GroupSuccess" />
         @if (Settings.Review is { } review)
         {
-            <ImportReview Labels="Labels" Busy="Settings.SavingGroup" Ready="review.Complete"
+            <ImportReview InputId="group-file"
+                          Labels="Labels" Busy="Settings.SavingGroup" Ready="review.Complete"
                           ApplyLabel="@Label("groupApply")" Confirm="Settings.ImportAsync"
-                          Cancel="() => Settings.Review = null">
+                          Error="@Settings.GroupError" Cancel="() => Settings.Review = null">
                 <GroupImportReview Labels="Labels" Patterns="review.Patterns" Rows="review.Rows"
                                    Notices="review.Notices"
                                    Decide="choice => Settings.DecideAsync(choice.Id, choice.Value)" />
@@ -226,7 +228,7 @@
     <Notification Inline Class="@(Settings.Inline is null ? "group-feedback" : "workspace-only")"
                   Message="@Label("groupCollision")" />
 }
-@if (Settings.GroupError is not null)
+@if (Settings.Review is null && Settings.GroupError is not null)
 {
     <div class="@(Settings.WorkspaceGroupAction ? "workspace-only" : "group-feedback")">
         <SettingsError Heading="@Label("settingsError")" Message="@Settings.GroupError" />
