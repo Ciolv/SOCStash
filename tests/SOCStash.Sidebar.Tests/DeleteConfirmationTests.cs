@@ -8,6 +8,29 @@ namespace SOCStash.Sidebar.Tests;
 
 public sealed class DeleteConfirmationTests : BunitContext
 {
+    [Fact]
+    public void BusyModalKeepsBothActionsFocusableWithoutFiringCallbacks()
+    {
+        var calls = 0;
+        var view = Render<DeleteActions>(parameters => parameters
+            .Add(p => p.CancelLabel, "Cancel")
+            .Add(p => p.ActionLabel, "Delete stash")
+            .Add(p => p.Busy, true)
+            .Add(p => p.KeepFocusWhenBusy, true)
+            .Add(p => p.Cancel, () => { calls++; })
+            .Add(p => p.Confirm, () => { calls++; }));
+
+        var actions = view.FindAll("button");
+        Assert.Equal(2, actions.Count);
+        Assert.All(actions, action =>
+        {
+            Assert.False(action.HasAttribute("disabled"));
+            Assert.Equal("true", action.GetAttribute("aria-disabled"));
+            action.Click();
+        });
+        Assert.Equal(0, calls);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

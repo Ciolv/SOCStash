@@ -33,6 +33,7 @@ The [code map](code-map.md) lists feature owners. [Requirements](requirements.md
   and the `icon-button` class. [Icon][icon] draws the decorative symbolic icon in the current text colour.
   Use `primary` for the preferred safe action with `--brand` and `--soft`. Group dialog buttons in `site-actions`
   and preserve visible secondary button borders. Check computed styles in context since rules depend on ancestors.
+  [Resume offers](../how-to-guides/resume-an-investigation.md) share the button treatment and leave focus in place.
 - **Space.** Give a long title its own line. Separate the selected language from pool and inheritance details.
   Let timestamps and actions wrap together on narrow rows. Reserve room for four-digit field numbers even when
   individual sections are short. Preserve the full value for copy and accessible inspection when previews truncate.
@@ -64,6 +65,8 @@ Check focus after dismissal and resize an open menu to the narrowest sidebar. Se
 [EvidenceList][list] sends create and rename requests to the [stash panel][stash].
 [EvidenceDialog][dialog] also supports naming a destination during a move.
 Focus the labelled input, place validation beside it and allow Enter to submit a valid name.
+For stash and field edits, use [Notification](../../src/SOCStash.Browser.Common/Notification.razor)
+with `Inline` and `Alert`. Connect the error to the input with `aria-describedby` and clear it on correction.
 Keep the primary action and Cancel reachable when labels wrap. See [section workflows][sections].
 
 ![New sub-stash with a focused name input and separate Create and Cancel buttons](../images/user/new-sub-stash.png)
@@ -74,6 +77,11 @@ Use [DeleteConfirmation][confirm] for an inline prompt with a target. Use [Delet
 [EvidenceDialog][dialog] or the [stash panel][stash] already supplies the context.
 Identify the target and affected counts. Focus Cancel first. Insert a safe alternative such as moving fields
 to the parent through `ChildContent`. Reserve the filled destructive style for the final destructive action.
+
+For a busy modal that must retain focus, set `KeepFocusWhenBusy` on `DeleteActions`.
+This sets `aria-disabled` and suppresses both callbacks until the operation completes.
+For duplicate edits, focus **Discard change** first and let Escape discard the edit.
+See [keyboard editing](../../tests/playwright/workflows/pair-editing.spec.ts).
 
 Stack buttons at narrow widths and test Escape and initial focus. Preserve immediate [Undo](#undo-a-deletion)
 where CAP-07 calls for it. See [dialog tests][dialog-test] and [removal tests][removal].

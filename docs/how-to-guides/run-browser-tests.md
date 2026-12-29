@@ -27,6 +27,7 @@ After installing the prerequisites above, run these checks when changing menus, 
 dotnet test --solution SOCStash.slnx
 npm run test:unit -- shared-controls
 npm run test:browser -- sub-stashes.spec.ts evidence-dialogs.spec.ts parent-section.spec.ts
+npm run test:browser -- pair-editing.spec.ts pair-removal.spec.ts notebook.spec.ts stash-resume.spec.ts
 ```
 
 - **Ownership.** [ArchUnitNET](../../tests/SOCStash.Architecture.Tests/DependencyTests.cs) checks compiled
@@ -35,8 +36,8 @@ npm run test:browser -- sub-stashes.spec.ts evidence-dialogs.spec.ts parent-sect
 - **Confirmation behaviour.** [bUnit](../../tests/SOCStash.Sidebar.Tests/DeleteConfirmationTests.cs) checks
   the target description, initial focus on Cancel and Escape handling while idle and busy.
 - **Markup.** [Vitest](../../tests/vitest/shared-controls.test.ts) flags inline styling and copies of selected
-  wrapper classes. Use the named component and shared stylesheets. The three older wrappers in StashPanel
-  cover referenced fields, duplicate edits and stash deletion. Reduce that allowance as each is migrated.
+  wrapper classes. Use the named component and shared stylesheets. All stash confirmation groups use
+  `DeleteActions`, including referenced fields, duplicate edits and stash deletion.
   This check reads literal attributes and can miss dynamic markup or nested Razor expressions.
 - **Rendered controls.** [Menu tests](../../tests/playwright/workflows/sub-stashes.spec.ts) compare visible
   action typography, spacing, icon size and danger colours with the stash menu. They exercise keyboard navigation

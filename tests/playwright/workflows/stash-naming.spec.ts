@@ -213,7 +213,9 @@ test("narrow sidebars rename by identity and refresh committed labels across vie
   await first.getByRole("button", { name: "New stash" }).click();
   await expect(first.getByText(/Finish or cancel the edit/)).toBeVisible();
   await expect(draft).toHaveValue("bad\nname");
+  await expect(draft).toHaveAttribute("aria-invalid", "true");
   await draft.fill("<Incident {2}>");
+  await expect(first.locator("#stash-rename-error")).toHaveCount(0);
   await draft.press("Enter");
   await expect(
     second.locator(".stash-display-name").filter({ hasText: "<Incident {2}>" }),

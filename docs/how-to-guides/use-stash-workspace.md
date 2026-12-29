@@ -72,6 +72,9 @@ The editor stays in the field's column. Use the check mark to save or the × to 
 ![Editing a captured name beside its value with Save and Cancel](../images/user/inline-field-editing.png)
 
 Press Enter to save, Escape to cancel or Tab to save and move to the next field.
+If saving would duplicate an existing pair, focus moves to **Discard change**.
+Choose it or press Escape to keep both original pairs. Tab reaches **Delete this pair**,
+which permanently removes the pair being edited. This action has no Undo.
 
 Right-click a row or choose **Field actions** (⋮), then **Delete pair**.
 For a shared field choose **Delete everywhere** to remove it from every sub-stash.

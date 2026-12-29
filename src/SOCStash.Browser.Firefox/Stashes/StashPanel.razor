@@ -300,16 +300,11 @@
         <div class="clear-confirmation delete-confirmation" role="group" aria-labelledby="note-warning"
              data-stash-owner="@_warnedStash" @onkeydown="WarningKeyDown">
             <strong id="note-warning" role="alert">
-                @RemovalWarning(warned, referenced)
+                <Icon Name="trash" /><span>@RemovalWarning(warned, referenced)</span>
             </strong>
-            <div class="delete-actions">
-                <button type="button" id="cancel-referenced"
-                        @onclick="CancelWarning">@Label("stashCancel")</button>
-                <button type="button" id="remove-referenced" class="destructive-action" disabled="@_busy"
-                        @onclick="async () => { _removeReferenced = null; await removal(); }">
-                    @Label("noteContinue")
-                </button>
-            </div>
+            <DeleteActions CancelId="cancel-referenced" CancelLabel="@Label("stashCancel")" Cancel="CancelWarning"
+                           Busy="_busy" ActionLabel="@Label("noteContinue")" id="remove-referenced"
+                           Confirm="async () => { _removeReferenced = null; await removal(); }" />
         </div>
     }
     @if (_confirmClear is { } confirmation)
@@ -357,15 +352,9 @@
             {
                 <p id="stash-delete-warning">@Label("stashDeleteDraftWarning")</p>
             }
-            <div class="delete-actions">
-                <button type="button" autofocus aria-disabled="@(_busy ? "true" : null)" @onclick="CancelDelete">
-                    @Label("stashCancel")
-                </button>
-                <button type="button" class="destructive-action" aria-disabled="@(_busy ? "true" : null)"
-                        @onclick="() => ConfirmDeleteAsync(deletion)">
-                    @Label("stashDelete")
-                </button>
-            </div>
+            <DeleteActions CancelLabel="@Label("stashCancel")" Cancel="CancelDelete" AutoFocus="true"
+                           Busy="_busy" KeepFocusWhenBusy="true" ActionLabel="@Label("stashDelete")"
+                           Confirm="() => ConfirmDeleteAsync(deletion)" />
         </dialog>
     }
 </section>
@@ -417,11 +406,12 @@
                   aria-label="@Label("stashName")"
                   aria-invalid="@(rename.Error is null ? null : "true")"
                   aria-describedby="@(rename.Error is null ? null : "stash-rename-error")"
-                  @bind="rename.Text" @bind:event="oninput" @onkeydown="RenameKeyDown"
+                  @bind="rename.Text" @bind:event="oninput" @bind:after="() => { rename.Error = null; }"
+                  @onkeydown="RenameKeyDown"
                   @readonly="_busy"></textarea>
         @if (rename.Error is not null)
         {
-            <span id="stash-rename-error" class="feedback" role="alert">@rename.Error</span>
+            <Notification Inline Alert Id="stash-rename-error" Message="@rename.Error" />
         }
     </div>;
 
@@ -608,13 +598,15 @@
         @if (edit.Key)
         {
             <input id="stash-pair-draft" class="edit-field" aria-label="@Label("editKey")"
-                   @bind="edit.Text" @bind:event="oninput"
+                   aria-invalid="@edit.Invalid" aria-describedby="@edit.Description"
+                   @bind="edit.Text" @bind:event="oninput" @bind:after="edit.ClearError"
                    @onkeydown="EditKeyDown" />
         }
         else
         {
             <textarea id="stash-pair-draft" class="edit-field" aria-label="@Label("editValue")" @bind="edit.Text"
-                      @bind:event="oninput" @onkeydown="EditKeyDown"></textarea>
+                      aria-invalid="@edit.Invalid" aria-describedby="@edit.Description"
+                      @bind:event="oninput" @bind:after="edit.ClearError" @onkeydown="EditKeyDown"></textarea>
         }
         @if (!edit.Duplicate && IsInlineEdit(edit))
         {
@@ -628,24 +620,22 @@
                         @onclick="CancelEditAsync"><Icon Name="x" /></button>
             </div>
         }
-        @if (edit.Error is not null && !edit.Duplicate)
+        @if (edit.Error is not null)
         {
-            <span class="feedback" role="alert">@edit.Error</span>
+            <Notification Inline Alert Id="stash-pair-error" Message="@edit.Error" />
         }
         @if (edit.Duplicate)
         {
-            <div class="delete-confirmation" role="group" aria-label="@Label("editDuplicate")" data-edit-interruption>
-                <strong role="alert"><Icon Name="trash" />@Label("editDuplicate")</strong>
+            <div class="delete-confirmation" role="group" aria-labelledby="stash-pair-duplicate"
+                 aria-describedby="@(edit.Error is null ? null : "stash-pair-error")" data-edit-interruption
+                 @onkeydown='e => !_busy && e.Key == "Escape" ? CancelEditAsync() : Task.CompletedTask'>
+                <strong id="stash-pair-duplicate" role="alert"><Icon Name="trash" />@Label("editDuplicate")</strong>
                 @if (FindStash(edit.StashId) is { } owner && owner.Notes?.Uses(edit.Pair.Seq) == true)
                 {
                     <strong role="alert">@RemovalWarning(owner, edit.Pair)</strong>
                 }
-                <div class="delete-actions">
-                    <button type="button" @onclick="CancelEditAsync">@Label("editDiscard")</button>
-                    <button type="button" class="destructive-action" @onclick="DeleteDuplicateAsync">
-                        @Label("editDelete")
-                    </button>
-                </div>
+                <DeleteActions CancelId="discard-duplicate" CancelLabel="@Label("editDiscard")" Cancel="CancelEditAsync"
+                               Busy="_busy" ActionLabel="@Label("editDelete")" Confirm="DeleteDuplicateAsync" />
             </div>
         }
     </div>;
@@ -674,6 +664,9 @@
             _error = Label("stashFailed");
             return;
         }
+        if (_edit is { Duplicate: true } duplicate && FindStash(duplicate.StashId) is { } owner)
+            _focusTarget = EvidenceList.RowId(owner.Id, duplicate.Pair.Seq, duplicate.Section,
+                owner.Groups(duplicate.Pair.Seq));
         _edit = null;
         await RefreshStashes();
     }
@@ -744,16 +737,18 @@
             else
             {
                 edit.Duplicate = result.Status == "Duplicate";
-                edit.Error = Label(result.Status switch
+                if (edit.Duplicate) _focusTarget = "discard-duplicate";
+                edit.Error = edit.Duplicate ? null : Label(result.Status switch
                 {
                     "InvalidKey" => "editInvalidKey", "EmptyValue" => "editEmptyValue",
-                    "ValueTooLarge" => "editValueTooLarge", "Duplicate" => "editDuplicate", _ => "editConflict"
+                    "ValueTooLarge" => "editValueTooLarge", _ => "editConflict"
                 });
             }
         }
         catch (JSException)
         {
             edit.Error = Label("stashFailed");
+            if (edit.Duplicate) _focusTarget = "discard-duplicate";
         }
         finally
         {
@@ -771,6 +766,15 @@
         public string Text { get; set; } = text;
         public string? Error { get; set; }
         public bool Duplicate { get; set; }
+        public string? Invalid => Duplicate || Error is not null ? "true" : null;
+        public string? Description =>
+            Error is not null ? "stash-pair-error" : Duplicate ? "stash-pair-duplicate" : null;
+
+        public void ClearError()
+        {
+            Error = null;
+            Duplicate = false;
+        }
     }
 
     protected override async Task OnInitializedAsync()
