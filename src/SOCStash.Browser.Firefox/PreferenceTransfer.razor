@@ -16,23 +16,24 @@
         <JsonTransferActions InputId="preferences-file" ImportLabel="@T("prefImport")"
                              ExportLabel="@T("prefExport")" Disabled="_busy" Import="Read" Export="Export" />
     </div>
-    @if (_error is not null)
+    @if (_preview is null && _error is not null)
     {
         <SettingsError Heading="@T("settingsError")" Message="@_error" />
     }
-    <TransferNotice Success="_success" Status="@_status" />
+    <TransferNotice Success="_success" Status="@(_preview is null ? _status : null)" />
     @if (_preview is { } p && _templates is { } templates)
     {
-        <ImportReview @key="templates" Labels="_labels" ApplyLabel="@T("prefApply")" Busy="_busy"
+        <ImportReview InputId="preferences-file"
+                      @key="templates" Labels="_labels" ApplyLabel="@T("prefApply")" Busy="_busy"
                       Ready="@(p.Complete && templates.Ready && _reports?.Ready != false && Accepted(p))"
-                      Cancel="Cancel" Confirm="Confirm">
+                      Cancel="Cancel" Confirm="Confirm" Error="@_error" Status="@_status">
             <section class="transfer-panel">
                 <ReviewHeading Symbol="sun-moon" Title="@T("appearance")" />
                 @Change("prefTheme", Theme(p.Previous), Theme(p.Theme))
                 @if (p.Prompt is { } prompt)
                 {
-                    @Change("bookmarkPrompt", T(p.PreviousPrompt ? "prefActive" : "prefInactive"),
-                        T(prompt ? "prefActive" : "prefInactive"))
+                    @Change("bookmarkPrompt", T(p.PreviousPrompt ? "active" : "prefInactive"),
+                        T(prompt ? "active" : "prefInactive"))
                 }
                 @Change("toastPosition", CornerLabel(p.PreviousCorner), CornerLabel(p.Corner))
             </section>
@@ -288,7 +289,7 @@
         tplCancel tplImported tplFile tplNewer tplLanguageError tplBodyError tplSyntax
         prefTitle prefPrivacy prefSelected prefKeep prefLost prefHosts prefAddedHosts
         prefMinutes prefExpire prefAck prefSites poolDuplicate
-        prefActive prefInactive prefApply prefOn prefOff prefFailed prefInvalid prefNewer prefStale prefDone
+        active prefActive prefInactive prefApply prefOn prefOff prefFailed prefInvalid prefNewer prefStale prefDone
         """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Concat(StatisticsReview.Keys).Concat(ThemeOption.TitleKeys).Concat(ToastCorner.TitleKeys).ToArray();
 }

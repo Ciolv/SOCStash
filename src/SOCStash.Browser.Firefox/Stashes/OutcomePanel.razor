@@ -7,7 +7,7 @@
     <div class="@(Management ? null : "template-heading")">
         <h2 id="analysis-title">@T("outcomeTitle")</h2>
     </div>
-    @if (Error is not null)
+    @if (_review is null && Error is not null)
     {
         <SettingsError Heading="@T("settingsError")" Message="@Error" />
     }
@@ -70,18 +70,13 @@
             }
             else if (_review is { } plan)
             {
-                <ImportReview Labels="Labels" ApplyLabel="@T("tplConfirmImport")" Ready="plan.Ready"
-                              Cancel="Reset" Confirm="() => Import(plan)">
+                <ImportReview InputId="outcome-file"
+                              Labels="Labels" ApplyLabel="@T("tplConfirmImport")" Ready="plan.Ready"
+                              Error="@Error" Cancel="Reset" Confirm="() => Import(plan)">
                     <p>@T("outcomeReview")</p>
                     <TemplateImportReview TItem="OutcomeTemplate" Labels="Labels" Review="plan"
                                           Changed="StateHasChanged" />
                 </ImportReview>
-            }
-            else if (_remove is { } item)
-            {
-                <DeleteConfirmation Prompt="@T("outcomeRemove")" Target="@item.Name" CancelLabel="@T("tplCancel")"
-                                    ActionLabel="@T("tplConfirm")" Busy="Busy" Cancel="Reset"
-                                    Confirm="() => Delete(item)" />
             }
             else
             {
@@ -96,22 +91,24 @@
                 <JsonTransferActions InputId="outcome-file" ImportLabel="@T("tplImport")" ExportLabel="@T("tplExport")"
                                      ExportDisabled="@(_selected.Count == 0)" Import="Read" Export="Export" />
             }
+            @if (_remove is { } item)
+            {
+                <DeleteConfirmation Prompt="@T("outcomeRemove")" Target="@item.Name" CancelLabel="@T("tplCancel")"
+                                    ActionLabel="@T("tplConfirm")" Busy="Busy" Cancel="Reset"
+                                    Error="@Error" Confirm="() => Delete(item)" />
+            }
         </fieldset>
     }
     else if (_insert is { } pending)
     {
-        <div class="template-results">
-            <p><strong>@pending.Template.Name</strong> · @T("outcomeChoose")</p>
-            <div class="workflow-actions">
-                <button type="button" class="template-action primary" @ref="_append" disabled="@Busy"
-                        @onclick="() => Confirm(pending, true)">@T("outcomeAppend")</button>
-                <button type="button" class="template-action" disabled="@Busy"
-                        @onclick="() => Confirm(pending, false)">@T("outcomeOverwrite")</button>
-                <button type="button" class="template-action" disabled="@Busy" @onclick="CancelInsertion">
-                    @T("tplCancel")
-                </button>
-            </div>
-        </div>
+        <DeleteConfirmation id="insert-dialog" Symbol="pencil"
+                            Prompt="@T("outcomeChoose")" Target="@pending.Template.Name"
+                            ActionLabel="@T("outcomeOverwrite")" CancelLabel="@T("tplCancel")" Busy="Busy"
+                            Cancel="CancelInsertion" Error="@Error" Confirm="() => Confirm(pending, false)">
+            <button type="button" disabled="@Busy" @onclick="() => Confirm(pending, true)">
+                @T("outcomeAppend")
+            </button>
+        </DeleteConfirmation>
     }
     else
     {

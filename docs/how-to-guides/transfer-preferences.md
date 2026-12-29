@@ -19,6 +19,9 @@ It excludes stashes, captured pairs, notebook entries, bookmarked URLs, unsaved 
 
 ## Review a merge
 
+All import previews block the rest of the sidebar while you decide. Scroll through the changes.
+Choose **Cancel** or press **Escape** to close the review without importing.
+
 1. Open **Preferences** in the destination profile and use **Import settings** at the bottom.
 2. Check the theme, notification corner, layout, groups, pools, resume rules, retention, sites and templates.
    Muted hosts are combined. Statistics follow the separate replacement rule below.

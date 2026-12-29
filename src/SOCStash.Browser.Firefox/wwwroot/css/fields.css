@@ -138,7 +138,6 @@
   .pair-editor:has(.edit-size) { grid-template-columns: minmax(0, 1fr); }
   .pair-edit-controls { grid-area: 2 / 1; flex-wrap: wrap; }
 }
-.pair-editor .delete-confirmation { margin-block-start: 0.625rem; }
 
 #pair-actions {
   position: fixed;

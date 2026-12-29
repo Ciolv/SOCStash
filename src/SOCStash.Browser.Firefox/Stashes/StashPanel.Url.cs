@@ -11,6 +11,7 @@ namespace SOCStash.Browser.Firefox.Stashes;
 public partial class StashPanel
 {
     private UrlDraft? _urlDraft;
+    private Stash? _clearUrl;
     private bool _urlTabAvailable;
     private int _urlAvailabilityRevision;
 
@@ -191,14 +192,29 @@ public partial class StashPanel
     {
         if (_module is not { } module || _busy) return;
         var observed = await ObserveUrlAsync(module);
-        await ChangeUrlAsync(id, "setStashUrlFromTab", observed);
+        if (FindStash(id) is { } stash && await FinishInterruptionAsync())
+            await ChangeUrlAsync(stash, "setStashUrlFromTab", observed);
     }
 
-    private Task ClearUrlAsync(Guid id) => ChangeUrlAsync(id, "clearStashUrl");
-
-    private async Task ChangeUrlAsync(Guid id, string action, params object?[] parameters)
+    private async Task RequestUrlRemovalAsync(Guid id)
     {
-        if (_module is not { } module || FindStash(id) is not { } stash || !await FinishInterruptionAsync()) return;
+        if (await FinishInterruptionAsync() && FindStash(id) is { CreationUrl: not null } stash)
+            _clearUrl = stash;
+    }
+
+    private void CancelUrlRemoval() => _clearUrl = null;
+
+    private async Task RemoveUrlAsync(Stash reviewed)
+    {
+        if (_busy || _clearUrl != reviewed) return;
+        _clearUrl = null;
+        await ChangeUrlAsync(reviewed, "clearStashUrl");
+    }
+
+    private async Task ChangeUrlAsync(Stash stash, string action, params object?[] parameters)
+    {
+        if (_module is not { } module) return;
+        var id = stash.Id;
         _busy = true;
         _error = null;
         try

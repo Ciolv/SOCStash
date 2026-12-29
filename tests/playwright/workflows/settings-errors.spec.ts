@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { readFile } from "node:fs/promises";
-import { expectTransferNotice, preferences } from "./preferences";
+import { expectModal, expectTransferNotice, preferences } from "./preferences";
 import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
@@ -94,7 +94,8 @@ test("settings review distinguishes unsupported versions and invalid fields", as
     ],
   };
   await review(incoming);
-  const preview = page.getByRole("group", { name: "Review changes" });
+  const preview = page.getByRole("dialog", { name: "Review changes" });
+  await expectModal(preview);
   await expect(preview.locator("h3 .preference-symbol")).toHaveCount(2);
   await expect(preview).toContainText(
     "Groups using Elastic will be imported without these unavailable languages: retired.",

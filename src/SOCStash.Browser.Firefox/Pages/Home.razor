@@ -196,12 +196,14 @@
         </footer>
         @if (_siteReview is { } preview)
         {
-            <ImportReview Labels="_strings" Busy="Busy" ApplyLabel="@Label("tplConfirmImport")"
-                          Confirm="ConfirmSitesAsync" Cancel="CancelSitesAsync">
+            <ImportReview InputId="import-sites"
+                          Labels="_strings" Busy="Busy" ApplyLabel="@Label("tplConfirmImport")"
+                          Confirm="ConfirmSitesAsync" Cancel="CancelSitesAsync"
+                          Error="@FileError" Status="@FileNotice" FeedbackId="site-result">
                 <SiteImportReview Labels="_strings" Counts="preview.Counts" Sites="preview.Sites" />
             </ImportReview>
         }
-        @if (FileError is not null)
+        else if (FileError is not null)
         {
             <SettingsError Id="site-result" Heading="@Label("settingsError")" Message="@FileError" />
         }

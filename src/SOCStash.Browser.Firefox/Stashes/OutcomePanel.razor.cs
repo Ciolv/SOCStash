@@ -27,7 +27,7 @@ public partial class OutcomePanel
     private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
     private string _search = "", _libraryFilter = "";
     private TemplateSearch? _searchField;
-    private ElementReference _create, _nameField, _append, _groupChoice, _dialog;
+    private ElementReference _create, _nameField, _groupChoice, _dialog;
     private bool _focusName, _focusInsertion;
     private string? _focusAfterSave;
     private HashSet<string> _scope = new(StringComparer.Ordinal);
@@ -158,7 +158,6 @@ public partial class OutcomePanel
                 {
                     _focusInsertion = false;
                     if (_insert is null) await _searchField!.FocusAsync();
-                    else await _append.FocusAsync();
                 }
                 return;
             }
@@ -206,6 +205,7 @@ public partial class OutcomePanel
 
     private void Remove(OutcomeTemplate item)
     {
+        Error = null;
         _revision = Saved.Revision;
         _remove = item;
     }

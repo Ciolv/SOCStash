@@ -93,9 +93,14 @@ When every stash expires or you delete the last one, the empty replacement start
 ![The active stash menu gives access to Rename, Pin and deletion actions](../images/user/menu.png)
 
 **Clear all pairs** leaves the investigation intact. **Delete stash** removes the entire investigation.
-Both require confirmation. When clearing a stash with sections, choose whether to keep the sections.
+Both open a dialog that blocks the rest of the sidebar. Check the stash name, field count and any Notes warning.
+Press **Escape** or choose **Cancel** to return without making changes.
+When clearing a stash with sections, choose whether to keep the sections.
 Only grouped clearing offers **Undo**. Deleting a stash is permanent. Deleting the active stash creates
 a fresh empty capture target.
+
+![Clear all pairs asks for confirmation with Cancel focused](../images/user/clear-pairs.png)
+
 Inspect another stash to reveal its [URL](keep-an-investigation-stash.md) and clear actions.
 
 ## Choose a theme

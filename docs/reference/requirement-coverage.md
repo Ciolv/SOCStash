@@ -132,6 +132,13 @@ This verifies rendering and focus, without setting a timing threshold for scroll
 The [retention workflow](../../tests/playwright/workflows/stash-retention.spec.ts) verifies the divider
 between stash summaries after pinning and unpinning under STASH-01 and STASH-08.
 
+[USE-01][use-01] §15 covers blocking destructive confirmations. See the
+[confirmation reference](ui-patterns.md#confirm-removal),
+[clear workflows][removal-workflows], [history tests](../../tests/playwright/workflows/capture-insights.spec.ts),
+[bookmark and Notes choices](../../tests/playwright/workflows/outcomes.spec.ts) and
+[import review tests](../../tests/playwright/workflows/preferences-transfer.spec.ts).
+Confirmations block this sidebar. Ordinary single-pair deletion retains its Undo notification.
+
 ## Captured pair editing
 
 Evidence: [pair editing spec][edit-spec], [archived findings][edit-findings], [edit rules tests][edit-core-tests],

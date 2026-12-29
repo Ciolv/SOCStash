@@ -16,6 +16,8 @@ public partial class StashPanel
     private string? _retentionError;
     private TransferNotice.Result? _retentionSuccess;
     private bool _retentionDirty;
+    private int _idleMinutes = StashCommands.DefaultIdleMinutes;
+    private int? _confirmRetention;
     private readonly StashExpiry _expiry = new();
 
     private string[] RemoveUnavailableStashControls(StashState state)
@@ -29,7 +31,21 @@ public partial class StashPanel
         if (_edit is { } edit && !retained.Contains(edit.StashId)) _edit = null;
         if (_rename is { } rename && !retained.Contains(rename.StashId)) _rename = null;
         if (_urlDraft is { } urlDraft && !retained.Contains(urlDraft.Id)) _urlDraft = null;
-        if (_confirmClear is { } clear && !retained.Contains(clear.Id)) _confirmClear = null;
+        if (_clearUrl is { } url && !retained.Contains(url.Id))
+        {
+            _clearUrl = null;
+            _focusTarget = "stash-new";
+        }
+        if (_confirmClear is { } clear && !retained.Contains(clear.Id))
+        {
+            _confirmClear = null;
+            _focusTarget = "stash-new";
+        }
+        if (_removeReferenced is not null && !retained.Contains(_warnedStash))
+        {
+            _removeReferenced = null;
+            _focusTarget = "stash-new";
+        }
         if (_confirmDelete is { } deletion && !retained.Contains(deletion.Id))
         {
             _confirmDelete = null;
@@ -51,8 +67,9 @@ public partial class StashPanel
 
     private void ReadRetention(int? minutes)
     {
-        if (!_retentionDirty && minutes is { } value)
-            _retentionText = value.ToString(CultureInfo.CurrentCulture);
+        if (minutes is not { } value) return;
+        _idleMinutes = value;
+        if (!_retentionDirty) _retentionText = value.ToString(CultureInfo.CurrentCulture);
     }
 
     private void EditRetention(ChangeEventArgs args)
@@ -65,7 +82,7 @@ public partial class StashPanel
 
     private async Task SaveRetentionAsync()
     {
-        if (_busy || _module is not { } module) return;
+        if (_busy || _module is null) return;
         if (!int.TryParse(_retentionText, NumberStyles.Integer, CultureInfo.CurrentCulture, out var minutes) ||
             !StashCommands.IsValidIdleMinutes(minutes))
         {
@@ -75,9 +92,23 @@ public partial class StashPanel
         }
         if (!await FinishInterruptionAsync()) return;
 
-        _busy = true;
         _retentionError = null;
         _retentionSuccess = null;
+        if (minutes < _idleMinutes) _confirmRetention = minutes;
+        else await ApplyRetentionAsync(minutes);
+    }
+
+    private void CancelRetention()
+    {
+        _confirmRetention = null;
+        _focusTarget = "stash-idle-minutes";
+    }
+
+    private async Task ApplyRetentionAsync(int minutes)
+    {
+        if (_busy || _module is not { } module) return;
+        if (_confirmRetention is not null) CancelRetention();
+        _busy = true;
         try
         {
             await module.InvokeVoidAsync("saveRetention", minutes);

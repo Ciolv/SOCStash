@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { preferences } from "./preferences";
+import { preferences, expectModal } from "./preferences";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
@@ -165,7 +165,18 @@ test("pinning and a shorter setting refresh two 196px views without switching to
   ]);
   await preferences(page, "retention");
   await page.getByLabel("Expire unpinned stashes after (minutes)").fill("1");
-  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await save.press("Enter");
+  const prompt = page.locator("#retention-dialog");
+  await expectModal(prompt);
+  await expect(prompt).toHaveAccessibleName(/^Shorten retention to 1 minute\?/);
+  await page.keyboard.press("Escape");
+  await expect(other.locator(".stash-display-name")).toHaveText([
+    "Keep",
+    "Temporary",
+  ]);
+  await save.press("Enter");
+  await prompt.locator(".destructive-action").click();
   await page.locator("#workspace-back").click();
 
   for (const sidebar of [page, other]) {

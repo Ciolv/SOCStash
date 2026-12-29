@@ -76,7 +76,8 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Common `EvidenceList`, `EvidenceDialog` and `EvidenceContext` share section controls and labels.
   `EvidenceDialog` handles naming and hosts `FieldDetails` for current memberships and original sources.
   `FieldSummary` identifies the field above `EvidenceChoices` and in `FieldDetails`.
-  `DeleteActions` shares the Cancel and destructive buttons across inline and modal confirmations.
+  Common `ConfirmationDialog` hosts `DeleteConfirmation` and `ImportReview`. Firefox `scripts/confirmation.ts`
+  opens native modals and handles dismissal. `DeleteActions` shares the Cancel and destructive buttons.
   See `EvidenceDialogTests.cs`, `evidence-dialogs.spec.ts`
   and the [guide](../how-to-guides/organize-captured-fields.md).
   Firefox `Stashes/StashPanel.Sections.cs` routes actions and `scripts/stashes/evidence.ts` handles dragging.

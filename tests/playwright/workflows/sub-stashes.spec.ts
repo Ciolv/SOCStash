@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv
 // SPDX-License-Identifier: EUPL-1.2
 
+import { expectModal } from "./preferences";
 import { expect, test } from "@playwright/test";
 import {
   observeClipboard,
@@ -82,6 +83,21 @@ test("organize a shared field with keyboard, drag, unlink and Undo", async ({
   await expect(vpn.locator(".stash-value")).toHaveText("corrected");
   await page.locator(".stash-header .stash-menu-toggle").click();
   await page.locator(".stash-header [id^=clear-]").click();
+  const clear = page.locator("#clear-dialog");
+  await expectModal(clear);
+  await expect(clear).not.toContainText("cannot be undone");
+  await button("Clear fields and keep sub-stashes").click();
+  await expect(page.locator(".stash-key")).toHaveCount(0);
+  await expect(page.locator(".sub-section")).toHaveCount(2);
+  await page
+    .locator(".toast")
+    .filter({ hasText: "Cleared" })
+    .getByText("Undo")
+    .click();
+  await expect(vpn.locator(".stash-value")).toHaveText("corrected");
+  await page.locator(".stash-header .stash-menu-toggle").click();
+  await page.locator(".stash-header [id^=clear-]").click();
+  await expectModal(clear);
   await button("Clear fields and sub-stashes").click();
   await expect(page.locator(".sub-section")).toHaveCount(0);
   await expect(page.locator(".stash-key")).toHaveCount(0);

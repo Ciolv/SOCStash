@@ -44,7 +44,7 @@
         <div class="template-settings">
             <h2>@L("tplTitle")</h2>
             <TransferNotice Id="template-result" Success="_settingsSuccess" />
-            @if (!string.IsNullOrEmpty(_settingsError))
+            @if (_review is null && !string.IsNullOrEmpty(_settingsError))
             {
                 <SettingsError Heading="@L("settingsError")" Message="@_settingsError" />
             }
@@ -154,10 +154,11 @@
                                         Target="@($"{_removeLanguage} {names}".Trim())"
                                         CancelLabel="@L("tplCancel")" Cancel="Cancel"
                                         ActionLabel="@L(_removeLanguage is null ? "tplConfirm" : "tplDeleteOnly")"
-                                        Confirm="() => DeleteAsync(false)">
+                                        Busy="_busy" Error="@_settingsError" Confirm="() => DeleteAsync(false)">
                         @if (_removeLanguage is not null)
                         {
-                            <button type="button" class="destructive-action" @onclick="() => DeleteAsync(true)">
+                            <button type="button" class="destructive-action" disabled="@_busy"
+                                    @onclick="() => DeleteAsync(true)">
                                 @L("tplExportDelete")
                             </button>
                         }
@@ -173,8 +174,9 @@
                 <TransferNotice Success="_transferSuccess" />
                 @if (_review is { } review)
                 {
-                    <ImportReview @key="review" Labels="_strings" Busy="_busy" Ready="review.Ready"
-                                  ApplyLabel="@L("tplConfirmImport")"
+                    <ImportReview InputId="query-file"
+                                  @key="review" Labels="_strings" Busy="_busy" Ready="review.Ready"
+                                  Error="@_settingsError" ApplyLabel="@L("tplConfirmImport")"
                                   Confirm="() => MergeAsync(review)" Cancel="Cancel">
                         <TemplateImportReview TItem="QueryTemplate" Labels="_strings"
                                               Review="review" Changed="StateHasChanged" />

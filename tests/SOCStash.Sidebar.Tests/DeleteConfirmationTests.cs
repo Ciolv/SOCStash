@@ -47,14 +47,15 @@ public sealed class DeleteConfirmationTests : BunitContext
             .Add(p => p.Cancel, () => { cancelled++; })
             .Add(p => p.Confirm, () => { confirmed++; }));
 
-        var group = view.Find("[role=group]");
+        var group = view.Find("dialog.confirmation-dialog");
         Assert.Equal("Delete stash?", view.Find("#" + group.GetAttribute("aria-labelledby")).TextContent.Trim());
         Assert.Equal("Case 42", view.Find("#" + group.GetAttribute("aria-describedby")).TextContent.Trim());
         var buttons = view.FindAll("button");
         Assert.Equal(["Cancel", "Delete stash"], buttons.Select(button => button.TextContent.Trim()));
-        Assert.All(buttons, button => Assert.Equal(busy, button.HasAttribute("disabled")));
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(buttons[0]);
-        buttons[1].KeyDown("Escape");
+        Assert.All(buttons, button => Assert.Equal(busy, button.HasAttribute("aria-disabled")));
+        Assert.True(buttons[0].HasAttribute("autofocus"));
+        Assert.True(buttons[0].HasAttribute("data-dismiss"));
+        buttons[0].Click();
         Assert.Equal(busy ? 0 : 1, cancelled);
         Assert.Equal(0, confirmed);
     }

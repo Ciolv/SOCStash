@@ -1,23 +1,42 @@
 @* SPDX-FileCopyrightText: 2026 Ciolv
    SPDX-License-Identifier: EUPL-1.2 *@
 
-<div class="review-container">
-    <fieldset class="import-review" disabled="@Busy">
-        <legend>@Labels["prefReview"]</legend>
-        @ChildContent
-        <div class="file-actions">
-            <button type="button" @onclick="Cancel">@Labels["tplCancel"]</button>
-            <button type="button" class="primary" disabled="@(!Ready)" @onclick="Confirm">@ApplyLabel</button>
-        </div>
-    </fieldset>
-</div>
+<ConfirmationDialog Class="import-confirmation" LabelledBy="@_heading" Busy="Busy"
+                    data-return-focus="@InputId">
+    <div class="review-container">
+        <fieldset class="import-review" disabled="@Busy">
+            <legend id="@_heading">@Labels["prefReview"]</legend>
+            <div class="review-body" tabindex="0" role="region" aria-labelledby="@_heading">
+                @ChildContent
+            </div>
+            @if (Error is not null)
+            {
+                <SettingsError Id="@FeedbackId" Heading="@Labels["settingsError"]" Message="@Error" />
+            }
+            else if (Status is not null)
+            {
+                <TransferNotice Id="@FeedbackId" Status="@Status" />
+            }
+            <div class="file-actions">
+                <button type="button" autofocus data-dismiss @onclick="Cancel">@Labels["tplCancel"]</button>
+                <button type="button" class="primary" disabled="@(!Ready)" @onclick="Confirm">@ApplyLabel</button>
+            </div>
+        </fieldset>
+    </div>
+</ConfirmationDialog>
 
 @code {
+    private readonly string _heading = $"import-title-{Guid.NewGuid():N}";
+
     [Parameter, EditorRequired] public Dictionary<string, string> Labels { get; set; } = [];
+    [Parameter, EditorRequired] public string InputId { get; set; } = "";
     [Parameter, EditorRequired] public string ApplyLabel { get; set; } = "";
     [Parameter, EditorRequired] public EventCallback Cancel { get; set; }
     [Parameter, EditorRequired] public EventCallback Confirm { get; set; }
     [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public string? FeedbackId { get; set; }
     [Parameter] public bool Ready { get; set; } = true;
     [Parameter] public bool Busy { get; set; }
 }

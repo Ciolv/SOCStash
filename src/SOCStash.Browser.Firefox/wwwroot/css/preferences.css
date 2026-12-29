@@ -273,11 +273,18 @@
 }
 .transfer-panel p { margin: 0; color: var(--quiet); font-size: 0.8125rem; }
 .transfer-panel > .file-actions { padding-block-start: 0.625rem; }
+dialog.import-confirmation { inline-size: min(42rem, 100% - 1rem); }
+.review-body {
+  max-block-size: 56dvh;
+  overflow: auto;
+  padding: 0.25rem;
+  margin-block-start: 0.5rem;
+}
 .review-container .settings-error { color: var(--danger); }
 .review-container .import-review {
   display: block;
   background: transparent;
-  margin: 1.25rem 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
   min-inline-size: 0;

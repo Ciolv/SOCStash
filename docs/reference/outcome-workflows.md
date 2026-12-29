@@ -23,8 +23,8 @@ These requirements cover workflow items 31–34. They extend the notebook, TPL-0
 3. Above Notes, search eligible templates by name and select one to copy its Markdown.
    Keep creation, editing and transfer in Preferences. A resolved report copies directly.
    Keep the source unchanged. On clipboard failure provide a selectable manual copy.
-4. **Insert to notes** inserts into the active notebook. When notes are nonempty, offer append with a blank line,
-   overwrite and cancel. A changed stash or notebook invalidates a pending choice. Preserve existing notebook
+4. **Insert to notes** inserts into the active notebook. When notes are nonempty, offer a modal with append,
+   overwrite and cancel. Append after a blank line. A changed stash or notebook cancels the choice. Keep notebook
    references when appending or expanding notes. Expand `{{notes}}` once and never parse substituted values again.
 5. The template syntax follows the query placeholder delimiters and escape convention. Resolve exact keys without
    query-language escaping. A trailing `#N` selects the one-based occurrence of this key in display order.
@@ -82,6 +82,7 @@ Review protects existing sources and keeps restricted reports scoped across prof
    or entered manually. Keep the entered URL after trimming outer whitespace. Reject credentials, embedded whitespace,
    control characters, unsafe schemes and exact duplicates. Match case and retain the query and fragment.
 2. Display the name when present, otherwise the URL. Support rename, clearing a name, move up, move down and removal.
+   Confirm removal in a modal before writing the updated list.
    Opening always creates a new tab in the current window. Saving or opening a link does not grant site permissions.
 3. Save the list through the stash transaction after checking the previous list and stash identity.
    Switching stashes abandons uncommitted bookmark entries.

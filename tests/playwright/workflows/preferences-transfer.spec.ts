@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "./coverage-fixture";
-import { expectFileActions, expectTransferNotice } from "./preferences";
+import {
+  expectModal,
+  expectFileActions,
+  expectTransferNotice,
+} from "./preferences";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 import { readFile } from "node:fs/promises";
@@ -192,10 +196,19 @@ test("review, cancel, reject stale changes and publish complete settings togethe
   await review(file);
   await expect(apply).toBeEnabled();
   await expect(panel).toContainText("Operations (siem.example.org)");
-  const preview = panel.getByRole("group", { name: "Review changes" });
+  const preview = panel.getByRole("dialog", { name: "Review changes" });
+  const cancel = preview.getByRole("button", { name: "Cancel" });
+  await expectModal(preview);
+  await page.locator("#application-menu").focus();
+  await expect(cancel).toBeFocused();
   await expect(preview.locator("h3 .preference-symbol")).toHaveCount(8);
   await expect(preview.locator(".review-change")).toHaveCount(3);
   await expect(preview).toContainText("Top right");
+  const bookmark = preview.locator(".review-line").filter({
+    hasText: "Ask for a name when bookmarking",
+  });
+  await expect(bookmark).toContainText("Active");
+  await expect(bookmark).toContainText("Inactive");
   await expect(preview.getByText("Inactive", { exact: true })).toBeVisible();
   for (const width of [196, 574, 940]) {
     await page.setViewportSize({ width, height: 700 });
@@ -204,7 +217,9 @@ test("review, cancel, reject stale changes and publish complete settings togethe
     ).toBe(true);
   }
   await page.setViewportSize({ width: 196, height: 700 });
-  await panel.getByText("Cancel").click();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  await expect(panel.locator("#preferences-file")).toBeFocused();
   expect(await download()).toEqual(empty);
   const second = await context.newPage();
   await openStashSidebar(second);
@@ -214,8 +229,8 @@ test("review, cancel, reject stale changes and publish complete settings togethe
     sessionStorage.fail = "yes";
   });
   await apply.click();
-  await expect(panel.getByRole("alert")).toContainText("Could not transfer");
-  expect(await download()).toEqual(empty);
+  await expect(preview.getByRole("alert")).toContainText("Could not transfer");
+  expect(await page.evaluate(() => localStorage.getItem("saved"))).toBeNull();
   await page.evaluate(() => {
     delete sessionStorage.fail;
     localStorage.saved = JSON.stringify({
@@ -224,7 +239,7 @@ test("review, cancel, reject stale changes and publish complete settings togethe
     });
   });
   await apply.click();
-  await expect(panel).toContainText("Review again");
+  await expect(preview).toContainText("Review again");
   await apply.click();
   await expectTransferNotice(panel, "Saved Dark");
   await expect(second.locator("main")).toHaveAttribute("data-theme", "dark");

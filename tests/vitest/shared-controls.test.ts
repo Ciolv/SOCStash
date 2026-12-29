@@ -23,6 +23,7 @@ test.each([
   ["evidence-options", "EvidenceChoices"],
   ["field-summary", "FieldSummary"],
   ["delete-actions", "DeleteActions"],
+  ["confirmation-dialog", "ConfirmationDialog"],
 ])("%s belongs to %s", (token, component) => {
   const owners = markup.filter(({ text }) => {
     const matches = Array.from(

@@ -13,7 +13,8 @@ You can still delete or clear them. **Unpin** starts a fresh idle period.
 
 In **Application menu → Preferences → Stash retention**, enter a whole number from 1 to 1440 minutes
 and choose **Save**. Pin important stashes first. Shortening the period can **permanently delete**
-idle stashes and their pairs across this profile.
+idle stashes and their pairs across this profile. Confirm the shorter period in the dialog,
+or press **Escape** to keep the current duration. Automatic expiry continues without a prompt.
 
 ![Stash retention shows the default of 180 minutes and the Save button](../images/user/retention.png)
 
@@ -49,6 +50,6 @@ to choose another investigation.
 - Open the stash menu and choose **Set from current tab** on an enabled site.
 - Alternatively, choose **Edit URL**, enter an HTTP or HTTPS address and press Enter. SOCStash strips credentials.
 - Press Enter on the saved address to open a new tab. **Copy URL** includes any sensitive query parameters.
-- Choose **Remove URL** to clear the address. Later captures leave it blank.
+- Choose **Remove URL** and confirm to clear the address. Later captures leave it blank.
 
 See [Resume an investigation](resume-an-investigation.md) to return to a saved record.

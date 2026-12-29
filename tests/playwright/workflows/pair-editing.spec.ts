@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { expectModal } from "./preferences";
 import { expect, test } from "@playwright/test";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
@@ -103,21 +104,8 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
   await key.fill("duplicate");
   await key.press("Enter");
   const warning = page.locator(".pair-editor .delete-confirmation");
-  await expect(warning).toBeVisible();
-  const focusEdge = await key.evaluate((input) => {
-    const style = getComputedStyle(input);
-    return (
-      input.getBoundingClientRect().bottom +
-      parseFloat(style.outlineOffset) +
-      parseFloat(style.outlineWidth)
-    );
-  });
-  expect(
-    await warning.evaluate((item) => item.getBoundingClientRect().top),
-  ).toBeGreaterThan(focusEdge);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(196);
+  await expectModal(warning, "Discard change");
+  await expect(warning).toBeInViewport({ ratio: 1 });
   const discard = warning.getByRole("button", { name: "Discard change" });
   await expect(discard).toBeFocused();
   await page.keyboard.press("Tab");
@@ -125,7 +113,7 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
     warning.getByRole("button", { name: "Delete this pair" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#stash-pair-error")).toContainText(
+  await expect(warning.locator("#stash-pair-error")).toContainText(
     "Could not confirm",
   );
   await expect(warning).toHaveAccessibleName(messages.editDuplicate.message);

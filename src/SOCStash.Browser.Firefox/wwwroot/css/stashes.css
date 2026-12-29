@@ -68,7 +68,6 @@
   overflow: auto;
 }
 :is(.action-menu, .evidence-options, .note-values) button { inline-size: 100%; overflow-wrap: anywhere; }
-.clear-confirmation { margin-block: 0.75rem; }
 .rename-stash-editor .feedback { display: block; }
 .action-menu button[hidden] { display: none; }
 .action-menu small { display: block; color: var(--quiet); padding-inline: 0.5rem; }
@@ -159,7 +158,6 @@
 .fields-heading > button, .fields-heading h2 span { font-size: 0.78rem; color: var(--quiet); font-weight: 450; }
 .fields-heading h2 { font-size: 0.875rem; }
 .stash-empty { padding-block: 1rem; color: var(--quiet); text-align: center; }
-.stash-delete-confirmation::backdrop { background: rgb(0 0 0 / 40%); }
 .stash-panel .language-settings { min-inline-size: 0; margin: 0; text-align: end; }
 .stash-panel #stash-language {
   inline-size: auto;

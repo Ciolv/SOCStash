@@ -1,0 +1,17 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+<dialog class="confirmation-dialog @Class" aria-labelledby="@LabelledBy" aria-describedby="@DescribedBy"
+        aria-busy="@(Busy ? "true" : null)" @attributes="Attributes" @onkeydown:stopPropagation>
+    @ChildContent
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public string LabelledBy { get; set; } = "";
+    [Parameter] public string? DescribedBy { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

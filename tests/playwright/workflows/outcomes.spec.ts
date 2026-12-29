@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { expectModal } from "./preferences";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "./coverage-fixture";
 import { observeClipboard, sidebarFixture } from "./sidebar-fixture";
@@ -154,6 +155,16 @@ test("bookmark and report workflows persist in the active stash without enabling
     windowId: 1,
   });
   expect((await read()).bookmarks[0].name).toBe("Analyst report");
+  const remove = links.getByRole("button", {
+    name: "Remove bookmark Analyst report",
+  });
+  await remove.click();
+  const bookmark = page.locator("#bookmark-delete-dialog");
+  await expectModal(bookmark);
+  await expect(bookmark).toContainText("Analyst report");
+  await page.keyboard.press("Escape");
+  await expect(remove).toBeFocused();
+  expect((await read()).bookmarks[0].name).toBe("Analyst report");
   const reports = page.locator(".outcome-panel");
   await expect(reports.getByRole("heading")).toHaveText("Analysis templates");
   await expect(reports.getByText("New template")).toHaveCount(0);
@@ -237,7 +248,7 @@ test("bookmark and report workflows persist in the active stash without enabling
 
   const insert = reports.getByText("Insert to notes");
   await insert.click();
-  await expect(reports.getByText("Append")).toBeFocused();
+  await expectModal(reports.locator("#insert-dialog"));
   await expect(reports.getByText("Cancel")).not.toHaveCSS(
     "border-top-color",
     "rgba(0, 0, 0, 0)",
@@ -253,11 +264,19 @@ test("bookmark and report workflows persist in the active stash without enabling
       "Reviewed\n\n## {{user.name#1}} · {{timestamp#2}}\nReviewed\n{{bookmarks}}",
     );
   await insert.click();
+  await expectModal(reports.locator("#insert-dialog"));
   await reports.getByText("Overwrite").click();
   await expect.poll(async () => (await read()).notes?.source).toMatch(/^## /);
   await page.locator("#application-menu").click();
   await page.locator("#manage-outcomes").click();
   await expect(page.locator("main")).toHaveAttribute("data-view", "outcomes");
+  const deleteReport = reports.locator(".template-entry button.danger");
+  await deleteReport.click();
+  const reportDeletion = reports.locator(".delete-confirmation");
+  await expectModal(reportDeletion);
+  await expect(reportDeletion).toContainText("Incident summary");
+  await page.keyboard.press("Escape");
+  await expect(deleteReport).toBeFocused();
   await reports.getByRole("checkbox", { name: /Incident summary/ }).check();
   const download = page.waitForEvent("download");
   await reports.getByText("Export templates").click();
@@ -281,7 +300,9 @@ test("bookmark and report workflows persist in the active stash without enabling
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(file)),
   });
-  const confirm = reports.getByText("Confirm import");
+  const review = reports.getByRole("dialog", { name: "Review changes" });
+  await expectModal(review);
+  const confirm = review.getByText("Confirm import");
   await expect(confirm).toBeDisabled();
   await reports.getByLabel("Resolve conflict").selectOption("Rename");
   await reports.getByLabel("Template name").fill("Follow-up");
@@ -320,6 +341,9 @@ test("bookmark and report workflows persist in the active stash without enabling
   ).toBeVisible();
   await page.locator("#workspace-back").click();
   await search.fill("");
+  await remove.click();
+  await bookmark.locator(".destructive-action").click();
+  await expect(links.locator("li")).toHaveCount(1);
   expect(await reports.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );

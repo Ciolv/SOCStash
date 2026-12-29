@@ -627,7 +627,7 @@ correcting a dozen fields bearable without leaving the keyboard.
    in the same stash, Undo MUST replace the duplicate with the original, except for intentional splits.
    Each toast MUST undo only its own deletion, except for that replacement. A later deletion MUST NOT
    displace or expire an earlier toast's undo.
-4. **Clear all.** Clearing MUST require an explicit confirmation naming the stash and the pair count
+4. **Clear all.** Clearing MUST require modal confirmation naming the stash and the pair count
    ("Clear N pairs from \<stash>?") with a destructively styled confirm action. If sections exist,
    offer to keep or remove their structure and provide Undo while the evidence revision still matches.
    Without sections, clearing MUST NOT be undoable and MUST NOT produce a toast.
@@ -1595,6 +1595,10 @@ is the only thing that edits - keeps the common gesture instant.
     reflow-attack, focus or otherwise write to the host page. Layout changes the browser itself causes
     by resizing the viewport are outside the extension's control and MUST NOT be compensated for by
     scripting.
+15. **Destructive confirmations.** Block other actions in this sidebar while the analyst decides.
+    Require a labelled modal for permanent removals, shorter retention, replacing Notes and import reviews.
+    Use the same interaction for all clear variants and referenced field warnings. Start on a safe choice.
+    Escape MUST cancel an idle prompt without changing stored data. Keep the existing Undo rules.
 
 **Rationale:** A sidebar view keeps the working set beside the page being triaged, and keeping it a
 pure view means it never needs host access - which is what lets the whole extension stay inert on

@@ -13,15 +13,16 @@
                              ImportLabel="@Label("statisticsImport")" ExportLabel="@Label("statisticsExport")"
                              Disabled="_busy" Import="Read" Export="Export" />
     </div>
-    @if (_error is not null)
+    @if (_review is null && _error is not null)
     {
         <SettingsError Heading="@Label("settingsError")" Message="@_error" />
     }
-    <TransferNotice Success="_success" Status="@_status" />
+    <TransferNotice Success="_success" Status="@(_review is null ? _status : null)" />
     @if (_review is { } review)
     {
-        <ImportReview Labels="_labels" ApplyLabel="@Label("statisticsApply")" Busy="_busy"
-                      Ready="_accepted" Cancel="Cancel" Confirm="Confirm">
+        <ImportReview InputId="statistics-file"
+                      Labels="_labels" ApplyLabel="@Label("statisticsApply")" Busy="_busy"
+                      Ready="_accepted" Cancel="Cancel" Confirm="Confirm" Error="@_error" Status="@_status">
             <StatisticsReview Labels="_labels" Saved="review.Current.Insights.Counts.Length"
                               Incoming="review.Rows.Length" @bind-Accepted="_accepted" />
         </ImportReview>

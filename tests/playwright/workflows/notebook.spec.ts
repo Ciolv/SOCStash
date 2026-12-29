@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { expectModal } from "./preferences";
 import { controlOffset, expectBesideCaret } from "./completion";
 import { expect, test } from "@playwright/test";
 import { observeClipboard, sidebarFixture } from "./sidebar-fixture";
@@ -97,6 +98,7 @@ test("notebook binds picker, typed values and undo to original sequences across 
   await expect(page.locator("#note-warning")).toHaveText(
     "Your notes refer to field host.name #1. Removing it breaks those references.",
   );
+  await expectModal(page.locator("#reference-dialog"));
   await page.locator("#cancel-referenced").click();
   await expect(rows).toHaveCount(2);
   await rows.first().press("Delete");
@@ -117,7 +119,8 @@ test("notebook binds picker, typed values and undo to original sequences across 
   await page.locator(".stash-header .stash-menu-toggle").click();
   await page.locator(".stash-clear").press("Enter");
   const confirm = page.locator(".clear-confirmation");
-  await expect(confirm.getByRole("alert")).toHaveText(
+  await expectModal(confirm);
+  await expect(confirm).toHaveAccessibleDescription(
     "The notes refer to captured fields. Clearing all fields breaks those references.",
   );
   await confirm.getByRole("button", { name: "Clear all pairs" }).click();
@@ -298,7 +301,7 @@ test("Notes warns about the inspected stash and wraps the literal field name", a
   const row = page.locator(".stash-row .stash-pairs li").first();
   await row.press("Delete");
   const warning = page.locator("#note-warning");
-  await expect(page.locator("#cancel-referenced")).toBeFocused();
+  await expectModal(page.locator("#reference-dialog"));
   await expect(warning.locator("svg.symbolic")).toBeVisible();
   await expect(warning).toHaveText(
     `The notes in Stash 1 refer to field ${key} #1. Removing it breaks those references.`,
@@ -463,4 +466,34 @@ test("failed Notes writes keep a visible retry beside the draft", async ({
   await expect(notes.getByRole("status")).toHaveText("Saved");
   await expect(retry).toHaveCount(0);
   await expect(notes.locator("#notebook")).toHaveValue("Unsaved observation");
+});
+
+test("undo asks before replacing a recaptured field referenced by Notes", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const { state } = await fixture.capture("host.name");
+  const page = await fixture.open();
+  await page.locator(".stash-pairs li").press("Delete");
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await undo.focus();
+  await fixture.capture("host.name");
+  const source = "{{host.name#1}}";
+  await fixture.send({
+    type: "stash-note",
+    id: state.activeId,
+    noteVersion: 0,
+    notes: {
+      source,
+      references: [{ start: 0, length: source.length, seq: 2 }],
+    },
+  });
+  await expect(page.getByLabel("Markdown notes")).toHaveValue(source);
+  await undo.press("Enter");
+  const warning = page.locator("#reference-dialog");
+  await expectModal(warning);
+  await page.keyboard.press("Escape");
+  await expect(warning).toBeHidden();
+  const after = await fixture.send({ type: "stash-read" });
+  expect(after.state.stashes[0].pairs[0].seq).toBe(2);
 });

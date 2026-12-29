@@ -4,7 +4,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { sidebarFixture } from "./sidebar-fixture";
-import { expectFileActions, preferences } from "./preferences";
+import { expectModal, expectFileActions, preferences } from "./preferences";
 
 test("statistics transfer replaces all groups only after a current review", async ({
   context,
@@ -68,6 +68,8 @@ test("statistics transfer replaces all groups only after a current review", asyn
   const apply = panel.getByText("Apply statistics");
   const consent = panel.getByRole("checkbox");
   await review({ ...file, counts: [] });
+  const dialog = panel.getByRole("dialog", { name: "Review changes" });
+  await expectModal(dialog);
   await expect(apply).toBeDisabled();
   await expect(panel).toContainText("clears all saved statistics");
   await panel.getByText("Cancel").press("Enter");
@@ -82,7 +84,7 @@ test("statistics transfer replaces all groups only after a current review", asyn
   await consent.press("Space");
   await capture("client.ip");
   await apply.press("Enter");
-  await expect(panel).toContainText("Review again");
+  await expect(dialog).toContainText("Review again");
   await expect(panel).toContainText("Saved daily rows · 3");
   await expect(apply).toBeDisabled();
   await consent.check();

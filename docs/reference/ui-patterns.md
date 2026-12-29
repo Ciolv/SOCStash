@@ -75,8 +75,13 @@ Keep the primary action and Cancel reachable when labels wrap. See [section work
 
 ## Confirm removal
 
-Use [DeleteConfirmation][confirm] for an inline prompt with a target. Use [DeleteActions][delete] when
-[EvidenceDialog][dialog] or the [stash panel][stash] already supplies the context.
+Use [DeleteConfirmation][confirm] for a destructive prompt with a target. Follow the [stash panel][stash]
+and use a native modal for permanent removals, shorter retention, overwriting Notes and both clear paths.
+Reuse [ConfirmationDialog](../../src/SOCStash.Browser.Common/ConfirmationDialog.razor) for custom content.
+Mark a custom Cancel button with `autofocus` and `data-dismiss` so Escape follows the same cancellation path.
+Use `data-return-focus` on the dialog with a stable element ID when rendering replaces the original trigger.
+[EvidenceDialog][dialog] also uses [DeleteActions][delete] for section removal.
+Keep ordinary single-field deletion immediate with Undo unless a reference warning is required.
 Identify the target and affected counts. Focus Cancel first. Insert a safe alternative such as moving fields
 to the parent through `ChildContent`. Reserve the filled destructive style for the final destructive action.
 
@@ -85,7 +90,9 @@ This sets `aria-disabled` and suppresses both callbacks until the operation comp
 For duplicate edits, focus **Discard change** first and let Escape discard the edit.
 See [keyboard editing](../../tests/playwright/workflows/pair-editing.spec.ts).
 
-Stack buttons at narrow widths and test Escape and initial focus. Preserve immediate [Undo](#undo-a-deletion)
+Check that background controls cannot receive focus. Escape cancels an idle prompt.
+Restore focus to the trigger or a logical replacement. Stack buttons at narrow widths.
+Preserve immediate [Undo](#undo-a-deletion)
 where CAP-07 calls for it. See [dialog tests][dialog-test] and [removal tests][removal].
 
 ![Cancel has focus above Move fields to parent and a filled Delete fields button](../images/user/delete-sub-stash.png)
@@ -147,7 +154,9 @@ action as template recovery. Keep resolved text out of storage. See [notebook te
 
 ## Review an import
 
-Use [JsonTransferActions][transfer] for Import then Export. [GroupSettings][groups] and
+Use [JsonTransferActions][transfer] for Import then Export. Present the preview once in
+[ImportReview](../../src/SOCStash.Browser.Common/ImportReview.razor). Pass the file input ID for focus
+restoration and show errors and stale review messages inside the modal. [GroupSettings][groups] and
 [PreferenceTransfer][prefs] share [GroupImportReview][review]. Show registered language names,
 keep warnings with the affected group and leave conflicts undecided. Allow explanations to wrap independently
 of disabled controls. Keep Cancel and Apply reachable by keyboard with long review lists.
