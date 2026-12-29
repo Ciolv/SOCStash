@@ -36,6 +36,9 @@
         public string[] Hosts { get; set; } = [];
     }
 
+    private static readonly string[] TextKeys = ["resumeHeading", "resumeEnabled", "resumeMinutes", "resumeRestore",
+        "resumeSave", "resumeSaved", "resumeFailed"];
+
     private IJSObjectReference? _module;
     private IJSObjectReference? _observer;
     private DotNetObjectReference<ResumeSettings>? _reference;
@@ -51,9 +54,7 @@
         try
         {
             _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/stashes/resume.js");
-            string[] keys = ["resumeHeading", "resumeEnabled", "resumeMinutes", "resumeRestore",
-                "resumeSave", "resumeSaved", "resumeFailed"];
-            _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)keys);
+            _strings = await _module.InvokeAsync<Dictionary<string, string>>("translate", (object)TextKeys);
             _reference = DotNetObjectReference.Create(this);
             _observer = await _module.InvokeAsync<IJSObjectReference?>("observeResumeSettings", _reference);
             await RefreshResume();
