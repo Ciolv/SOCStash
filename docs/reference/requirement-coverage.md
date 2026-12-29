@@ -119,10 +119,10 @@ The [language workflow](../../tests/playwright/workflows/languages.spec.ts) chec
 The [site](../../tests/playwright/workflows/sidebar.spec.ts) and
 [template](../../tests/playwright/workflows/templates.spec.ts) workflows check management and transfer controls.
 
-The [Firefox interface audit](ui-audit.md) extends [USE-01][use-01] and
-[PREF-01](requirements.md#pref-01-import-and-export-all-preferences)
-evidence to narrow menus, keyboard focus, contextual feedback, import choices and long field previews.
-Firefox workflow tests cover these interactions alongside the visual comparisons.
+The [section menu](../../tests/playwright/workflows/sub-stashes.spec.ts) and
+[confirmation](../../tests/playwright/workflows/evidence-dialogs.spec.ts) workflows check [USE-01][use-01]
+menu styling, keyboard focus and visible deletion choices at narrow widths.
+See [UI patterns](ui-patterns.md) for reference callers and examples.
 
 The [large stash workflow](../../tests/playwright/workflows/large-stash.spec.ts) checks
 [USE-01][use-01] §9–11 with 1,000 pairs at 196 px. Firefox skips distant row content and
