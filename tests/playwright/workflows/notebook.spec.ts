@@ -298,6 +298,8 @@ test("Notes warns about the inspected stash and wraps the literal field name", a
   const row = page.locator(".stash-row .stash-pairs li").first();
   await row.press("Delete");
   const warning = page.locator("#note-warning");
+  await expect(page.locator("#cancel-referenced")).toBeFocused();
+  await expect(warning.locator("svg.symbolic")).toBeVisible();
   await expect(warning).toHaveText(
     `The notes in Stash 1 refer to field ${key} #1. Removing it breaks those references.`,
   );

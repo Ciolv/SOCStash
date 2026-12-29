@@ -169,6 +169,14 @@
     public sealed record Row(CapturedPair Pair, Guid? Section);
     public sealed record Selection(string Action, SubStash? Section);
 
+    public static string RowId(Guid owner, int seq) => $"pair-{owner}-{seq}";
+
+    public static string RowId(Guid owner, int seq, Guid? section, SubStash[] memberships)
+    {
+        var id = RowId(owner, seq);
+        return memberships.Length > 1 && memberships[0].Id != section ? $"{id}-{section}" : id;
+    }
+
     private Task Send(string action, SubStash? section = null) => Select.InvokeAsync(new(action, section));
 
     private RenderFragment Action(string action, string icon, string label, SubStash? section = null) =>
@@ -188,8 +196,7 @@
                 {
                     var memberships = Owner.Groups(pair.Seq);
                     var shared = memberships.Length > 1;
-                    var id = $"pair-{Owner.Id}-{pair.Seq}";
-                    if (shared && memberships[0].Id != section?.Id) id += $"-{section?.Id}";
+                    var id = RowId(Owner.Id, pair.Seq, section?.Id, memberships);
                     <li @key="pair.Seq" tabindex="0" id="@id" value="@pair.Position"
                         data-copy-stash="@Owner.Id" data-copy-sequence="@pair.Seq" data-section="@section?.Id"
                         data-shared="@shared" data-link="@(sections.Length > memberships.Length)"

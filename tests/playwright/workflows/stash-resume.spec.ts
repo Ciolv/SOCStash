@@ -67,6 +67,12 @@ test("the sidebar shows a keyboard-accessible resume choice without taking focus
   await expect(banner).toContainText("Alert <img>");
   await expect(menu).toBeFocused();
   await expect(banner.locator("img")).toHaveCount(0);
+  const activate = banner.getByRole("button", { name: "Activate" });
+  await expect(activate).toHaveCSS("background-color", "rgb(220, 244, 231)");
+  await expect(banner.getByRole("button", { name: "Not now" })).toHaveCSS(
+    "border-top-color",
+    "rgb(82, 102, 95)",
+  );
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(banner).toHaveCount(0);
@@ -83,6 +89,7 @@ test("the sidebar shows a keyboard-accessible resume choice without taking focus
   await page.emulateMedia({ colorScheme: "dark" });
   await offer();
   await expect(banner).toBeVisible();
+  await expect(activate).toHaveCSS("background-color", "rgb(32, 63, 51)");
   await expect(banner.getByRole("button", { name: "Not now" })).toBeVisible();
   await expect(
     banner.getByRole("button", { name: "Don't ask on this site" }),

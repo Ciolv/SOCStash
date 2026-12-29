@@ -106,13 +106,39 @@ public sealed partial class StashPanelTests : BunitContext
         panel.Find("input.edit-field").KeyDown(
             new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
         Assert.Equal("Invalid key", panel.Find(".pair-field [role=alert]").TextContent);
-        Assert.NotEmpty(panel.FindAll("input.edit-field"));
+        var input = panel.Find("input.edit-field");
+        Assert.Equal("true", input.GetAttribute("aria-invalid"));
+        Assert.Equal("stash-pair-error", input.GetAttribute("aria-describedby"));
+        input.Input("corrected");
+        Assert.Empty(panel.FindAll("#stash-pair-error"));
+        Assert.False(input.HasAttribute("aria-invalid"));
 
         save.SetResult(new(state, false, "Duplicate"));
         panel.Find("input.edit-field").KeyDown(
             new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
         Assert.Equal(2, panel.FindAll(".pair-field [role=group] button").Count);
         Assert.Contains("Discard", panel.Find(".pair-field [role=group]").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DiscardReturnsToTheEditedMembershipEvenWhenTheFirstIsCollapsed()
+    {
+        var module = SetUpModule();
+        var web = new SubStash(Guid.NewGuid(), "Web", Collapsed: true);
+        var vpn = new SubStash(Guid.NewGuid(), "VPN");
+        var pair = First.Pairs[0] with { Trace = new([web.Id, vpn.Id], [], []) };
+        var owner = First with { SubStashes = [web, vpn], Pairs = [pair] };
+        var state = new StashState(owner.Id, [owner]);
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(state, false));
+        module.Setup<StashPanel.Snapshot>("edit", _ => true).SetResult(new(state, false, "Duplicate"));
+        var panel = Render<StashPanel>();
+        var row = panel.Find(".stash-pairs li").Id;
+        panel.Find(".stash-key").DoubleClick(new());
+        panel.Find(".edit-field").KeyDown(
+            new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        panel.Find("#discard-duplicate").Click();
+        Assert.Contains(module.Invocations, call => call.Identifier == "focusStashControl" &&
+            Equals(call.Arguments[0], row));
     }
 
     [Fact]

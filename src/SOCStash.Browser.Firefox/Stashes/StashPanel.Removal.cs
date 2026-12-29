@@ -4,6 +4,7 @@
 
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using SOCStash.Browser.Common;
 using SOCStash.Core.Stashes;
 
 namespace SOCStash.Browser.Firefox.Stashes;
@@ -50,8 +51,6 @@ public partial class StashPanel
 
     private Stash? FindStash(Guid id) => _state?.Stashes.FirstOrDefault(stash => stash.Id == id);
 
-    private static string PairId(Guid id, int seq) => $"pair-{id}-{seq}";
-
     private async Task InspectAsync(Guid id)
     {
         if (!await FinishInterruptionAsync() || !await RefreshSnapshotAsync() || FindStash(id) is null) return;
@@ -80,7 +79,7 @@ public partial class StashPanel
         var stash = FindStash(id);
         if (stash?.Notes?.Uses(pair.Seq) == true)
         {
-            WarnBeforeRemoval(stash, pair, PairId(id, pair.Seq),
+            WarnBeforeRemoval(stash, pair, EvidenceList.RowId(id, pair.Seq),
                 () => RemovePairAsync(id, pair, stash, stash.NoteVersion));
             return;
         }
@@ -93,7 +92,7 @@ public partial class StashPanel
         if (result?.RemovedPair is not { } deleted) return;
         if (stash is not null) AddUndo(stash, deleted);
         var next = FindStash(id)?.Pairs.ElementAtOrDefault(deleted.Position - 1);
-        _focusTarget = next is null ? StashControlId(id) : PairId(id, next.Seq);
+        _focusTarget = next is null ? StashControlId(id) : EvidenceList.RowId(id, next.Seq);
     }
 
     private async Task RequestClearAsync(Guid id)

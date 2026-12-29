@@ -24,18 +24,10 @@ test.each([
   ["field-summary", "FieldSummary"],
   ["delete-actions", "DeleteActions"],
 ])("%s belongs to %s", (token, component) => {
-  const owners = markup.filter(({ text, file }) => {
+  const owners = markup.filter(({ text }) => {
     const matches = Array.from(
       text.matchAll(/\sclass\s*=\s*(["'])(.*?)\1/gs),
     ).filter(([, , value]) => value.split(/\s+/).includes(token));
-    // Bound the legacy wrappers for referenced fields, duplicate edits and stash deletion.
-    if (
-      token === "delete-actions" &&
-      file === "/src/SOCStash.Browser.Firefox/Stashes/StashPanel.razor"
-    ) {
-      expect(matches.length, file).toBeLessThanOrEqual(3);
-      return false;
-    }
     return matches.length > 0;
   });
   expect(owners.map(({ file }) => file)).toEqual([

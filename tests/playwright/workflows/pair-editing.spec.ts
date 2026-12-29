@@ -49,6 +49,8 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
           edit?: { key: string; value: string };
         }) => {
           if (request.type === "activation-list") return Promise.resolve([]);
+          if (request.type === "stash-delete-duplicate")
+            return Promise.reject(new Error("fixture failure"));
           if (request.type === "stash-edit" && request.edit) {
             if (request.edit.key === "duplicate")
               return Promise.resolve({ state, status: "Duplicate" });
@@ -116,6 +118,25 @@ test("keyboard editing saves, traverses, and reflows in a narrow sidebar", async
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(196);
+  const discard = warning.getByRole("button", { name: "Discard change" });
+  await expect(discard).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    warning.getByRole("button", { name: "Delete this pair" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#stash-pair-error")).toContainText(
+    "Could not confirm",
+  );
+  await expect(warning).toHaveAccessibleName(messages.editDuplicate.message);
+  await expect(discard).toBeFocused();
+  await expect(
+    warning.getByRole("button", { name: "Delete this pair" }),
+  ).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(warning).toHaveCount(0);
+  await expect(page.locator(".stash-pairs li")).toBeFocused();
+  await expect(page.locator(".stash-key")).toHaveText("changed");
 });
 
 test("views preserve a draft on failure and converge after a successful edit", async ({
