@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 1. Expand **Bookmarks** in the active stash. Choose **Current tab** to use the page Firefox can read.
    Use **Enter URL** to paste an HTTP or HTTPS address from any site, including one outside managed sites.
-2. Keep the suggested name, change it or leave it empty. Choose **Save bookmark**.
+2. Keep the suggested name, change it or leave it empty. Choose **Save bookmark** or press **Enter**.
 3. Use **Rename** to give a saved URL a label or clear it. Use the arrows to arrange the links.
    Select a bookmark to open a new tab. Neither saving nor opening a link enables capture.
 

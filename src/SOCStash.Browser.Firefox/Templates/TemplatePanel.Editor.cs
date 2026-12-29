@@ -18,7 +18,8 @@ public sealed partial class TemplatePanel
     private string _name = "";
     private string _languageId = "";
     private QueryTemplate? _warned;
-    private ElementReference _editorForm;
+    private ElementReference _editorForm, _nameField;
+    private bool _focusName;
     private ElementReference _warning;
     private bool _focusWarning;
     private IJSObjectReference? _editor;
@@ -34,13 +35,19 @@ public sealed partial class TemplatePanel
     private void Edit(QueryTemplate? item)
     {
         Cancel();
-        _editing = true;
+        _editing = _focusName = true;
         _original = item;
         _name = item?.Name ?? "";
         foreach (var body in item?.Bodies ?? [])
             UpdateBody(body.LanguageId, body.Body);
         var preferred = Language.EffectiveId ?? "";
         _languageId = item is null || _drafts.ContainsKey(preferred) ? preferred : item.Bodies[0].LanguageId;
+    }
+
+    private void CancelEditor()
+    {
+        _focusAfterSave = _original?.Name ?? "";
+        Cancel();
     }
 
     private void DraftChanged()
@@ -69,6 +76,11 @@ public sealed partial class TemplatePanel
 
     private async Task SetupEditorAsync()
     {
+        if (_focusName)
+        {
+            _focusName = false;
+            await _nameField.FocusAsync();
+        }
         if (!_plainText)
         {
             try

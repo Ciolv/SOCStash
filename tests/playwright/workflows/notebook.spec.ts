@@ -55,7 +55,17 @@ test("notebook binds picker, typed values and undo to original sequences across 
   await expect(notes.getByRole("status")).toHaveText("Saved");
   await field.press("Enter");
   await field.pressSequentially("Source: ");
-  await notes.getByRole("button", { name: "Insert a captured value" }).click();
+  const picker = notes.getByRole("button", { name: "Insert a captured value" });
+  await picker.press("Enter");
+  const values = notes.getByRole("list", { name: "Insert a captured value" });
+  await expect(values.getByRole("listitem")).toHaveCount(3);
+  await expect(values.locator("button svg.symbolic")).toHaveCount(3);
+  await page.keyboard.press("Tab");
+  await expect(values.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(picker).toBeFocused();
+  await expect(values).toHaveCount(0);
+  await picker.click();
   await notes.getByRole("button", { name: "2. host.name = server-02" }).click();
   await field.pressSequentially(" **isolated** <img>");
   await expect(notes.getByRole("status")).toHaveText("Saved");
@@ -380,4 +390,75 @@ test("Notes suggests live placeholders without captures and distinguishes same-n
   await expect(notes).toContainText(result);
   await notes.getByRole("button", { name: "Copy Markdown" }).click();
   await expect.poll(() => copies.at(-1)).toBe(result);
+});
+
+test("failed Markdown copy offers selectable recovery without changing Notes", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  await observeClipboard(context, () => true);
+  const page = await fixture.open();
+  const notes = page.locator(".notebook-panel");
+  const source = notes.locator("#notebook");
+  const copy = notes.getByRole("button", { name: "Copy Markdown" });
+  const manual = notes.getByLabel("Select and copy manually");
+  const text = "# Triage\nRead the evidence.";
+  await source.fill(text);
+  await expect(notes.getByRole("status")).toHaveText("Saved");
+  await notes.getByRole("button", { name: "Preview" }).click();
+  await copy.press("Enter");
+  await expect(
+    page.locator(".toast").filter({ hasText: "Copy failed" }),
+  ).toBeVisible();
+  await expect(manual).toHaveValue(text);
+  await expect(manual).toHaveAttribute("readonly", "");
+  await manual.press("Control+a");
+  expect(
+    await manual.evaluate(
+      (input: HTMLTextAreaElement) => input.selectionEnd - input.selectionStart,
+    ),
+  ).toBe(text.length);
+  for (const width of [610, 990, 196]) {
+    await page.emulateMedia({ colorScheme: width === 196 ? "dark" : "light" });
+    await page.setViewportSize({ width, height: 800 });
+    expect(await notes.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+  }
+  await page.keyboard.press("Tab");
+  const close = notes.getByRole("button", { name: "Close" });
+  await expect(close).toBeFocused();
+  await close.press("Enter");
+  await expect(copy).toBeFocused();
+  await expect(manual).toHaveCount(0);
+  await notes.getByRole("button", { name: "Edit notes", exact: true }).click();
+  await expect(source).toHaveValue(text);
+  await copy.click();
+  await expect(manual).toHaveValue(text);
+  await source.fill("Updated");
+  await expect(manual).toHaveCount(0);
+});
+
+test("failed Notes writes keep a visible retry beside the draft", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const page = await fixture.open();
+  await page.evaluate(() => {
+    const { runtime } = Reflect.get(globalThis, "browser");
+    const send = runtime.sendMessage;
+    runtime.sendMessage = (data: { type: string }) => {
+      if (data.type !== "stash-note") return send(data);
+      runtime.sendMessage = send;
+      return Promise.reject(new Error("Fixture write failure"));
+    };
+  });
+  const notes = page.locator(".notebook-panel");
+  await notes.locator("#notebook").fill("Unsaved observation");
+  const retry = notes.getByRole("button", { name: "Retry save" });
+  await expect(retry).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await retry.press("Enter");
+  await expect(notes.getByRole("status")).toHaveText("Saved");
+  await expect(retry).toHaveCount(0);
+  await expect(notes.locator("#notebook")).toHaveValue("Unsaved observation");
 });

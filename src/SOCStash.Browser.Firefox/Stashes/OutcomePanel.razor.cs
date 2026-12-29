@@ -85,6 +85,12 @@ public partial class OutcomePanel
         Error = _manual = null;
     }
 
+    private void CancelEditor()
+    {
+        _focusAfterSave = _original?.Name ?? "";
+        Reset();
+    }
+
     private void CancelInsertion()
     {
         _focusInsertion = true;
@@ -230,7 +236,7 @@ public partial class OutcomePanel
     private Task Read(ElementReference element) => Run(async () =>
     {
         string? text;
-        try { text = await Module.InvokeAsync<string?>("readOutcomes", element); }
+        try { text = await Module.InvokeAsync<string?>("readTemplates", element); }
         catch (JSException) { Error = T("outcomeFile"); return; }
         if (text is null) return;
         var document = OutcomeDocument.Read(text);

@@ -20,7 +20,7 @@
                 <Icon Name='@(_preview ? "pencil" : "eye")' />
             </button>
             <button type="button" class="icon-button" aria-label="@Label("noteCopy")" title="@Label("noteCopy")"
-                    disabled="@(_draft.Source.Length == 0 || resolved is null)" @onclick="CopyAsync">
+                    @ref="_copy" disabled="@(_draft.Source.Length == 0 || resolved is null)" @onclick="CopyAsync">
                 <Icon Name="copy" />
             </button>
         }
@@ -58,6 +58,7 @@
                         <Icon Name="redo-2" />
                     </button>
                     <button type="button" class="primary note-insert" aria-expanded="@(_picker ? "true" : "false")"
+                            @ref="_insert" @onkeydown="DismissPickerAsync"
                             disabled="@(Active.Pairs.Count == 0)" @onclick="TogglePicker"
                             aria-label="@Label("notePicker")" title="@Label("notePicker")">
                         <Icon Name="plus" /> <span>@Label("notePicker")</span>
@@ -72,13 +73,11 @@
             </div>
             @if (!_preview && _picker)
             {
-                <ul class="note-values" aria-label="@Label("notePicker")">
+                <ul class="note-values" aria-label="@Label("notePicker")" @onkeydown="DismissPickerAsync">
                     @foreach (var pair in Active.Pairs)
                     {
                         <li>
-                            <button type="button" @onclick="() => InsertAsync(pair)">
-                                @PairLabel(pair)
-                            </button>
+                            <MenuAction Symbol="plus" Label="@PairLabel(pair)" OnClick="() => InsertAsync(pair)" />
                         </li>
                     }
                 </ul>
@@ -94,11 +93,12 @@
             @if (_failed)
             {
                 <Notification Inline Alert Message="@Label("noteFailure")" />
-                <button type="button" @onclick="RetryAsync">@Label("noteRetry")</button>
+                <button type="button" class="template-action" @onclick="RetryAsync">@Label("noteRetry")</button>
             }
             @if (_manual is not null)
             {
-                <textarea readonly aria-label="@Label("noteCopy")" value="@_manual"></textarea>
+                <ManualCopy Label="@Label("tplManual")" Text="@_manual" CloseLabel="@Label("tplClose")"
+                            Close="CloseManualAsync" />
             }
         }
     </div>

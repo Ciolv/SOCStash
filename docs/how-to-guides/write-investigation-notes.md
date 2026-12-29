@@ -22,6 +22,8 @@ Wait for **Saved** before closing Firefox. Pin the stash if you need to keep it 
 4. Choose **Preview** (eye) beside the heading to check the result. Choose **Edit notes** (pencil)
    to return to the editor. **Copy Markdown** copies the source with the actual values in place
    of references. Check the destination before pasting sensitive evidence.
+   If Firefox rejects the copy, select the text under **Select and copy manually** and copy it yourself.
+   **Close** dismisses the read-only text and returns focus to **Copy Markdown**. Your notes stay unchanged.
 
 ![Two numbered captures followed by stash name, URL and bookmark placeholders](../images/user/note-completion.png)
 

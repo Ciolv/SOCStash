@@ -66,7 +66,8 @@
                     var configured = _drafts.Keys.ToArray();
                     <form @ref="_editorForm" @onsubmit="SaveAsync" @onsubmit:preventDefault>
                         <label>@L("tplName")
-                            <input id="tpl-name" @bind="_name" @bind:event="oninput" @bind:after="DraftChanged" />
+                            <input @ref="_nameField" id="tpl-name" @bind="_name" @bind:event="oninput"
+                                   @bind:after="DraftChanged" />
                         </label>
                         <div>
                             <label for="tpl-language">@L("tplLanguage")</label>
@@ -127,16 +128,14 @@
                                 }
                             </div>
                         }
-                        <div class="site-actions">
-                            <button type="submit" class="primary">@L("tplSave")</button>
+                        <EditorActions SaveLabel="@L("tplSave")" CancelLabel="@L("tplCancel")" Cancel="CancelEditor">
                             @if (_warned is not null)
                             {
                                 <button type="button" @onclick="() => SaveDraftAsync(true)">
                                     @L("tplSaveAnyway")
                                 </button>
                             }
-                            <button type="button" @onclick="Cancel">@L("tplCancel")</button>
-                        </div>
+                        </EditorActions>
                     </form>
                 }
                 @if (ShowingLibrary)
@@ -164,15 +163,13 @@
                         }
                     </DeleteConfirmation>
                 }
-                <div class="file-actions" hidden="@_editing">
-                    <label class="file-pick">
-                        <Icon Name="upload" /> @L("tplImport")
-                        <InputFile accept=".json,application/json" OnChange="ImportAsync" @key="_fileKey" />
-                    </label>
-                    <button type="button" disabled="@(_selected.Count == 0)" @onclick="ExportAsync">
-                        <Icon Name="download" /> @L("tplExport")
-                    </button>
-                </div>
+                @if (ShowingLibrary)
+                {
+                    <JsonTransferActions InputId="query-file" Accept=".json,application/json"
+                                         ImportLabel="@L("tplImport")" ExportLabel="@L("tplExport")"
+                                         ExportDisabled="@(_selected.Count == 0)"
+                                         Import="ImportAsync" Export="ExportAsync" />
+                }
                 <TransferNotice Success="_transferSuccess" />
                 @if (_review is { } review)
                 {

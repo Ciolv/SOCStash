@@ -47,6 +47,10 @@ test("save and edit announce success briefly in the same live region", async ({
   await expect(status).toBeEmpty();
   const region = await status.elementHandle();
   await panel.getByText("New template").click();
+  await expect(panel.getByLabel("Template name")).toBeFocused();
+  await panel.getByText("Cancel").press("Enter");
+  await expect(panel.getByText("New template")).toBeFocused();
+  await panel.getByText("New template").press("Enter");
   await panel.getByLabel("Template name").fill("Address");
   await panel.locator("#tpl-language").selectOption("kql");
   const source = panel.getByLabel("Query source");
@@ -159,6 +163,16 @@ test("reviews conflicts and offers exact text on clipboard rejection", async ({
       ),
     });
   const confirm = panel.getByText("Confirm import");
+  const input = panel.getByLabel("Import templates");
+  await input.setInputFiles({
+    name: "templates.json",
+    mimeType: "application/json",
+    buffer: Buffer.from([0xff]),
+  });
+  await expect(panel.getByRole("alert")).toContainText(
+    "Cannot read a valid query template document",
+  );
+  await expect(input).toHaveValue("");
   await load("first");
   await confirm.click();
   await expectTransferNotice(panel, "Added 1");
