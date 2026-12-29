@@ -23,7 +23,8 @@ the link immediately. New links display their URL until you rename them. Existin
 ## Create an analysis template
 
 1. Open **Application menu → Manage analysis templates** and choose **New template**.
-   You can also find **Analysis templates** in Preferences.
+   With the menu button focused, press **Enter**, then **Down** to reach **Manage analysis templates**.
+   Press **Enter** to open it or **Escape** to close the menu. You can also find **Analysis templates** in Preferences.
 
    ![Application menu with separate query and analysis template actions](../images/user/application-menu.png)
 

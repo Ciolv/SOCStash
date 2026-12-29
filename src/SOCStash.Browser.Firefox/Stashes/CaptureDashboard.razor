@@ -5,7 +5,7 @@
 @using SOCStash.Core.Templates
 
 <section class="capture-dashboard">
-    <h2><Icon Name="sparkles" /> @Label("insightTitle")</h2>
+    <h2>@Label("insightTitle")</h2>
     <fieldset disabled="@_saving">
         <label><input type="checkbox" checked="@Insights.Enabled" @onchange="CollectAsync" />
             @Label("insightCollect")

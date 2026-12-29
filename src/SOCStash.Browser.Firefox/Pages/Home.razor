@@ -15,15 +15,18 @@
                 aria-label="@Label("applicationMenu")" @ref="_menu">
             <Icon Name="menu" />
         </button>
-        <div id="application-actions" popover="auto">
+        <ActionMenu Popover Id="application-actions" Label="@Label("applicationMenu")">
             @foreach (var shortcut in PreferenceNavigation.Shortcuts)
             {
-                <button type="button" id="@shortcut.Id" popovertarget="application-actions"
-                        popovertargetaction="hide" @onclick="() => Navigate(shortcut.View)">
-                    <Icon Name="@shortcut.Icon" /> @Label(shortcut.Title)
-                </button>
+                @if (shortcut.SeparatorBefore)
+                {
+                    <hr />
+                }
+                <MenuAction id="@shortcut.Id" Symbol="@shortcut.Icon" Label="@Label(shortcut.Title)"
+                            popovertarget="application-actions" popovertargetaction="hide"
+                            OnClick="() => Navigate(shortcut.View)" />
             }
-        </div>
+        </ActionMenu>
     </header>
     @if (_resumeToken is { } token)
     {

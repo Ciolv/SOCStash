@@ -270,7 +270,6 @@
 }
 
 .capture-dashboard > h2 { margin: 0; }
-.capture-dashboard > h2 svg { color: var(--brand); }
 .capture-dashboard > details {
   margin-block-start: 0.5rem;
   padding-block-start: 0.5rem;

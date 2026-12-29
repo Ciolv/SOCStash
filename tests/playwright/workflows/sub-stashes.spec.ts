@@ -139,6 +139,7 @@ test("actions match the stash menu and keep keyboard navigation after resize", a
     expect(danger.color).not.toBe(regular.color);
     await toggle.press("Escape");
     for (const trigger of [
+      page.locator("#application-menu"),
       page.getByRole("button", { name: "Captured fields actions" }),
       page.locator(".sub-section .section-actions"),
       page.locator(".parent-section .section-actions"),
