@@ -505,6 +505,14 @@ without inventing it.
    Keep **Close** visible when scrolling long records.
 9. **Naming.** New sub-stash, Rename and Create and move MUST focus the labeled name input and present
    a clear primary action and a separate Cancel button, including at the minimum sidebar width.
+10. **Parent section.** With visible sub-stashes, show unassigned fields last under **Case level** for
+    Kibana cases or **Ungrouped** elsewhere. Keep this section fixed. All section headings MUST share
+    the compact parent label size and horizontal alignment, with disclosure controls beside any drag handles.
+    Persist parent expansion, include it in Expand all and Collapse all, and expand on drop.
+    Hide the empty parent heading except as a drop target. With no visible sub-stashes, show a flat list.
+    The parent menu MUST copy unassigned fields in capture order or delete only those fields after
+    confirmation, even when collapsed. Show the count and warn about affected Notes references.
+    Preserve grouped fields. Reject stale confirmation and offer Undo after deletion.
 
 ### CAP-06: Edit a key or value
 
@@ -604,8 +612,8 @@ correcting a dozen fields bearable without leaving the keyboard.
 
 **Statement**
 
-1. **Granularity.** Allow deleting one pair, clearing a stash or deleting exclusive fields when
-   removing a section (`SUB-01`). There MUST NOT be a multi-select delete.
+1. **Granularity.** Allow deleting one pair, clearing a stash, deleting only unassigned fields or deleting
+   exclusive fields when removing a section (`SUB-01`). There MUST NOT be a multi-select delete.
 2. **Single delete.** Except for the reference warning under `WF-01 §5`, deletion MUST be immediate
    and MUST show an undo toast for ~5 s (§6–§12), except duplicate-resolution deletion under
    `CAP-06 §8`, which MUST NOT offer undo.

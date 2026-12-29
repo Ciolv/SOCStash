@@ -23,14 +23,18 @@ public sealed class SubStashTests
         _state = _transaction.Apply(_state, new("stash-insights", Insight: new("policy", "g",
             Policy: new("g", true, [], [], ["user"], automatic, manual)))).State!;
 
-    private void Observe(params AlertSource[] alerts)
+    private void Observe(params AlertSource[] alerts) =>
+        ObserveFields([.. alerts.Select(a => new DetectedCaptureDraft("user", "sam", Url, "", null, Source: a))]);
+
+    private void ObserveValue(string value) => ObserveFields([new("user", value, Url, "", null)]);
+
+    private void ObserveFields(DetectedCaptureDraft[] fields)
     {
         var request = new StashRequest("stash-insights", CreationUrl: Url, Insight: new("plan", "g"));
         var plan = _transaction.Apply(_state, request).Plan!;
-        var fields = alerts.Select(a => new DetectedCaptureDraft("user", "sam", Url, "", null, Source: a));
         _state = _transaction.Apply(_state, request with
         {
-            Insight = new("observe", "g", Token: plan.Token, Fields: [.. fields])
+            Insight = new("observe", "g", Token: plan.Token, Fields: fields)
         }).State!;
     }
 
@@ -49,6 +53,115 @@ public sealed class SubStashTests
 
     private static readonly AlertSource First = new("a", "alerts", "Login", "web");
     private static readonly AlertSource Second = new("b", "alerts", "Login", "db");
+
+    [Fact]
+    public void ParentDisclosureIsIndependentAndParticipatesInCollectiveActions()
+    {
+        Change("create", name: "Baseline");
+        Manual(First, "https://example.test/discover");
+        var id = Active.Sections()[0].Id;
+        var revision = Active.EvidenceRevision;
+        Change("collapse-parent");
+        Assert.True(Active.ParentCollapsed);
+        Assert.Equal(revision + 1, Active.EvidenceRevision);
+        Assert.False(Active.Sections()[0].Collapsed);
+        Change("collapse", id);
+        Change("expand-parent");
+        Assert.False(Active.ParentCollapsed);
+        Assert.True(Active.Sections()[0].Collapsed);
+        Change("collapse");
+        Assert.True(Active.ParentCollapsed);
+        Change("expand");
+        Assert.False(Active.ParentCollapsed);
+        Assert.False(Active.Sections()[0].Collapsed);
+        Change("collapse-parent");
+        Change("delete", id);
+        Assert.False(Active.ParentCollapsed);
+        Assert.Single(Active.Fields(null));
+    }
+
+    [Fact]
+    public void AutomaticArrivalMarksCollapsedParentAndMoveRevealsIt()
+    {
+        Observe(First);
+        _state = _transaction.Apply(_state, new("stash-append", Draft: new("host", "db", Url, ""))).State!;
+        Change("collapse-parent");
+        Change("create", name: "Baseline");
+        Assert.False(Active.ParentUnread);
+        ObserveValue("alex");
+        Assert.True(Active.ParentCollapsed);
+        Assert.True(Active.ParentUnread);
+        var section = Active.Sections()[0];
+        Change("move", section.Id, seq: 1);
+        Assert.False(Active.ParentCollapsed);
+        Assert.False(Active.ParentUnread);
+        Assert.Single(Active.Sections());
+    }
+
+    [Theory]
+    [InlineData("move")]
+    [InlineData("remove")]
+    public void OnlyTheLastRemovedAssociationRevealsTheParent(string action)
+    {
+        Observe(First, Second);
+        var sections = Active.Sections();
+        Change("create", name: "Baseline");
+        ObserveValue("alex");
+        Change("collapse-parent");
+        ObserveValue("kim");
+
+        Change(action, sections[0].Id, seq: 1);
+        Assert.Equal(sections[1].Id, Assert.Single(Active.Groups(1)).Id);
+        Assert.True(Active.ParentCollapsed);
+        Assert.True(Active.ParentUnread);
+
+        Change(action, sections[1].Id, seq: 1);
+        Assert.Empty(Active.Groups(1));
+        Assert.False(Active.ParentCollapsed);
+        Assert.False(Active.ParentUnread);
+    }
+
+    [Fact]
+    public void ParentDeletionProtectsSharedPairsAndUndoRestoresSourcesAndDisclosure()
+    {
+        ObserveValue("alex");
+        Observe(First, Second);
+        Change("collapse-parent");
+        var before = Active;
+        var stale = new SectionEdit("delete-parent", before.EvidenceRevision - 1);
+        Assert.Equal("Conflict", _transaction.Apply(_state, new("stash-section", Active.Id, Section: stale)).Status);
+        Change("delete-parent");
+        Assert.Empty(Active.Fields(null));
+        Assert.False(Active.ParentCollapsed);
+        Assert.Equal(2, Active.CaptureCount);
+        var shared = Assert.Single(Active.Pairs);
+        Assert.Equal((2, 1), (shared.Seq, shared.Position));
+        Assert.Equal(2, Active.Groups(shared.Seq).Length);
+        ObserveValue("alex");
+        Assert.Single(Active.Pairs);
+        Change("undo", previous: before);
+        Assert.Equal(before.Pairs, Active.Pairs);
+        Assert.True(Active.ParentCollapsed);
+        Assert.Equal(before.Signals, Active.Signals);
+    }
+
+    [Fact]
+    public void ParentDeletionRequiresAVisibleSectionAndCurrentReferenceWarning()
+    {
+        ObserveValue("alex");
+        StashReply Delete(long? version = null) => _transaction.Apply(_state, new("stash-section", Active.Id,
+            NoteVersion: version, Section: new("delete-parent", Active.EvidenceRevision)));
+        Assert.Equal("Conflict", Delete().Status);
+        Change("create", name: "Baseline");
+        var notes = Notebook.Parse("{{user#1}}", Active.Pairs);
+        _state = _state with { Stashes = [Active with { Notes = notes, NoteVersion = 2 }] };
+        Assert.Equal("Conflict", Delete(1).Status);
+        _state = Delete(2).State!;
+        Assert.Empty(Active.Pairs);
+        Assert.Single(Active.Sections());
+        Assert.Null(Active.Notes!.Resolve(Active.Pairs));
+        Assert.Equal("Conflict", Delete(2).Status);
+    }
 
     [Fact]
     public void SharingPreservesOriginsAndCountsOnce()

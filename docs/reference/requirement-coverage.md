@@ -348,6 +348,10 @@ independent copies, relinking and stale revisions.
 The [sidebar workflow](../../tests/playwright/workflows/sub-stashes.spec.ts)
 covers keyboard menu access and styling, drops on headings and rows, shared copy,
 editing an independent value, section removal with Undo, compact naming forms and keyboard access to full source URLs.
+[Sidebar tests](../../tests/SOCStash.Sidebar.Tests/ParentSectionTests.cs) check menu scope, global expansion,
+flat lists, empty drop targets and Notes warnings.
+The [parent section workflow](../../tests/playwright/workflows/parent-section.spec.ts) checks heading alignment,
+persistent disclosure, drops, scoped copy, deletion warnings and Undo while retaining grouped fields.
 [Notebook tests](../../tests/SOCStash.Sidebar.Tests/NotebookPanelTests.cs) exercise section suggestions.
 [Report tests](../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs) cover live names.
 

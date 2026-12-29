@@ -1562,6 +1562,15 @@
   "subCopy": {
     "message": "Copy fields in sub-stash"
   },
+  "subCopyParent": {
+    "message": "Copy fields"
+  },
+  "subDeleteParentConfirm": {
+    "message": "Delete all fields in {0} ({1})? Fields in sub-stashes will be kept."
+  },
+  "subParentDeleted": {
+    "message": "Deleted fields from {0}."
+  },
   "subCopyGrouped": {
     "message": "Copy grouped"
   },

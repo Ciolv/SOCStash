@@ -6,6 +6,10 @@
 @{
     var sections = Owner.Sections();
     var grouped = sections.Length > 0;
+    var ungrouped = Owner.Fields(null);
+    var showParent = grouped && ungrouped.Length > 0;
+    // Null represents the parent, just as it does in field transfers.
+    var headings = showParent ? sections.Append<SubStash?>(null) : sections;
     var canCopyGrouped = Active && grouped && Owner.Pairs.Count > 0;
     var menu = $"fields-menu-{Owner.Id}";
 }
@@ -29,11 +33,11 @@
                 <Icon Name="ellipsis-vertical" />
             </button>
             <ActionMenu Popover Id="@menu" Label="@Label("subActions")">
-                @if (sections.Any(s => s.Collapsed))
+                @if (headings.Any(s => s?.Collapsed ?? Owner.ParentCollapsed))
                 {
                     @Action("expand", "chevron-down", "subExpand")
                 }
-                @if (sections.Any(s => !s.Collapsed))
+                @if (headings.Any(s => !(s?.Collapsed ?? Owner.ParentCollapsed)))
                 {
                     @Action("collapse", "chevron-right", "subCollapse")
                 }
@@ -56,23 +60,28 @@
     {
         <p class="stash-empty">@Label("stashEmpty")</p>
     }
-    @foreach (var section in sections)
+    @foreach (var section in headings)
     {
-        var title = Owner.Label(section);
-        var menuId = $"section-menu-{section.Id}";
-        var rows = Owner.Fields(section.Id);
-        <section @key="section.Id" class="sub-section" aria-label="@title" data-section-target="@section.Id">
-            <div class="section-heading" data-section-target="@section.Id" data-drop="@Label("subDrop")">
-                @if (sections.Length > 1)
+        var title = section is null ? ParentLabel : Owner.Label(section);
+        var id = section?.Id.ToString() ?? $"parent-{Owner.Id}";
+        var menuId = $"section-menu-{id}";
+        var rows = section is null ? ungrouped : Owner.Fields(section.Id);
+        var collapsed = section?.Collapsed ?? Owner.ParentCollapsed;
+        var toggle = collapsed ? "expand" : "collapse";
+        var target = section?.Id.ToString() ?? "";
+        <section @key="id" class="@(section is null ? "parent-section" : "sub-section")"
+                 aria-label="@title" data-section-target="@target">
+            <div class="section-heading" data-section-target="@target" data-drop="@Label("subDrop")">
+                @if (sections.Length > 1 && section is not null)
                 {
                     @Grip("section", section.Id, "subDragSection")
                 }
                 <h3>
-                    <button class="section-toggle" type="button" disabled="@Busy" id="@($"section-{section.Id}")"
-                            aria-expanded="@(section.Collapsed ? "false" : "true")" data-edit-interruption
-                            @onclick='() => Send(section.Collapsed ? "expand" : "collapse", section)'>
+                    <button class="section-toggle" type="button" disabled="@Busy" id="@($"section-{id}")"
+                            aria-expanded="@(collapsed ? "false" : "true")" data-edit-interruption
+                            @onclick='() => Send(section is null ? $"{toggle}-parent" : toggle, section)'>
                         <Icon Name="chevron-down" /> <bdi>@title</bdi>
-                        @if (section.Unread)
+                        @if (section?.Unread ?? Owner.ParentUnread)
                         {
                             <span class="section-new">@Label("subUnread")</span>
                         }
@@ -85,56 +94,63 @@
                     <Icon Name="ellipsis-vertical" />
                 </button>
                 <ActionMenu Popover Id="@menuId" Label="@title">
-                    @Action("rename", "pencil", "subRename", section)
-                    @if (section.Alert is not null)
+                    @if (section is null)
                     {
-                        @if (section.Renamed)
-                        {
-                            @Action("reset", "undo-2", "subReset", section)
-                        }
-                        @if (section.CanOpen())
-                        {
-                            @Action("open", "external-link", "subSource", section)
-                        }
-                    }
-                    @if (rows.Length > 0)
-                    {
-                        @Action("copy", "copy", "subCopy", section)
-                    }
-                    @if (sections.Length > 1)
-                    {
+                        @Action("copy", "copy", "subCopyParent")
                         <hr />
+                        @Action("delete-parent", "trash", "subDeleteFields")
                     }
-                    @if (sections[0].Id != section.Id)
+                    else
                     {
-                        @Action("up", "arrow-up", "subUp", section)
+                        @Action("rename", "pencil", "subRename", section)
+                        @if (section.Alert is not null)
+                        {
+                            @if (section.Renamed)
+                            {
+                                @Action("reset", "undo-2", "subReset", section)
+                            }
+                            @if (section.CanOpen())
+                            {
+                                @Action("open", "external-link", "subSource", section)
+                            }
+                        }
+                        @if (rows.Length > 0)
+                        {
+                            @Action("copy", "copy", "subCopy", section)
+                        }
+                        @if (sections.Length > 1)
+                        {
+                            <hr />
+                        }
+                        @if (sections[0].Id != section.Id)
+                        {
+                            @Action("up", "arrow-up", "subUp", section)
+                        }
+                        @if (sections[^1].Id != section.Id)
+                        {
+                            @Action("down", "arrow-down", "subDown", section)
+                        }
+                        <hr />
+                        @Action("delete", "trash", "subDelete", section)
                     }
-                    @if (sections[^1].Id != section.Id)
-                    {
-                        @Action("down", "arrow-down", "subDown", section)
-                    }
-                    <hr />
-                    @Action("delete", "trash", "subDelete", section)
                 </ActionMenu>
             </div>
-            @if (!section.Collapsed)
+            @if (!collapsed)
             {
                 @Rows(rows, section, sections)
             }
         </section>
     }
-    @{
-        var ungrouped = Owner.Fields(null);
-    }
-    @if (grouped)
+    @if (!grouped)
     {
-        <h3 class="section-heading @(ungrouped.Length == 0 ? "temporary-target" : null)"
-            data-section-target="" data-drop="@Label("subDrop")">
-            @(ungrouped.Length == 0 ? Label("subDropParent") : ParentLabel)
-            <span class="section-count">@ungrouped.Length</span>
+        @Rows(ungrouped, null, sections)
+    }
+    else if (!showParent)
+    {
+        <h3 class="section-heading temporary-target" data-section-target="" data-drop="@Label("subDrop")">
+            @Label("subDropParent")
         </h3>
     }
-    @Rows(ungrouped, null, sections)
     <p class="drag-help" role="status">@Label("subDragCancel")</p>
 </div>
 
@@ -155,7 +171,8 @@
     private Task Send(string action, SubStash? section = null) => Select.InvokeAsync(new(action, section));
 
     private RenderFragment Action(string action, string icon, string label, SubStash? section = null) =>
-        @<MenuAction Symbol="@icon" Label="@Label(label)" class="@(action == "delete" ? "danger" : null)"
+        @<MenuAction Symbol="@icon" Label="@Label(label)"
+                     class="@(action is "delete" or "delete-parent" ? "danger" : null)"
                      disabled="@Busy" OnClick="() => Send(action, section)" />;
 
     private RenderFragment Grip(string kind, Guid? source, string label) =>

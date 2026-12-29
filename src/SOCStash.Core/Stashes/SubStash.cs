@@ -90,6 +90,8 @@ public sealed partial record Stash
 {
     public SubStash[] SubStashes { get; init; } = [];
     public SubStash[] DeletedSubStashes { get; init; } = [];
+    public bool ParentCollapsed { get; init; }
+    public bool ParentUnread { get; init; }
     public long EvidenceRevision { get; init; }
     public long ManualRevision { get; init; }
     public int? LastManualSeq { get; init; }
@@ -104,9 +106,13 @@ public sealed partial record Stash
         return Array.FindAll(SubStashes, item => item.Alert is null || occupied.Contains(item.Id));
     }
 
+    internal bool ShowsParent() => Pairs.Any(IsUnassigned) && Sections().Length != 0;
+
+    internal static bool IsUnassigned(CapturedPair pair) => pair.Trace is null or { Members.Length: 0 };
+
     public CapturedPair[] Fields(Guid? id) => Pairs.Where(pair => id.HasValue
         ? pair.Trace?.Members.Contains(id.Value) == true
-        : pair.Trace is null or { Members.Length: 0 }).ToArray();
+        : IsUnassigned(pair)).ToArray();
 
     public SubStash[] Groups(int seq)
     {
@@ -127,11 +133,12 @@ public sealed partial record Stash
         return $"{section.Name} · {suffix}";
     }
 
-    internal Stash Expand(Guid? id) => id is null ? this : this with
-    {
-        SubStashes = SubStashes.Select(item => item.Id == id
-            ? item with { Collapsed = false, Unread = false } : item).ToArray()
-    };
+    internal Stash Expand(Guid? id) => id is null ? this with { ParentCollapsed = false, ParentUnread = false }
+        : this with
+        {
+            SubStashes = SubStashes.Select(item => item.Id == id
+                ? item with { Collapsed = false, Unread = false } : item).ToArray()
+        };
 
     internal Stash RefreshHeadings()
     {

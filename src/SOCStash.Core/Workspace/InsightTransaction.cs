@@ -26,7 +26,7 @@ internal sealed class InsightTransaction(TimeProvider clock)
                     state = CountCapture(state, request.Group, false);
             }
             if (command.Type is "stash-edit" or "stash-delete" or "stash-delete-duplicate" or "stash-clear" ||
-                command.Section?.Action is "delete-fields" or "clear" or "clear-all")
+                command.Section?.Action is "delete-fields" or "delete-parent" or "clear" or "clear-all")
                 state = RememberRemoved(before, state, command.Id);
         }
         return result with { State = state };

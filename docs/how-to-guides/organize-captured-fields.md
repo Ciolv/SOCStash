@@ -76,6 +76,19 @@ Use the menu beside **Captured fields** for actions across the whole stash.
 Collapsed fields remain available in [query templates](use-query-templates.md) and
 [Notes](write-investigation-notes.md). Use the labels in the chooser to distinguish similar values.
 
+## Work with fields outside sub-stashes
+
+When you have sub-stashes, **Case level** lists fields that belong to none of them.
+Outside a Kibana case this section is called **Ungrouped**. It stays at the bottom.
+Select its heading to collapse or expand it. **Collapse all** and **Expand all** include it too.
+
+![Case level and its actions below a Test Alert sub-stash](../images/user/case-level.png)
+
+Open the three-dot menu beside **Case level** or **Ungrouped**, even when collapsed.
+Choose **Copy fields** to copy just these fields in capture order.
+Choose **Delete fields** to review the count and any Notes warning before confirming.
+Fields in sub-stashes stay intact. The empty heading disappears. Choose **Undo** to restore the deleted fields.
+
 ## Delete a section or clear the investigation
 
 Choose **Delete sub-stash** in the section menu. For a populated section, review the counts.

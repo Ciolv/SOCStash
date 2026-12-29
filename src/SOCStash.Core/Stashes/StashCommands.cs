@@ -378,6 +378,8 @@ public sealed class StashCommands(TimeProvider clock)
                 LastManualSeq = pair.Seq,
                 LastManualSection = section
             };
+        else if (section is null && match is null && stash.ParentCollapsed)
+            updated = updated with { ParentUnread = true };
         else if (section is { } destination && match?.Trace?.Members.Contains(destination) != true)
             updated = updated with
             {
@@ -390,7 +392,12 @@ public sealed class StashCommands(TimeProvider clock)
     internal static StashState Replace(StashState state, Stash replacement)
     {
         var previous = state.Stashes.Single(stash => stash.Id == replacement.Id);
-        if (!ReferenceEquals(previous.Pairs, replacement.Pairs) ||
+        // The parent heading disappears when empty and when the stash returns to a flat list.
+        if (replacement.ParentCollapsed && !replacement.ShowsParent())
+            replacement = replacement.Expand(null);
+        if (previous.ParentCollapsed != replacement.ParentCollapsed ||
+            previous.ParentUnread != replacement.ParentUnread ||
+            !ReferenceEquals(previous.Pairs, replacement.Pairs) ||
             !ReferenceEquals(previous.SubStashes, replacement.SubStashes))
             replacement = AlertCapture.UpdateRules(replacement) with
             {

@@ -51,9 +51,11 @@ public partial class StashPanel
 
         internal static IEnumerable<EvidenceList.Row> VisibleRows(Stash stash)
         {
-            foreach (var section in stash.Sections().Where(item => !item.Collapsed))
+            var sections = stash.Sections();
+            foreach (var section in sections.Where(item => !item.Collapsed))
                 foreach (var pair in stash.Fields(section.Id))
                     yield return new(pair, section.Id);
+            if (sections.Length > 0 && stash.ParentCollapsed) yield break;
             foreach (var pair in stash.Fields(null)) yield return new(pair, null);
         }
 
@@ -106,12 +108,12 @@ public partial class StashPanel
                     await OpenSourceAsync(stash.Id, section!);
                     break;
                 case "copy" or "copy-grouped":
-                    await CopySectionAsync(stash.Id, section?.Id);
+                    await CopySectionAsync(stash.Id, section?.Id, action == "copy-grouped");
                     break;
                 case "reset":
                     await ExecuteSectionAsync(stash, edit with { Action = "rename" });
                     break;
-                case "create" or "restore" or "rename":
+                case "create" or "restore" or "rename" or "delete-parent":
                 case "delete" when stash.Fields(section!.Id).Length > 0 || stash.Notes?.Uses(section.Id) == true:
                     Current = new(stash, edit with { Name = action == "rename" ? section?.Name : null });
                     break;
@@ -134,18 +136,18 @@ public partial class StashPanel
             catch (JSException) { panel._error = panel.Label("stashUrlOpenFailed"); }
         }
 
-        internal async Task CopySectionAsync(Guid id, Guid? section)
+        internal async Task CopySectionAsync(Guid id, Guid? section, bool grouped)
         {
             var request = ++panel._copyRequest;
             if (!await panel.RefreshSnapshotAsync() || request != panel._copyRequest ||
                 panel._module is not { } module ||
                 (panel._state?.ActiveId != id && panel._inspectedStash != id) ||
                 panel.FindStash(id) is not { } stash) return;
-            var rows = section.HasValue ? stash.Fields(section) : stash.Pairs;
+            var rows = grouped ? stash.Pairs : stash.Fields(section);
             if (rows.Count == 0) return;
-            var text = section.HasValue
-                ? PairClipboardText.FormatAll(rows)
-                : PairClipboardText.FormatGrouped(stash, ParentLabel(stash));
+            var text = grouped
+                ? PairClipboardText.FormatGrouped(stash, ParentLabel(stash))
+                : PairClipboardText.FormatAll(rows);
             await panel.WriteCopyAsync(module, id, text,
                 () => panel.Format(rows.Count == 1 ? "stashCopiedOne" : "stashCopiedMany", rows.Count),
                 panel.Format(rows.Count == 1 ? "stashCopyFailedOne" : "stashCopyFailedMany", rows.Count));
@@ -157,7 +159,7 @@ public partial class StashPanel
             Current = null;
             var result = await panel.RemoveAsync("section", stash.Id, edit, stash.NoteVersion);
             if (result?.State.Stashes.FirstOrDefault(s => s.Id == stash.Id) is not { } saved) return;
-            if (edit.Action is "expand" or "collapse") return;
+            if (edit.Action is "expand" or "collapse" or "expand-parent" or "collapse-parent") return;
             if (edit.Action == "unlink")
             {
                 await panel.BeginEdit(saved, saved.Pairs[^1], false, edit.From);
@@ -168,12 +170,14 @@ public partial class StashPanel
             var title = Destination(saved, target);
             panel._focusTarget = saved.Sections().Any(item => item.Id == target)
                 ? $"section-{target}" : $"fields-{stash.Id}";
-            if (edit.Action is "move" or "link" or "remove" or "delete" or "delete-fields" or "clear" or "clear-all"
+            if (edit.Action is "move" or "link" or "remove" or "delete" or "delete-fields"
+                or "delete-parent" or "clear" or "clear-all"
                 || edit is { Action: "create", Seq: > 0 })
             {
                 var notice = edit.Action switch
                 {
                     "delete" or "delete-fields" => panel.Format("subDeleted", Destination(stash, edit.From)),
+                    "delete-parent" => panel.Format("subParentDeleted", ParentLabel(stash)),
                     "clear" or "clear-all" => panel.Format("stashCleared", panel.DisplayLabel(stash)),
                     "move" or "create" => panel.Format("subMoved", stash.Pairs.First(p => p.Seq == edit.Seq).Key,
                         Destination(saved, edit.Action == "move" ? edit.To : target)),

@@ -155,6 +155,7 @@
   font-size: 0.825rem;
 }
 .section-heading {
+  gap: 0;
   margin: 0.4rem 0 0;
   padding-inline: 0.2rem;
   min-block-size: 2rem;
@@ -163,8 +164,17 @@
   border-radius: 0.5rem;
   border: 1px solid var(--line);
 }
-.section-heading h3 { margin: 0; flex: 1; min-inline-size: 0; }
-.section-heading .section-toggle { inline-size: 100%; text-align: start; font-weight: 600; }
+.section-heading h3 { margin: 0; flex: 1; min-inline-size: 0; font-size: inherit; }
+.section-heading .section-toggle {
+  inline-size: 100%;
+  min-block-size: 1.75rem;
+  padding-inline-start: 0.125rem;
+  text-align: start;
+  font-size: inherit;
+  font-weight: 600;
+}
+/* Reserve the grip's width only when the other sections can be reordered. */
+.evidence:has(.section-grip) .parent-section h3 { margin-inline-start: 1.5rem; }
 .section-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .section-count { color: var(--quiet); margin-inline-start: auto; font-size: 0.8rem; }
 .section-new, .shared-label { color: var(--brand); font-size: 0.77rem; }

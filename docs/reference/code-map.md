@@ -71,6 +71,7 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   See `EvidenceDialogTests.cs` and the [guide](../how-to-guides/organize-captured-fields.md#compare-capture-sources).
   Firefox `Stashes/StashPanel.Sections.cs` routes actions and `scripts/stashes/evidence.ts` handles dragging.
   See `SubStashTests.cs`, `sub-stashes.spec.ts`, `kibana.test.ts` and `kibana-persistence.spec.ts`.
+  See `ParentSectionTests.cs` and `parent-section.spec.ts` for alignment and actions on Case level and Ungrouped.
 - **Stash commands and expiry.** Core `Stashes/StashCommands.cs` owns eligibility. `Workspace/StashTransaction.cs`
   applies commands and computes the next expiry. Firefox `scripts/stashes/time-settings.ts` validates settings
   and `scripts/stashes/retention.ts` serializes changes. `Stashes/StashExpiry.cs` schedules expiry in the open

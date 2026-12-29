@@ -21,6 +21,8 @@ public sealed record SectionEdit(string Action, long Revision, Guid? From = null
             "create" => Create(stash),
             "rename" when section is not null => Rename(stash, section),
             "collapse" or "expand" => Toggle(stash),
+            "collapse-parent" or "expand-parent" or "delete-parent"
+                when From is null && To is null && stash.ShowsParent() => EditParent(stash),
             "up" or "down" or "reorder" when section is not null => Reorder(stash, section),
             "link" when To.HasValue => Transfer(stash, pair),
             "move" or "remove" => Transfer(stash, pair),
@@ -56,8 +58,14 @@ public sealed record SectionEdit(string Action, long Revision, Guid? From = null
         }).RefreshHeadings();
     }
 
+    private Stash EditParent(Stash stash) => Action == "delete-parent"
+        ? stash with { Pairs = StashCommands.Renumber(stash.Pairs.Where(pair => !Stash.IsUnassigned(pair))) }
+        : stash with { ParentCollapsed = Action == "collapse-parent", ParentUnread = false };
+
     private Stash Toggle(Stash stash) => stash with
     {
+        ParentCollapsed = From is null ? Action == "collapse" && stash.ShowsParent() : stash.ParentCollapsed,
+        ParentUnread = From.HasValue && stash.ParentUnread,
         SubStashes = stash.SubStashes.Select(item => From is null || item.Id == From
             ? item with { Collapsed = Action == "collapse", Unread = false } : item).ToArray()
     };
@@ -95,10 +103,11 @@ public sealed record SectionEdit(string Action, long Revision, Guid? From = null
         }
         else if (trace.Members.Length > 0 && Action != "link") return null;
         if (To is { } destination) trace = trace.Add(destination);
-        return (stash with
+        var updated = stash with
         {
             Pairs = stash.Pairs.Select(item => item.Seq == Seq ? item with { Trace = trace } : item).ToArray()
-        }).Expand(To);
+        };
+        return To.HasValue || trace.Members.Length == 0 ? updated.Expand(To) : updated;
     }
 
     private static Stash? Split(Stash stash, CapturedPair pair, SubStash section)
@@ -177,6 +186,8 @@ public sealed record SectionEdit(string Action, long Revision, Guid? From = null
             return null;
         return stash with
         {
+            ParentCollapsed = before.ParentCollapsed,
+            ParentUnread = before.ParentUnread,
             SubStashes = before.SubStashes,
             DeletedSubStashes = before.DeletedSubStashes,
             Pairs = before.Pairs,
