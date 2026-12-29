@@ -73,6 +73,57 @@ public sealed class EvidenceDialogTests : BunitContext
         Assert.False(dialog.Find("button.primary").HasAttribute("disabled"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DeleteConfirmationSeparatesMoveAndDelete(bool populated)
+    {
+        var section = new SubStash(Guid.NewGuid(), "Web");
+        var member = Pair with { Trace = new([section.Id], [], []) };
+        var owner = new Stash(Guid.NewGuid(), 1, Time, populated ? [member] : []) { SubStashes = [section] };
+        var request = new SectionEdit("delete", 0, From: section.Id);
+        List<SectionEdit> actions = [];
+        var cancelled = false;
+        var dialog = Render<EvidenceDialog>(p => p.Add(c => c.Owner, owner).Add(c => c.Request, request)
+            .Add(c => c.Label, key => key).Add(c => c.ParentLabel, "Ungrouped").Add(c => c.Confirm, actions.Add)
+            .Add(c => c.Cancel, () => cancelled = true));
+
+        var buttons = dialog.FindAll(".delete-confirmation .delete-actions button");
+        Assert.Equal(populated ? 3 : 2, buttons.Count);
+        Assert.True(buttons[0].HasAttribute("autofocus"));
+        buttons[0].Click();
+        Assert.True(cancelled);
+        Assert.Empty(actions);
+        if (populated)
+        {
+            Assert.Equal("subKeep", buttons[1].TextContent.Trim());
+            Assert.DoesNotContain("destructive-action", buttons[1].ClassList);
+            buttons[1].Click();
+            Assert.Equal(request, Assert.Single(actions));
+        }
+        Assert.Equal(populated ? "subDeleteFields" : "subDelete", buttons[^1].TextContent.Trim());
+        dialog.Find(".delete-actions button.destructive-action").Click();
+        Assert.Equal(request with { Action = "delete-fields" }, actions[^1]);
+    }
+
+    [Theory]
+    [InlineData("move", 2)]
+    [InlineData("link", 1)]
+    [InlineData("relink", 1)]
+    [InlineData("restore", 1)]
+    public void ChoicesHaveIconsAndShowTheAffectedField(string action, int count)
+    {
+        var section = new SubStash(Guid.NewGuid(), "Web");
+        var owner = new Stash(Guid.NewGuid(), 1, Time, [Pair, Pair with { Seq = 5, Position = 4 }])
+        {
+            SubStashes = [section],
+            DeletedSubStashes = [new(Guid.NewGuid(), "Database")]
+        };
+        var dialog = Show(owner, new(action, 0, Seq: action == "restore" ? 0 : Pair.Seq));
+        Assert.Equal(count, dialog.FindAll(".evidence-options button svg").Count);
+        if (action != "restore") Assert.Equal(Pair.Value, dialog.Find(".field-summary code").TextContent);
+    }
+
     private IRenderedComponent<EvidenceDialog> Show(Stash owner, SectionEdit edit) =>
         Render<EvidenceDialog>(p => p.Add(c => c.Owner, owner).Add(c => c.Request, edit)
             .Add(c => c.Label, key => key).Add(c => c.ParentLabel, "Ungrouped"));

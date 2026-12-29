@@ -272,38 +272,22 @@
                                 Label="Label" Module="_module!" Refreshed="RefreshStashes" />
         }
     }
-    <div id="pair-actions" popover="auto" role="group" aria-label="@Label("pairActions")">
-        <button type="button" data-field-action="key">
-            <Icon Name="copy" /> @Label("pairNameCopy")
-        </button>
-        <button type="button" data-field-action="value">
-            <Icon Name="copy" /> @Label("pairValueCopy")
-        </button>
-        <button type="button" data-field-action="pair">
-            <Icon Name="copy" /> @Label("pairCopy")
-        </button>
+    <ActionMenu Contextual Id="pair-actions" Label="@Label("pairActions")">
+        <MenuAction data-field-action="key" Symbol="copy" Label="@Label("pairNameCopy")" />
+        <MenuAction data-field-action="value" Symbol="copy" Label="@Label("pairValueCopy")" />
+        <MenuAction data-field-action="pair" Symbol="copy" Label="@Label("pairCopy")" />
         <hr />
-        <button type="button" data-field-action="edit-key">
-            <Icon Name="pencil" /> @Label("editKey")
-        </button>
-        <button type="button" data-field-action="edit-value">
-            <Icon Name="pencil" /> @Label("editValue")
-        </button>
+        <MenuAction data-field-action="edit-key" Symbol="pencil" Label="@Label("editKey")" />
+        <MenuAction data-field-action="edit-value" Symbol="pencil" Label="@Label("editValue")" />
         <hr />
         @foreach (var (action, key, icon) in FieldCommands)
         {
-            <button type="button" data-field-action="@action">
-                <Icon Name="@icon" /> @Label(key)
-            </button>
+            <MenuAction data-field-action="@action" Symbol="@icon" Label="@Label(key)" />
         }
         <hr />
-        <button type="button" data-field-action="delete-all" class="danger">
-            <Icon Name="trash" /> @Label("subDeleteAll")
-        </button>
-        <button type="button" data-field-action="delete" class="danger">
-            <Icon Name="trash" /> @Label("pairDelete")
-        </button>
-    </div>
+        <MenuAction data-field-action="delete-all" class="danger" Symbol="trash" Label="@Label("subDeleteAll")" />
+        <MenuAction data-field-action="delete" class="danger" Symbol="trash" Label="@Label("pairDelete")" />
+    </ActionMenu>
     @if (Sections.Current is { } prompt)
     {
         <EvidenceDialog @key="prompt" Owner="prompt.Owner" Request="prompt.Request" Label="Label"
@@ -340,27 +324,23 @@
             {
                 <strong role="alert">@Label("noteClearWarning")</strong>
             }
-            <div class="delete-actions">
-                <button type="button" id="cancel-clear" @onclick="CancelClear">@Label("stashCancel")</button>
-                @if (confirmation.SubStashes.Length > 0)
-                {
+            @if (confirmation.SubStashes.Length > 0)
+            {
+                <DeleteActions CancelId="cancel-clear" CancelLabel="@Label("stashCancel")" Cancel="CancelClear"
+                               Busy="_busy" ActionLabel="@Label("subClearAll")"
+                               Confirm='() => ClearSectionsAsync(confirmation, "clear-all")'>
                     <button type="button" class="destructive-action" disabled="@_busy"
                             @onclick='() => ClearSectionsAsync(confirmation, "clear")'>
                         @Label("subClearKeep")
                     </button>
-                    <button type="button" class="destructive-action" disabled="@_busy"
-                            @onclick='() => ClearSectionsAsync(confirmation, "clear-all")'>
-                        @Label("subClearAll")
-                    </button>
-                }
-                else
-                {
-                    <button type="button" class="destructive-action" disabled="@_busy"
-                            @onclick="() => ConfirmClearAsync(confirmation)" data-edit-interruption>
-                        @Label("stashClear")
-                    </button>
-                }
-            </div>
+                </DeleteActions>
+            }
+            else
+            {
+                <DeleteActions CancelId="cancel-clear" CancelLabel="@Label("stashCancel")" Cancel="CancelClear"
+                               Busy="_busy" ActionLabel="@Label("stashClear")"
+                               Confirm="() => ConfirmClearAsync(confirmation)" data-edit-interruption />
+            }
         </div>
     }
     @if (_confirmDelete is { } deletion)

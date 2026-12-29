@@ -37,6 +37,10 @@ test("organize a shared field with keyboard, drag, unlink and Undo", async ({
   await page.locator(".pair-grip").dragTo(web.locator(".section-toggle"));
   await expect(web.locator(".stash-key")).toHaveText("host.name");
   await web.locator(".stash-key").press("Shift+F10");
+  await expect(fieldMenu.locator("[data-field-action=unlink]")).toBeHidden();
+  await expect(
+    fieldMenu.locator("[data-field-action=delete-all]"),
+  ).toBeHidden();
   await fieldMenu.getByText("Link to…").click();
   await dialog.getByText("VPN").click();
   await expect(page.locator(".stash-value")).toHaveCount(2);
@@ -47,7 +51,15 @@ test("organize a shared field with keyboard, drag, unlink and Undo", async ({
     .poll(() => copies.at(-1))
     .toMatch(/Web[\s\S]+host.name[\s\S]+VPN[\s\S]+host.name/);
   await vpn.locator(".pair-more").click();
-  await fieldMenu.getByText("Unlink", { exact: true }).click();
+  await expect(fieldMenu.locator("[data-field-action=link]")).toBeHidden();
+  await expect(fieldMenu.locator("[data-field-action=delete]")).toBeHidden();
+  await page.keyboard.press("ArrowUp");
+  await expect(
+    fieldMenu.locator("[data-field-action=delete-all]"),
+  ).toBeFocused();
+  await fieldMenu.locator("[data-field-action=move]").press("ArrowDown");
+  await expect(fieldMenu.locator("[data-field-action=unlink]")).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(vpn.locator(".edit-field")).toBeFocused();
   await vpn.locator(".edit-field").fill("corrected");
   await vpn.locator(".edit-field").press("Enter");
@@ -111,9 +123,10 @@ test("action menus share icon and text styles and moves accept a section's middl
   for (const trigger of [
     page.getByRole("button", { name: "Captured fields actions" }),
     web.locator(".section-actions"),
+    web.locator(".pair-more"),
   ]) {
     await trigger.press("Enter");
-    const menu = page.locator(".section-menu:visible");
+    const menu = page.locator(".action-menu:popover-open");
     const first = menu.locator("button").first();
     await expect(first).toBeFocused();
     expect(await first.evaluate(style)).toEqual(expected);

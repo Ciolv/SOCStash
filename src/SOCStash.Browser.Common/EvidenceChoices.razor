@@ -1,0 +1,63 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+
+@if (Request.Action == "relink" && Pair is not null)
+{
+    <p>@Label("subLinkChoice")</p>
+    @if (Owner.Notes?.Uses(Pair.Seq) == true)
+    {
+        <p role="alert">@Label("subWarning")</p>
+    }
+}
+<div class="evidence-options">
+    @if (Request.Action == "relink" && Pair is not null)
+    {
+        @foreach (var item in Owner.Pairs.Where(p => p.Seq != Pair.Seq && p.Key == Pair.Key && p.Value == Pair.Value))
+        {
+            var labels = Owner.Groups(item.Seq);
+            var name = labels.Length > 0 ? string.Join(", ", labels.Select(Owner.Label)) : ParentLabel;
+            <MenuAction Symbol="link" Label="@($"{item.Position}. {name}")" disabled="@Busy"
+                        OnClick="() => Confirm.InvokeAsync(Request with { Other = item.Seq })" />
+        }
+    }
+    else if (Request.Action == "restore")
+    {
+        @foreach (var item in Owner.DeletedSubStashes)
+        {
+            var restore = Request with { Action = "restore-section", From = item.Id };
+            <MenuAction Symbol="undo-2" Label="@Owner.Label(item)" disabled="@Busy"
+                        OnClick="() => Confirm.InvokeAsync(restore)" />
+        }
+    }
+    else
+    {
+        var move = Request.Action == "move";
+        @if (move && Request.From is not null)
+        {
+            <MenuAction Symbol="arrow-up" Label="@ParentLabel" disabled="@Busy"
+                        OnClick="() => Confirm.InvokeAsync(Request)" />
+        }
+        @foreach (var target in Owner.Sections().Except(Owner.Groups(Request.Seq)))
+        {
+            <MenuAction Symbol="@(move ? "layers" : "link")" Label="@Owner.Label(target)" disabled="@Busy"
+                        OnClick="() => Confirm.InvokeAsync(Request with { To = target.Id })" />
+        }
+        @if (move)
+        {
+            <MenuAction Symbol="plus" Label="@Label("subNewMove")" disabled="@Busy" OnClick="NewSection" />
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Stash Owner { get; set; } = default!;
+    [Parameter, EditorRequired] public SectionEdit Request { get; set; } = default!;
+    [Parameter] public CapturedPair? Pair { get; set; }
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
+    [Parameter, EditorRequired] public string ParentLabel { get; set; } = "";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<SectionEdit> Confirm { get; set; }
+    [Parameter] public EventCallback NewSection { get; set; }
+}

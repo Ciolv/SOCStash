@@ -7,18 +7,7 @@
     var sections = Owner.Groups(Pair.Seq);
 }
 <div class="field-details-body" tabindex="0" role="region" aria-labelledby="section-title">
-    <div class="field-summary">
-        <strong>@Pair.Position. <bdi>@Pair.Key</bdi></strong>
-        @if (sections.Length > 1)
-        {
-            <small class="shared-label"><Icon Name="link" /> @Label("subShared")</small>
-        }
-        @if (Owner.IsUnlinked(Pair.Seq))
-        {
-            <small class="shared-label"><Icon Name="link-broken" /> @Label("subDetached")</small>
-        }
-        <code dir="auto">@Pair.Value</code>
-    </div>
+    <FieldSummary Owner="Owner" Pair="Pair" Label="Label" />
 
     <h3>@Label("subBelongs")</h3>
     <ul class="field-sections">

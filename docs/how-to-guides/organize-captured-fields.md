@@ -92,7 +92,12 @@ Fields in sub-stashes stay intact. The empty heading disappears. Choose **Undo**
 ## Delete a section or clear the investigation
 
 Choose **Delete sub-stash** in the section menu. For a populated section, review the counts.
-**Move fields to parent** keeps exclusive fields. **Delete fields** removes them.
+The dialog opens with **Cancel** focused. Press **Escape** to leave the section unchanged.
+
+![Delete sub-stash with four exclusive fields and two shared fields](../images/user/delete-sub-stash.png)
+
+Choose **Move fields to parent** to keep exclusive fields at parent level.
+Choose the red **Delete fields** button to remove them along with the sub-stash.
 Either way, shared fields remain in their other sections. Check any Notes warning before confirming.
 Use **Undo** to reverse the deletion. **Captured fields actions → Restore deleted alert…** enables grouping
 again for a deleted alert. It cannot recover destroyed values.

@@ -13,7 +13,8 @@
     var canCopyGrouped = Active && grouped && Owner.Pairs.Count > 0;
     var menu = $"fields-menu-{Owner.Id}";
 }
-<div class="evidence" data-evidence="@Owner.Id" data-revision="@Owner.EvidenceRevision">
+<div class="evidence" data-wide-markers="@(Owner.Pairs.Count >= 100)"
+     data-evidence="@Owner.Id" data-revision="@Owner.EvidenceRevision">
     <div class="fields-heading">
         <h2 tabindex="-1" id="@($"fields-{Owner.Id}")">@Label("stashFields") <span>@Owner.Pairs.Count</span></h2>
         <button type="button" disabled="@Busy" aria-label="@Label("subNew")" data-edit-interruption

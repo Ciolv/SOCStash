@@ -116,6 +116,10 @@ test("Case level copy and confirmed deletion affect only unassigned evidence", a
   for (const action of ["Cancel", "Delete fields"]) {
     await actions.click();
     await menu.getByText("Delete fields").click();
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expect(
+      dialog.getByRole("button", { name: "Delete fields" }),
+    ).toHaveClass(/destructive-action/);
     await expect(dialog).toContainText("Case level");
     await expect(dialog).toContainText("2");
     await expect(dialog.getByRole("alert")).toContainText(

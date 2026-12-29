@@ -499,6 +499,9 @@ without inventing it.
 7. **Controls.** Captured fields and section actions MUST share the stash menu's icon, type and divider styles.
    A field MUST move when dropped anywhere in another expanded section, including on an existing row,
    or on a collapsed heading. Section reordering MUST remain separate from field transfers.
+   Field actions MUST use the same menu styles. Move, link and relink MUST reuse the field details summary.
+   Show destinations and restorable alerts as keyboard-accessible buttons with icons and labels.
+   Deletion dialogs MUST focus Cancel and distinguish destructive actions from keeping fields.
 8. **Field details.** Distinguish the numbered field and value, sharing status and current sections from
    the original sources. Each source MUST label the capture time, method and available alert name and ID.
    The full URL MUST be selectable through an independent keyboard disclosure without navigating.

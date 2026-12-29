@@ -1,0 +1,23 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2 *@
+
+@using SOCStash.Core.Stashes
+
+<div class="field-summary">
+    <strong>@Pair.Position. <bdi>@Pair.Key</bdi></strong>
+    @if (Owner.Groups(Pair.Seq).Length > 1)
+    {
+        <small class="shared-label"><Icon Name="link" /> @Label("subShared")</small>
+    }
+    @if (Owner.IsUnlinked(Pair.Seq))
+    {
+        <small class="shared-label"><Icon Name="link-broken" /> @Label("subDetached")</small>
+    }
+    <code dir="auto">@Pair.Value</code>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Stash Owner { get; set; } = default!;
+    [Parameter, EditorRequired] public CapturedPair Pair { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = default!;
+}

@@ -352,6 +352,8 @@ editing an independent value, section removal with Undo, compact naming forms an
 flat lists, empty drop targets and Notes warnings.
 The [parent section workflow](../../tests/playwright/workflows/parent-section.spec.ts) checks heading alignment,
 persistent disclosure, drops, scoped copy, deletion warnings and Undo while retaining grouped fields.
+The [dialog workflow](../../tests/playwright/workflows/evidence-dialogs.spec.ts) checks deletion focus,
+action styling, shared field preservation, Undo and keyboard access to evidence choices.
 [Notebook tests](../../tests/SOCStash.Sidebar.Tests/NotebookPanelTests.cs) exercise section suggestions.
 [Report tests](../../tests/SOCStash.Core.Tests/OutcomeTemplateTests.cs) cover live names.
 

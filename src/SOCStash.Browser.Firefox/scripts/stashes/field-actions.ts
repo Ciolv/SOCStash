@@ -153,13 +153,17 @@ export function observeFieldActions(
         event.defaultPrevented
       )
         return;
-      if (menu.contains(target)) {
+      const actions = target.closest(".action-menu[popover]");
+      if (actions) {
         if (key === "ArrowDown" || key === "ArrowUp") {
           event.preventDefault();
           const items = Array.from(
-            menu.querySelectorAll<HTMLButtonElement>("button:not([hidden])"),
+            actions.querySelectorAll<HTMLButtonElement>(
+              "button:enabled:not([hidden])",
+            ),
           );
-          const index = items.findIndex((item) => item === target);
+          const index = items.indexOf(target as HTMLButtonElement);
+          if (index < 0) return;
           items[
             (index + (key === "ArrowDown" ? 1 : -1) + items.length) %
               items.length

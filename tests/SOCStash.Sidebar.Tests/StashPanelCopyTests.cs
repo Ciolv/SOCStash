@@ -14,6 +14,20 @@ public sealed partial class StashPanelTests
 {
     private const string CopySuccess = ".toast-stack .toast[data-stash-owner]:not(.undo-toast) p:not([role=alert])";
 
+    [Fact]
+    public void FieldMenuPreservesDelegatedCommandsAndIcons()
+    {
+        var module = SetUpModule();
+        module.Setup<StashPanel.Snapshot>("read").SetResult(new(new(First.Id, [First]), false));
+        var panel = Render<StashPanel>();
+        var buttons = panel.FindAll("#pair-actions.action-menu[popover=auto] button");
+        Assert.Equal(["key", "value", "pair", "edit-key", "edit-value", "details", "move", "link",
+            "unlink", "relink", "remove", "delete-all", "delete"],
+            buttons.Select(b => b.GetAttribute("data-field-action")));
+        Assert.All(buttons, b => Assert.NotNull(b.QuerySelector("svg[aria-hidden=true]")));
+        Assert.Equal(2, panel.FindAll("#pair-actions button.danger").Count);
+    }
+
     [Theory]
     [InlineData("key", "field")]
     [InlineData("value", "007\t{field}\nsecond line")]
