@@ -33,6 +33,10 @@ const stashes = [
   { id: "1", creationUrl: "https://x.example.org/a?case=2#local" },
   { id: "2" },
 ];
+it("rejects an out-of-bounds group index returned by Core", () => {
+  expect(() => matcher(groups, () => [0, 1, 2, 4])).toThrow(RangeError);
+});
+
 it("applies the Core order to canonical entries once across all stash URLs", () => {
   const order = stubResolution(undefined, [2, 3, 0, 1]);
   const view = project(settings, {

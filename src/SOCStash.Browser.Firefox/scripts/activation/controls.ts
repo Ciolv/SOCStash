@@ -4,7 +4,10 @@
 import type { EntryView } from "./firefox.js";
 import { expand, hostScope } from "./plan.js";
 
-export async function translate(keys: string[]) {
+export function translate<K extends string>(
+  keys: readonly K[],
+): Promise<Record<K, string>>;
+export async function translate(keys: readonly string[]) {
   const entries = keys.map(
     (key) =>
       [

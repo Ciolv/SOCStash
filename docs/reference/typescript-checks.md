@@ -15,6 +15,9 @@ Both commands refresh the generated allowlist used by the browser scripts.
 
 - [Firefox](../../src/SOCStash.Browser.Firefox/tsconfig.json) checks production adapters without
   Node globals. Keep browser API shapes in the adapter that owns them.
+  Indexed reads in production use `noUncheckedIndexedAccess`. Handle missing entries explicitly or
+  encode nonempty collections as tuples. The separate test pass permits direct fixture indexing
+  because the tests often inspect known positions in controlled input.
 - [Tests](../../tsconfig.tests.json) checks Vitest, Playwright, test helpers and runner configurations.
   It includes Node and Vite types and maps browser imports under `/js/` to their TypeScript sources.
   Prefer typed fixtures and small interfaces for mocks. Narrow unknown values at the boundary before use.

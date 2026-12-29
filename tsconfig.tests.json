@@ -2,6 +2,7 @@
   "extends": "./src/SOCStash.Browser.Firefox/tsconfig.json",
   "compilerOptions": {
     "module": "ESNext",
+    "noUncheckedIndexedAccess": false,
     "rootDir": ".",
     "paths": {
       "/js/*": ["./src/SOCStash.Browser.Firefox/scripts/*"]

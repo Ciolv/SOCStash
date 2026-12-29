@@ -249,7 +249,7 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
         target,
         files: scripts,
       });
-      if (results.length !== 1 || results[0].error)
+      if (results.length !== 1 || !results[0] || results[0].error)
         throw new Error("Instrumentation did not start.");
       instrumented.set(frame.documentId, new URL(frame.url).origin);
     }
@@ -424,7 +424,7 @@ export function createCoordinator(api: FirefoxApi, reportFailure = () => {}) {
           target: { tabId, documentIds: [documentId] },
           files: captureFiles,
         });
-        if (results.length !== 1 || results[0].error)
+        if (results.length !== 1 || !results[0] || results[0].error)
           throw new Error("Capture tools did not load.");
         connection.loaded = true;
       } catch {

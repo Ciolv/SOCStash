@@ -233,7 +233,7 @@ export function observeResume(
     });
     if (
       !offer ||
-      later[offer.key] > Date.now() ||
+      (later[offer.key] ?? 0) > Date.now() ||
       (stashId !== undefined && stashId !== offer.id) ||
       until <= Date.now()
     )

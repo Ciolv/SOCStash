@@ -12,7 +12,7 @@ if (typeof browser !== "undefined" && browser.i18n) {
     [".failure", "startupError"],
     [".reload", "startupReload"],
     [".dismiss", "startupDismiss"],
-  ]) {
+  ] as const) {
     const message = browser.i18n.getMessage(key);
     if (!message) continue;
     const control = panel.querySelector(selector)!;

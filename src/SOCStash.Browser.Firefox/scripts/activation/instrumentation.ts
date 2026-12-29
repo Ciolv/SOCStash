@@ -562,7 +562,7 @@
     const values = [key, value, captureStashLabel(result)];
     return label(detectedMessageKey(result)).replace(
       /\{([012])\}/gu,
-      (_, index) => values[Number(index)],
+      (token, index) => values[Number(index)] ?? token,
     );
   }
 
@@ -834,6 +834,7 @@
     if (ranges.some((range) => !accessible(range.commonAncestorContainer)))
       return;
     const first = ranges[0];
+    if (!first) return;
     const common = first.commonAncestorContainer;
     const element = common instanceof Element ? common : common.parentElement;
     const detector = scope.socstashDetection as Detector | undefined;
@@ -1197,17 +1198,18 @@
     function handle(event: KeyboardEvent) {
       if (list.hidden) return confirming && event.key === "Enter";
       const items = list.children;
+      const selected = items[active];
       if (event.key === "Escape") clear();
-      else if (event.key === "Enter" && active !== -1)
-        request(items[active].textContent!);
+      else if (event.key === "Enter" && selected) request(selected.textContent);
       else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey)
           return false;
         const down = event.key === "ArrowDown";
-        if (active !== -1) items[active].ariaSelected = "false";
+        if (selected) selected.ariaSelected = "false";
         if (active === -1) active = down ? 0 : items.length - 1;
         else active = (active + (down ? 1 : -1) + items.length) % items.length;
         const item = items[active];
+        if (!item) return false;
         item.ariaSelected = "true";
         key.setAttribute("aria-activedescendant", item.id);
         item.scrollIntoView({ block: "nearest" });
@@ -1488,7 +1490,10 @@
             (changed &&
               !(
                 ctrlClick &&
-                selectedCandidateCell(event.composedPath()[0], selection)
+                selectedCandidateCell(
+                  event.composedPath()[0] ?? null,
+                  selection,
+                )
               ))
           ) {
             openPrompt();

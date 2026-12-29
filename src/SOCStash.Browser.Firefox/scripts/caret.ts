@@ -37,6 +37,7 @@ function measure(field: HTMLTextAreaElement) {
   document.body.append(mirror);
   try {
     const rect = suffix.getClientRects()[0];
+    if (!rect) return undefined;
     const box = field.getBoundingClientRect();
     const x = box.left + field.clientLeft + rect.left - field.scrollLeft;
     const y =
@@ -85,7 +86,9 @@ export function anchor(
       document.activeElement !== field
     )
       return close();
-    const { x, y, top, bottom } = measure(field);
+    const caret = measure(field);
+    if (!caret) return close();
+    const { x, y, top, bottom } = caret;
     // Hit testing also covers scrolling ancestors and sticky headers.
     list.style.visibility = "hidden";
     if (document.elementFromPoint(x, y) !== field) return close();

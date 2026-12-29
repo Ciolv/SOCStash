@@ -41,7 +41,7 @@ repos:
             |playwright(?:\.firefox)?\.config\.ts
             |tsconfig\.tests\.json
             |vitest\.config\.mts
-            |tests/(?:playwright|vitest)/.*\.ts
+            |tests/.*\.ts
             |eslint\.config\.mjs
             |package(-lock)?\.json
           )$
