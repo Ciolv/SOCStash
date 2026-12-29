@@ -82,6 +82,19 @@ public sealed class StashResumeTests
     }
 
     [Fact]
+    public void AlertResumeMatchesTheSameDocumentAcrossRisonQuoting()
+    {
+        var id = new string('1', 64);
+        var original = Document('1');
+        var quoted = original.Replace(id, $"'{id}'", StringComparison.Ordinal);
+        var (created, first, _) = _commands.CreateOrSelect(null, Alerts + "flyoutV2=" + Uri.EscapeDataString(quoted));
+        var state = _commands.Create(created);
+        Assert.Equal(first, StashResume.Find(state, Alerts + "flyoutV2=" + original)?.Stash);
+        Assert.Null(StashResume.Find(state, Alerts + "flyoutV2=" + Document('2')));
+        Assert.Null(StashResume.Find(state, Alerts + "flyoutV2=" + Document('1', "other")));
+    }
+
+    [Fact]
     public void UnsupportedFlyoutsNeverFallBackToTheListOrEachOther()
     {
         var (list, _, _) = _commands.CreateOrSelect(null, Alerts + "filter=open");
@@ -97,6 +110,8 @@ public sealed class StashResumeTests
             "flyoutV2=" + Document('a', "."), "flyoutV2=" + Document('a', ".."),
             "flyoutV2=" + Document('a', "_invalid"), "flyoutV2=" + Document('a', "-invalid"),
             "flyoutV2=" + Document('a', new string('x', 256)),
+            parameter.Replace("documentId:", "documentId:'"), parameter.Replace(",indexName:", "',indexName:"),
+            parameter.Replace("documentId:", "documentId:''").Replace(",indexName:", "'',indexName:"),
             parameter.Replace("))", "),(kind:other))"),
             "flyoutV2=" + Uri.EscapeDataString(Uri.EscapeDataString(Document('a')))
         })

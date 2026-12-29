@@ -193,6 +193,42 @@ public sealed class SubStashTests
     }
 
     [Fact]
+    public void DetailVerifiesTheVisibleIdentityEvenWhenTheFlyoutIsQuotedOrAbsent()
+    {
+        var id = new string('1', 64);
+        var source = new AlertSource(id, "alerts", "Login", Detail: true);
+        var view = Url + $"/?tabId=attachments&flyoutV2=!((documentId:'{id}',indexName:alerts,kind:document))";
+        Manual(source with { Id = "other" }, view);
+        Manual(source with { Index = "other" }, view);
+        Assert.Empty(Active.Sections());
+        Manual(source, Url + "/?tabId=attachments");
+        var section = Assert.Single(Active.Sections());
+        Assert.False(section.CanOpen());
+        Manual(source, view);
+        var enriched = Assert.Single(Active.Sections());
+        Assert.Equal(section.Id, enriched.Id);
+        Assert.True(enriched.CanOpen());
+        Assert.Equal(id, enriched.Alert!.Id);
+    }
+
+    [Fact]
+    public void MetadataNeverCountsAsEvidenceUnlessTheAnalystCapturesTheField()
+    {
+        var id = new string('1', 64);
+        var source = new AlertSource(id, "alerts", "Login", Detail: true);
+        var view = Url + $"/?tabId=attachments&flyoutV2=!((documentId:'{id}',indexName:alerts,kind:document))";
+        Manual(source, view);
+        Assert.Equal(id, Assert.Single(Active.Sections()).Alert!.Id);
+        Assert.Equal("user", Assert.Single(_state.Insights!.Counts).Key);
+        _state = _transaction.Apply(_state, new("stash-append-detected",
+            DetectedDraft: new("_id", id, view, "", null, Source: source), Insight: new("capture", "g"))).State!;
+        Assert.Equal(["user", "_id"], Active.Pairs.Select(item => item.Key));
+        var stat = Assert.Single(_state.Insights!.Counts, entry => entry.Key == "_id");
+        Assert.False(stat.Automatic);
+        Assert.Equal(1, stat.Total);
+    }
+
+    [Fact]
     public void RenameAndVisibilityAreIndependentOfMetadataAndSharing()
     {
         Observe(First);

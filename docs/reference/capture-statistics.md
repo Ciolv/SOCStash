@@ -79,6 +79,10 @@ templates with similar coverage. Local IDs keep that history through renames.
 1. Verify the source of each field within the active investigation. Accept a visible Kibana Security alert row
    with a document ID or a single recognized detail table with an ID from its fields or an unambiguous flyout URL.
    Check the index when available. Conflicting identities MUST prevent attribution.
+   A single Kibana flyout document may use a plain or single-quoted 64-digit hexadecimal ID.
+   Both spellings MUST resolve to the same alert. Preserve the source URL for authorization and navigation.
+   Read `_id` metadata independently of the automatic list. Using it for attribution MUST NOT create a field
+   or usage count. Capturing `_id` manually or through STAT-05 remains subject to STAT-01.
 2. Collect distinct original rule names in first-seen order from captured evidence for `{{alert.name}}`.
    Derive them from the identified row, visible detail fields or the matching visible flyout title.
    A visible but uncaptured alert MUST NOT contribute a name. Use verified rules for counts independently of

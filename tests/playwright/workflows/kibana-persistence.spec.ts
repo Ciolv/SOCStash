@@ -589,3 +589,124 @@ test("manual click and selection share a verified alert, while a case comment st
   ]);
   expect(stash.pairs[2].trace?.members ?? []).toEqual([]);
 });
+
+test("same-rule case alerts use their IDs as metadata and share evidence across flyout changes", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const url = "/app/security/cases/18f35590-208b-4ee2-9751-aea84f7343df";
+  const first = "a".repeat(64);
+  const second = "1" + "b".repeat(63);
+  const table = [
+    detail("_id", "String", first),
+    detail("_index", "String", ".alerts-01"),
+    detail("_version", "Number", "1"),
+    detail("event.dataset", "String", "sample_web_logs"),
+  ]
+    .join("")
+    .replaceAll("</table><table>", "");
+  await page.route("**/app/security/cases/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body:
+        '<section role="dialog"><h3 data-test-subj="securitySolutionFlyoutAlertTitleText">Test Alert</h3>' +
+        table +
+        "</section>",
+    }),
+  );
+  const view = (id: string) =>
+    url +
+    "/?tabId=attachments&flyoutV2=" +
+    encodeURIComponent(
+      "!((documentId:" + id + ",indexName:.alerts-01,kind:document))",
+    );
+  await page.goto(view(first));
+  await installBackground(page);
+  const configure = (auto: string[]) =>
+    page.evaluate(async (auto) => {
+      const { dispatch } = await import("/js/stashes/store.js");
+      await dispatch({
+        type: "stash-insights",
+        insight: {
+          action: "policy",
+          group: "g",
+          policy: { group: "g", enabled: true, exclude: [], always: [], auto },
+        },
+      });
+    }, auto);
+  const read = () =>
+    page.evaluate(async () => {
+      const { peekStoredState } = await import("/js/stashes/store.js");
+      return JSON.parse(await peekStoredState());
+    });
+  await page.evaluate(async () => {
+    const { dispatch } = await import("/js/stashes/store.js");
+    await dispatch({ type: "stash-create", creationUrl: location.href });
+  });
+  await configure(["event.dataset", "_version"]);
+  await loadScript(page, "capture/detection.js");
+  await loadScript(page, "activation/instrumentation.js");
+  await loadScript(page, "activation/url-gate.js");
+  await page.evaluate(() => {
+    Reflect.get(globalThis, "captureControl")({ type: "refresh-fields" });
+  });
+  await expect
+    .poll(async () => (await read()).stashes[0].pairs)
+    .toHaveLength(2);
+  await page.evaluate(
+    ({ next, second }) => {
+      history.pushState(null, "", next);
+      document.querySelector(
+        '[data-test-subj="event-field-_id"]',
+      )!.textContent = second;
+      document.querySelector(
+        '[data-test-subj="event-field-_version"]',
+      )!.textContent = "2";
+      const notify = Reflect.get(globalThis, "captureControl");
+      notify({ type: "capture-ready", url: location.href });
+      notify({ type: "refresh-fields" });
+    },
+    { next: view("'" + second + "'"), second },
+  );
+  await expect
+    .poll(async () => (await read()).stashes[0].pairs)
+    .toHaveLength(3);
+  const saved = await read();
+  const stash = saved.stashes[0];
+  expect(stash.subStashes).toMatchObject([
+    { alert: { id: first, rule: "Test Alert" } },
+    { alert: { id: second, rule: "Test Alert" } },
+  ]);
+  const [a, b] = stash.subStashes;
+  expect(stash.pairs).toMatchObject([
+    { key: "_version", value: "1", trace: { members: [a.id] } },
+    {
+      key: "event.dataset",
+      value: "sample_web_logs",
+      trace: { members: [a.id, b.id] },
+    },
+    { key: "_version", value: "2", trace: { members: [b.id] } },
+  ]);
+  expect(saved.insights.counts).toMatchObject([
+    { key: "_version", automatic: true, total: 2 },
+    { key: "event.dataset", automatic: true, total: 1 },
+  ]);
+  await configure(["_id"]);
+  await page.evaluate(() =>
+    Reflect.get(globalThis, "captureControl")({ type: "refresh-fields" }),
+  );
+  await expect
+    .poll(async () => (await read()).stashes[0].pairs)
+    .toHaveLength(4);
+  const explicit = await read();
+  expect(explicit.stashes[0].pairs[3]).toMatchObject({
+    key: "_id",
+    value: second,
+    trace: { members: [b.id] },
+  });
+  expect(explicit.insights.counts[2]).toMatchObject({
+    key: "_id",
+    automatic: true,
+    total: 1,
+  });
+});

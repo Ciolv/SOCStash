@@ -334,6 +334,9 @@ The sidebar uses the saved data to copy a KQL query to a simulated clipboard. Th
 The same workflow checks that STAT-05 captures only visible detail fields while a case alert is open.
 It checks that only captured alert evidence contributes STAT-04 rule names. Manual selections and detected
 captures share the verified alert identity while unrelated comments stay at parent level.
+Two alerts from one rule exercise quoted and unquoted IDs, shared field attribution and statistics.
+The [Core tests](../../tests/SOCStash.Core.Tests/Stashes/SubStashTests.cs) distinguish reading `_id`
+as metadata from capturing it as ordinary evidence.
 These checks do not exercise an installed extension on a live tenant. Eligibility depends on visible labels
 and supported markup, which can vary by view and release.
 

@@ -46,6 +46,11 @@ the alert ID, the first capture creates a sub-stash. Capture another field there
 A different alert from the same rule gets its own section. Renaming a section keeps the original rule
 name for usage counts and `{{alert.name}}` in Notes.
 
+You do not need to configure `_id` to group alerts. SOCStash uses it as metadata without adding a field
+or usage count. For example, two alerts that share `event.dataset: sample_web_logs` show the same numbered
+field in both sections with one capture count. To include `_id` in your evidence too, capture it manually
+or add it to the automatic field list. The normal counting rules apply to that field.
+
 A grid row without an alert ID, a selection across multiple alerts, a case comment or a Discover result
 stays at parent level. An open alert beside the selection is not enough to establish a match.
 Use **Move** in the field menu to organize that evidence yourself.
