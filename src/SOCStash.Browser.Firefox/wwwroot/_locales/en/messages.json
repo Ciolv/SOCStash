@@ -1275,7 +1275,7 @@
     "message": "Markdown source"
   },
   "outcomeHint": {
-    "message": "Use {{user.name}} for a unique field or {{timestamp#1}} for the first of several timestamps."
+    "message": "Use {{user.name}} to choose between matches or {{timestamp#1}} for the first timestamp."
   },
   "outcomeGlobal": {
     "message": "All groups"
@@ -1293,7 +1293,7 @@
     "message": "Check the braces and quoted keys in the Markdown source."
   },
   "outcomeIssue": {
-    "message": "Cannot resolve {0}. Check the key and add #1, #2 or another occurrence for repeated values."
+    "message": "Cannot resolve {0}. Check the field name and occurrence."
   },
   "outcomeMissing": {
     "message": "Review missing references in notes before copying."

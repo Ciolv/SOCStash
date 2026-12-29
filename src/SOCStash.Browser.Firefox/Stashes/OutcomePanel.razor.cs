@@ -27,7 +27,7 @@ public partial class OutcomePanel
     private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
     private string _search = "", _libraryFilter = "";
     private TemplateSearch? _searchField;
-    private ElementReference _create, _nameField, _append, _groupChoice;
+    private ElementReference _create, _nameField, _append, _groupChoice, _dialog;
     private bool _focusName, _focusInsertion;
     private string? _focusAfterSave;
     private HashSet<string> _scope = new(StringComparer.Ordinal);
@@ -37,34 +37,38 @@ public partial class OutcomePanel
         get => _all ? "all" : "selected";
         set => _all = value == "all";
     }
-    private OutcomeTemplate? _original, _remove, _insert;
+    private OutcomeTemplate? _original, _remove;
+    private sealed record Pending(OutcomeTemplate Template, OutcomePlan Plan, bool Inserting);
+    private Pending? _insert, _picker;
     private int _revision;
     private string _name = "", _body = "";
     private string? _manual;
     private Stash? _copied;
     private ImportPlan<OutcomeTemplate>? _review;
-    private (Guid Id, string? Group, long Version) _context;
+    private (Guid Id, string? Group, long Version, long Evidence) _context;
 
     protected override void LibraryChanged()
     {
         _selected.Clear();
         _manual = null;
-        if (_insert is not { } pending) return;
-        _insert = Eligible.FirstOrDefault(item => item.Name == pending.Name && item.SameBodies(pending));
-        if (_insert is null) Error = T("tplChanged");
+        if ((_insert ?? _picker) is { } pending && !Available(pending.Template))
+        {
+            CancelInsertion();
+            Error = T("tplChanged");
+        }
     }
 
     protected override void OnParametersSet()
     {
         if (Management)
         {
-            _insert = null;
+            _picker = _insert = null;
             _focusInsertion = false;
             _manual = null;
         }
-        var next = (Active.Id, GroupPattern, Active.NoteVersion);
+        var next = (Active.Id, GroupPattern, Active.NoteVersion, Active.EvidenceRevision);
         if (_context != next || !ReferenceEquals(_copied, Active)) _manual = null;
-        if (_insert is not null && _context != next)
+        if ((_insert ?? _picker) is not null && _context != next)
         {
             CancelInsertion();
             Error = T("tplChanged");
@@ -75,7 +79,8 @@ public partial class OutcomePanel
     private void Reset()
     {
         _editing = false;
-        _insert = _remove = _original = null;
+        _picker = _insert = null;
+        _remove = _original = null;
         _review = null;
         Error = _manual = null;
     }
@@ -83,7 +88,7 @@ public partial class OutcomePanel
     private void CancelInsertion()
     {
         _focusInsertion = true;
-        _insert = null;
+        _picker = _insert = null;
         _manual = Error = null;
     }
 
@@ -132,6 +137,17 @@ public partial class OutcomePanel
         {
             if (!Management)
             {
+                if (_picker is not null)
+                {
+                    try { await Module.InvokeVoidAsync("modal", _dialog); }
+                    catch (JSException)
+                    {
+                        CancelInsertion();
+                        Error = T("tplReadError");
+                        await InvokeAsync(StateHasChanged);
+                    }
+                    return;
+                }
                 if (_focusInsertion && !Busy)
                 {
                     _focusInsertion = false;
@@ -242,18 +258,56 @@ public partial class OutcomePanel
         }
     });
 
-    private Notebook? Bind(OutcomeTemplate item)
+    private void PickerKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args)
     {
-        _manual = null;
-        if (!Eligible.Contains(item)) { Error = T("tplChanged"); return null; }
-        var (draft, problem) = item.Bind(Active);
-        if (problem is not null) Error = T("outcomeIssue", problem);
-        return draft;
+        if (args.Key == "Escape") CancelInsertion();
     }
 
-    private Task Copy(OutcomeTemplate item) => Run(async () =>
+    private bool Available(OutcomeTemplate template) =>
+        Eligible.Any(item => item.Name == template.Name && item.SameBodies(template));
+
+    private Task Prepare(OutcomeTemplate item, bool inserting) => Run(async () =>
     {
-        if (Bind(item) is not { } draft) return;
+        _manual = null;
+        if (!Available(item)) { Error = T("tplChanged"); return; }
+        var plan = item.Prepare(Active);
+        if (plan.Problem is { } problem) { Error = T("outcomeIssue", problem); return; }
+        Pending pending = new(item, plan, inserting);
+        if (plan.Parts.Any(part => part.Ambiguous)) _picker = pending;
+        else await Apply(pending, null);
+    });
+
+    private Task Confirm(Pending pending, bool? append = null) => Run(async () =>
+    {
+        if (!ReferenceEquals(pending, append is null ? _picker : _insert) || !Available(pending.Template))
+        {
+            Error = T("tplChanged");
+            return;
+        }
+        CancelInsertion();
+        await Apply(pending, append);
+    });
+
+    private async Task Apply(Pending pending, bool? append)
+    {
+        var (draft, problem) = pending.Plan.Bind();
+        if (draft is null) { Error = T("outcomeIssue", problem!); return; }
+        if (!pending.Inserting)
+        {
+            await Copy(pending.Template, draft);
+            return;
+        }
+        if (Active.Notes is { Source.Length: > 0 } notes)
+        {
+            if (append is null) { _insert = pending; _focusInsertion = true; return; }
+            if (append is true) draft = notes.Append(Notebook.Literal("\n\n")).Append(draft);
+        }
+        if (await SaveNotes(Active, draft)) Toasts?.Show(T("outcomeInserted"));
+        else Error = T("tplChanged");
+    }
+
+    private async Task Copy(OutcomeTemplate item, Notebook draft)
+    {
         var text = draft.Resolve(Active, ActiveName);
         if (text is null) { Error = T("outcomeMissing"); return; }
         if (string.IsNullOrWhiteSpace(text)) { Error = T("outcomeBlank"); return; }
@@ -269,20 +323,5 @@ public partial class OutcomePanel
             if (_context == context && ReferenceEquals(_copied, Active)) _manual = text;
             Error = T("tplRejected");
         }
-    });
-
-    private Task Insert(OutcomeTemplate item, bool? append = null) => Run(async () =>
-    {
-        if (append is not null && _insert != item) { Error = T("tplChanged"); return; }
-        if (Bind(item) is not { } draft) { _insert = null; return; }
-        if (Active.Notes is { Source.Length: > 0 } notes)
-        {
-            if (append is null) { _insert = item; _focusInsertion = true; return; }
-            if (append is true) draft = notes.Append(Notebook.Literal("\n\n")).Append(draft);
-        }
-        _focusInsertion = _insert is not null;
-        _insert = null;
-        if (await SaveNotes(Active, draft)) Toasts?.Show(T("outcomeInserted"));
-        else Error = T("tplChanged");
-    });
+    }
 }

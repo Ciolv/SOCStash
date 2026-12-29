@@ -223,37 +223,8 @@
             }
             else
             {
-                <p>@L("tplPick")</p>
-                <div class="template-source">
-                    @foreach (var part in picker.Parts)
-                    {
-                        @if (part.Ambiguous)
-                        {
-                            <label>
-                                <mark>@part.Source</mark>
-                                <select @bind="part.Choice" aria-label="@part.Source">
-                                    <option value="">@L("tplChoose")</option>
-                                    @foreach (var pair in part.Matches)
-                                    {
-                                        <option value="@pair.Seq">
-                                            @EvidenceContext.QueryChoice(Active, pair, L)
-                                        </option>
-                                    }
-                                </select>
-                            </label>
-                        }
-                        else
-                        {
-                            <span>@part.Source</span>
-                        }
-                    }
-                </div>
-                <div class="site-actions">
-                    <button class="primary"
-                            disabled="@(_busy || picker.Parts.Any(p => p.Ambiguous && p.Choice is null))"
-                            @onclick="() => CopyAsync(picker.Source, picker)">@L("tplCopy")</button>
-                    <button @onclick="CancelPicker">@L("tplCancel")</button>
-                </div>
+                <TemplateChoices Active="Active" Parts="picker.Parts" Label="L" ActionLabel="@L("tplCopy")"
+                                 Busy="_busy" Confirm="() => CopyAsync(picker.Source, picker)" Cancel="CancelPicker" />
             }
         </dialog>
     }

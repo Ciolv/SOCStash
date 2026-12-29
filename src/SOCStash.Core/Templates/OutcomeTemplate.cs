@@ -29,25 +29,62 @@ public sealed record OutcomeTemplate(string Name, string Body, string[] Groups) 
         return others?.Any(other => TemplateName.Same(Name, other.Name)) == true ? "tplNameError" : null;
     }
 
-    // Only the template is parsed. Existing notes keep their original sequence bindings, including dangling ones.
-    public (Notebook? Draft, string? Problem) Bind(Stash stash)
+    public (Notebook? Draft, string? Problem) Bind(Stash stash) => Prepare(stash).Bind();
+
+    public OutcomePlan Prepare(Stash stash)
     {
         var parts = new TemplateBody("", Body).ReadParts(out int length);
-        if (length != Body.Length) return (null, Body[length..]);
+        if (length != Body.Length) return new(stash, [], Body[length..]);
         var groups = stash.Pairs.GroupBy(pair => pair.Key, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.OrderBy(pair => pair.Position).ToArray(), StringComparer.Ordinal);
-        var builder = new StringBuilder();
-        List<NoteReference> references = [];
+            .ToDictionary(g => g.Key, g => (
+                Display: g.OrderBy(pair => pair.Position).ToArray(),
+                Newest: g.OrderByDescending(pair => pair.Seq).ToArray()), StringComparer.Ordinal);
+        List<QueryPart> choices = [];
         foreach (var (source, key) in parts)
         {
+            var quoted = source.StartsWith("{{\"", StringComparison.Ordinal);
+            if (key is null || (!quoted && (key == "notes" || NoteMacros.IsKnown(key))))
+            {
+                choices.Add(new(source, key, []));
+                continue;
+            }
+
+            var separator = quoted ? -1 : key.LastIndexOf('#');
+            var occurrence = 1;
+            var indexed = separator >= 0;
+            if (indexed && !int.TryParse(key.AsSpan(separator + 1), NumberStyles.None,
+                CultureInfo.InvariantCulture, out occurrence)) return new(stash, [], source);
+            var field = indexed ? key[..separator] : key;
+            if (!groups.TryGetValue(field, out var matches) || occurrence < 1 || occurrence > matches.Display.Length)
+                return new(stash, [], source);
+            // Indexed references count in display order, while the chooser lists the latest capture first.
+            choices.Add(new(source, key, indexed ? [matches.Display[occurrence - 1]] : matches.Newest));
+        }
+        return new(stash, [.. choices], null);
+    }
+}
+
+public sealed class OutcomePlan(Stash stash, QueryPart[] parts, string? problem)
+{
+    public QueryPart[] Parts { get; } = parts;
+    public string? Problem { get; } = problem;
+
+    // Only the template is parsed. Existing notes keep their original sequence bindings, including dangling ones.
+    public (Notebook? Draft, string? Problem) Bind()
+    {
+        if (Problem is not null) return (null, Problem);
+        var builder = new StringBuilder();
+        List<NoteReference> references = [];
+        foreach (var part in Parts)
+        {
+            var (source, key, matches) = part;
             if (key is null)
             {
                 builder.Append(source.Replace("\\{{", "{{", StringComparison.Ordinal));
                 continue;
             }
 
-            var quoted = source.StartsWith("{{\"", StringComparison.Ordinal);
-            if (!quoted && key == "notes")
+            if (matches.Length == 0 && key == "notes")
             {
                 if (stash.Notes is { } notes)
                 {
@@ -58,22 +95,15 @@ public sealed record OutcomeTemplate(string Name, string Body, string[] Groups) 
                 }
                 continue;
             }
-            if (!quoted && NoteMacros.IsKnown(key))
+            if (matches.Length == 0)
             {
                 references.Add(new(builder.Length, source.Length, null));
                 builder.Append(source);
                 continue;
             }
 
-            var separator = quoted ? -1 : key.LastIndexOf('#');
-            var occurrence = 1;
-            var indexed = separator >= 0;
-            if (indexed && !int.TryParse(key.AsSpan(separator + 1), NumberStyles.None,
-                CultureInfo.InvariantCulture, out occurrence)) return (null, source);
-            var field = indexed ? key[..separator] : key;
-            if (!groups.TryGetValue(field, out var matches) || (!indexed && matches.Length != 1) ||
-                occurrence < 1 || occurrence > matches.Length) return (null, source);
-            var pair = matches[occurrence - 1];
+            if (part.Ambiguous && !matches.Any(match => match.Seq == part.Choice)) return (null, source);
+            var pair = part.Selected;
             var token = Notebook.Token(pair);
             references.Add(new(builder.Length, token.Length, pair.Seq));
             builder.Append(token);

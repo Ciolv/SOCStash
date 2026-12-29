@@ -306,3 +306,88 @@ test("bookmark and report workflows persist in the active stash without enabling
     await page.evaluate(() => JSON.parse(localStorage.saved).siteActivation),
   ).toBeUndefined();
 });
+
+test("analysis choices bind the selected alert's version for copy and insertion", async ({
+  context,
+}) => {
+  test.setTimeout(60_000);
+  const fixture = await sidebarFixture(context);
+  const copies = await observeClipboard(context);
+  await context.addInitScript(() => {
+    const browser = Reflect.get(globalThis, "browser");
+    browser.storage.local = {
+      get: async () => ({
+        outcomeLibrary: {
+          revision: 1,
+          items: [
+            {
+              name: "Alert version",
+              body: "Version: {{_version}}",
+              groups: [],
+            },
+          ],
+          prompt: true,
+        },
+      }),
+    };
+  });
+  const url =
+    "https://siem.example.org/app/security/cases/18f35590-208b-4ee2-9751-aea84f7343df";
+  const { state } = await fixture.send({
+    type: "stash-create",
+    creationUrl: url,
+  });
+  for (const [value, host] of [
+    ["14", "web-01"],
+    ["15", "db-02"],
+  ] as const) {
+    await fixture.send({
+      type: "stash-append",
+      draft: {
+        key: "_version",
+        value,
+        sourceUrl: url,
+        pageTitle: "Case",
+        source: { id: value.repeat(32), rule: "Failed login", host },
+      },
+    });
+  }
+  const read = async () =>
+    (await fixture.send({ type: "stash-read" })).state.stashes.find(
+      (s) => s.id === state.activeId,
+    )!;
+  const page = await fixture.open();
+  const panel = page.locator(".outcome-panel");
+  const dialog = panel.getByRole("dialog");
+  const select = dialog.getByRole("combobox");
+  const copy = panel.getByRole("button", { name: "Copy Alert version" });
+  await copy.press("Enter");
+  await expect(select).toHaveValue("");
+  await expect(dialog.locator(".primary")).toBeDisabled();
+  await expect(select.locator("option")).toHaveText([
+    "Choose…",
+    /15.*db-02/,
+    /14.*web-01/,
+  ]);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await select.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(copies).toEqual([]);
+  await page.setViewportSize({ width: 380, height: 640 });
+  await copy.click();
+  await select.selectOption("2");
+  await dialog.locator(".primary").click();
+  await expect.poll(() => copies).toEqual(["Version: 15"]);
+  expect((await read()).notes?.source ?? "").toBe("");
+  await panel
+    .getByRole("button", { name: "Insert to notes Alert version" })
+    .click();
+  await select.selectOption("1");
+  await dialog.locator(".primary").click();
+  await expect
+    .poll(async () => (await read()).notes?.source)
+    .toBe("Version: {{_version#1}}");
+  expect((await read()).notes?.references[0]?.seq).toBe(1);
+});

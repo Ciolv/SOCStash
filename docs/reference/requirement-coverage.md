@@ -708,6 +708,8 @@ and refreshed previews after another import or a change to Firefox access.
 | STAT-06     | [Transfer][counts], PREF-01  | Implemented | [Codec][codec], [Firefox][transfer]                       |
 
 WF-01 covers §1–6, the CAP-07 §2–4 exceptions and STASH-07 §3.
+For WF-02, the [Firefox workflow][report-ui] exercises the analysis chooser for both copying and insertion.
+[Sidebar tests](../../tests/SOCStash.Sidebar.Tests/OutcomePanelTests.cs) check stale selections.
 
 See the [analysis requirements][report-scope] and [statistics requirements][stats-scope] for clause scope.
 

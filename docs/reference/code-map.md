@@ -53,7 +53,8 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   See [Use analysis templates](../how-to-guides/write-an-outcome.md) and `outcomes.spec.ts`.
 - **Shared template controls and rules.** Core `Templates/TemplateName.cs` validates names in both libraries.
   `TemplateDiscovery.cs` filters names and ranks eligible matches. `QueryRecommendations.cs` handles empty
-  searches for grouped queries. Common `TemplateSearch`, `TemplateCopy` and `ManualCopy` serve both panels.
+  searches for grouped queries.
+  Common `TemplateSearch`, `TemplateCopy`, `TemplateChoices` and `ManualCopy` serve both panels.
   `TemplateLibrary` manages selection and editing actions. See `TemplateDiscoveryTests.cs`,
   `TemplatePanelTests.cs`, `OutcomePanelTests.cs`, `templates.spec.ts` and `outcomes.spec.ts`.
 - **[Capture statistics](capture-statistics.md).** Core `Workspace/InsightTransaction.cs` counts events.

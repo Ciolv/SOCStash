@@ -38,6 +38,19 @@ The sidebar SHALL support named global and URL-group Markdown templates under WF
 - **WHEN** the analyst chooses direct copy
 - **THEN** the selected source resolves against the current stash and local clock without editing notes
 
+#### Scenario: Choose among captured values
+
+- **WHEN** an analyst copies or inserts an analysis with several matches for an unindexed field
+- **THEN** the sidebar SHALL offer a blank selection for each ambiguous occurrence in the template
+- **AND** list captures newest first with their section context, including collapsed sections
+- **AND** wait for all choices, then bind the selected sequences before any append or overwrite decision
+- **AND** leave missing fields unresolved and preserve explicit indexes and live metadata
+
+#### Scenario: Abandon a pending analysis
+
+- **WHEN** the analyst cancels, or the evidence, notebook, active stash or selected template changes
+- **THEN** discard pending choices without writing to Notes or the clipboard
+
 ### Requirement: Portable analysis templates
 
 Transfer SHALL review conflicts and preserve URL-group restrictions under WF-03.

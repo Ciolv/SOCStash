@@ -51,14 +51,22 @@ the link immediately. New links display their URL until you rename them. Existin
    your search text, then other matches. Clear the search to see up to three names in alphabetical order.
    The list only offers templates available to the active stash.
 2. Select the template name to copy the finished Markdown report. Choose **Insert to notes** to edit it instead.
-3. If notes already contain text, choose **Append**, **Overwrite** or **Cancel**.
+3. If a highlighted field has several matches, choose one value for each occurrence. Check its sub-stash
+   label to identify the right alert. Choose **Copy** or **Insert to notes** to continue.
+   Press **Escape** or select **Cancel** to leave the clipboard and Notes unchanged.
+4. If notes already contain text, choose **Append**, **Overwrite** or **Cancel**.
    A template containing `{{notes}}` already includes the current notes. Choose overwrite to avoid duplicating them.
 
 ![Analysis template search with copy and Insert to notes actions](../images/user/outcomes.png)
 
-In a template, `{{timestamp#1}}` picks the first timestamp in display order.
+For example, when two alerts have different versions, a template containing `{{_version}}` lets you choose
+which alert to report. The newest capture appears first. Collapsed sections still participate.
+
+![Analysis template with the version from the db-02 alert selected](../images/user/analysis-choice.png)
+
+In a template, `{{timestamp#1}}` always picks the first timestamp in display order without asking.
 When inserted, it may become `{{timestamp#2}}` if that timestamp occupies the second row in the stash.
-This keeps the note attached to the same field. A bare key such as `{{user.name}}` must identify a single value.
+This keeps the note attached to the same field. If no capture matches a key, check its spelling or index.
 
 Use `{{substash.names}}` to list section names in sidebar order. To refer to one section, choose
 its `{{substash.name}}` entry in Notes and include `{{notes}}` in your template. The report follows

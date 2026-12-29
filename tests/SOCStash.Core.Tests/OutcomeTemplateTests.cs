@@ -77,6 +77,36 @@ public sealed class OutcomeTemplateTests
         Assert.False(result.Uses(3));
     }
 
+    [Fact]
+    public void ChoicesBindEachOccurrenceIndependentlyBySequence()
+    {
+        var template = new OutcomeTemplate("Repeat", "{{time}} {{time}} {{time#1}} {{date}}", []);
+        var plan = template.Prepare(Active);
+        Assert.Null(plan.Problem);
+        var choices = plan.Parts.Where(part => part.Ambiguous).ToArray();
+        Assert.Equal(2, choices.Length);
+        Assert.Equal([3, 2], choices[0].Matches.Select(pair => pair.Seq));
+        choices[0].Choice = 3;
+        Assert.Null(plan.Bind().Draft);
+        choices[1].Choice = 1;
+        Assert.Null(plan.Bind().Draft);
+        choices[1].Choice = 2;
+        var note = plan.Bind().Draft!;
+        Assert.Equal("{{time#3}} {{time#2}} {{time#2}} {{date}}", note.Source);
+        Assert.Equal(new int?[] { 3, 2, 2, null }, note.References.Select(reference => reference.Seq));
+    }
+
+    [Fact]
+    public void LiteralKeysAllowChoicesButMissingFieldsStillBlockUse()
+    {
+        var stash = Active with { Pairs = [Pair("date", 1, "old"), Pair("date", 5, "new")] };
+        var template = new OutcomeTemplate("Quoted", "{{\"date\"}} {{date}}", []);
+        var plan = template.Prepare(stash);
+        Assert.Single(plan.Parts, part => part.Ambiguous).Choice = 5;
+        Assert.True(plan.Bind().Draft!.Uses(5));
+        Assert.Equal("{{missing}}", (template with { Body = template.Body + " {{missing}}" }).Prepare(stash).Problem);
+    }
+
     [Theory]
     [InlineData("{{time}}")]
     [InlineData("{{time#3}}")]
