@@ -154,3 +154,10 @@ The row SHALL preserve native text selection and editing actions, including keyb
 - **WHEN** the available width changes
 - **THEN** the name and value stack at narrow widths and align side by side where space permits
 - **AND** the row controls and editor fit the minimum sidebar width
+
+#### Scenario: Correct evidence in place
+
+- **WHEN** an analyst starts editing a name or value
+- **THEN** the editor occupies the selected field's column and keeps its save and cancel actions inline where they fit
+- **AND** opening the editor preserves the adjacent field's position and row height, including wrapped values
+- **AND** feedback, duplicate prompts and space needed for accessible controls may expand the row
