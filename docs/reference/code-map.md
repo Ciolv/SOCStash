@@ -34,7 +34,8 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Use `SettingsError` for headed alerts.
   See `pair-removal.spec.ts`, `detected-capture.spec.ts` and `settings-errors.spec.ts`.
 - **Preferences and themes.** Common `PreferenceNavigation.cs` defines pages and shortcuts. `ThemeOption.cs`
-  and `ToastCorner.cs` supply options to Firefox `Pages/Home.razor`. Reuse `scripts/activation/theme.ts` for
+  and `ToastCorner.cs` supply options to Firefox `Pages/Home.razor`. Home uses Common `ActionMenu` and
+  `MenuAction` for application shortcuts. Reuse `scripts/activation/theme.ts` for
   persistence and Firefox appearance updates. Keep the saved choice separate from the effective theme.
   Localize labels in `wwwroot/_locales/en/messages.json`. See `preferences.spec.ts` and `popup.spec.ts`.
 - **Import and export.** Common `JsonTransferActions` and the import review components handle shared UI.

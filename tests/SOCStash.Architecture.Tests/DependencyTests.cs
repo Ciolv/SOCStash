@@ -6,6 +6,7 @@ using ArchUnitNET.Fluent.Syntax.Elements.Types;
 using ArchUnitNET.Loader;
 using ArchUnitNET.xUnitV3;
 using SOCStash.Browser.Common;
+using SOCStash.Browser.Firefox.Pages;
 using SOCStash.Browser.Firefox.Stashes;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using Assembly = System.Reflection.Assembly;
@@ -55,6 +56,13 @@ public class DependencyTests
     [InlineData(JSInteropAssembly)]
     public void SharedComponentsRemainPortable(string target) =>
         Forbid(TypesIn(CommonAssembly), TypesIn(target), "the browser host supplies integration callbacks");
+
+    [Theory]
+    [InlineData(typeof(Home), typeof(ActionMenu))]
+    [InlineData(typeof(Home), typeof(MenuAction))]
+    public void ApplicationShortcutsComposeSharedControls(System.Type caller, System.Type control) =>
+        Types().That().Are(caller).Should().DependOnAny(control)
+            .Because("application shortcuts share the sidebar action menu").Check(Application);
 
     [Theory]
     [InlineData(typeof(StashPanel), typeof(ActionMenu))]

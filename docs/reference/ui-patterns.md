@@ -50,7 +50,9 @@ The [code map](code-map.md) lists feature owners. [Requirements](requirements.md
 ## Open an action menu
 
 Compose [ActionMenu][menu] with [MenuAction][item]. [StashPanel][stash] uses the default variant for stash actions
-and `Contextual` for captured fields. [EvidenceList][list] uses `Popover` for section actions.
+and `Contextual` for captured fields. [EvidenceList][list] and [Home][home] use `Popover` for section actions
+and [application shortcuts](../images/user/application-menu.png). Place the trigger immediately before the popover
+for positioning and focus. See [shortcut tests](../../tests/playwright/workflows/preferences.spec.ts).
 Pass a unique ID and localized group label. Give each command an icon and label, separate groups with `<hr />`
 and apply `danger` to destructive commands. Keep explanations adjacent to disabled actions.
 

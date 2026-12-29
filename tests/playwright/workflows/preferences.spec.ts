@@ -27,25 +27,53 @@ test("application menu supports keyboard dismissal and management shortcuts", as
   page,
 }) => {
   await page.setViewportSize({ width: 196, height: 640 });
+  const longLabel = "Vorlagen für Sicherheitsuntersuchungen verwalten";
+  await page.route("**/_locales/en/messages.json", async (route) => {
+    const response = await route.fetch();
+    const messages = await response.json();
+    messages.manageTemplates.message = longLabel;
+    await route.fulfill({ response, json: messages });
+  });
   await openSidebar(page);
   const menu = page.locator("#application-menu");
   const sites = page.locator(".managed-sites");
   await expect(sites).toBeHidden();
   await menu.press("Enter");
+  const shortcuts = page.getByRole("group", { name: "Application menu" });
+  await expect(shortcuts).toBeVisible();
+  await expect(
+    shortcuts.getByRole("button", { name: longLabel }),
+  ).toBeFocused();
+  expect(
+    await shortcuts.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
   await page.keyboard.press("Tab");
-  await expect(page.locator("#manage-templates")).toBeFocused();
+  await expect(page.locator("#manage-outcomes")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await expect(page.locator("#manage-templates")).toBeHidden();
   await menu.click();
   await page.locator("#manage-sites").click();
   await expect(sites).toBeVisible();
+  await expect(shortcuts).toBeHidden();
+  await expect(page.locator("#workspace-back")).toBeFocused();
   await expect(page.locator("#stash-new")).toBeHidden();
   await page.locator("#workspace-back").click();
   await expect(sites).toBeHidden();
   await menu.click();
   await page.locator("#manage-templates").click();
   await expect(page.locator("main")).toHaveAttribute("data-view", "templates");
+
+  // Switching or reselecting a destination still dismisses the menu and focuses Back.
+  for (const view of ["templates", "preferences", "preferences", "templates"]) {
+    await menu.press("Enter");
+    await expect(page.locator("#manage-templates")).toBeFocused();
+    if (view === "preferences") await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Enter");
+    await expect(shortcuts).toBeHidden();
+    await expect(page.locator("main")).toHaveAttribute("data-view", view);
+    await expect(page.locator("#workspace-back")).toBeFocused();
+  }
 });
 
 test("preferences adapt to width, follow the OS and persist an explicit choice", async ({

@@ -3,8 +3,7 @@
 
 .application-bar,
 .preference-back,
-.preference-nav button,
-#application-actions button {
+.preference-nav button {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -13,22 +12,6 @@
 .application-bar { min-block-size: 3rem; }
 .application-bar > img { flex: none; }
 #application-menu { margin-inline-start: auto; }
-#application-actions {
-  inset: auto;
-  inset-block-start: 2.75rem;
-  inset-inline-end: max(0.5rem, (100vw - 78rem) / 2);
-  margin: 0;
-  padding: 0.3rem;
-  inline-size: min(15rem, 100% - 1rem);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 15%);
-}
-#application-actions button { inline-size: 100%; text-align: start; min-block-size: 2.4rem; }
-#application-actions button:last-child { border-block-start: 1px solid var(--line); }
-#application-actions svg { color: var(--brand); }
 
 /* Keep live component state and drafts while hiding inactive pages from focus and assistive technology. */
 .activation:not([data-view="sites"]) .managed-sites,
