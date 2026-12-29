@@ -112,13 +112,13 @@ export function observeResume(
   api: FirefoxApi,
   allowed: (url: string) => Promise<boolean>,
   retention: ReturnType<typeof createStashRetention>,
+  serialize = createOperationQueue(),
 ) {
   const sidebars = new Map<number, Port>();
   const pending = new Map<number, Pending>();
   const offers = new Map<number, Offer>();
   const session = api.storage.session;
   let enabled = true;
-  const serialize = createOperationQueue();
 
   function enqueue(action: () => Promise<void>) {
     // Event-page wake-up, delivery and replies must see tab exclusions in order.
@@ -324,7 +324,7 @@ export function observeResume(
   function committed(event: NavigationEvent) {
     if (event.frameId !== 0) return;
     const until = Date.now() + offerLifetime;
-    return enqueue(async () => {
+    void enqueue(async () => {
       if (!enabled) return;
       const { tabId, url } = event;
       withdraw(tabId);
@@ -348,21 +348,22 @@ export function observeResume(
     windowId: number;
   }) => {
     const until = Date.now() + offerLifetime;
-    return enqueue(async () => {
+    void enqueue(async () => {
       pending.delete(windowId);
       for (const [id, previous] of offers)
         if (previous.windowId === windowId && id !== tabId) hide(id);
       await offer({ tabId, windowId, until });
     });
   };
-  const removed = (tabId: number) =>
-    enqueue(async () => {
+  const removed = (tabId: number) => {
+    void enqueue(async () => {
       withdraw(tabId);
       await session.remove(sessionKey(tabId));
     });
+  };
   function navigated(event: NavigationEvent) {
     if (event.frameId !== 0) return;
-    return enqueue(async () => {
+    void enqueue(async () => {
       withdraw(event.tabId, event);
     });
   }

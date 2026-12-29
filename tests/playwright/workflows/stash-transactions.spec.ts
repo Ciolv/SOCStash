@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import type { FixtureStore } from "./sidebar-fixture";
+import type { FirefoxApi } from "/js/activation/firefox.js";
 import { expect, test } from "./coverage-fixture";
 
 test("stash transactions serialize stale edits and abort failed writes", async ({
@@ -86,7 +88,7 @@ test("removal commits the deleted snapshot and confirmed clear rechecks and roll
         getURL: (path: string) => new URL(path, location.origin).href,
       },
     });
-    const { dispatch } = await import("/js/stashes/store.js");
+    const { dispatch } = (await import("/js/stashes/store.js")) as FixtureStore;
     const { state: initial } = await dispatch({ type: "stash-read" });
     const id = initial.activeId;
     const append = (key: string) =>
@@ -98,13 +100,18 @@ test("removal commits the deleted snapshot and confirmed clear rechecks and roll
     const [pair] = captured.stashes[0].pairs;
     const deletion = await dispatch({ type: "stash-delete", id, pair });
     const stale = await dispatch({ type: "stash-delete", id, pair });
+    if (!deletion.removedPair) throw new Error("Missing deleted pair");
     await dispatch({ type: "stash-restore", id, pair: deletion.removedPair });
 
     // The confirmation holds [pair] while a second view commits a capture.
     await append("second");
     const conflict = await dispatch({ type: "stash-clear", id, pairs: [pair] });
     const { state: current } = await dispatch({ type: "stash-read" });
-    const clear = { type: "stash-clear", id, pairs: current.stashes[0].pairs };
+    const clear = {
+      type: "stash-clear" as const,
+      id,
+      pairs: current.stashes[0].pairs,
+    };
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (value, key) {
       const write = put.call(this, value, key);
@@ -156,7 +163,7 @@ test("concurrent stash creations issue distinct numbers", async ({ page }) => {
         getURL: (path: string) => new URL(path, location.origin).href,
       },
     });
-    const { dispatch } = await import("/js/stashes/store.js");
+    const { dispatch } = (await import("/js/stashes/store.js")) as FixtureStore;
     await dispatch({ type: "stash-read" });
     await Promise.all([
       dispatch({ type: "stash-create" }),
@@ -188,7 +195,7 @@ test("dispatch retries runtime initialization and leaves state unchanged when au
     Reflect.set(globalThis, "browser", {
       runtime: { getURL: () => new URL(runtimePath, location.origin).href },
     });
-    const { dispatch } = await import("/js/stashes/store.js");
+    const { dispatch } = (await import("/js/stashes/store.js")) as FixtureStore;
     const read = { type: "stash-read" } as const;
     const firstLoadFailed = await dispatch(read).then(
       () => false,
@@ -233,7 +240,8 @@ test("expiry and active replacement roll back together and retry only once", asy
         getURL: (path: string) => new URL(path, location.origin).href,
       },
     });
-    const { dispatch, transact } = await import("/js/stashes/store.js");
+    const { dispatch, transact } =
+      (await import("/js/stashes/store.js")) as FixtureStore;
     const { state: initial } = await dispatch({
       type: "stash-append",
       draft: { key: "key", value: "old", sourceUrl: "fixture", pageTitle: "" },
@@ -331,22 +339,22 @@ test("a shortcut write abort leaves the active stash unchanged and later capture
       },
     };
     Reflect.set(globalThis, "browser", api);
-    const { dispatch } = await import("/js/stashes/store.js");
+    const { dispatch } = (await import("/js/stashes/store.js")) as FixtureStore;
     const { createStashRetention } = await import("/js/stashes/retention.js");
     const { createStashShortcut, shortcutName } =
       await import("/js/stashes/shortcut.js");
     const retention = createStashRetention(
-      { get: async () => ({}) },
+      { get: async () => ({}), set: async () => {} },
       dispatch,
       () => undefined,
     );
     const notices: string[] = [];
     const shortcut = createStashShortcut(
-      api,
+      api as unknown as FirefoxApi,
       {
         hasCaptureGrant: async () => true,
-        capture: async (_sender: unknown, apply: () => Promise<unknown>) =>
-          apply(),
+        request: async () => [],
+        capture: async (_sender, apply) => apply(async () => true),
       },
       retention,
       (_id: string, text: string) => notices.push(text),
@@ -401,7 +409,8 @@ test("whole-stash deletion is atomic and never retargets a stale confirmation", 
         getURL: (path: string) => new URL(path, location.origin).href,
       },
     });
-    const { dispatch, transact } = await import("/js/stashes/store.js");
+    const { dispatch, transact } =
+      (await import("/js/stashes/store.js")) as FixtureStore;
     const { state: initial } = await dispatch({ type: "stash-read" });
     const id = initial.activeId;
     const command = {
@@ -529,9 +538,9 @@ test("creation URL claims commit once and an aborted claim preserves the active 
         getURL: (path: string) => new URL(path, location.origin).href,
       },
     });
-    const { dispatch } = await import("/js/stashes/store.js");
+    const { dispatch } = (await import("/js/stashes/store.js")) as FixtureStore;
     const command = {
-      type: "stash-create",
+      type: "stash-create" as const,
       creationUrl: "https://example.test/record#one",
     };
     const claims = await Promise.all([dispatch(command), dispatch(command)]);
@@ -576,7 +585,7 @@ test("localized fallback survives a rename, another read and a cleared name", as
       },
       i18n: { getMessage: () => "Fall {0}" },
     });
-    const { dispatch } = await import("/js/stashes/store.js");
+    const { dispatch } = (await import("/js/stashes/store.js")) as FixtureStore;
     const { state: initial } = await dispatch({ type: "stash-read" });
     await dispatch({ type: "stash-create" });
     const rename = (expectedName: string | null, name: string) =>
@@ -743,20 +752,22 @@ test("field suggestions expose only live active-group keys to the current docume
       },
     };
     Reflect.set(globalThis, "browser", api);
-    const { dispatch, transact } = await import("/js/stashes/store.js");
+    const { dispatch, transact } =
+      (await import("/js/stashes/store.js")) as FixtureStore;
     const { createStashRetention } = await import("/js/stashes/retention.js");
     const { createCoordinator } = await import("/js/activation/coordinator.js");
     const { fieldSuggestions } =
       await import("/js/capture/field-suggestions.js");
-    const coordinator = createCoordinator(api);
+    const adapter = api as unknown as FirefoxApi;
+    const coordinator = createCoordinator(adapter);
     const retention = createStashRetention(
-      api.storage.local,
+      adapter.storage.local,
       dispatch,
       () => undefined,
     );
     const lookup = () =>
       fieldSuggestions(
-        api,
+        adapter,
         coordinator,
         retention,
         { tab, frameId: 0, documentId: "doc", url: sourceUrl, id: "unit" },

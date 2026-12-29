@@ -17,7 +17,7 @@ const state = {
   ],
 };
 
-function setup(follow?: string) {
+function setup(follow?: string, beforeLock?: (key: string) => void) {
   stubResolution();
   const saved: Settings = {
     version: 1,
@@ -35,7 +35,12 @@ function setup(follow?: string) {
   const get = async () => ({ [settingsKey]: structuredClone(saved) });
   vi.stubGlobal("browser", { storage: { local: { get, set } } });
   vi.stubGlobal("navigator", {
-    locks: { request: (_key: string, run: () => Promise<void>) => run() },
+    locks: {
+      request: (key: string, run: () => Promise<void>) => {
+        beforeLock?.(key);
+        return run();
+      },
+    },
   });
   return { saved, set };
 }
@@ -107,11 +112,8 @@ it("does not roll back a newer sidebar's activation or capture", async () => {
 });
 
 it("preserves a concurrent group choice while repairing a missing selection", async () => {
-  const { saved, set } = setup("one/0/a");
-  const original = navigator.locks.request;
-  vi.spyOn(navigator.locks, "request").mockImplementation((name, run) => {
+  const { saved, set } = setup("one/0/a", (name) => {
     if (name === settingsKey) saved.selected = "ungrouped";
-    return original(name, run);
   });
   await projectGroups({ ...state, stashes: [state.stashes[0]] });
   expect(saved.selected).toBe("ungrouped");

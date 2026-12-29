@@ -12,11 +12,15 @@ import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/
 
 export const sidebarWidth = 196;
 
-type Snapshot = {
+export type Snapshot = {
   activeId: string;
   stashes: {
     id: string;
     number: number;
+    fallbackNumber: number;
+    name: string | null;
+    creationUrl: string | null;
+    creationUrlSource: string | null;
     captureCount: number;
     evidenceRevision: number;
     subStashes: { id: string }[];
@@ -24,6 +28,14 @@ type Snapshot = {
     notes?: { source: string; references: { seq: number | null }[] };
     bookmarks: { url: string; name: string | null }[];
   }[];
+};
+
+// Background fixtures use the real Core dispatcher. Its opaque reply contains a workspace snapshot.
+type Store = typeof import("/js/stashes/store.js");
+export type FixtureStore = Omit<Store, "dispatch"> & {
+  dispatch: (
+    ...args: Parameters<Store["dispatch"]>
+  ) => Promise<Awaited<ReturnType<Store["dispatch"]>> & { state: Snapshot }>;
 };
 
 export async function sidebarFixture(

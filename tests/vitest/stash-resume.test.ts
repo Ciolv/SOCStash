@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import { createOperationQueue } from "../../src/SOCStash.Browser.Firefox/scripts/operation-queue.js";
 import { afterEach, expect, it, vi } from "vitest";
 import type {
   FirefoxApi,
@@ -22,14 +23,16 @@ const page = {
   frameId: 0,
   url: "https://host.test/record?q=1#A",
 };
-function signal<T>() {
+function signal<T>(settle?: () => Promise<void>) {
   const listeners = new Set<(event: T) => unknown>();
   return {
     addListener: (listener: (event: T) => unknown) => listeners.add(listener),
     removeListener: (listener: (event: T) => unknown) =>
       listeners.delete(listener),
-    fire: async (event: T) =>
-      Promise.all([...listeners].map((listener) => listener(event))),
+    fire: async (event: T) => {
+      for (const listener of listeners) listener(event);
+      await settle?.();
+    },
     listeners,
   };
 }
@@ -49,9 +52,11 @@ function setup() {
     active: true,
     windowId: 1,
   };
-  const active = signal<typeof page>();
-  const committed = signal<typeof page>();
-  const history = signal<NavigationEvent>();
+  const queue = createOperationQueue();
+  const settle = () => queue(async () => {});
+  const active = signal<typeof page>(settle);
+  const committed = signal<typeof page>(settle);
+  const history = signal<NavigationEvent>(settle);
   const api = {
     storage: { local: storage, session: storage },
     tabs: {
@@ -90,9 +95,14 @@ function setup() {
     onMessage: receive,
     onDisconnect: signal<void>(),
   } as unknown as Port;
-  const resume = observeResume(api as unknown as FirefoxApi, allowed, {
-    run,
-  } as unknown as Parameters<typeof observeResume>[2]);
+  const resume = observeResume(
+    api as unknown as FirefoxApi,
+    allowed,
+    {
+      run,
+    } as unknown as Parameters<typeof observeResume>[2],
+    queue,
+  );
   const connect = () => {
     resume.connect(port, 1);
     return resume.refresh();

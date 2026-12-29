@@ -8,7 +8,13 @@
     "allowJs": true,
     "noEmitOnError": true,
     "rootDir": "./scripts",
-    "outDir": "./wwwroot/js"
+    "outDir": "./wwwroot/js",
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": []
   },
   "include": ["scripts/**/*.ts"]
 }

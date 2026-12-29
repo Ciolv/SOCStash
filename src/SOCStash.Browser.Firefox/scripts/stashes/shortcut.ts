@@ -48,7 +48,10 @@ type ActivePage = Invocation & { url: string; documentId: string };
 
 export function createStashShortcut(
   api: FirefoxApi,
-  coordinator: ReturnType<typeof createCoordinator>,
+  coordinator: Pick<
+    ReturnType<typeof createCoordinator>,
+    "request" | "hasCaptureGrant" | "capture"
+  >,
   retention: ReturnType<typeof createStashRetention>,
   feedback: (
     documentId: string,

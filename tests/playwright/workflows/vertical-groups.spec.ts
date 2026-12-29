@@ -64,7 +64,9 @@ test("vertical groups fill columns before scrolling within half the switcher", a
         columns: new Set(positions).size,
         downFirst: positions[0] === positions[1],
         scrolls: nav.scrollHeight > nav.clientHeight,
-        withinBudget: nav.offsetWidth <= nav.parentElement!.clientWidth / 2,
+        withinBudget:
+          nav.getBoundingClientRect().width <=
+          nav.parentElement!.clientWidth / 2,
       };
     });
   await expect.poll(metrics).toEqual({

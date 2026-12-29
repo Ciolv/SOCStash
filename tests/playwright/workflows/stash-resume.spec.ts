@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { preferences } from "./preferences";
+import type { FixtureStore } from "./sidebar-fixture";
+import type { FirefoxApi } from "/js/activation/firefox.js";
 import { expect, test } from "./coverage-fixture";
 import { openSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
@@ -180,7 +182,8 @@ test("Kibana resume identifies one filtered alert and rechecks acceptance in Ind
         getURL: (path: string) => new URL(path, location.origin).href,
       },
     });
-    const { dispatch, peekStoredState } = await import("/js/stashes/store.js");
+    const { dispatch, peekStoredState } =
+      (await import("/js/stashes/store.js")) as FixtureStore;
     const alerts = "https://one.test/app/security/alerts?flyoutV2=";
     const record = (letter: string) =>
       alerts +
@@ -204,7 +207,7 @@ test("Kibana resume identifies one filtered alert and rechecks acceptance in Ind
     const unchanged = (await peekStoredState()) === before;
     await dispatch({ type: "stash-resume", creationUrl: filtered, id });
     return {
-      matched: offer?.id === id && !!offer.key,
+      matched: offer?.id === id && !!offer?.key,
       unchanged,
       accepted: JSON.parse(await peekStoredState()).activeId === id,
     };
@@ -229,7 +232,8 @@ test("Kibana case views share an owner and resume choice without losing field so
         getURL: (path: string) => new URL(path, location.origin).href,
       },
     });
-    const { dispatch, peekStoredState } = await import("/js/stashes/store.js");
+    const { dispatch, peekStoredState } =
+      (await import("/js/stashes/store.js")) as FixtureStore;
     const cases = "https://one.test/s/lab/app/security/cases/";
     const root = cases + "11111111-2222-4333-a444-555555555555";
     const other = cases + "21111111-2222-4333-a444-555555555555";
@@ -328,10 +332,13 @@ test("Kibana cases offer an unanswered investigation again when switching back t
         addListener: (receive: typeof listener) => {
           listener = receive;
         },
-        fire: (event: unknown) => listener(event),
+        fire: (event: unknown) => {
+          listener(event);
+          return queue(async () => {});
+        },
       };
     };
-    const storage = { get: async () => ({}) };
+    const storage = { get: async () => ({}), set: async () => {} };
     const activated = signal();
     const navigated = signal();
     const answer = signal();
@@ -361,11 +368,19 @@ test("Kibana cases offer an unanswered investigation again when switching back t
       },
     };
     Reflect.set(globalThis, "browser", api);
-    const { dispatch, peekStoredState } = await import("/js/stashes/store.js");
+    const { dispatch, peekStoredState } =
+      (await import("/js/stashes/store.js")) as FixtureStore;
     const { createStashRetention } = await import("/js/stashes/retention.js");
     const { observeResume } = await import("/js/stashes/resume.js");
     const retention = createStashRetention(storage, dispatch, () => undefined);
-    const resume = observeResume(api, async () => true, retention);
+    const { createOperationQueue } = await import("/js/operation-queue.js");
+    const queue = createOperationQueue();
+    const resume = observeResume(
+      api as unknown as FirefoxApi,
+      async () => true,
+      retention,
+      queue,
+    );
     let banner: { token: string; label: string } | undefined;
     resume.connect(
       {
@@ -374,7 +389,7 @@ test("Kibana cases offer an unanswered investigation again when switching back t
         postMessage(message: { type: string; token: string; label: string }) {
           banner = message.type === "resume-banner" ? message : undefined;
         },
-      },
+      } as unknown as Parameters<typeof resume.connect>[0],
       1,
     );
     Reflect.set(
@@ -410,7 +425,7 @@ test("Kibana cases offer an unanswered investigation again when switching back t
       return !!current && current === banner?.token;
     });
     Reflect.set(globalThis, "acceptCase", async () => {
-      answer.fire({
+      await answer.fire({
         type: "resume-answer",
         token: banner?.token,
         action: "activate",

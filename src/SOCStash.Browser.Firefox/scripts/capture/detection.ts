@@ -574,6 +574,7 @@
         visible(nodes[0], scan, true)
       )
         return nodes[0];
+      return undefined;
     }
     const time = header(
       '[data-test-subj="securitySolutionFlyoutHeaderTimestamp"]',

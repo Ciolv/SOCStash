@@ -99,6 +99,7 @@ export function createUrlSessions(
         const result = await (inFlight ?? save());
         if (result.status !== "Saved" || result.removedCredentials)
           return result;
+        return undefined;
       });
     });
   }
