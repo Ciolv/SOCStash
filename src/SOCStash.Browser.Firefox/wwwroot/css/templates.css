@@ -64,7 +64,7 @@
     min-inline-size: 0;
     max-inline-size: 100%;
 }
-.template-settings form { display: grid; gap: 0.75rem; }
+.template-settings form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .template-settings hr { border: 0; border-top: 1px solid var(--line); }
 .template-settings summary { padding-block: 0.5rem; }
 .query-library textarea,
@@ -124,7 +124,7 @@
 .template-copy:has(small) .template-symbol { grid-row: span 2; background: var(--base); color: inherit; }
 .template-copy > small { grid-column: 2; margin-inline-start: 0; color: inherit; }
 .template-picker h3 { margin-block-start: 0; color: var(--brand); }
-.template-picker::backdrop { background: rgb(0 0 0 / 40%); }
+.template-picker::backdrop { background: var(--backdrop); }
 .template-source label {
     display: inline-grid;
     max-width: 100%;
@@ -148,7 +148,6 @@
     .template-source mark { color: HighlightText; background: Highlight; forced-color-adjust: none; }
 }
 .template-languages { display: grid; gap: 0.5rem; }
-.template-settings form { grid-template-columns: minmax(0, 1fr); }
 .query-warning {
     border-inline-start: 0.25rem solid var(--danger);
     background: color-mix(in srgb, var(--danger) 8%, var(--paper));
@@ -185,10 +184,10 @@
     .query-editor[data-highlight] pre { visibility: visible; }
     .query-editor[data-highlight] textarea { color: transparent; background: transparent; caret-color: var(--ink); }
     .query-editor textarea::selection { color: HighlightText; background: Highlight; }
-    .query-editor [data-token="Field"] { color: light-dark(#135791, #94ccff); }
-    .query-editor :is([data-token="Keyword"], [data-token="Operator"]) { color: light-dark(#7d349d, #e2adff); }
-    .query-editor [data-token="Literal"] { color: light-dark(#864700, #f8c575); }
-    .query-editor [data-token="Number"] { color: light-dark(#9e275e, #ffadd3); }
+    .query-editor [data-token="Field"] { color: var(--query-field); }
+    .query-editor :is([data-token="Keyword"], [data-token="Operator"]) { color: var(--query-keyword); }
+    .query-editor [data-token="Literal"] { color: var(--query-literal); }
+    .query-editor [data-token="Number"] { color: var(--query-number); }
     .query-editor [data-token="Comment"] { color: var(--quiet); }
     .query-editor [data-token="Placeholder"] { color: var(--brand); background: var(--soft); }
 }
@@ -201,7 +200,7 @@
     box-sizing: border-box;
     background: var(--paper);
     color: var(--ink);
-    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 18%);
+    box-shadow: 0 0.25rem 0.75rem var(--completion-shadow);
     max-height: 12rem;
     max-width: 22rem;
     width: max-content;
