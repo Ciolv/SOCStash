@@ -53,41 +53,10 @@
             </button>
         </section>
     }
-    @if (_view != "workspace")
-    {
-        <div class="preference-back">
-            <button type="button" id="workspace-back" @onclick='() => Navigate("workspace")' @ref="_back">
-                <Icon Name="arrow-left" /> @Label("workspace")
-            </button>
-            @if (_view != "preferences")
-            {
-                <button type="button" id="preferences-back" @onclick='() => Navigate("preferences")'>
-                    @Label("allPreferences")
-                </button>
-            }
-        </div>
-        <nav class="preference-nav" aria-label="@Label("preferences")">
-            <h1>@Label("preferences")</h1>
-            @foreach (var group in PreferenceNavigation.Pages.GroupBy(item => item.Group))
-            {
-                <h2>@Label(group.Key)</h2>
-                <div>
-                    @foreach (var item in group)
-                    {
-                        <button type="button" data-destination="@item.View" @onclick="() => Navigate(item.View)"
-                                aria-current="@(_view == item.View ? "page" : null)">
-                            <span class="preference-symbol"><Icon Name="@item.Icon" /></span>
-                            <span>@Label(item.Title)<small>@Label(item.Hint)</small></span>
-                            <Icon Name="chevron-right" />
-                        </button>
-                    }
-                </div>
-            }
-        </nav>
+    <PreferenceLayout @ref="_layout" View="@_view" Label="Label" Navigate="Navigate">
         @if (_view is "preferences" or "appearance")
         {
-            <section class="appearance-settings">
-                <h2>@Label("appearance")</h2>
+            <PreferenceSection Page="PreferenceNavigation.Appearance" Class="appearance-settings">
                 <div class="theme-options" role="group" aria-label="@Label("appearance")">
                     @foreach (var item in ThemeOption.All)
                     {
@@ -109,110 +78,107 @@
                     </select>
                 </label>
                 <Notification Alert Message="@_appearanceError" />
-            </section>
+            </PreferenceSection>
         }
         @if (_view == "preferences")
         {
             <PreferenceTransfer />
         }
-    }
-    <CascadingValue Name="OutcomeManagement" Value="@(_view == PreferenceNavigation.Outcomes.View)">
         <SOCStash.Browser.Firefox.Stashes.StashPanel OpenTemplates="OpenTemplates" />
-    </CascadingValue>
-    <Notification Failed="_shortcutFailed" Message="@ShortcutNotice" />
-    @if (Offer is { } offer)
-    {
-        <section class="shortcut-offer" aria-label="@Label("stashShortcutDescription")">
-            @if (offer.Pattern is { } pattern)
+        <Notification Failed="_shortcutFailed" Message="@ShortcutNotice" />
+        @if (Offer is { } offer)
+        {
+            <section class="shortcut-offer" aria-label="@Label("stashShortcutDescription")">
+                @if (offer.Pattern is { } pattern)
+                {
+                    <p class="site-pattern">@pattern</p>
+                    <div class="site-actions">
+                        <button type="button" class="primary" disabled="@Busy"
+                                @onclick="() => ActivateOfferAsync(offer, pattern)">
+                            <Icon Name="globe" />
+                            @Label(offer.Restore ? "stashShortcutRestore" : "stashShortcutEnable")
+                        </button>
+                        <button type="button" @onclick="() => DismissOfferAsync(offer)">@Label("stashCancel")</button>
+                    </div>
+                }
+                else
+                {
+                    <Notification Inline Failed Message="@Label("siteUnavailable")" />
+                }
+            </section>
+        }
+        <PreferenceSection Page="PreferenceNavigation.Sites" Class="managed-sites">
+            <p>@Label("activationHint")</p>
+            <form @onsubmit="AddAsync" @onsubmit:preventDefault>
+                <label for="site-pattern">@Label("sitePattern")</label>
+                <input id="site-pattern" @bind="Pattern" @bind:event="oninput" @bind:after="UpdateQueryHintAsync"
+                       aria-describedby="site-query-hint" required />
+                <button type="submit" class="primary" disabled="@(!Ready || Busy)">
+                    <Icon Name="plus" /> @Label("addSite")
+                </button>
+            </form>
+            <span id="site-query-hint" aria-live="polite">@QueryHint</span>
+            <Notification Inline="@(Error == Label("invalidPattern"))" Alert Message="@Error" />
+            @if (Ready && Entries.Length == 0)
             {
-                <p class="site-pattern">@pattern</p>
-                <div class="site-actions">
-                    <button type="button" class="primary" disabled="@Busy"
-                            @onclick="() => ActivateOfferAsync(offer, pattern)">
-                        <Icon Name="globe" />
-                        @Label(offer.Restore ? "stashShortcutRestore" : "stashShortcutEnable")
-                    </button>
-                    <button type="button" @onclick="() => DismissOfferAsync(offer)">@Label("stashCancel")</button>
-                </div>
+                <p>@Label("emptySites")</p>
+            }
+            @foreach (var entry in Entries)
+            {
+                <article @key="entry.Pattern" aria-label="@entry.Pattern" data-state="@entry.Status">
+                    <p class="site-pattern">@entry.Pattern</p>
+                    <p class="site-state">@Label(entry.Status == "active" ? "siteEnabled" : entry.Status)</p>
+                    <div class="site-actions">
+                        @if (entry.Status is "denied" or "revoked" or "failed")
+                        {
+                            <button type="button" disabled="@Busy"
+                                    aria-label='@SiteActionLabel("grantAccess", entry.Pattern)'
+                                    @onclick='() => ChangeAsync("requestAccess", entry.Pattern)'>
+                                <Icon Name="check" /> @Label("grantAccess")
+                            </button>
+                        }
+                        <button type="button" class="danger" disabled="@Busy"
+                                aria-label='@SiteActionLabel("removeSite", entry.Pattern)'
+                                @onclick="() => _removingSite = entry.Pattern">
+                            <Icon Name="trash" /> @Label("removeSite")
+                        </button>
+                    </div>
+                    @if (_removingSite == entry.Pattern)
+                    {
+                        <DeleteConfirmation Prompt="@Label("removeSitePrompt")" Target="@entry.Pattern"
+                                            CancelLabel="@Label("stashCancel")" ActionLabel="@Label("removeSite")"
+                                            Cancel="() => _removingSite = null" Busy="Busy"
+                                            Confirm="() => RemoveSiteAsync(entry.Pattern)" />
+                    }
+                </article>
+            }
+            <footer class="site-files">
+                <p id="file-guidance">@Label("sitesPrivacy")</p>
+                <JsonTransferActions InputId="import-sites" ExportId="export-sites" DescribedBy="file-guidance"
+                                     ImportLabel="@Label("sitesImport")" ExportLabel="@Label("sitesExport")"
+                                     Accept=".json,application/json" Disabled="@(!Ready || Busy)"
+                                     Import="ImportAsync" Export="ExportAsync" />
+            </footer>
+            @if (_siteReview is { } preview)
+            {
+                <ImportReview InputId="import-sites"
+                              Labels="_strings" Busy="Busy" ApplyLabel="@Label("tplConfirmImport")"
+                              Confirm="ConfirmSitesAsync" Cancel="CancelSitesAsync"
+                              Error="@FileError" Status="@FileNotice" FeedbackId="site-result">
+                    <SiteImportReview Labels="_strings" Counts="preview.Counts" Sites="preview.Sites" />
+                </ImportReview>
+            }
+            else if (FileError is not null)
+            {
+                <SettingsError Id="site-result" Heading="@Label("settingsError")" Message="@FileError" />
             }
             else
             {
-                <Notification Inline Failed Message="@Label("siteUnavailable")" />
+                <TransferNotice Id="site-result" Success="_siteSuccess" Status="@FileNotice" />
             }
-        </section>
-    }
-    <section class="managed-sites" aria-labelledby="managed-sites-heading">
-        <h2 id="managed-sites-heading">@Label("managedSites")</h2>
-        <p>@Label("activationHint")</p>
-        <form @onsubmit="AddAsync" @onsubmit:preventDefault>
-            <label for="site-pattern">@Label("sitePattern")</label>
-            <input id="site-pattern" @bind="Pattern" @bind:event="oninput" @bind:after="UpdateQueryHintAsync"
-                   aria-describedby="site-query-hint" required />
-            <button type="submit" class="primary" disabled="@(!Ready || Busy)">
-                <Icon Name="plus" /> @Label("addSite")
-            </button>
-        </form>
-        <span id="site-query-hint" aria-live="polite">@QueryHint</span>
-        <Notification Inline="@(Error == Label("invalidPattern"))" Alert Message="@Error" />
-        @if (Ready && Entries.Length == 0)
-        {
-            <p>@Label("emptySites")</p>
-        }
-        @foreach (var entry in Entries)
-        {
-            <article @key="entry.Pattern" aria-label="@entry.Pattern" data-state="@entry.Status">
-                <p class="site-pattern">@entry.Pattern</p>
-                <p class="site-state">@Label(entry.Status == "active" ? "siteEnabled" : entry.Status)</p>
-                <div class="site-actions">
-                    @if (entry.Status is "denied" or "revoked" or "failed")
-                    {
-                        <button type="button" disabled="@Busy"
-                                aria-label='@SiteActionLabel("grantAccess", entry.Pattern)'
-                                @onclick='() => ChangeAsync("requestAccess", entry.Pattern)'>
-                            <Icon Name="check" /> @Label("grantAccess")
-                        </button>
-                    }
-                    <button type="button" class="danger" disabled="@Busy"
-                            aria-label='@SiteActionLabel("removeSite", entry.Pattern)'
-                            @onclick="() => _removingSite = entry.Pattern">
-                        <Icon Name="trash" /> @Label("removeSite")
-                    </button>
-                </div>
-                @if (_removingSite == entry.Pattern)
-                {
-                    <DeleteConfirmation Prompt="@Label("removeSitePrompt")" Target="@entry.Pattern"
-                                        CancelLabel="@Label("stashCancel")" ActionLabel="@Label("removeSite")"
-                                        Cancel="() => _removingSite = null" Busy="Busy"
-                                        Confirm="() => RemoveSiteAsync(entry.Pattern)" />
-                }
-            </article>
-        }
-        <footer class="site-files">
-            <p id="file-guidance">@Label("sitesPrivacy")</p>
-            <JsonTransferActions InputId="import-sites" ExportId="export-sites" DescribedBy="file-guidance"
-                                 ImportLabel="@Label("sitesImport")" ExportLabel="@Label("sitesExport")"
-                                 Accept=".json,application/json" Disabled="@(!Ready || Busy)"
-                                 Import="ImportAsync" Export="ExportAsync" />
-        </footer>
-        @if (_siteReview is { } preview)
-        {
-            <ImportReview InputId="import-sites"
-                          Labels="_strings" Busy="Busy" ApplyLabel="@Label("tplConfirmImport")"
-                          Confirm="ConfirmSitesAsync" Cancel="CancelSitesAsync"
-                          Error="@FileError" Status="@FileNotice" FeedbackId="site-result">
-                <SiteImportReview Labels="_strings" Counts="preview.Counts" Sites="preview.Sites" />
-            </ImportReview>
-        }
-        else if (FileError is not null)
-        {
-            <SettingsError Id="site-result" Heading="@Label("settingsError")" Message="@FileError" />
-        }
-        else
-        {
-            <TransferNotice Id="site-result" Success="_siteSuccess" Status="@FileNotice" />
-        }
-    </section>
-    <ResumeSettings />
+        </PreferenceSection>
+        <ResumeSettings />
+    </PreferenceLayout>
 </main>
 </CascadingValue>
 <ToastStack Queue="_toasts" Label="Label" OnDismissed="FocusMenuAsync" />
@@ -226,7 +192,7 @@
     private string? _appearanceError;
     private string _toastPosition = ToastCorner.Default.Value;
     private ElementReference _menu;
-    private ElementReference _back;
+    private PreferenceLayout _layout = null!;
     private bool _focusNavigation;
 
     private string? _resumeToken;
@@ -272,7 +238,8 @@
     {
         if (!_focusNavigation) return;
         _focusNavigation = false;
-        await (_view == "workspace" ? _menu : _back).FocusAsync();
+        if (_view == "workspace") await _menu.FocusAsync();
+        else await _layout.FocusBackAsync();
     }
 
     [JSInvokable]

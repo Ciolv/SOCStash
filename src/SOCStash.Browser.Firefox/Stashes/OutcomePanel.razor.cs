@@ -18,7 +18,8 @@ public partial class OutcomePanel
     [Parameter] public string? GroupPattern { get; set; }
     [Parameter, EditorRequired] public Func<Stash, Notebook, Task<bool>> SaveNotes { get; set; } = null!;
 
-    [CascadingParameter(Name = "OutcomeManagement")] public bool Management { get; set; }
+    [CascadingParameter] private PreferenceNavigation.Page? SelectedPage { get; set; }
+    private bool Management => SelectedPage == PreferenceNavigation.Outcomes;
     private static readonly (string Key, string Label)[] Tokens =
     [
         ("notes", "analysisNotes"), .. NoteFields.All

@@ -4,8 +4,7 @@
 @using SOCStash.Core.Stashes
 @using SOCStash.Core.Templates
 
-<section class="capture-dashboard">
-    <h2>@Label("insightTitle")</h2>
+<PreferenceSection Page="PreferenceNavigation.Assistance" Class="capture-dashboard">
     <fieldset disabled="@_saving">
         <label><input type="checkbox" checked="@Insights.Enabled" @onchange="CollectAsync" />
             @Label("insightCollect")
@@ -90,7 +89,7 @@
         }
         <StatisticsTransfer Label="Label" Module="Module" />
     </details>
-</section>
+</PreferenceSection>
 
 @code {
     [Parameter, EditorRequired] public StashState State { get; set; } = default!;

@@ -1,15 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Ciolv
  * SPDX-License-Identifier: EUPL-1.2 */
-.workflow {
-    margin-block: 0.6rem;
-    padding: 0.35rem 0.55rem;
-    border-radius: var(--radius);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    overflow-wrap: anywhere;
-}
-.workflow > summary { padding: 0.25rem 0; font-weight: 650; }
-.workflow fieldset:not(.import-review) { border: 0; margin: 0; padding: 0.25rem 0; }
+.workflow { overflow-wrap: anywhere; }
+.bookmark-panel { margin-block: 0.6rem; }
+.bookmark-panel > summary { padding: 0.25rem 0; font-size: 0.9rem; font-weight: 650; }
 .workflow legend.sr-only { position: absolute; }
 .workflow :is(small, code) { display: block; color: var(--quiet); margin-block: 0.4rem; }
 .workflow details summary { min-block-size: 1.65rem; color: var(--brand); }
@@ -32,8 +25,6 @@
 .workflow .file-actions { flex-wrap: wrap; }
 .workflow .file-actions > * { white-space: normal; }
 .workflow .import-review { min-inline-size: 0; }
-.activation:not([data-view="workspace"], [data-view="outcomes"]) .outcome-panel { display: none; }
-.activation[data-view="outcomes"] .stash-panel { display: block; min-inline-size: 0; }
 
 .outcome-panel {
     container: analysis / inline-size;

@@ -228,9 +228,6 @@ main.activation {
 .resume-banner small { display: block; color: var(--quiet); font-size: 0.8rem; margin-block-start: 0.2rem; }
 .resume-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-block-start: 0.5rem; }
 .resume-banner .icon-button { position: absolute; inset-block-start: 0.4rem; inset-inline-end: 0.4rem; }
-@media (width >= 800px) {
-  .activation:has(.resume-banner) > .preference-nav { grid-row: 4 / span 6; }
-}
 
 .confirmation-dialog {
   inline-size: min(28rem, 100vw - 1rem);

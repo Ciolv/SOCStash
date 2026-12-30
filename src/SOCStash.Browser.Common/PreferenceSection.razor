@@ -1,0 +1,16 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2
+*@
+
+@* Keep drafts mounted while removing inactive pages from focus and the accessibility tree. *@
+<section class="preference-card @Class" aria-labelledby="@(Page == Selected ? "preference-title" : null)"
+         hidden="@(Page != Selected)">
+    @ChildContent
+</section>
+
+@code {
+    [CascadingParameter] private PreferenceNavigation.Page? Selected { get; set; }
+    [Parameter, EditorRequired] public PreferenceNavigation.Page Page { get; set; } = null!;
+    [Parameter] public string? Class { get; set; }
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+}

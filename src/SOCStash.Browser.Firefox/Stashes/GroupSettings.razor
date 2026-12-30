@@ -3,8 +3,7 @@
 
 @using SOCStash.Core.Languages
 
-<section class="language-settings pool-settings">
-    <h2>@Label("languagePools")</h2>
+<PreferenceSection Page="PreferenceNavigation.Pools" Class="language-settings pool-settings">
     <fieldset disabled="@(Editing || Settings.SavingGroup || Settings.LanguageFailed)">
         @foreach (var pool in Settings.Pools)
         {
@@ -104,7 +103,7 @@
     {
         <Notification Inline Alert Message="@Settings.PoolError" />
     }
-</section>
+</PreferenceSection>
 @if (Settings.OverrideError is not null)
 {
     <Notification Alert Message="@Settings.OverrideError" />
@@ -118,8 +117,7 @@
     var failed = Settings.PoolNotices.Any(n => n.Key is "poolFailed" or "poolOverrideFailed");
     <Notification Failed="failed" Message="@Settings.FormatNotices(Settings.PoolNotices)" />
 }
-<section class="group-settings">
-    <h2>@Label("groups")</h2>
+<PreferenceSection Page="PreferenceNavigation.Groups" Class="group-settings">
     <fieldset disabled="@(Editing || Settings.SavingGroup)">
         <label for="group-mode">@Label("groupMode")</label>
         <select id="group-mode" value="@Settings.Mode"
@@ -221,7 +219,7 @@
             </ImportReview>
         }
     </fieldset>
-</section>
+</PreferenceSection>
 @if (Settings.Alias.Trim().Length > 0 &&
     Settings.Groups.Any(g => g.Id != Settings.GroupId && g.Alias == Settings.Alias.Trim()))
 {

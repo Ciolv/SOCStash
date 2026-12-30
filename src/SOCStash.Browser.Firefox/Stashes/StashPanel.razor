@@ -65,8 +65,7 @@
     }
     @if (_state is { } state)
     {
-        <section class="stash-retention">
-            <h2>@Label("stashRetention")</h2>
+        <PreferenceSection Page="PreferenceNavigation.Retention" Class="stash-retention">
             <form @onsubmit="SaveRetentionAsync" @onsubmit:preventDefault>
                 <label for="stash-idle-minutes">@Label("stashIdleMinutes")</label>
                 <div class="site-actions">
@@ -93,7 +92,7 @@
                                     Confirm="() => ApplyRetentionAsync(minutes)" />
             }
             <TransferNotice Success="_retentionSuccess" />
-        </section>
+        </PreferenceSection>
         <GroupSettings Settings="Settings" Labels="_strings" Editing="@(_edit is not null)" />
         <CaptureDashboard Label="Label" Module="_module!" State="state"
                           Groups="@(Settings.Groups.Where(g => g.Pattern.Length > 0)

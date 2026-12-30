@@ -89,8 +89,7 @@
     }
 </details>
 
-<section class="workflow bookmark-settings" aria-labelledby="bookmark-title">
-    <h2 id="bookmark-title">@T("bookmarkTitle")</h2>
+<PreferenceSection Page="PreferenceNavigation.Bookmarks" Class="workflow bookmark-settings">
     <label class="workflow-check">
         <input type="checkbox" disabled="@Busy" aria-describedby="bookmark-prompt-info"
                @bind:get="Saved.Prompt" @bind:set="Preference" /> @T("bookmarkPrompt")
@@ -100,7 +99,7 @@
     {
         <SettingsError Heading="@T("settingsError")" Message="@problem" />
     }
-</section>
+</PreferenceSection>
 
 @code {
     [Parameter, EditorRequired] public Func<Guid, BookmarkEdit, Task<bool>> SaveBookmarks { get; set; } = null!;

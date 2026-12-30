@@ -3,8 +3,7 @@
 
 @if (_settings is not null || _error is not null)
 {
-    <section class="resume-settings">
-        <h2>@Label("resumeHeading")</h2>
+    <PreferenceSection Page="PreferenceNavigation.Resume" Class="resume-settings">
         @if (_settings is not null)
         {
             <form @onsubmit="() => Save(null)" @onsubmit:preventDefault>
@@ -25,7 +24,7 @@
         }
         <Notification Inline="@(_settings is null)" Alert Message="@_error" />
         <TransferNotice Success="_success" />
-    </section>
+    </PreferenceSection>
 }
 
 @code {

@@ -1,0 +1,62 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2
+*@
+
+<div class="@(View == "workspace" ? null : "preference-layout")">
+    @if (View != "workspace")
+    {
+        <div class="preference-back">
+            <button type="button" id="workspace-back" @onclick='() => Navigate.InvokeAsync("workspace")' @ref="_back">
+                <Icon Name="arrow-left" /> @Label("workspace")
+            </button>
+            @if (View != "preferences")
+            {
+                <button type="button" id="preferences-back" @onclick='() => Navigate.InvokeAsync("preferences")'>
+                    @Label("allPreferences")
+                </button>
+            }
+        </div>
+        <nav class="preference-nav" aria-label="@Label("preferences")">
+            <h1>@Label("preferences")</h1>
+            @foreach (var group in PreferenceNavigation.Pages.GroupBy(item => item.Group))
+            {
+                <h2>@Label(group.Key)</h2>
+                <div>
+                    @foreach (var item in group)
+                    {
+                        <button type="button" data-destination="@item.View"
+                                @onclick="() => Navigate.InvokeAsync(item.View)"
+                                aria-current="@(View == item.View ? "page" : null)">
+                            <span class="preference-symbol"><Icon Name="@item.Icon" /></span>
+                            <span>@Label(item.Title)<small>@Label(item.Hint)</small></span>
+                            <Icon Name="chevron-right" />
+                        </button>
+                    }
+                </div>
+            }
+        </nav>
+    }
+    <div class="preference-content">
+        @if (Selected is { } page)
+        {
+            <h2 id="preference-title">@Label(page.Title)</h2>
+        }
+        <CascadingValue Value="Selected">
+            @ChildContent
+        </CascadingValue>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string View { get; set; } = "";
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<string> Navigate { get; set; }
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+
+    private PreferenceNavigation.Page? Selected => View == "preferences"
+        ? PreferenceNavigation.Appearance
+        : PreferenceNavigation.Pages.FirstOrDefault(page => page.View == View);
+
+    private ElementReference _back;
+    public ValueTask FocusBackAsync() => _back.FocusAsync();
+}
