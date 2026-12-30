@@ -228,7 +228,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
-#section-dialog::backdrop { background: rgb(0 0 0 / 40%); }
+#section-dialog::backdrop { background: var(--backdrop); }
 #section-dialog h2 { margin: 0 0 0.625rem; color: var(--brand); }
 #section-dialog h3 { font-size: 0.9rem; }
 #section-name label { display: grid; gap: 0.375rem; font-weight: 550; }
