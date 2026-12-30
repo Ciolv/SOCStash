@@ -48,7 +48,8 @@ npm run test:browser -- pair-editing.spec.ts pair-removal.spec.ts notebook.spec.
 The [Build and test workflow](../../.github/workflows/build.yml) starts three independent jobs on pushes to
 `main` and pull requests. After `npm ci`, choose the checks that match the failing job.
 
-- **TypeScript formatting and lint** runs `npm run format:check` and `npm run lint`.
+- **Repository quality checks** runs `npm run check:setup` and then `npm run check:all` with OpenSpec installed.
+  Use the [quality checks reference](../reference/quality-checks.md) to rerun the failing suite in isolation.
 - **Firefox workflows** runs the full suite with traces retained on failure.
 - **Build and analyze** collects [combined coverage](#collect-firefox-workflow-coverage), runs
   `dotnet build --no-incremental` and checks architecture before collecting XML coverage for Core and Sidebar.

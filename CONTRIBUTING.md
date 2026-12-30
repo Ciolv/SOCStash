@@ -114,10 +114,13 @@ After cloning the repository, run `dotnet tool restore` and install the hooks wi
 The hooks then run automatically on every commit.
 CI expects a passing pre-commit run, so commits failing the checks will not be accepted.
 
-For TypeScript changes, use Node.js 24 LTS and run `npm ci` from the repository root before
-the first commit that triggers ESLint or Prettier and again after `package-lock.json` changes.
-Pre-commit checks lint and formatting for TypeScript changes. Run `npm run format` to fix
-formatting, or run `npm run format:check` and `npm run lint` to check without committing.
+With Node.js 24 LTS, run `npm ci` and `npm run check:setup` from the repository root before your first
+commit and after changing lockfiles. See [repository quality checks](docs/reference/quality-checks.md)
+for prerequisites and commands to reproduce CI failures.
+
+Pre-commit checks lint and formatting for TypeScript changes. Run `npm run format` to fix formatting or
+run `npm run format:check` and `npm run lint` to check without committing.
+See [TypeScript checks](docs/reference/typescript-checks.md) for compiler settings and lint rules.
 
 The CycloneDX check runs only on request. Run `pre-commit run cyclonedx-dotnet --hook-stage manual --all-files`.
 The hook uses `jq` to compare a temporary CycloneDX SBOM with the tracked
