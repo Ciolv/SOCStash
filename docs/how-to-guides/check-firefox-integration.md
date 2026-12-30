@@ -11,13 +11,14 @@ TypeScript bindings and the [extension checks](../reference/extension-checks.md)
 resources or module boundaries.
 
 Use a [development build](run-browser-tests.md#build-a-firefox-package) in a dedicated Firefox ESR test profile.
-Serve the [capture demo](../../tests/manual/capture-demo.html) from the repository root with Python 3.
+Serve the [capture demo](../../tests/manual/serve.mjs) from the repository root with Node.js 24.
 
 ```shell
-python3 -m http.server 8080 --bind 127.0.0.1 --directory tests/manual
+node tests/manual/serve.mjs
 ```
 
-Open <http://127.0.0.1:8080/capture-demo.html> in Firefox. Stop the server with Ctrl+C when finished.
+Open <http://127.0.0.1:8080/capture-demo.html> in Firefox. Try the [case exercise](try-investigation-demo.md)
+for local Kibana layouts. Remove demo site access before stopping the server with Ctrl+C.
 
 ## Check toolbar activation in Firefox ESR
 
@@ -77,7 +78,8 @@ Save before closing the sidebar because an unfinished edit can be lost.
 ## Check typed Kibana templates
 
 Run the [Firefox workflow](run-browser-tests.md#run-the-firefox-workflows) with
-`npm run test:browser -- kibana-persistence.spec.ts`. It uses local Kibana fixtures, Firefox API
+`npm run test:browser -- kibana-persistence.spec.ts investigation-demo.spec.ts`.
+It uses local Kibana fixtures, Firefox API
 stand-ins and a test clipboard. It checks persistence in IndexedDB and copies three templates from
 the sidebar. No Elastic login is needed for this test.
 
