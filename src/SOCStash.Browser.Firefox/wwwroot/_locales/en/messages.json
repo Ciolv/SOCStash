@@ -1130,23 +1130,11 @@
   "stashCopyFailedMany": {
     "message": "Could not copy {0} pairs. Select the text to copy them manually."
   },
-  "pairUndoStack": {
-    "message": "Recent deletions"
-  },
   "pairUndo": {
     "message": "Undo"
   },
   "pairUndoDismiss": {
     "message": "Dismiss"
-  },
-  "pairUndoDismissAll": {
-    "message": "Dismiss all"
-  },
-  "pairUndoExpand": {
-    "message": "Show more ({0})"
-  },
-  "pairUndoCollapse": {
-    "message": "Collapse recent deletions"
   },
   "pairRestored": {
     "message": "Restored a pair to {0}."

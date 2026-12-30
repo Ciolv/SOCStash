@@ -499,7 +499,7 @@ export async function read() {
   return { ...reply, groupView: await projectGroups(reply.state) };
 }
 
-export function create(observation: UrlTab | null) {
+export function create(observation: UrlTab | null = null) {
   return observation
     ? browser.runtime.sendMessage({ type: "stash-url-create", observation })
     : browser.runtime.sendMessage({ type: "stash-create" });
