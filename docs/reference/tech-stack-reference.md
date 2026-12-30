@@ -64,8 +64,8 @@ the workspace and discards any unpublished stage.
 See [Run architecture and mutation tests](../how-to-guides/run-architecture-and-mutation-tests.md)
 for commands and how to interpret the results.
 
-Local packaged-extension tests use a dedicated persistent Firefox profile with SOCStash
-preinstalled. CI does not depend on the local profile.
+The local package check uses WebDriver BiDi to install the unsigned development ZIP temporarily.
+Only the optional restart check needs a dedicated persistent Firefox profile with signed SOCStash installed.
 See [Run browser tests](../how-to-guides/run-browser-tests.md) for setup and commands, and
 [ADR 0005](../../adr/0005-separate-workflow-and-firefox-binding-tests.md) for test responsibilities.
 

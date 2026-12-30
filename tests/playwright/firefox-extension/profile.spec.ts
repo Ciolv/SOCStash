@@ -26,16 +26,16 @@ test("SOCStash is enabled after reopening the Firefox profile", async ({
   const profile: {
     addons: Array<{
       type: string;
+      id: string;
       active: boolean;
-      defaultLocale?: { name: string };
     }>;
   } = JSON.parse(await readFile(`${profileDir}/extensions.json`, "utf8"));
-  const enabledExtensions = profile.addons
+  const enabled = profile.addons
     .filter((addon) => addon.type === "extension" && addon.active)
-    .map((addon) => addon.defaultLocale?.name);
+    .map((addon) => addon.id);
 
   expect(
-    enabledExtensions,
-    "Install and enable the packaged SOCStash extension in the dedicated Firefox profile.",
-  ).toContain("SOCStash");
+    enabled,
+    "Install and enable a signed SOCStash development or production XPI.",
+  ).toContainEqual(expect.stringMatching(/^socstash(-dev)?@ciolv$/));
 });

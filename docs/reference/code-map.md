@@ -152,6 +152,10 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Plain query prefixes also use the registry provider `ElasticField.cs`.
   Firefox `scripts/templates/choices.ts` inserts the selected edit in the native textarea.
   See `languages.spec.ts`, `TemplatePanelTests.cs`, `TemplateCompletionTests.cs` and `query-completion.spec.ts`.
+- **[Firefox packaging](../how-to-guides/run-browser-tests.md#build-a-firefox-package).**
+  [SOCStash.Package](../../tools/SOCStash.Package/) builds the staged extension and unsigned ZIP.
+  See [package tests](../../tests/SOCStash.Package.Tests/) and
+  [Firefox integration checks](../../tests/playwright/firefox-extension/) for archive and browser verification.
 
 Edit Firefox TypeScript in `scripts/`. The build generates `wwwroot/js/` and builds
 `scripts/activation/validate-allowlist.js` from `wwwroot/allowlist-v1.schema.json`.

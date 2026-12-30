@@ -96,40 +96,69 @@ and are never packaged. Use `npm run test:coverage` for Vitest-only coverage.
 
 ## Build a Firefox package
 
-Use a dedicated Firefox 153.8.0 or newer test profile with synthetic data.
-After [installing dependencies](../tutorials/build-and-run.md), run these commands from the repository root.
+Use Node.js 24 LTS and the .NET SDK specified in [global.json](../../global.json).
+Run `npm ci` once from the repository root and again after dependency changes. Then run
 
 ```shell
-npm run build:firefox:scripts
-dotnet publish src/SOCStash.Browser.Firefox -c Release -o .playwright/activation-publish
+npm run package:firefox
 ```
 
-To try the build without signing, open `about:debugging#/runtime/this-firefox` in the test profile.
-Choose **Load Temporary Add-on** and select `.playwright/activation-publish/wwwroot/manifest.json`.
-Use the published folder so Firefox can find the compiled application. Reload the add-on after rebuilding.
-Firefox removes the temporary installation on restart. Try [capturing a field](../tutorials/first-investigation.md)
-or [check Firefox integration](check-firefox-integration.md). The toolbar popup should identify your test site.
+The command compiles the browser scripts, publishes the Release build and stages the extension.
+It writes a versioned unsigned ZIP and a matching `.zip.sha256` file next to the `staging/` directory.
+The version comes from the source manifest. For version 0.1.0, look under `artifacts/packages/firefox/`.
+
+| Command                                   | Directory      | Archive                  |
+| ----------------------------------------- | -------------- | ------------------------ |
+| `npm run package:firefox`                 | `development/` | `socstash-dev-0.1.0.zip` |
+| `npm run package:firefox -- --production` | `production/`  | `socstash-0.1.0.zip`     |
+
+The default **SOCStash Development** package uses `socstash-dev@ciolv` so Firefox keeps its data
+separate from **SOCStash** (`socstash@ciolv`). Use the production option only to check that identity.
+Both variants remain unsigned. Permanent installation in standard Firefox requires a Mozilla-signed XPI.
+
+To verify a copy on Linux, put its checksum beside it and run `sha256sum --check socstash-dev-0.1.0.zip.sha256`
+in that directory, adjusting the filename for the version and variant. Rebuild to refresh staging.
+Keep personal files outside the generated directories. If packaging fails, disregard any previous ZIP.
+
+## Load the development build temporarily
+
+Use a dedicated Firefox 153.8.0 or later test profile and synthetic data.
+Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select
+`artifacts/packages/firefox/development/staging/manifest.json`. To test the archive itself, select the
+development ZIP instead. Reload the temporary add-on after rebuilding. Firefox removes it on restart.
+Try [capturing a field](../tutorials/first-investigation.md) or
+[check Firefox integration](check-firefox-integration.md). The toolbar popup should identify your test site.
 
 ![Toolbar popup shows the current site and an Enable on this site button](../images/user/activation.png)
 
-To create an unsigned archive, start with a fresh output path and run the following in a POSIX shell with `zip`.
+## Test the current package
+
+After `npm ci`, run
 
 ```shell
-(cd .playwright/activation-publish/wwwroot && zip -qr ../../socstash.xpi . -x '*.br' '*.gz')
+npx playwright install firefox
+npm run test:firefox:extension
 ```
 
-The archive is `.playwright/socstash.xpi`. A regular Firefox installation requires a signed package for permanent use.
+This local check builds the development ZIP with the same packaging command and temporarily installs it
+through WebDriver BiDi in a fresh Firefox profile. It opens the packaged sidebar page in a tab, creates a
+stash and verifies that the active stash survives a reload.
+Run it only with trusted source. The test enables privileged remote access for its Firefox process
+with `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` to navigate to the extension URL. Keep that setting local
+to the test process.
+Check native permission prompts and toolbar interactions with the [Firefox guide](check-firefox-integration.md).
 
 ## Reopen a Firefox profile with SOCStash installed
 
-Use a signed package accepted by the Playwright Firefox build.
+For this optional restart check, use a Mozilla-signed XPI with ID `socstash-dev@ciolv` or `socstash@ciolv`
+accepted by the Playwright Firefox build.
 
 1. Run `npm run test:firefox:profile` from the repository root. This opens a headed browser with
    the dedicated, Git-ignored profile at `.playwright/firefox-profile/`.
 2. In that window, open `about:addons`. Choose **Install Add-on From File** from the gear
    menu, select the `.xpi`, and confirm the installation. Use a permanent installation so it
    survives a restart. Close the Firefox window when finished.
-3. Run `npm run test:firefox:extension`. Playwright reopens the same profile and checks that
+3. Run `npm run test:firefox:restart`. Playwright reopens the same profile and checks that
    Firefox records SOCStash as enabled.
 
 Use the dedicated profile for this check. Playwright does not install the package or bypass

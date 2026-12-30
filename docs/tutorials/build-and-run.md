@@ -22,8 +22,8 @@ dotnet build SOCStash.slnx
 dotnet test --solution SOCStash.slnx --no-build
 ```
 
-Look for a passing summary across Core, Sidebar and Architecture. The script build generates browser JavaScript
-from TypeScript. Edit the sources under `src/SOCStash.Browser.Firefox/scripts/`.
+Look for a passing summary across Core, Sidebar, Architecture and Package. The script build generates
+browser JavaScript from TypeScript. Edit the sources under `src/SOCStash.Browser.Firefox/scripts/`.
 
 ## Exercise the sidebar
 
