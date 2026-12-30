@@ -227,6 +227,7 @@ public sealed class OutcomePanelTests : BunitContext
         var module = JSInterop.SetupModule("./js/templates/outcomes.js");
         module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult([]);
         module.Setup<int>("observeOutcomes", _ => true).SetResult(1);
+        module.SetupVoid("attachChoices", _ => true).SetVoidResult();
         module.SetupVoid("modal", _ => true).SetVoidResult();
         module.SetupVoid("unobserveOutcomes", _ => true).SetVoidResult();
         return module;

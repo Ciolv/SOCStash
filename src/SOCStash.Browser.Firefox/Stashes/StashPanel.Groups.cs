@@ -21,9 +21,10 @@ public partial class StashPanel
     {
         internal static string[] Suggestions(StashState state, Group[] groups, string active)
         {
-            var members = groups.FirstOrDefault(group => group.Id == active && group.Pattern.Length > 0 &&
-                group.Members.Contains(state.ActiveId))?.Members.ToHashSet() ?? [state.ActiveId];
-            return FieldKeys.ForGroup(state.Stashes.Where(s => members.Contains(s.Id)));
+            var owner = groups.FirstOrDefault(group => group.Id == active && group.Pattern.Length > 0 &&
+                group.Members.Contains(state.ActiveId));
+            var members = owner?.Members.ToHashSet() ?? [state.ActiveId];
+            return FieldKeys.ForTemplates(state.Stashes.Where(s => members.Contains(s.Id)), state.Insights, owner?.Id);
         }
     }
 

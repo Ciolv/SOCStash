@@ -14,14 +14,12 @@
                   @bind="_source" @bind:event="oninput"
                   @bind:after="() => ValueChanged.InvokeAsync(_source)"></textarea>
     </div>
-    <div hidden popover="manual" id="@(Id + "-matches")" role="listbox"
-         aria-label="@ChoicesLabel" class="completion-list query-matches"></div>
-    <span role="status" class="sr-only"></span>
+    <CompletionList Id="@(Id + "-matches")" Label="@ChoicesLabel" />
 </div>
 
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = "";
-    [Parameter] public string? ChoicesLabel { get; set; }
+    [Parameter] public string ChoicesLabel { get; set; } = "";
     [Parameter] public string? DescriptionId { get; set; }
     [Parameter] public bool Active { get; set; } = true;
     [Parameter, EditorRequired] public string Value { get; set; } = "";

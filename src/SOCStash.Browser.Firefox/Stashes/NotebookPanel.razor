@@ -42,9 +42,7 @@
                 <textarea aria-autocomplete="list" aria-controls="note-matches" data-context="@_context"
                           id="notebook" rows="5" @ref="_field" value="@_draft.Source"
                           placeholder="@Label("noteHelp")" aria-describedby="note-help" @onblur="Complete"></textarea>
-                <div hidden popover="manual" id="note-matches" class="completion-list"
-                     role="listbox" aria-label="@Label("noteSuggestions")"></div>
-                <span aria-live="polite" class="sr-only"></span>
+                <CompletionList Id="note-matches" Label="@Label("noteSuggestions")" />
             }
             <div class="note-actions">
                 @if (!_preview)

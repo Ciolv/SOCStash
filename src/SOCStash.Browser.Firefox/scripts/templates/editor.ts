@@ -18,7 +18,7 @@ export function setupEditor(
   const mirror = box?.querySelector("pre");
   if (!box || !field || !mirror) return;
 
-  if (changed) field.dispatchEvent(new Event("contextchanged"));
+  if (source) attachChoices(field, source, changed);
 
   const align = () => {
     mirror.scrollTop = field.scrollTop;
@@ -46,7 +46,6 @@ export function setupEditor(
       composing.delete(field);
       refresh();
     });
-    if (source) attachChoices(field, source);
     connected.add(field);
   }
   refresh();

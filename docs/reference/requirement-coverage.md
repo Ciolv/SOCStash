@@ -252,8 +252,9 @@ for whole-stash copy and [query templates](#query-templates) for formatted queri
 
 ## Query templates
 
-[Core](../../tests/SOCStash.Core.Tests/QueryCompletionTests.cs) and
-[Firefox](../../tests/playwright/workflows/query-completion.spec.ts) cover TPL-01 §11 field completion.
+[Core](../../tests/SOCStash.Core.Tests/TemplateCompletionTests.cs) and
+[Firefox](../../tests/playwright/workflows/query-completion.spec.ts) cover TPL-01 §11 and WF-02
+field history and live placeholders in both template editors.
 
 Evidence includes the [query template contract](../../openspec/specs/query-templates/spec.md),
 [shared rules tests](../../tests/SOCStash.Core.Tests/QueryTemplateTests.cs),

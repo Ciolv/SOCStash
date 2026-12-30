@@ -25,6 +25,7 @@ export async function installTemplateBrowser(
         addListener: () => undefined,
         removeListener: () => undefined,
       };
+      const saved: Record<string, unknown> = {};
       Reflect.set(globalThis, "browser", {
         i18n: {
           getMessage: (key: keyof typeof strings) =>
@@ -33,7 +34,11 @@ export async function installTemplateBrowser(
         storage: {
           onChanged: listeners,
           local: {
+            set: async (data: object) => {
+              Object.assign(saved, data);
+            },
             get: async () => ({
+              ...saved,
               socstashSettings: {
                 version: 1,
                 groups,

@@ -17,6 +17,8 @@ These requirements cover workflow items 31–34. They extend the notebook, TPL-0
 1. Analysts can create, edit and delete named Markdown templates. Names follow TPL-01 uniqueness and length rules.
    The source must contain non-whitespace text and fit in 64 KiB of UTF-8.
    Preferences provides a searchable library and distinguishes captured fields from special placeholders.
+   After `{{`, offer the field names and special placeholders from TPL-01 §11 with the same keyboard and
+   pointer controls. Insert only the reusable placeholder. Quote literal keys containing `#` or reserved names.
    The application menu provides separate **Manage query templates** and **Manage analysis templates** actions.
 2. Templates apply globally or to one or more configured URL group patterns. Match the active stash's owning group
    exactly. A missing group remains in the editable definition and never silently becomes a global scope.

@@ -20,10 +20,16 @@ public partial class OutcomePanel
 
     [CascadingParameter] private PreferenceNavigation.Page? SelectedPage { get; set; }
     private bool Management => SelectedPage == PreferenceNavigation.Outcomes;
-    private static readonly (string Key, string Label)[] Tokens =
-    [
-        ("notes", "analysisNotes"), .. NoteFields.All
-    ];
+    [Parameter] public string[] KeySuggestions { get; set; } = [];
+    private ElementReference _source;
+    private string[] _editorKeys = [];
+
+    [JSInvokable]
+    public TemplateChoice[] SuggestFields(string id, string source, int caret) =>
+        _editing && Management && id == "analysis-source"
+            ? NoteFields.Describe(TemplateCompletion.Suggest(null, source, caret, KeySuggestions), Labels)
+            : [];
+
     private IEnumerable<OutcomeTemplate> Sorted => TemplateDiscovery.ByName(Saved.Items);
     private IEnumerable<OutcomeTemplate> Eligible => Saved.Items.Where(item => item.Eligible(GroupPattern));
     private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
@@ -162,6 +168,12 @@ public partial class OutcomePanel
                     if (_insert is null) await _searchField!.FocusAsync();
                 }
                 return;
+            }
+            if (_editing)
+            {
+                bool changed = !_editorKeys.SequenceEqual(KeySuggestions);
+                _editorKeys = KeySuggestions;
+                await Module.InvokeVoidAsync("attachChoices", _source, Reference, changed);
             }
             if (_focusName && _editing)
             {

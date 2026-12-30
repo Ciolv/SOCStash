@@ -4,6 +4,7 @@
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using SOCStash.Browser.Firefox.Stashes;
 using SOCStash.Core.Languages;
 using SOCStash.Core.Templates;
 
@@ -69,9 +70,9 @@ public sealed partial class TemplatePanel
     }
 
     [JSInvokable]
-    public QueryCompletion[] SuggestFields(string id, string source, int caret) =>
-        _editing && !_disposed && id == $"tpl-body-{_languageId}" && KeySuggestions.Length > 0
-            ? QueryCompletion.Suggest(_languageId, source, caret, KeySuggestions)
+    public TemplateChoice[] SuggestFields(string id, string source, int caret) =>
+        _editing && !_disposed && id == $"tpl-body-{_languageId}"
+            ? NoteFields.Describe(TemplateCompletion.Suggest(_languageId, source, caret, KeySuggestions), _strings)
             : [];
 
     private async Task SetupEditorAsync()

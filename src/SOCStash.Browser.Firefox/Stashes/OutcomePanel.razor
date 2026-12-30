@@ -24,16 +24,19 @@
                 <form @onsubmit="Save" @onsubmit:preventDefault>
                     <label>@T("tplName") <input @ref="_nameField" @bind="_name" @bind:event="oninput" /></label>
                     <label>@T("outcomeBody")
-                        <textarea rows="7" @bind="_body" @bind:event="oninput" spellcheck="false"
+                        <textarea id="analysis-source" @ref="_source" aria-autocomplete="list"
+                                  aria-controls="analysis-matches" rows="7"
+                                  @bind="_body" @bind:event="oninput" spellcheck="false"
                                   aria-describedby="analysis-fields"></textarea>
                     </label>
+                    <CompletionList Id="analysis-matches" Label="@T("tplChoices")" />
                     <div class="template-caption" id="analysis-fields">
                         <strong>@T("outcomeFields")</strong> @T("outcomeHint")
                     </div>
                     <details class="analysis-help">
                         <summary><Icon Name="info" /> @T("outcomeTokens")</summary>
                         <dl>
-                            @foreach (var (token, description) in Tokens)
+                            @foreach (var (token, description) in NoteFields.Tokens)
                             {
                                 <dt><code>@($"{{{{{token}}}}}")</code></dt>
                                 <dd>@T(description)</dd>

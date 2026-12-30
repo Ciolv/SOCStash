@@ -7,29 +7,35 @@ using SOCStash.Core.Stashes;
 
 namespace SOCStash.Core.Templates;
 
-public sealed record QueryCompletion(string Key, int Start, int End, string Text)
+public sealed record TemplateCompletion(string Key, int Start, int End, string Text, bool Special = false)
 {
-    public static QueryCompletion[] Suggest(string language, string source, int caret, IEnumerable<string> keys)
+    public static TemplateCompletion[] Suggest(string? language, string source, int caret, IEnumerable<string> keys)
     {
         if (caret <= 0 || caret > source.Length || !TemplateBody.WithinSizeLimit(source)) return [];
         var start = caret;
         while (start > 0 && IsName(source[start - 1])) start--;
-        if (start == caret) return [];
         var end = caret;
         while (end < source.Length && IsName(source[end])) end++;
         var prefix = source[start..caret];
         var placeholder = source.AsSpan(0, start).EndsWith("{{", StringComparison.Ordinal);
+        if (!placeholder && (language is null || start == caret)) return [];
+        if (placeholder) start -= 2;
+        var left = source[..start];
+        if (left.EndsWith('\\') || language is not null && Protected(language, left)) return [];
         if (placeholder)
         {
-            start -= 2;
-            if (source.AsSpan(end).StartsWith("}}", StringComparison.Ordinal)) end += 2;
+            var suffix = source.AsSpan(end);
+            var next = suffix.IndexOfAny('{', '}');
+            if (suffix.StartsWith("}}", StringComparison.Ordinal)) end += 2;
+            // Do not split an indexed or multi-word key while editing its first word.
+            else if (next >= 0 && suffix[next] == '}') return [];
+            return Placeholders(keys, prefix, start, end);
         }
-        var left = source[..start];
-        if (left.EndsWith('\\') || Protected(language, left)) return [];
+        if (language is null || left.LastIndexOf('{') > left.LastIndexOf('}')) return [];
         var before = left.TrimEnd();
-        var value = placeholder || before.Length > 0 && ":=<>".Contains(before[^1]);
+        var value = before.Length > 0 && ":=<>".Contains(before[^1]);
 
-        List<QueryCompletion> edits = [];
+        List<TemplateCompletion> edits = [];
         foreach (var key in FieldKeys.Suggest(keys, prefix))
         {
             if (LanguageRegistry.Field(language, key) is not { } field) continue;
@@ -38,7 +44,7 @@ public sealed record QueryCompletion(string Key, int Start, int End, string Text
         return [.. edits];
     }
 
-    private static QueryCompletion Compare(string key, QueryField field, string source, int start, int end)
+    private static TemplateCompletion Compare(string key, QueryField field, string source, int start, int end)
     {
         var right = source.AsSpan(end);
         var after = right.TrimStart();
@@ -65,6 +71,18 @@ public sealed record QueryCompletion(string Key, int Start, int End, string Text
             last is { Kind: QueryTokenKind.Field } && last.Text.StartsWith('`');
     }
 
-    private static string Placeholder(string key) =>
-        "{{" + (key.StartsWith('"') || key.IndexOfAny(['{', '}']) >= 0 ? JsonSerializer.Serialize(key) : key) + "}}";
+    private static TemplateCompletion[] Placeholders(IEnumerable<string> keys, string prefix, int start, int end)
+    {
+        var fields = FieldKeys.Suggest(keys, prefix, allowEmpty: true)
+            .Select(key => new TemplateCompletion(key, start, end, Placeholder(key)));
+        var specials = TemplateBody.Specials.Where(key => key.Contains(prefix, StringComparison.OrdinalIgnoreCase))
+            .Select(key => new TemplateCompletion(key, start, end, "{{" + key + "}}", true));
+        return [.. fields, .. specials];
+    }
+
+    private static string Placeholder(string key)
+    {
+        var quote = key.StartsWith('"') || key.IndexOfAny(['{', '}', '#']) >= 0 || TemplateBody.Specials.Contains(key);
+        return "{{" + (quote ? JsonSerializer.Serialize(key) : key) + "}}";
+    }
 }

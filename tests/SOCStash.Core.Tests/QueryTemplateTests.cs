@@ -10,8 +10,34 @@ namespace SOCStash.Core.Tests;
 
 public sealed class QueryTemplateTests
 {
+    private static readonly Stash Empty = new(Guid.Empty, 1, default, []);
     private static readonly string[] Languages = ["kql", "lucene", "esql"];
     private static readonly QueryTemplate Saved = new("Host", "kql", "host: {{ip}}");
+
+    [Fact]
+    public void LiveValuesAreEscapedOnceAndQuotedNamesRemainLiteral()
+    {
+        var query = new TemplateBody("kql", "{{date}} {{\"date\"}} {{notes}} {{stash.name}}");
+        var now = new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero);
+        var stash = new Stash(Guid.NewGuid(), 1, now, [Pair("date", "A", 1), Pair("date", "B", 2)])
+        {
+            Notes = Notebook.Literal("{{date}}")
+        };
+        var parts = query.Bind(stash.Pairs);
+        Assert.Single(parts, part => part.Ambiguous).Choice = 1;
+        var result = query.Resolve(parts, stash, "a\"b", now);
+        Assert.Empty(result.Missing);
+        Assert.Equal("\"2026-08-01\" \"A\" \"{{date}}\" \"a\\\"b\"", result.Text);
+    }
+
+    [Fact]
+    public void QueryRankingTreatsLivePlaceholdersAsAvailableButQuotedKeysAsFields()
+    {
+        QueryTemplate live = new("Today", "kql", "day:{{date}}");
+        QueryTemplate field = new("Captured", "kql", "day:{{\"date\"}}");
+        var matches = QueryRecommendations.Suggest([field, live], new("kql", null), Empty, null, "logs");
+        Assert.Equal([live, field], matches);
+    }
 
     [Theory]
     [InlineData("{{}}")]
@@ -46,10 +72,10 @@ public sealed class QueryTemplateTests
         var choices = parts.Where(part => part.Ambiguous).ToArray();
         Assert.Equal(2, choices.Length);
         Assert.Equal("new", choices[0].Matches[0].Value);
-        Assert.Throws<InvalidOperationException>(() => query.Resolve(parts));
+        Assert.Throws<InvalidOperationException>(() => query.Resolve(parts, Empty, "", default));
         choices[0].Choice = 2;
         choices[1].Choice = 1;
-        var result = query.Resolve(parts);
+        var result = query.Resolve(parts, Empty, "", default);
         Assert.Equal("{{x}} \"0\\\"7\" \"new\" \"old\"  ", result.Text);
         Assert.Equal(["X", " x "], result.Missing);
     }
@@ -67,7 +93,7 @@ public sealed class QueryTemplateTests
     [InlineData("esql")]
     public void EachPlaceholderUsesTheChosenPairsDeclaration(string language)
     {
-        var query = new TemplateBody(language, "{{x}} {{x}} {{flag}} {{date}} {{ip}}");
+        var query = new TemplateBody(language, "{{x}} {{x}} {{flag}} {{\"date\"}} {{ip}}");
         var parts = query.Bind([
             Pair("x", "42", 1) with { DeclaredType = new("Number", "number") },
             Pair("x", "12", 2) with { DeclaredType = new("String", "text") },
@@ -78,10 +104,10 @@ public sealed class QueryTemplateTests
         var choices = parts.Where(part => part.Ambiguous).ToArray();
         choices[0].Choice = 1;
         choices[1].Choice = 2;
-        Assert.Equal("42 \"12\" true \"Dec 1, 2026\" \"192.0.2.1\"", query.Resolve(parts).Text);
+        Assert.Equal("42 \"12\" true \"Dec 1, 2026\" \"192.0.2.1\"", query.Resolve(parts, Empty, "", default).Text);
         choices[0].Choice = 2;
         choices[1].Choice = 1;
-        Assert.Equal("\"12\" 42 true \"Dec 1, 2026\" \"192.0.2.1\"", query.Resolve(parts).Text);
+        Assert.Equal("\"12\" 42 true \"Dec 1, 2026\" \"192.0.2.1\"", query.Resolve(parts, Empty, "", default).Text);
     }
 
     [Fact]

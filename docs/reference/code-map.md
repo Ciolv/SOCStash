@@ -113,7 +113,9 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   and `detected-capture.spec.ts`. The `kibana-persistence.spec.ts` workflow exercises the background message
   handler, C# dispatch and IndexedDB across history changes with a simulated Firefox sender.
 - **Suggestions at the caret.** Firefox `scripts/completion.ts` handles keyboard and pointer choices for
-  query source and Notes. `scripts/caret.ts` measures wrapped text and positions the popup as the editor scrolls.
+  both template editors and Notes. Common `CompletionList.razor` provides the listbox and live status.
+  Firefox `Stashes/NoteFields.cs` supplies the placeholder labels.
+  `scripts/caret.ts` measures wrapped text and positions the popup as the editor scrolls.
   See `query-completion.spec.ts` and `notebook.spec.ts`.
 - **Manual field suggestions.** Core `Stashes/FieldKeys.cs` filters retained keys.
   Firefox `scripts/capture/field-suggestions.ts` checks the active URL group and source access.
@@ -141,9 +143,10 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Firefox `scripts/templates/editor.ts` aligns the highlights to the native textarea and
   `scripts/templates/library.ts` reads older records. Core `Templates/TemplateDocument.cs`
   handles both JSON versions.
-  Core `Templates/QueryCompletion.cs` uses `FieldKeys.cs` and the registry provider `ElasticField.cs`.
+  Core `Templates/TemplateCompletion.cs` uses `FieldKeys.cs` for field history and retained names.
+  Plain query prefixes also use the registry provider `ElasticField.cs`.
   Firefox `scripts/templates/choices.ts` inserts the selected edit in the native textarea.
-  See `languages.spec.ts`, `TemplatePanelTests.cs`, `QueryCompletionTests.cs` and `query-completion.spec.ts`.
+  See `languages.spec.ts`, `TemplatePanelTests.cs`, `TemplateCompletionTests.cs` and `query-completion.spec.ts`.
 
 Edit Firefox TypeScript in `scripts/`. The build generates `wwwroot/js/` and builds
 `scripts/activation/validate-allowlist.js` from `wwwroot/allowlist-v1.schema.json`.

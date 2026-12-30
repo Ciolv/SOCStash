@@ -1,0 +1,11 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv
+   SPDX-License-Identifier: EUPL-1.2
+*@
+
+<div hidden popover="manual" id="@Id" role="listbox" aria-label="@Label" class="completion-list"></div>
+<span aria-live="polite" class="sr-only"></span>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+}

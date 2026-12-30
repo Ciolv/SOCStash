@@ -1773,6 +1773,8 @@ exists to remove.
    `event.id` and `{{"a}b"}}` addresses `a}b`. The quoted form MUST be able to address every
    capturable key. Empty bare placeholders, malformed quoted placeholders, and unclosed
    placeholders MUST block saving with an inline error.
+   Reserve the eight unquoted special names in [WF-02](outcome-workflows.md) for live values.
+   Use `{{"date"}}` for a captured field called `date` and `{{date}}` for the local calendar date.
 4. **Copy trigger and scope.** The stash view MUST apply `TPL-02` before ranking saved templates.
    With a blank search show up to three names. For a stash in a configured URL group, rank them
    under `STAT-03`. Otherwise rank by descending count of successful clipboard writes during
@@ -1785,7 +1787,9 @@ exists to remove.
    stash language. If unset, copy MUST use the sole eligible body when there is exactly one.
    Otherwise the analyst MUST explicitly choose an eligible language before substitution.
    A choice for this copy MUST NOT change the stash language.
-   The extension MUST NOT consult any other stash or the host page. For each placeholder occurrence,
+   The extension MUST NOT consult any other stash or the host page. Resolve special placeholders at copy
+   using one local clock reading. Format each result as text, expanding `{{notes}}` once with its bindings.
+   For each captured field occurrence,
    a single matching pair supplies its value automatically; no match contributes zero characters.
    More than one matching pair MUST invoke the picker in §5. An empty stash MUST follow the same rules.
 5. **Duplicate-value picker.** The stash view MUST open one dialog showing the source template and
@@ -1831,8 +1835,9 @@ exists to remove.
     dismiss a picker for an unavailable body and MUST NOT write that body to the clipboard.
     The analyst can edit the template or use the export and deletion flow in `TPL-03 §8`.
 11. **Field completion.** While creating or editing a source, offer up to ten matching field names from
-    retained stashes in the active URL group. For an ungrouped stash, use that stash alone. Match a
-    nonempty prefix without regard to case and include exact matches. Never expose values in suggestions.
+    retained stashes and STAT-01 field counts in the active URL group. For an ungrouped stash, use that stash
+    alone. Match a prefix without regard to case and include exact matches. After `{{`, allow an empty prefix
+    and also offer matching WF-02 special placeholders with descriptions. Never expose values in suggestions.
     Choosing `source.ip` after typing `sou` MUST insert `source.ip : {{source.ip}}` in KQL or Lucene and
     `source.ip == {{source.ip}}` in ES|QL. Preserve existing comparisons and respect placeholder delimiters.
     Escape the identifier and placeholder separately. Show matches beside the caret without moving the editor

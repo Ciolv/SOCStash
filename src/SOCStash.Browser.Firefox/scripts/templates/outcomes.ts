@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+export { attachChoices } from "./choices.js";
 import { writer } from "../transfer-lock.js";
 export {
   modal,

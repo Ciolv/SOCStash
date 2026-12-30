@@ -939,7 +939,7 @@
     "message": "Field suggestions"
   },
   "tplHint": {
-    "message": "Use {{field}} for a complete literal. Leave out surrounding quotes. Type a field name. Hover or use Up and Down to highlight a match. Press Enter to insert or Escape to dismiss."
+    "message": "Type a field name or {{ for placeholders. Use Up, Down and Enter. Leave out surrounding quotes."
   },
   "tplVersions": {
     "message": "Switch languages to add another version."
@@ -1299,7 +1299,7 @@
     "message": "Markdown source"
   },
   "outcomeHint": {
-    "message": "Use {{user.name}} to choose between matches or {{timestamp#1}} for the first timestamp."
+    "message": "Type {{ for placeholders. Use {{timestamp#1}} for the first timestamp."
   },
   "outcomeGlobal": {
     "message": "All groups"

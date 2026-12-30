@@ -21,7 +21,8 @@ JSON string inside the placeholder, such as `{{"a}b"}}`. Type `\{{` to emit lite
 
 ## Insert a field comparison
 
-Type `sou` in **Query source** to find fields such as `source.ip` from stashes in the active URL group.
+Type `sou` in **Query source** to find fields such as `source.ip` from the active URL group's stashes
+and local capture statistics. A field name can still appear after its original stash expires.
 For an ungrouped stash, suggestions come only from that stash. You can also type a field name in full.
 
 Matches appear beside the caret, above the line if space below is limited.
@@ -33,6 +34,18 @@ Press **Escape** to keep typing without inserting a suggestion. Use **Ctrl+Z** t
 Choosing `source.ip` inserts `source.ip : {{source.ip}}` for KQL or Lucene, or
 `source.ip == {{source.ip}}` for ES|QL. If you have already typed `host: sou`, selecting the same field
 completes just the placeholder, giving `host: {{source.ip}}`. Copy still uses only the active stash's values.
+
+## Insert a placeholder
+
+Type `{{` where a value belongs. Choose a field name or a special placeholder, even in an empty stash.
+For example, `case: {{stash.name}}` uses the current stash name when you copy the query.
+The [analysis template placeholders](../reference/outcome-workflows.md#wf-02-analysis-templates)
+also work here. Review any template that includes `{{notes}}` before copying sensitive information.
+
+![Query source showing a known field and descriptions of live placeholders](../images/user/query-placeholders.png)
+
+To use a captured field with a special name, choose the field row. For example, `{{"date"}}` uses
+the captured value while `{{date}}` uses today's date.
 
 ## Choose the template language
 
