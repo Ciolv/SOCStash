@@ -19,7 +19,19 @@
     "test:coverage:all": "npm run test:coverage && npm run coverage:browser && npm run coverage:merge",
     "coverage:browser": "node tests/coverage-tools/browser.mjs && playwright test -c tests/coverage-tools/pw.ts",
     "coverage:merge": "node tests/coverage-tools/merge-reports.mjs",
-    "precoverage:browser": "node scripts/build-allowlist.mjs"
+    "precoverage:browser": "node scripts/build-allowlist.mjs",
+    "check:setup": "node scripts/check-quality.mjs setup",
+    "check:ts": "npm run format:check && npm run lint",
+    "check:net-format": "dotnet format SOCStash.slnx --verify-no-changes",
+    "check:static": "npm run check:ts && npm run check:css && npm run check:duplication && npm run check:net-format",
+    "check:css": "node scripts/check-quality.mjs css",
+    "check:duplication": "node --test tools/duplication/check.test.mjs && node tools/duplication/check.mjs",
+    "check:architecture": "dotnet test --project tests/SOCStash.Architecture.Tests",
+    "check:contracts": "node scripts/check-quality.mjs contracts",
+    "check:specs": "openspec validate --all --strict",
+    "check:docs": "node scripts/check-quality.mjs docs",
+    "check:tests": "node scripts/check-quality.mjs unit && dotnet test --solution SOCStash.slnx",
+    "check:all": "npm run check:static && npm run check:docs && npm run check:tests"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

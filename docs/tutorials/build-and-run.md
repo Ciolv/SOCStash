@@ -15,6 +15,7 @@ Use a POSIX shell in the repository root, Node.js 24 LTS and the .NET 11.0.1xx S
 
 ```shell
 npm ci
+npm run check:setup
 npx playwright install firefox
 npm run build:firefox:scripts
 dotnet build SOCStash.slnx
