@@ -145,6 +145,7 @@ Edit Firefox TypeScript in `scripts/`. The build generates `wwwroot/js/` and bui
 ### Run a focused check
 
 From the repository root, choose the affected layer first. Broaden coverage across callers of shared code.
+See [repository quality checks](quality-checks.md) for setup and commands by scope.
 
 ```shell
 dotnet test --project tests/SOCStash.Sidebar.Tests/SOCStash.Sidebar.Tests.csproj

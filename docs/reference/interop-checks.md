@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Firefox interop and message checks
 
-Run these checks at the checkout root after installing the [development tools](../../AGENTS.md).
+Run these checks at the checkout root after installing the [development tools](../tutorials/build-and-run.md).
 
 ```sh
 npm run test:unit -- tests/vitest/contracts --silent false

@@ -30,7 +30,9 @@ new design meets the accessibility requirements. Update the reference, example a
 
 ## Check the rendered result
 
-[Set up the Firefox workflows](run-browser-tests.md). For the example above, start with these tests.
+Run the [Razor checks](../reference/razor-checks.md) for shared controls and accessible labels and the
+[CSS checks](../reference/css-checks.md) for styles. Then [set up the Firefox workflows](run-browser-tests.md).
+For the example above, start with these tests.
 
 ```shell
 npm run test:browser -- sub-stashes.spec.ts evidence-dialogs.spec.ts
@@ -54,6 +56,8 @@ Capture the visible viewport with each changed control open. Label evidence with
 fixture. Use only synthetic examples and descriptive alt text. Link relevant test assertions for behaviour
 that an image cannot show. Check [Firefox integration](check-firefox-integration.md) separately when browser
 bindings change. Fixture tests cannot verify native permissions or lifecycle events.
+If you add screenshots to the documentation, run the [documentation checks](../reference/documentation-checks.md)
+to verify their location and licence coverage.
 
 ## Request independent review
 

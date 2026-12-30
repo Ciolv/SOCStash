@@ -6,6 +6,10 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Check Firefox integration
 
+Before testing in Firefox, run the [interop checks](../reference/interop-checks.md) for changes to C# and
+TypeScript bindings and the [extension checks](../reference/extension-checks.md) for changes to permissions,
+resources or module boundaries.
+
 Use a [development build](run-browser-tests.md#build-a-firefox-package) in a dedicated Firefox ESR test profile.
 Serve the [capture demo](../../tests/manual/capture-demo.html) from the repository root with Python 3.
 

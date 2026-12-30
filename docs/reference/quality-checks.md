@@ -37,12 +37,15 @@ tests still run. If a suite exists in HEAD or the merge base, removing its entry
 
 ### Companion guides
 
-Look in [docs/reference](./) for the corresponding guide when each suite is installed.
+Use the guide that matches the failing check.
 
-- TypeScript lint and Core diagnostics use `typescript-checks.md` and `core-checks.md`.
-- Message contracts and Firefox module boundaries use `interop-checks.md` and `extension-checks.md`.
-- Component markup and style conventions use `razor-checks.md` and `css-checks.md`.
-- Link, coverage and screenshot validation use `documentation-checks.md`.
+- [TypeScript checks](typescript-checks.md) cover compiler diagnostics and lint rules.
+- [Core checks](core-checks.md) cover host dependencies, transaction ownership and time.
+- [Interop checks](interop-checks.md) cover C# and TypeScript bindings and localized messages.
+- [Extension checks](extension-checks.md) cover permissions, packaged resources and module boundaries.
+- [Razor checks](razor-checks.md) cover shared controls, accessible labels and translated text.
+- [CSS checks](css-checks.md) cover stylesheet rules and shared colour tokens.
+- [Documentation checks](documentation-checks.md) cover links, requirement references and screenshot licensing.
 
 ## Production duplication
 
