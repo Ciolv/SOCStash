@@ -7,14 +7,19 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 # Capture and copy your first field
 
 You will save an IP address with its field name in a **stash**, the collection for one investigation.
-Use a trusted HTTP or HTTPS training page with sample text such as `192.0.2.42`.
+Use the [local demonstration page](../how-to-guides/check-firefox-integration.md) or
+a trusted HTTP or HTTPS training page with sample text such as `192.0.2.42`.
 Firefox blocks extensions on restricted pages such as the Firefox Add-ons site.
 
 ## Get ready
 
-Use Firefox 153.8.0 or later with SOCStash installed. If you have a trusted signed package,
-open `about:addons`, choose the gear menu → **Install Add-on From File** and select the `.xpi`.
-For a development build, follow [the package guide](../how-to-guides/run-browser-tests.md#build-a-firefox-package).
+Use a dedicated Firefox 153.8.0 or later test profile and
+[load a temporary build](../how-to-guides/run-browser-tests.md#build-a-firefox-package).
+A restart removes the temporary extension.
+
+**One stash is active across all windows in this profile.** Switching tabs leaves the destination unchanged.
+If you already have stashes, [check the active one](../explanation/stashes.md) before saving a value.
+Review [privacy and permissions](../../PRIVACY.md) before enabling real sites.
 
 ## Enable capture
 
@@ -38,7 +43,8 @@ For a development build, follow [the package guide](../how-to-guides/run-browser
 Choose **Open sidebar** from the toolbar popup. Under **Captured fields**, click the address.
 Paste into a private scratch note to check that you copied just the IP address.
 
-Try the same steps with a host name such as `web-01`, using `host.name` as the field name.
+On the demo page, replace `workstation-07` in **Host name** with `web-01`. Select the new value and repeat
+the capture steps using `host.name` as the field name.
 
 ![The sidebar holds two fields for the same investigation, source.ip and host.name](../images/user/workspace.png)
 
