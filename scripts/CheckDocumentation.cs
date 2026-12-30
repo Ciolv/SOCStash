@@ -59,6 +59,7 @@ internal static class Examples
             ["README.md"] = """
                 # First Heading
                 [local](#first-heading) [remote](https://example.org)
+                [outside](docs/outside.md)
                 [live][target] ![view](docs/images/ui/demo.png)
                 [absent](missing.md) [wrong](#lost) ![image](docs/absent.png)
                 CAP-01 CAP-99
@@ -68,8 +69,26 @@ internal static class Examples
 
                 [target]: docs/reference/requirements.md#cap-01-capture
                 """,
-            ["docs/reference/requirements.md"] = "## CAP-01: Capture",
-            ["docs/reference/code-map.md"] = "`App.cs` and `Removed.cs`",
+            ["docs/index.md"] = """
+                [Reference][guide] [repository](../README.md)
+                ![image [alt](alt.md)](image.md) [directory](reference/)
+                `[example](example.md)`
+
+                [guide]: reference/code-map.md
+                [unused]: unused.md
+                """,
+            ["docs/reference/requirements.md"] = "## CAP-01: Capture\n[Home](../index.md)",
+            ["docs/reference/code-map.md"] = """
+                `App.cs` and `Removed.cs`
+                [Requirements](requirements.md#cap-01-capture)
+                """,
+            ["docs/reference/a.md"] = "[B](b.md)",
+            ["docs/reference/b.md"] = "[A](a.md)",
+            ["docs/image.md"] = "",
+            ["docs/alt.md"] = "",
+            ["docs/example.md"] = "",
+            ["docs/unused.md"] = "",
+            ["docs/outside.md"] = "",
             ["src/App.cs"] = "",
             ["docs/images/ui/demo.png"] = "",
             ["REUSE.toml"] = """
@@ -82,7 +101,12 @@ internal static class Examples
             ["docs/unlicensed.png"] = ""
         };
         var errors = new Documentation(files.Keys, key => files[key]).Check();
-        string[] failures = ["missing.md", "#lost", "absent.png", "CAP-99", "Removed.cs", "unlicensed.png"];
+        string[] failures = [
+            "missing.md", "#lost", "absent.png", "CAP-99", "Removed.cs", "unlicensed.png",
+            "docs/reference/a.md:1: unreachable", "docs/reference/b.md:1: unreachable",
+            "docs/image.md:1: unreachable", "docs/alt.md:1: unreachable", "docs/example.md:1: unreachable",
+            "docs/unused.md:1: unreachable", "docs/outside.md:1: unreachable"
+        ];
         if (errors.Count == failures.Length && failures.All(expected => errors.Any(e => e.Contains(expected))))
         {
             Console.WriteLine("Documentation examples passed.");
@@ -101,6 +125,7 @@ internal sealed class Documentation
     private static readonly Regex FileName = new(@"^[\w./-]+\.(?:cs|csproj|ts|razor|js|css|json|md)$");
     private readonly HashSet<string> _files;
     private readonly Dictionary<string, MarkdownDocument> _pages;
+    private readonly Dictionary<string, HashSet<string>> _navigation;
     private readonly Func<string, string> _read;
     private readonly HashSet<string> _errors = [];
     private readonly HashSet<string> _requirements = [];
@@ -113,6 +138,8 @@ internal sealed class Documentation
         _read = read;
         _files = paths.ToHashSet(StringComparer.Ordinal);
         _pages = _files.Where(IsLive).ToDictionary(path => path, Parse);
+        _navigation = _pages.Keys.Where(path => path.StartsWith("docs/", StringComparison.Ordinal))
+            .ToDictionary(path => path, _ => new HashSet<string>());
     }
 
     private MarkdownDocument Parse(string path) => Markdown.Parse(_read(path), Pipeline);
@@ -141,9 +168,9 @@ internal sealed class Documentation
         foreach (var (path, page) in _pages)
         {
             foreach (var link in page.Descendants<LinkInline>())
-                CheckLink(path, link.Line, link.Url);
+                CheckLink(path, link.Line, link.Url, navigation: IsNavigation(link));
             foreach (var definition in page.Descendants<LinkReferenceDefinition>())
-                CheckLink(path, definition.Line, definition.Url);
+                CheckLink(path, definition.Line, definition.Url, navigation: false);
             foreach (var text in page.Descendants<LiteralInline>())
                 CheckIdentifiers(path, text.Line, text.Content.ToString());
             foreach (var code in page.Descendants<CodeInline>())
@@ -152,8 +179,38 @@ internal sealed class Documentation
                 if (path == "docs/reference/code-map.md") CheckSource(path, code);
             }
         }
+        CheckNavigation();
         CheckScreenshots();
         return _errors;
+    }
+
+    private static bool IsNavigation(LinkInline link)
+    {
+        for (Inline? node = link; node != null; node = node.Parent)
+            if (node is LinkInline { IsImage: true }) return false;
+        return true;
+    }
+
+    private void CheckNavigation()
+    {
+        const string index = "docs/index.md";
+        if (!_navigation.ContainsKey(index))
+        {
+            _errors.Add($"{index}:1: missing documentation index");
+            return;
+        }
+
+        HashSet<string> reached = [index];
+        Queue<string> pending = new();
+        pending.Enqueue(index);
+        while (pending.TryDequeue(out var page))
+        {
+            foreach (var target in _navigation[page])
+                if (reached.Add(target)) pending.Enqueue(target);
+        }
+
+        foreach (var page in _navigation.Keys.Except(reached).Order(StringComparer.Ordinal))
+            _errors.Add($"{page}:1: unreachable from {index}. Add a link from a reachable documentation page.");
     }
 
     private void CheckIdentifiers(string path, int line, string text)
@@ -174,7 +231,7 @@ internal sealed class Documentation
             _errors.Add($"{path}:{code.Line + 1}: no source or test matches {file}");
     }
 
-    private void CheckLink(string page, int line, string? url)
+    private void CheckLink(string page, int line, string? url, bool navigation)
     {
         if (url is null || url.StartsWith("//", StringComparison.Ordinal) ||
             Regex.IsMatch(url, @"^[A-Za-z][\w+.-]*:")) return;
@@ -190,6 +247,8 @@ internal sealed class Documentation
                 _errors.Add($"{location} has no repository target");
             return;
         }
+        if (navigation && _navigation.TryGetValue(page, out var links) && _navigation.ContainsKey(path))
+            links.Add(path);
         if (parts.Length < 2 || parts[1] == "" || !path.EndsWith(".md", StringComparison.Ordinal)) return;
         var anchor = Uri.UnescapeDataString(parts[1]);
         var document = _pages.TryGetValue(path, out var parsed) ? parsed : Parse(path);
