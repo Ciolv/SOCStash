@@ -275,7 +275,7 @@
             </SOCStash.Browser.Firefox.Templates.TemplatePanel>
             <InvestigationPanel @key="languageTarget.Id" Active="languageTarget"
                                 ActiveName="@DisplayLabel(languageTarget)"
-                                Groups="Settings.Groups" GroupId="@Settings.ActiveGroup"
+                                Settings="Settings"
                                 Label="Label" Module="_module!" Refreshed="RefreshStashes" />
         }
     }
@@ -534,6 +534,7 @@
 
     private static readonly string[] TextKeys =
     [
+        "outcomeChoose", "outcomeOverwrite", "outcomeAppend", "outcomeInserted", "tplChanged",
         "subNew", "subName", "subShort", "subCreate", "subCreateMove",
         "subUngrouped", "subCase", "subActions", "subMenu", "subCopy",
         "subCopyParent", "subDeleteParentConfirm", "subParentDeleted",
@@ -560,6 +561,7 @@
         "tplSaved", "tplIncoming",
         "groups", "groupMode", "groupVertical", "groupHorizontal", "groupAll",
         "groupNone", "groupEdit", "groupRemove", "removeGroupPrompt", "groupPattern", "groupAlias",
+        "groupDefaultTemplate", "groupNoTemplate", "groupTemplateUnavailable", "groupTemplateHint",
         "groupAdd", "groupSave", "groupPreview", "groupNoHosts", "groupConfirm",
         "groupExport", "groupImport", "groupImported", "sitesDownload", "groupApply", "poolImportOmitted",
         "groupCollision", "groupActive", "groupInvalid", "groupAliasInvalid", "groupConflict", "groupFileInvalid",
@@ -920,6 +922,7 @@
             var removed = RemoveUnavailableStashControls(result.State);
             ApplySnapshot(result.State);
             Settings.RefreshGroups(result.GroupView);
+            Settings.CheckDefault();
             ReadRetention(result.IdleMinutes);
             _expiry.Schedule(result.NextExpiry, Clock, () => InvokeAsync(RefreshStashes));
             if (result.Initialized || (!knownActive && oldActive is { } id && FindStash(id) is null &&

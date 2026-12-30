@@ -60,6 +60,7 @@ export function planSettings(
     return {
       pattern: groupReference(merged),
       unchanged: !!existing,
+      defaultTemplate: merged.defaultTemplate,
       pool,
       missing: !existing && group.poolId !== undefined && !poolId,
     };

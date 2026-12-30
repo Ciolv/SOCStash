@@ -18,6 +18,16 @@ public sealed record OutcomeTemplate(string Name, string Body, string[] Groups) 
     public bool Eligible(string? pattern) =>
         Groups.Length == 0 || !string.IsNullOrEmpty(pattern) && Groups.Contains(pattern, StringComparer.Ordinal);
 
+    public bool HasNoRequiredFields() =>
+        Error() is null && Prepare(new(Guid.Empty, 0, default, [])).Problem is null;
+
+    public bool CanDefault(string pattern) => Eligible(pattern) && HasNoRequiredFields();
+
+    public bool HasName(string name) => TemplateName.Same(Name, name);
+
+    public bool MatchesDefault(string? name, string pattern) =>
+        name is not null && HasName(name) && CanDefault(pattern);
+
     public string? Error(IEnumerable<OutcomeTemplate>? others = null)
     {
         if (Name is null || !TemplateName.IsValid(Name)) return "tplNameError";
@@ -70,7 +80,7 @@ public sealed class OutcomePlan(Stash stash, QueryPart[] parts, string? problem)
     public string? Problem { get; } = problem;
 
     // Only the template is parsed. Existing notes keep their original sequence bindings, including dangling ones.
-    public (Notebook? Draft, string? Problem) Bind()
+    public (Notebook? Draft, string? Problem) Bind(bool append = false)
     {
         if (Problem is not null) return (null, Problem);
         var builder = new StringBuilder();
@@ -108,6 +118,9 @@ public sealed class OutcomePlan(Stash stash, QueryPart[] parts, string? problem)
             references.Add(new(builder.Length, token.Length, pair.Seq));
             builder.Append(token);
         }
-        return (new(builder.ToString(), [.. references]), null);
+        Notebook draft = new(builder.ToString(), [.. references]);
+        if (append && stash.Notes is { Source.Length: > 0 } original)
+            draft = original.Append(Notebook.Literal("\n\n")).Append(draft);
+        return (draft, null);
     }
 }

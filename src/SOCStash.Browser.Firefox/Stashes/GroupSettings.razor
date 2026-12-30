@@ -138,6 +138,11 @@
                     <dd><bdi dir="ltr">@entry.Pattern</bdi></dd>
                     <dt>@Label("poolAssignment")</dt>
                     <dd>@(Settings.Pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</dd>
+                    @if (entry.DefaultTemplate is { } name)
+                    {
+                        <dt>@Label("groupDefaultTemplate")</dt>
+                        <dd>@(Settings.AvailableTemplate(name, entry.Pattern) ?? Unavailable(name))</dd>
+                    }
                 </dl>
                 <div class="site-actions">
                     <button type="button" @onclick="() => Settings.EditGroup(entry)">
@@ -159,6 +164,8 @@
         }
         @if (Settings.Inline is null)
         {
+            var selected = Settings.AvailableTemplate(Settings.DefaultTemplate, Settings.Pattern);
+            var missing = selected is null && Settings.DefaultTemplate.Length > 0;
             <form @onsubmit='() => Settings.ChangeGroupAsync("save", Settings.GroupId)' @onsubmit:preventDefault>
                 <label for="group-pattern">@Label("groupPattern")</label>
                 <input id="group-pattern" @bind="Settings.Pattern" @bind:event="oninput" required />
@@ -172,6 +179,29 @@
                         <option value="@pool.Id">@pool.Name</option>
                     }
                 </select>
+                <label for="group-template">@Label("groupDefaultTemplate")</label>
+                <select id="group-template" aria-describedby="group-template-hint"
+                        value="@(selected ?? Settings.DefaultTemplate)"
+                        @onchange='e => Settings.DefaultTemplate = e.Value?.ToString() ?? ""'>
+                    <option value="">@Label("groupNoTemplate")</option>
+                    @if (missing)
+                    {
+                        <option value="@Settings.DefaultTemplate" disabled>
+                            @Unavailable(Settings.DefaultTemplate)
+                        </option>
+                    }
+                    @foreach (var item in Settings.DefaultChoices)
+                    {
+                        <option value="@item.Name">@item.Name</option>
+                    }
+                </select>
+                <span id="group-template-hint">
+                    @if (missing)
+                    {
+                        <bdi>@Unavailable(Settings.DefaultTemplate)</bdi>
+                    }
+                    @Label("groupTemplateHint")
+                </span>
                 <div class="site-actions">
                     <button type="submit" class="primary">
                         <Icon Name='@(Settings.GroupId == "" ? "plus" : "check")' />
@@ -237,5 +267,6 @@
     [Parameter, EditorRequired] public StashPanel.GroupSession Settings { get; set; } = default!;
     [Parameter, EditorRequired] public Dictionary<string, string> Labels { get; set; } = [];
     [Parameter] public bool Editing { get; set; }
+    private string Unavailable(string name) => $"{name} {Label("groupTemplateUnavailable")}";
     private string Label(string key) => Labels.GetValueOrDefault(key, "");
 }

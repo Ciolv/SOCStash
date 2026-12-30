@@ -728,6 +728,8 @@ and refreshed previews after another import or a change to Firefox access.
 | STAT-06     | [Transfer][counts], PREF-01  | Implemented | [Codec][codec], [Firefox][transfer]                       |
 
 WF-01 covers §1–6, the CAP-07 §2–4 exceptions and STASH-07 §3.
+The [group default workflow](../../tests/playwright/workflows/group-default-template.spec.ts) covers
+WF-02 §7–8 selection, creation and decisions about existing Notes after a URL change.
 For WF-02, the [Firefox workflow][report-ui] exercises the analysis chooser for both copying and insertion.
 [Sidebar tests](../../tests/SOCStash.Sidebar.Tests/OutcomePanelTests.cs) check stale selections.
 

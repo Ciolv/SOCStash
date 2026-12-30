@@ -1,0 +1,22 @@
+@* SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
+   SPDX-License-Identifier: EUPL-1.2
+*@
+
+<DeleteConfirmation id="insert-dialog" Symbol="pencil" data-return-focus="@ReturnFocus"
+                    Prompt="@Label("outcomeChoose")" Target="@Target"
+                    ActionLabel="@Label("outcomeOverwrite")" CancelLabel="@Label("tplCancel")" Busy="Busy"
+                    Cancel="Cancel" Error="@Error" Confirm="() => Confirm.InvokeAsync(false)">
+    <button type="button" disabled="@Busy" @onclick="() => Confirm.InvokeAsync(true)">
+        @Label("outcomeAppend")
+    </button>
+</DeleteConfirmation>
+
+@code {
+    [Parameter, EditorRequired] public string Target { get; set; } = "";
+    [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback Cancel { get; set; }
+    [Parameter, EditorRequired] public EventCallback<bool> Confirm { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? ReturnFocus { get; set; }
+}

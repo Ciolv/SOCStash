@@ -422,3 +422,71 @@ it.each([
   expect(review).toMatchObject({ error: "groupInvalid" });
   expect(set).not.toHaveBeenCalled();
 });
+
+it("saves and clears a group default without changing its language pool", async () => {
+  const { set } = stub(local);
+  const edit = {
+    action: "save",
+    id: "g",
+    pattern: "example.org",
+    alias: "Lab",
+    poolId: "saved",
+    patterns: [],
+    marker: "",
+  };
+  await changeGroup({ ...edit, defaultTemplate: "Report" });
+  const expected = { ...local.groups[0], alias: "Lab" };
+  expect(set).toHaveBeenCalledWith({
+    [settingsKey]: {
+      ...local,
+      groups: [{ ...expected, defaultTemplate: "Report" }],
+    },
+  });
+  const clearing = stub({
+    ...local,
+    groups: [{ ...expected, defaultTemplate: "Report" }],
+  });
+  await changeGroup({ ...edit, alias: "Inline", defaultTemplate: null });
+  expect(clearing.set).toHaveBeenCalledWith({
+    [settingsKey]: {
+      ...local,
+      groups: [{ ...expected, alias: "Inline", defaultTemplate: "Report" }],
+    },
+  });
+  await changeGroup({ ...edit, defaultTemplate: "" });
+  expect(clearing.set).toHaveBeenCalledWith({
+    [settingsKey]: { ...local, groups: [expected] },
+  });
+});
+
+it("transfers default names for new groups and keeps local assignments on collision", () => {
+  const groups = incoming.groups.map((group) => ({
+    ...group,
+    defaultTemplate: "Report",
+  }));
+  const file = groupDocument({ ...incoming, groups });
+  const validate = new Ajv()
+    .addSchema(settingsSchema, "settings-v1.schema.json")
+    .compile(groupSchema);
+  expect(validate(file)).toBe(true);
+  expect(file.groups).toEqual(groups);
+  const plan = planSettings(local, { ...incoming, ...file }, new Map(), ids);
+  expect(plan.result.groups.map((g) => g.defaultTemplate)).toEqual([
+    undefined,
+    "Report",
+    "Report",
+  ]);
+  expect(plan.review.patterns[0].defaultTemplate).toBe("Report");
+  expect(plan.review.patterns[1].defaultTemplate).toBeUndefined();
+});
+
+it("rejects malformed default names at the affected group", () => {
+  const validate = new Ajv().compile(settingsSchema);
+  for (const defaultTemplate of [null, 1, "", " ", "a\nb", "a".repeat(65)]) {
+    const groups = [{ ...local.groups[0], defaultTemplate }];
+    expect(validate({ ...local, groups })).toBe(false);
+    expect(() => validateSettings({ ...local, groups })).toThrow(
+      "/groups/0/defaultTemplate",
+    );
+  }
+});

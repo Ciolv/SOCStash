@@ -56,6 +56,11 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   `Stashes/Bookmark.cs` validates ordered links. Firefox `Stashes/OutcomePanel.razor`,
   `Stashes/BookmarkPanel.razor` and `scripts/templates/outcomes.ts` own editing and transfer.
   See [Use analysis templates](../how-to-guides/write-an-outcome.md) and `outcomes.spec.ts`.
+- **Default analysis templates.** Firefox `Stashes/GroupSettings.razor` edits the reference.
+  `scripts/stashes/store.ts` supplies the matching group to Core `Workspace/GroupDefault.cs`.
+  Firefox `Stashes/StashPanel.Url.cs` coordinates URL edits. `Stashes/InvestigationPanel.razor` and
+  `Stashes/OutcomePanel.razor` share Common `NoteInsertion.razor`. See `scripts/templates/library-store.ts`.
+  See `GroupDefaultTests.cs`, `GroupDefaultSettingsTests.cs` and `group-default-template.spec.ts`.
 - **Shared template controls and rules.** Core `Templates/TemplateName.cs` validates names in both libraries.
   `TemplateDiscovery.cs` filters names and ranks eligible matches. `QueryRecommendations.cs` handles empty
   searches for grouped queries.
@@ -120,7 +125,7 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   `Languages/Elastic/ElasticOutput.cs` owns the `kql`, `lucene` and `esql` literal rules.
   See `QueryAdapterTests.cs` for conformance and `DependencyTests.cs` for provider boundaries.
 - **URL group membership.** Firefox `scripts/activation/plan.ts` expands patterns and matches document URLs.
-  Core `Stashes/GroupPrecedence.cs` orders the expanded patterns. Firefox `scripts/stashes/groups.ts` uses that
+  Core `Stashes/GroupPrecedence.cs` orders the expanded patterns. Firefox `scripts/stashes/group-matching.ts` uses that
   order for membership and previews. `Stashes/StashDispatch.cs` exposes the same rule to the sidebar and background.
   `scripts/stashes/group-follow.ts` combines membership with the language view and persists the sidebar selection.
   See `GroupPrecedenceTests.cs`, `groups.spec.ts`, `group-preview.test.ts` and `stash-transactions.spec.ts`.

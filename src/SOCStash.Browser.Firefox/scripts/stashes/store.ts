@@ -1,6 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
+import { matcher, readSettings } from "./group-matching.js";
+import { savedOutcomes } from "../templates/library-store.js";
+
+// Other fields are opaque to the host. Core compares them before writing the notebook.
+export type DefaultInsertion = { id: string; url: string };
+
 export type StashRequest =
   | {
       type: "stash-section";
@@ -15,6 +21,12 @@ export type StashRequest =
       creationUrl?: string;
     }
   | { type: "stash-note"; id: string; notes: unknown; noteVersion: number }
+  | {
+      type: "stash-note";
+      id: string;
+      insertion: DefaultInsertion;
+      append: boolean;
+    }
   | { type: "stash-bookmarks"; id: string; bookmarks: unknown }
   | { type: "stash-read"; windowId?: number }
   | { type: "stash-create"; creationUrl?: string; tabTitle?: string }
@@ -122,6 +134,7 @@ export type CapturedPair = {
 };
 
 type Reply = {
+  insertion?: DefaultInsertion | null;
   plan?: import("../capture/insights.js").CapturePlan | null;
   offer?: {
     key: string;
@@ -147,6 +160,7 @@ type Apply = (state: string, command: string) => string;
 
 type WorkspaceExports = {
   Apply: Apply;
+  NormalizeUrl(url: string): string;
   OrderPatterns(patterns: string[]): Int32Array;
   Suggest(keys: string, prefix: string): string;
 };
@@ -290,22 +304,51 @@ export async function transact(
   });
 }
 
+async function groupDefault(command: StashRequest, host: WorkspaceExports) {
+  let url: string | null | undefined;
+  let previous: string | null = null;
+  if (command.type === "stash-create") url = command.creationUrl;
+  else if (command.type === "stash-url-edit") {
+    url = command.urlEdit.url;
+    previous = command.urlEdit.expectedUrl;
+  } else if (command.type === "stash-note" && "insertion" in command) {
+    url = command.insertion.url;
+  }
+  if (!url) return;
+  const { groups } = await readSettings();
+  if (!groups.some((group) => group.defaultTemplate)) return;
+  const match = matcher(groups, host.OrderPatterns);
+  const group = match(host.NormalizeUrl(url));
+  if (!group?.defaultTemplate) return;
+  const { items, revision } = await savedOutcomes();
+  return {
+    pattern: group.pattern,
+    previousPattern: match(previous)?.pattern,
+    name: group.defaultTemplate,
+    items,
+    revision,
+  };
+}
+
 export async function dispatch(
   command: StashRequest | (() => Promise<StashRequest>),
   authorize?: () => Promise<boolean>,
   idleMinutes?: number,
 ) {
-  const { Apply: apply } = await loadDispatch();
+  const host = await loadDispatch();
   const db = await openDatabase();
   let reply: Reply;
   try {
     if (authorize && !(await authorize()))
       throw new Error("Capture is not authorized.");
     const request = typeof command === "function" ? await command() : command;
+    // A settings read failure must not block URL edits or new investigations.
+    const setting = await groupDefault(request, host).catch(() => undefined);
+    const resolved = { ...request, groupDefault: setting };
     reply = await transact(
       db,
-      apply,
-      request,
+      host.Apply,
+      resolved,
       idleMinutes,
       browser.i18n?.getMessage("stashLabel"),
     );

@@ -19,6 +19,14 @@ npm run test:browser
 Playwright starts the Blazor host at `http://127.0.0.1:5255` and exercises the sidebar and browser adapters
 with test data. CI runs this suite without an installed extension or a persistent profile.
 
+## Check group defaults
+
+Run `npm run test:browser -- group-default-template.spec.ts settings-errors.spec.ts outcomes.spec.ts`.
+The [group workflow](../../tests/playwright/workflows/group-default-template.spec.ts) exercises the rendered
+sidebar, URL editing sessions and background stash dispatcher. It simulates extension storage, port transport
+and the current tab. The creation test closes the sidebar before dispatching the command.
+Use the [Firefox integration checks](check-firefox-integration.md) for native extension permissions and lifecycle.
+
 ## Check shared sidebar controls
 
 After installing the prerequisites above, run these checks when changing menus, field summaries or confirmations.

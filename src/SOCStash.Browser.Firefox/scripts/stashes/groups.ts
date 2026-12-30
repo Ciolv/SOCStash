@@ -11,7 +11,13 @@ import {
   type ResumeSettings,
 } from "./time-settings.js";
 import { parsePools, type Pool } from "./language-pools.js";
-import { orderPatterns } from "./resolution.js";
+import {
+  defaultMode,
+  matcher,
+  orderedEntries,
+  readSettings,
+  settingsKey,
+} from "./group-matching.js";
 import { backgroundOrder } from "./store.js";
 import { expand, matchesDocument } from "../activation/plan.js";
 
@@ -20,6 +26,7 @@ export type Group = {
   pattern: string;
   alias?: string;
   poolId?: string;
+  defaultTemplate?: string;
 };
 export type Settings = {
   version: 1;
@@ -46,30 +53,9 @@ export type State = {
   stashes: Source[];
   groupRevision?: number;
 };
-export const settingsKey = "socstashSettings";
-const defaultMode = "horizontal-tabs";
+export { matcher, readSettings, settingsKey } from "./group-matching.js";
 const modes = [defaultMode, "vertical-tabs", "all"];
 const fallback = "ungrouped";
-
-function orderedEntries(groups: Group[], order = orderPatterns) {
-  const entries = groups.flatMap((group) =>
-    expand(group.pattern).map((pattern) => ({ pattern, group })),
-  );
-  if (groups.length < 2) return entries;
-  return Array.from(order(entries.map((entry) => entry.pattern)), (index) => {
-    const entry = entries[index];
-    if (!entry) throw new RangeError("Invalid group order index");
-    return entry;
-  });
-}
-
-export function matcher(groups: Group[], order = orderPatterns) {
-  const entries = orderedEntries(groups, order);
-  return (url?: string | null) =>
-    url
-      ? entries.find((entry) => matchesDocument(entry.pattern, url))?.group
-      : undefined;
-}
 
 // Background capture has a standalone runtime. Load it before projecting any stash state.
 export async function backgroundMatcher(groups: Group[]) {
@@ -214,18 +200,6 @@ export function project(
   return { groups: view, mode, selected, active };
 }
 
-export async function readSettings(): Promise<Settings> {
-  const data = await browser.storage?.local?.get(settingsKey);
-  return (
-    (data?.[settingsKey] as Settings | undefined) ?? {
-      version: 1,
-      groups: [],
-      mode: defaultMode,
-      selected: "",
-    }
-  );
-}
-
 export async function updateSettings(
   edit: (settings: Settings) => void,
 ): Promise<Settings> {
@@ -318,6 +292,7 @@ type Command = {
   patterns: string[];
   marker: string;
   poolId: string;
+  defaultTemplate?: string | null;
 };
 export async function changeGroup(command: Command) {
   try {
@@ -329,10 +304,10 @@ export async function changeGroup(command: Command) {
           !settings.pools?.some((pool) => pool.id === command.poolId)
         )
           throw new Invalid("poolInvalidChoice");
-        saveGroup(settings.groups, id, pattern, alias);
-        const group = id
-          ? settings.groups.find((g) => g.id === id)!
-          : settings.groups.at(-1)!;
+        const group: Group = saveGroup(settings.groups, id, pattern, alias);
+        if (command.defaultTemplate)
+          group.defaultTemplate = command.defaultTemplate;
+        else if (command.defaultTemplate === "") delete group.defaultTemplate;
         if (command.poolId) group.poolId = command.poolId;
         else delete group.poolId;
       } else if (action === "remove")
@@ -370,7 +345,8 @@ function validateGroups(groups: Group[] | undefined) {
     if (
       !group ||
       Object.keys(group).some(
-        (k) => !["id", "pattern", "alias", "poolId"].includes(k),
+        (k) =>
+          !["id", "pattern", "alias", "poolId", "defaultTemplate"].includes(k),
       )
     )
       throw new SettingsError(path);
@@ -395,6 +371,17 @@ function validateGroups(groups: Group[] | undefined) {
       );
     }
     saved.id = group.id;
+    if (group.defaultTemplate !== undefined) {
+      const name = group.defaultTemplate;
+      if (
+        typeof name !== "string" ||
+        !name.trim() ||
+        /[\r\n\v\f\u0085\u2028\u2029]/u.test(name) ||
+        Array.from(name).length > 64
+      )
+        throw new SettingsError(path + "/defaultTemplate");
+      saved.defaultTemplate = name.trim();
+    }
     if (group.poolId !== undefined)
       saved.poolId = typeof group.poolId === "string" ? group.poolId : "";
   }

@@ -45,7 +45,10 @@ Use **Stash groups**, [Managed sites](transfer-managed-sites.md), [Query templat
 Each accepts its own file.
 
 In **Stash groups**, choose **Export groups** to save `socstash-groups-v1.json`. It includes
-patterns, aliases and the language pools those groups use. Layout, retention and resume rules stay local.
+patterns, aliases, default analysis template names and the language pools those groups use.
+Transfer [analysis templates](write-an-outcome.md#move-templates-to-another-profile) separately.
+Check that each name refers to the intended template in the destination profile.
+Layout, retention and resume rules stay local.
 Choose **Import groups** in the destination profile. Check the preview for unavailable languages.
 **Apply groups** imports the groups without those languages.
 

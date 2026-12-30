@@ -46,6 +46,7 @@ function fixture() {
   receive({ type: "url-edit-begin", id: "target", windowId: 7, expected });
   return {
     commit,
+    response: port.postMessage,
     input: (value: string | null, removedCredentials = false) =>
       receive({
         type: "url-edit-input",
@@ -98,4 +99,31 @@ it("does not commit an invalid draft or replay a canceled or pending save", asyn
   reply.resolve({ status: "Conflict" });
   expect(await inFlight.recovery()).toMatchObject({ status: "Conflict" });
   expect(inFlight.commit).toHaveBeenCalledOnce();
+});
+
+it("forwards the insertion decision once to the editor or its window recovery", async () => {
+  const insertion = { id: "target", url };
+  const editor = fixture();
+  editor.commit.mockResolvedValue({ status: "Saved", insertion });
+  editor.input(url);
+  editor.command("url-edit-save");
+  await vi.waitFor(() =>
+    expect(editor.response).toHaveBeenCalledWith({
+      type: "url-edit-result",
+      result: expect.objectContaining({ status: "Saved", insertion }),
+    }),
+  );
+  editor.close();
+  expect(await editor.recovery()).toBeUndefined();
+
+  const closing = fixture();
+  closing.commit.mockResolvedValue({ status: "Saved", insertion });
+  closing.input(url);
+  closing.close();
+  expect(await closing.recovery(8)).toBeUndefined();
+  expect(await closing.recovery()).toMatchObject({
+    status: "Saved",
+    insertion,
+  });
+  expect(await closing.recovery()).toBeUndefined();
 });

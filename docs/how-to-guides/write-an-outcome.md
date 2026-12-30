@@ -46,6 +46,33 @@ the link immediately. New links display their URL until you rename them. Existin
 
 ![Markdown editor with separate placeholder help and Operations selected](../images/user/analysis-editor.png)
 
+## Start Notes with a group template
+
+1. Save a template that works before you capture any evidence. For example, name it **Incident review** and enter
+
+   ```markdown
+   # Triage {{date}}
+
+   ## Findings
+   ```
+
+2. Open **Application menu → Preferences → Stash groups**. Choose **Edit group** or enter a new URL pattern.
+3. Under **Default analysis template**, choose **Incident review**. Select **Save group** or **Add group**.
+   To stop prefilling Notes, choose **None** and save.
+
+![Operations group with Incident review selected as its default analysis template](../images/user/group-default.png)
+
+The list includes templates available to the group that need no captured fields. You can use
+`{{stash.name}}`, `{{notes}}`, dates and other special placeholders. Keep templates that need
+fields such as `{{user.name}}` for manual insertion. If a saved choice becomes unavailable after a rename,
+deletion or edit, select another template or clear it. An eligible template with the same name can be used again.
+
+Create a stash with a matching URL to start with the template in Notes. The most specific group wins.
+Setting a URL that moves a stash into the group also fills empty Notes. If you have already written findings,
+choose **Append** to add the template after a blank line, **Overwrite** to replace the findings or **Cancel**
+to keep them. All three choices keep the URL. Editing a URL within the same group, reopening a stash or
+changing the group setting leaves existing Notes alone.
+
 ## Copy a report or insert it into notes
 
 1. Return to the workspace. Under **Analysis templates**, search for a word in the template name.

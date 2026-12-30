@@ -1432,8 +1432,9 @@ decision in the user's hands means the extension never guesses which sites belon
     same versioned schema mechanism (`CAP-01 §9–12`), so that the allowlist's lossless round-trip
     promise (`CAP-01 §12`) is not widened to cover unrelated settings. The complete export under
     `PREF-01` embeds this document unchanged alongside the separate allowlist document.
-    **Export groups** MUST include only group IDs, patterns, aliases, optional pool references and
-    the referenced pool definitions in a versioned file (`groups-v1.schema.json`). **Import groups**
+    **Export groups** MUST include only group IDs, patterns, aliases, optional pool references,
+    optional default analysis template names under `WF-02` and the referenced pool definitions
+    in a versioned file (`groups-v1.schema.json`). **Import groups**
     MUST limit the merge to these fields even when reading an older settings export.
 
 **Rationale:** A tenant hostname such as `acme-prod.siem.example.com` is unreadable at sidebar width,

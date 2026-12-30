@@ -38,6 +38,14 @@ These requirements cover workflow items 31–34. They extend the notebook, TPL-0
    stable sequence. Metadata references remain dynamic. Evaluate a report with a single local clock reading.
    Unavailable optional metadata contributes an empty string. A wholly blank result cannot replace the clipboard.
 
+7. Each configured URL group may name one optional default. Offer only templates in scope that work without
+   captured fields, including templates with live metadata, dates and `{{notes}}`. Save or clear the name with
+   the group. Mark missing or ineligible references unavailable and skip them until the name is eligible again.
+8. On creation, initialize Notes with the winning group's eligible default under GRP-02, including when the
+   sidebar is closed. When setting a URL moves a stash into a group, apply its default directly to empty Notes.
+   For existing findings, follow the insertion choices in §4. Cancellation keeps the saved URL.
+   Reselection, same-group URL edits and preference changes leave Notes alone.
+
 | Placeholder          | Result                                                                         |
 | -------------------- | ------------------------------------------------------------------------------ |
 | `{{notes}}`          | The active notebook with its references intact                                 |

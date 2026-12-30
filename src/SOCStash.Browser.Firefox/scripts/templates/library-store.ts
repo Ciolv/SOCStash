@@ -146,3 +146,19 @@ function libraryChanged(changes: Record<string, unknown>, area: string) {
   if (area === "local" && pointer in changes)
     channel?.dispatchEvent(new MessageEvent("message"));
 }
+
+export const outcomeKey = "outcomeLibrary";
+export type Outcome = { name: string; body: string; groups: string[] };
+export type Outcomes = {
+  revision: number;
+  items: Outcome[];
+  prompt: boolean;
+};
+
+export async function savedOutcomes(): Promise<Outcomes> {
+  const saved =
+    typeof browser === "undefined"
+      ? undefined
+      : (await browser.storage?.local?.get(outcomeKey))?.[outcomeKey];
+  return (saved as Outcomes) ?? { revision: 0, items: [], prompt: true };
+}

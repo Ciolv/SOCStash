@@ -113,6 +113,8 @@ Open the top-right menu → **Preferences → Appearance**. Choose **Light** or 
 In **Application menu → Preferences → Stash groups**, enter a host or URL pattern and choose **Add group**.
 Alternatively, choose **Suggest groups from saved URLs**, check the hosts and select **Create selected groups**.
 Each stash appears in the most specific matching group. Removing a group keeps its stashes.
+To prefill Notes for new investigations, choose a
+[default analysis template](write-an-outcome.md#start-notes-with-a-group-template) when adding or editing a group.
 
 ## Choose a query language
 

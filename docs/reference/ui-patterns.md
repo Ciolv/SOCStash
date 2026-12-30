@@ -104,6 +104,11 @@ Keep ordinary single-field deletion immediate with Undo unless a reference warni
 Identify the target and affected counts. Focus Cancel first. Insert a safe alternative such as moving fields
 to the parent through `ChildContent`. Reserve the filled destructive style for the final destructive action.
 
+For existing Notes, reuse [NoteInsertion](../../src/SOCStash.Browser.Common/NoteInsertion.razor)
+from [analysis templates][analysis] and [group URL edits][stash]. Keep the same Cancel, Append and Overwrite
+actions for both triggers. Verify the URL survives Escape in the
+[group default workflow](../../tests/playwright/workflows/group-default-template.spec.ts).
+
 For a busy modal that must retain focus, set `KeepFocusWhenBusy` on `DeleteActions`.
 This sets `aria-disabled` and suppresses both callbacks until the operation completes.
 For duplicate edits, focus **Discard change** first and let Escape discard the edit.

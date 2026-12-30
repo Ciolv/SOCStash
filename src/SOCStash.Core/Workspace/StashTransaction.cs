@@ -129,8 +129,10 @@ public sealed class StashTransaction(TimeProvider clock)
             return command.Bookmarks?.Apply(target) is { } updated
                 ? new(StashCommands.Replace(state, updated), "Saved") : new(state, "Conflict");
 
-        if (command.NoteVersion != target.NoteVersion || command.Notes is not { } note ||
-            !note.Valid(target.CaptureCount)) return new(state, "Conflict");
+        var note = command.Insertion is { } insertion
+            ? command.GroupDefault?.Confirm(state, target, insertion, command.Append)
+            : command.NoteVersion == target.NoteVersion ? command.Notes : null;
+        if (note is null || !note.Valid(target.CaptureCount)) return new(state, "Conflict");
         var refreshed = note.Refresh(target.Pairs);
         if ((target.Notes ?? Notebook.Literal("")).SameContent(refreshed)) return new(state, "Saved");
         return new(StashCommands.Replace(state, target with
@@ -144,7 +146,8 @@ public sealed class StashTransaction(TimeProvider clock)
     private StashReply Create(StashState? state, StashRequest command)
     {
         var (next, stash, reused) = _commands.CreateOrSelect(state, command.CreationUrl, command.TabTitle);
-        return new(next, reused ? "Reused" : "Created", stash.Number, StashName: stash.Name);
+        StashReply reply = new(next, reused ? "Reused" : "Created", stash.Number, StashName: stash.Name);
+        return !reused && command.GroupDefault is { } group ? group.Initialize(reply, stash) : reply;
     }
 
     private static StashReply EditUrl(StashState? state, StashRequest command)
@@ -152,7 +155,10 @@ public sealed class StashTransaction(TimeProvider clock)
         if (state is null) return new(null, "Missing");
         var draft = command.UrlEdit ?? throw new ArgumentException("Missing URL draft.");
         var result = StashCommands.EditUrl(state, command.Id, draft.ExpectedUrl, draft.ExpectedSource, draft.Url);
-        return new(result.State, result.Status.ToString(), result.Owner?.Number, StashName: result.Owner?.Name);
+        StashReply reply = new(result.State, result.Status.ToString(), result.Owner?.Number,
+            StashName: result.Owner?.Name);
+        if (result.Status != StashUrlStatus.Saved || command.GroupDefault is not { } group) return reply;
+        return group.Initialize(reply, result.State.Stashes.Single(stash => stash.Id == command.Id));
     }
 
     private StashReply Resume(StashState? state, StashRequest command)
