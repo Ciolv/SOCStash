@@ -8,13 +8,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ### Find the contract
 
-Start with one requirement or capability. [Requirements](requirements.md) describe intended behaviour,
-[coverage](requirement-coverage.md) records delivered clauses and [specs](../../openspec/specs/) give scenarios.
-For a preferences transfer change, find the heading and evidence from the repository root.
+Find an ID in the [implementation status table](requirements.md#implementation-status).
+Follow its requirement and OpenSpec links, then locate the owner and regression tests below.
+For example, check preferences transfer from the repository root.
 
 ```shell
-rg -n '^#+ PREF-01' docs/reference/requirements.md
-rg -n 'PREF-01' docs/reference/requirement-coverage.md
+rg -n 'PREF-01' docs/reference/requirements.md
 openspec show sidebar-preferences --type spec
 ```
 
@@ -52,10 +51,12 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   `Stashes/InvestigationPanel.razor` coordinates saves. `Stashes/NotebookPanel.razor`
   and `scripts/stashes/notebook.ts` handle the editor. Common `MarkdownPreview.razor` renders encoded text.
   See `NotebookTests.cs`, `NotebookPanelTests.cs` and `notebook.spec.ts`.
-- **[Analysis templates and bookmarks](outcome-workflows.md).** Core `Templates/OutcomeTemplate.cs` binds reports.
+- **[Analysis templates and bookmarks](requirements.md#wf-02-analysis-templates).**
+  Core `Templates/OutcomeTemplate.cs` binds reports.
   `Stashes/Bookmark.cs` validates ordered links. Firefox `Stashes/OutcomePanel.razor`,
   `Stashes/BookmarkPanel.razor` and `scripts/templates/outcomes.ts` own editing and transfer.
-  See [Use analysis templates](../how-to-guides/write-an-outcome.md) and `outcomes.spec.ts`.
+  See [Use analysis templates](../how-to-guides/write-an-outcome.md), `OutcomeTemplateTests.cs`,
+  `BookmarkTests.cs`, `OutcomePanelTests.cs`, `outcomes.spec.ts` and `preferences-transfer.spec.ts`.
 - **Default analysis templates.** Firefox `Stashes/GroupSettings.razor` edits the reference.
   `scripts/stashes/store.ts` supplies the matching group to Core `Workspace/GroupDefault.cs`.
   Firefox `Stashes/StashPanel.Url.cs` coordinates URL edits. `Stashes/InvestigationPanel.razor` and
@@ -70,7 +71,8 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   serves the template, stash group and bookmark forms. Notes also uses `ManualCopy`.
   See `TemplateDiscoveryTests.cs`,
   `TemplatePanelTests.cs`, `OutcomePanelTests.cs`, `templates.spec.ts` and `outcomes.spec.ts`.
-- **[Capture statistics](capture-statistics.md).** Core `Workspace/InsightTransaction.cs` counts events.
+- **[Capture statistics](requirements.md#stat-01-group-usage-history).**
+  Core `Workspace/InsightTransaction.cs` counts events.
   Firefox `scripts/capture/insights.ts` observes fields and `Stashes/CaptureDashboard.razor` manages settings.
   Common `NameListEditor.razor` serves the dashboard. Core `Stashes/AlertCapture.cs` derives captured rule names.
   See [Configure capture assistance](../how-to-guides/configure-capture-assistance.md),
@@ -124,6 +126,9 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   `Templates/TemplateBody.cs` passes the selected category to the formatter for each occurrence.
   `Languages/Elastic/ElasticOutput.cs` owns the `kql`, `lucene` and `esql` literal rules.
   See `QueryAdapterTests.cs` for conformance and `DependencyTests.cs` for provider boundaries.
+- **Group editor.** Firefox `Stashes/GroupSettings.razor` switches between the list and editor.
+  `Stashes/StashPanel.Groups.cs` resets draft fields and suggested hosts. See `GroupDefaultSettingsTests.cs`,
+  `group-default-template.spec.ts` and `group-preview.spec.ts`.
 - **URL group membership.** Firefox `scripts/activation/plan.ts` expands patterns and matches document URLs.
   Core `Stashes/GroupPrecedence.cs` orders the expanded patterns. Firefox `scripts/stashes/group-matching.ts` uses that
   order for membership and previews. `Stashes/StashDispatch.cs` exposes the same rule to the sidebar and background.

@@ -165,7 +165,7 @@ Unassigned SHALL have no default.
 
 ### Requirement: Open the group editor on demand
 
-Stash groups SHALL show the editor only after an analyst chooses Add group or Edit group.
+Under GRP-02 §8, Stash groups SHALL show the editor only after an analyst chooses Add group or Edit group.
 
 #### Scenario: Browse and add
 
@@ -187,7 +187,7 @@ Stash groups SHALL show the editor only after an analyst chooses Add group or Ed
 
 ### Requirement: Suggest groups when adding a group
 
-The sidebar SHALL offer saved URL suggestions only while adding a new group.
+Under GRP-02 §15, the sidebar SHALL offer saved URL suggestions only while adding a new group.
 
 #### Scenario: Choose how to create groups
 

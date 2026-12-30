@@ -4,78 +4,62 @@ SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-## SOCStash
+<!-- markdownlint-disable-next-line MD033 -->
+# <img src="src/SOCStash.Browser.Firefox/wwwroot/icons/socstash.svg" width="40" alt=""> SOCStash
 
 The SOC Analysts clipboard manager on steroids.
 
-**SOCStash** is a browser plugin that acts as a security analyst's smart clipboard:
-it captures event values straight from your SIEM and turns them into actionable query data,
-so you can juggle multiple investigations in parallel stashes with ease.
-Switching alerts should never mean losing your work.
+**SOCStash** is a Firefox extension for security analysts. It captures event values from your SIEM
+and fills in search queries using those values. Keep a separate **stash** of fields, notes and links
+for each investigation so you can pick up where you left off after an interruption.
 
-[Documentation for analysts and developers](docs/index.md)
+![SOCStash with an active investigation, query template editor and preferences](docs/images/user/overview.png)
 
-### Why SOCStash?
+## Get started
 
-SOC analysts face constant, urgent interruptions that force them to switch between alerts mid-analysis,
-where every switch risks losing gathered context. The result: repeated information-gathering, slower resolution,
-and inconsistent analysis notes.
-SOCStash eliminates this context loss by holding your captured event fields in organized,
-isolated stashes, ready when you return.
+SOCStash is an unpublished MVP for **Firefox 153.8.0 or later**. Use a dedicated test profile with synthetic data.
 
-SOCStash stores investigations in your Firefox profile. Treat copied values and exported files as sensitive.
+1. [Build from source](docs/tutorials/build-and-run.md) with Node.js 24 LTS and the .NET 11 SDK.
+2. [Load the temporary extension](docs/how-to-guides/run-browser-tests.md#build-a-firefox-package)
+   in Firefox. A restart removes it. Permanent installation requires a signed package.
+3. [Serve the local demo](docs/how-to-guides/check-firefox-integration.md) and
+   [capture your first field](docs/tutorials/first-investigation.md). You can try it without a SIEM account.
 
-### Who it's for
+**Check the active stash before capturing.** All windows in a Firefox profile share one capture destination.
+Changing tabs or inspecting another stash leaves that destination unchanged.
 
-- **SOC analysts** (primary audience): juggling high alert volumes across SIEM platforms,
-  working primarily in the browser. Built for anyone who loses context when an urgent alert
-  interrupts an ongoing investigation.
-- **SOC engineers** (secondary audience): aggregated, anonymised usage insights without actual
-  alert content provide evidence for which investigations recur, informing dashboard and enrichment improvements.
-- **SOC managers and leads** (tertiary): analyst efficiency and future cost avoidance,
-  with data confinement guaranteed by design.
+## Investigate an alert
 
-See [vision](docs/explanation/vision-and-mission.md), [mission](docs/explanation/vision-and-mission.md#mission),
-and [audience](docs/explanation/audience.md) for the full picture.
+- [Capture a field](docs/how-to-guides/use-stash-workspace.md#capture-a-kibana-field) by holding **Ctrl** and
+  clicking an outlined value. For other text on an enabled page, select it and press **Ctrl+Shift+X**.
+- [Organize related alerts](docs/how-to-guides/organize-captured-fields.md) in sub-stashes.
+  [Pin a stash](docs/how-to-guides/keep-an-investigation-stash.md) to keep it beyond the idle period.
+- [Fill a query template](docs/how-to-guides/use-query-templates.md) with captured values.
+  Review the copied query in a private scratch note before running it in your SIEM.
+  SOCStash formats KQL, Lucene and ES|QL literals locally.
+- [Write notes](docs/how-to-guides/write-investigation-notes.md) that follow changes to captured fields.
+  [Use analysis templates and bookmarks](docs/how-to-guides/write-an-outcome.md) to assemble a report.
 
-## Core Functionality Outlook
+Field detection depends on visible labels and layouts. Supported Kibana views include Discover, Alerts,
+Timeline and Security Cases. Results vary by view and Kibana version. The browser tests use synthetic fixtures.
+SOCStash does not execute queries or verify them against your index mappings. Chromium is currently unsupported.
 
-- **Store values during analysis:** Keep any variable values you collect
-  while investigating an alert as your working context, saved as you go.
-- **One-click capture:** Hold Ctrl and click a highlighted field. No manual copy/paste required.
-- **Parallel investigation stashes:** Store context per alert in isolated, domain-grouped stashes.
-  Switch between cases without losing state.
-- **Self-managing context:** Stashes expire automatically after a configurable time.
-  Pinning enables you to keep them indefinitely.
-- **Stash at a glance:** Review and manage all captured values in the browser's sidebar.
-- **Values to queries:** Saved query templates get pre-filled with available stash values.
-  Copy with one click for an actionable search.
-- [Investigation notes](docs/how-to-guides/write-investigation-notes.md) follow captured fields as they change.
-- [Analysis templates and bookmarks](docs/how-to-guides/write-an-outcome.md) help assemble reports.
-- [Capture assistance](docs/how-to-guides/configure-capture-assistance.md) uses local statistics.
+## Privacy and permissions
 
-## Constraints
+SOCStash stores investigations in your Firefox profile. Unpinned stashes normally expire after 180 idle minutes.
+For configured URL groups, [capture assistance](docs/how-to-guides/configure-capture-assistance.md) starts with
+automatic capture and local usage counts enabled. Deleting a stash leaves those counts in place.
 
-The project is currently in an MVP state.
+Read [Privacy and data handling](PRIVACY.md) before granting site access. Treat copied data, saved URLs,
+exports and statistics as sensitive.
 
-- Firefox supports [field capture in Kibana](docs/how-to-guides/use-stash-workspace.md#capture-a-kibana-field)
-  in Discover, Alerts and Timeline.
-- [Query templates](docs/how-to-guides/use-query-templates.md) support KQL, Lucene and ES|QL literals.
-- MVP keeps future portability for Chromium based browsers, as well as other query languages, SIEM
-  and EDR tools in mind for every architectural and design decision.
-- MVP strictly isolates core functionality from browser code, for potential reuse in a desktop,
-  non-browser-based application.
+## Project and development
 
-## Roadmap
-
-Planned scope, milestones, and open requirements can be found
-in the [requirements documentation](docs/reference/requirements.md).
-
-## Tech Stack
-
-C# on .NET 11 with Blazor WebAssembly, packaged as a Manifest V3 browser extension.
-
-- Choices and versions: [Tech stack reference](docs/reference/tech-stack-reference.md)
+- [Documentation for analysts and developers](docs/index.md)
+- [Vision and mission](docs/explanation/vision-and-mission.md) and [audience](docs/explanation/audience.md)
+- [Requirements and planned work](docs/reference/requirements.md)
+- [Tech stack](docs/reference/tech-stack-reference.md) and [architecture](docs/explanation/architecture.md).
+  The extension uses C# on .NET 11, Blazor WebAssembly and Manifest V3.
 
 ## Contributing
 
@@ -95,7 +79,7 @@ can be found in the [LICENSES](LICENSES/) directory.
 - Documentation: CC-BY-SA-4.0
 - Configuration: CC0-1.0
 
-The extension bundles 32 unchanged SVG symbols from the sprite in
+The extension bundles SVG symbols from the sprite in
 [lucide-static 1.95.0](https://www.npmjs.com/package/lucide-static/v/1.95.0).
 The [upstream notices](src/SOCStash.Browser.Firefox/wwwroot/icons/lucide-notices.txt)
 cover Lucide (ISC) and icons derived from Feather (MIT). Both the sprite and
