@@ -20,7 +20,8 @@ loaded the extension, enforced a host permission, or restarted the background co
 - Use **bUnit** for Blazor component behavior.
 - Use **Playwright** for browser-rendered workflows on deterministic fixtures. These tests
   do not need a preconfigured Firefox profile and can run in CI.
-- On development machines, exercise the current unsigned ZIP in a fresh Firefox profile.
+- In CI and on development machines, exercise the current unsigned ZIP in a fresh Firefox profile.
+  Use an isolated hosted runner in CI with read-only repository access and no signing credentials.
   Use WebDriver BiDi for temporary installation because Playwright has no Firefox add-on installation API.
   Keep packaging in the shared command so the test exercises the same files a developer loads manually.
 - Check persistence across restarts separately. Reopen a dedicated profile with signed SOCStash

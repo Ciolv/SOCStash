@@ -200,9 +200,9 @@ state to avoid replay logs of raw captures that could outlive expiry or deletion
   lifecycle, and clipboard behavior.
 
 The [packaging command](../how-to-guides/run-browser-tests.md#build-a-firefox-package) supplies the same
-development ZIP for manual testing and local Firefox integration checks. WebDriver BiDi installs it temporarily
+development ZIP for manual testing and the Firefox integration check. WebDriver BiDi installs it temporarily
 in a fresh profile. Only the optional restart test reopens a profile with signed SOCStash installed.
-Fixture workflows in CI remain independent of both local checks. See
+CI runs the temporary installation and fixture workflows as separate steps. The restart check stays local. See
 [ADR 0005](../../adr/0005-separate-workflow-and-firefox-binding-tests.md).
 
 Check document authorization against [ADR 0006](../../adr/0006-check-document-urls.md).

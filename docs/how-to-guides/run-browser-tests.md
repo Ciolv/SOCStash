@@ -58,7 +58,9 @@ The [Build and test workflow](../../.github/workflows/build.yml) starts three in
 
 - **Repository quality checks** runs `npm run check:setup` and then `npm run check:all` with OpenSpec installed.
   Use the [quality checks reference](../reference/quality-checks.md) to rerun the failing suite in isolation.
-- **Firefox workflows** runs the full suite with traces retained on failure.
+- **Firefox workflows** runs [the packaged extension check](#test-the-current-package) and then the full
+  fixture suite. After Firefox is installed, a package failure still allows the fixture suite to run.
+  Both steps must pass. The signed restart check stays local.
 - **Build and analyze** collects [combined coverage](#collect-firefox-workflow-coverage), runs
   `dotnet build --no-incremental` and checks architecture before collecting XML coverage for Core and Sidebar.
   Run architecture tests without coverage so ArchUnitNET sees only the types in the original assemblies.
@@ -66,11 +68,13 @@ The [Build and test workflow](../../.github/workflows/build.yml) starts three in
   Run `dotnet test --solution SOCStash.slnx --no-build` to reproduce those tests without collecting coverage.
   SonarQube analysis runs only on main pushes and same-repository pull requests with `SONAR_TOKEN` available.
 
-Both Firefox runs use the same local port. Run them sequentially when sharing a machine.
+Run the fixture suite and instrumented coverage sequentially on one machine because they share port 5255.
 
 ## Diagnose a workflow failure
 
-On failure, download the `browser-smoke-failures` artifact from the GitHub Actions run within seven days.
+For a package failure, inspect **Test the packaged Firefox extension** in the job log and rerun
+`npm run test:firefox:extension` locally. For a fixture failure, download the `browser-smoke-failures`
+artifact from the GitHub Actions run within seven days.
 Look for `error-context.md` and `trace.zip` in the failing test's directory.
 [Inspect the trace](trace-a-sidebar-test.md) locally with
 `npx playwright show-trace path/to/trace.zip`.
@@ -140,10 +144,10 @@ npx playwright install firefox
 npm run test:firefox:extension
 ```
 
-This local check builds the development ZIP with the same packaging command and temporarily installs it
+Locally and in CI, this check builds the development ZIP with the same packaging command and installs it temporarily
 through WebDriver BiDi in a fresh Firefox profile. It opens the packaged sidebar page in a tab, creates a
 stash and verifies that the active stash survives a reload.
-Run it only with trusted source. The test enables privileged remote access for its Firefox process
+On your own machine, run it only with trusted source. The test enables privileged remote access for its Firefox process
 with `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` to navigate to the extension URL. Keep that setting local
 to the test process.
 Check native permission prompts and toolbar interactions with the [Firefox guide](check-firefox-integration.md).

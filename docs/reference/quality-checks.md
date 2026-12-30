@@ -16,8 +16,9 @@ npm run check:all
 ```
 
 Setup installs the isolated tool packages required by the Git hooks and CI. The quality job runs independently
-of SonarQube. It stops on the first failure. [Firefox workflows](../how-to-guides/run-browser-tests.md)
-and [native integration](../how-to-guides/check-firefox-integration.md) remain separate.
+of SonarQube. It stops on the first failure. The [Firefox workflows job](../how-to-guides/run-browser-tests.md)
+runs the packaged extension check and fixture suite separately from the quality job.
+Use the [native integration guide](../how-to-guides/check-firefox-integration.md) for manual checks.
 
 ## Commands
 

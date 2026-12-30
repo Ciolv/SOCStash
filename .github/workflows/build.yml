@@ -56,9 +56,13 @@ jobs:
       - name: Install TypeScript tooling
         run: npm ci
       - name: Install Playwright Firefox
+        id: firefox
         run: npx playwright install --with-deps firefox
+      - name: Test the packaged Firefox extension
+        run: npm run test:firefox:extension
       - name: Run Firefox workflows
         id: smoke
+        if: ${{ !cancelled() && steps.firefox.outcome == 'success' }}
         run: npm run test:browser -- --trace retain-on-failure
       - name: Upload browser failure diagnostics
         if: failure() && steps.smoke.outcome == 'failure'
