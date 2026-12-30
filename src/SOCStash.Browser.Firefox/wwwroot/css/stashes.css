@@ -60,21 +60,23 @@
 .stash-menu-toggle { color: var(--quiet); }
 .stash-tools [aria-expanded="true"] { background: var(--soft); color: var(--brand); }
 
-.action-menu {
+.action-menu, .completion-list {
   font-size: 0.875rem;
   color: var(--ink);
   position: fixed;
   inset: auto;
   margin: 0;
-  z-index: 4;
-  inline-size: min(16rem, 100% - 0.5rem);
   border: 1px solid var(--line);
   padding: 0.35rem;
   background: var(--paper);
   border-radius: var(--radius);
   box-shadow: 0 0.5rem 1.5rem var(--menu-shadow);
-  max-block-size: min(70vh, 30rem);
   overflow: auto;
+}
+.action-menu {
+  z-index: 4;
+  inline-size: min(16rem, 100% - 0.5rem);
+  max-block-size: min(70vh, 30rem);
 }
 :is(.action-menu, .evidence-options, .note-values) button { inline-size: 100%; overflow-wrap: anywhere; }
 .rename-stash-editor .feedback { display: block; }

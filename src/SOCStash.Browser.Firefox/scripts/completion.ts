@@ -6,7 +6,9 @@ import { anchor } from "./caret.js";
 export function attachCompletion<T>(
   field: HTMLTextAreaElement,
   suggest: (text: string, caret: number) => T[],
-  label: (choice: T) => string,
+  describe: (
+    choice: T,
+  ) => string | { label: string; description: string | null },
   matches: (shown: T, current: T) => boolean,
   insert: (choice: T, text: string, caret: number) => void,
 ) {
@@ -51,6 +53,15 @@ export function attachCompletion<T>(
     }
   }
 
+  function select(index: number) {
+    if (selected === index) return;
+    list.children[selected]?.setAttribute("aria-selected", "false");
+    selected = index;
+    const active = list.children[index]!;
+    active.setAttribute("aria-selected", "true");
+    field.setAttribute("aria-activedescendant", active.id);
+  }
+
   function accept(index: number) {
     const edit = choices[index];
     const original = text;
@@ -87,7 +98,17 @@ export function attachCompletion<T>(
       row.id = list.id + "-" + index;
       row.setAttribute("role", "option");
       row.setAttribute("aria-selected", "false");
-      row.textContent = label(choice);
+      const content = describe(choice);
+      row.textContent = typeof content === "string" ? content : content.label;
+      if (typeof content !== "string" && content.description) {
+        const detail = document.createElement("small");
+        detail.textContent = content.description;
+        row.append(detail);
+      }
+      // Keyboard scrolling can move a different row under a stationary mouse.
+      row.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "mouse") select(index);
+      });
       row.addEventListener("mousedown", (event) => event.preventDefault());
       row.addEventListener("click", () => accept(index));
       list.append(row);
@@ -125,12 +146,8 @@ export function attachCompletion<T>(
       event.preventDefault();
       const last = choices.length - 1;
       const next = key === "ArrowDown" ? selected + 1 : selected - 1;
-      selected = next < 0 ? last : next > last ? 0 : next;
-      Array.from(list.children).forEach((row, i) =>
-        row.setAttribute("aria-selected", String(selected === i)),
-      );
+      select(next < 0 ? last : next > last ? 0 : next);
       const active = list.children[selected] as HTMLElement;
-      field.setAttribute("aria-activedescendant", active.id);
       if (active.offsetTop < list.scrollTop) list.scrollTop = active.offsetTop;
       else if (
         active.offsetTop + active.offsetHeight >

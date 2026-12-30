@@ -7,6 +7,7 @@ type Choice = {
   seq: number | null;
   macro: string | null;
   label: string;
+  description: string | null;
   sectionId: string | null;
 };
 
@@ -25,12 +26,13 @@ export function attachNotebook(
     field,
     (text, caret) =>
       listener.invokeMethod("SuggestNotes", text, caret) as Choice[],
-    (choice) => choice.label,
+    (choice) => choice,
     (a, b) =>
       a.seq === b.seq &&
       a.macro === b.macro &&
       a.sectionId === b.sectionId &&
-      a.label === b.label,
+      a.label === b.label &&
+      a.description === b.description,
     (choice, text, caret) =>
       listener.invokeMethod(
         "CompleteNote",

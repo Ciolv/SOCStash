@@ -166,7 +166,8 @@ public sealed partial class NotebookPanel
         await _insert.FocusAsync();
     }
 
-    public sealed record NoteChoice(int? Seq, string Label, string? Macro = null, Guid? SectionId = null);
+    public sealed record NoteChoice(int? Seq, string Label, string? Description = null,
+        string? Macro = null, Guid? SectionId = null);
 
     [JSInvokable]
     public NoteChoice[] SuggestNotes(string text, int caret)
@@ -179,9 +180,9 @@ public sealed partial class NotebookPanel
             .. Active.Pairs.Where(p => Matches(p.Key))
                 .Select(p => new NoteChoice(p.Seq, PairLabel(p))),
             .. NoteFields.All.Where(field => Matches(field.Key))
-                .Select(field => new NoteChoice(null, $"{{{{{field.Key}}}}} · {Label(field.Label)}", field.Key)),
+                .Select(field => new NoteChoice(null, $"{{{{{field.Key}}}}}", Label(field.Label), field.Key)),
             .. Active.Sections().Where(_ => Matches(NoteMacros.SectionName))
-                .Select(s => new NoteChoice(null, "{{substash.name}} · " + Active.Label(s),
+                .Select(s => new NoteChoice(null, "{{substash.name}}", Active.Label(s),
                     NoteMacros.SectionName, s.Id))
         ];
     }

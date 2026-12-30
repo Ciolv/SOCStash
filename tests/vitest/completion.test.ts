@@ -10,7 +10,7 @@ vi.mock("../../src/SOCStash.Browser.Firefox/scripts/caret.js", () => ({
   anchor: vi.fn(),
 }));
 
-it("keeps composition free of suggestions and rejects a replaced choice on Enter", () => {
+function setup() {
   const field = document.createElement("textarea");
   field.setAttribute("aria-controls", "choices");
   const list = document.createElement("div");
@@ -33,14 +33,47 @@ it("keeps composition free of suggestions and rejects a replaced choice on Enter
     field.dispatchEvent(
       new InputEvent("input", { isComposing, inputType: "insertText" }),
     );
+  const press = (key: string) =>
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key, cancelable: true }),
+    );
+  return { field, list, suggest, insert, dispose, type, press };
+}
+
+it("shares one active choice between mouse movement and keyboard navigation", () => {
+  const { field, list, suggest, insert, type, press } = setup();
+  suggest.mockReturnValue(["one", "two", "three"]);
+  type();
+  expect(press("Enter")).toBe(true);
+  expect(insert).not.toHaveBeenCalled();
+  const hover = () =>
+    list.children[1].dispatchEvent(
+      new PointerEvent("pointermove", { pointerType: "mouse" }),
+    );
+  hover();
+  expect(field.getAttribute("aria-activedescendant")).toBe("choices-1");
+  press("ArrowDown");
+  expect(field.getAttribute("aria-activedescendant")).toBe("choices-2");
+  hover();
+  expect(list.querySelectorAll('[aria-selected="true"]')).toHaveLength(1);
+  expect(list.children[1].getAttribute("aria-selected")).toBe("true");
+  expect(press("Enter")).toBe(false);
+  expect(insert).toHaveBeenCalledWith("two", "ex", 2);
+  expect(list.hidden).toBe(true);
+  expect(field.hasAttribute("aria-activedescendant")).toBe(false);
+  document.body.replaceChildren();
+});
+
+it("keeps composition free of suggestions and rejects a replaced choice on Enter", () => {
+  const { field, list, suggest, insert, dispose, type, press } = setup();
   type(true);
   expect(suggest).not.toHaveBeenCalled();
   type();
   expect(list.textContent).toBe("example");
-  field.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" }));
+  press("ArrowUp");
   expect(field.getAttribute("aria-activedescendant")).toBe("choices-0");
   suggest.mockReturnValue(["external"]);
-  field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  press("Enter");
   expect(insert).not.toHaveBeenCalled();
   expect(list.hidden).toBe(true);
   expect(dispose).toHaveBeenCalledOnce();

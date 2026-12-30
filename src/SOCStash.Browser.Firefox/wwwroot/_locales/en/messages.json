@@ -927,7 +927,7 @@
     "message": "Field suggestions"
   },
   "tplHint": {
-    "message": "Use {{field}} for a complete literal. Leave out surrounding quotes. Type a field name, then use Up or Down to select, Enter to insert or Escape to dismiss."
+    "message": "Use {{field}} for a complete literal. Leave out surrounding quotes. Type a field name. Hover or use Up and Down to highlight a match. Press Enter to insert or Escape to dismiss."
   },
   "tplVersions": {
     "message": "Switch languages to add another version."

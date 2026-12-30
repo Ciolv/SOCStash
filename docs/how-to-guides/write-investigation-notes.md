@@ -17,15 +17,15 @@ Wait for **Saved** before closing Firefox. Pin the stash if you need to keep it 
 2. Type `{{` to open **Captured values and special placeholders** beside the caret. Numbered captures come
    first. Type part of a field key or placeholder name to narrow the list. Capitalization does not matter.
    Choose **Insert a captured value** (+) to browse just the captures below the editor.
-3. Click a suggestion, or press **Down** to start at the first match or **Up** to start at the last.
-   Press **Enter** to insert the highlighted choice or **Escape** to keep the text you typed.
+3. Hover over a suggestion or use **Up** and **Down** to highlight it. Press **Enter** to insert it.
+   You can also click a suggestion. Press **Escape** to keep the text you typed.
 4. Choose **Preview** (eye) beside the heading to check the result. Choose **Edit notes** (pencil)
    to return to the editor. **Copy Markdown** copies the source with the actual values in place
    of references. Check the destination before pasting sensitive evidence.
    If Firefox rejects the copy, select the text under **Select and copy manually** and copy it yourself.
    **Close** dismisses the read-only text and returns focus to **Copy Markdown**. Your notes stay unchanged.
 
-![Two numbered captures followed by stash name, URL and bookmark placeholders](../images/user/note-completion.png)
+![Two captures above the highlighted stash name placeholder](../images/user/note-completion.png)
 
 Choosing capture 2 for `host.name` inserts `{{host.name#2}}`. The number is its position in the
 whole stash, even if it is the first row with that key. A shared capture appears once with its section

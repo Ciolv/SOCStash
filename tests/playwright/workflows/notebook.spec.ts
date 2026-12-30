@@ -347,6 +347,7 @@ test("Notes suggests live placeholders without captures and distinguishes same-n
     name: "Captured values and special placeholders",
   });
   const options = list.getByRole("option");
+  await notes.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await field.pressSequentially("{{");
   await expectBesideCaret(field, list);
   await expect(options).toHaveCount(7);
@@ -362,7 +363,18 @@ test("Notes suggests live placeholders without captures and distinguishes same-n
     await expect(options.filter({ hasText: `{{${token}}}` })).toHaveCount(1);
   }
   await expect(options.filter({ hasText: "{{notes}}" })).toHaveCount(0);
-  await field.pressSequentially("STASH.N");
+  const url = options.filter({ hasText: "{{stash.url}}" });
+  await expect(url.locator("small")).toHaveText("Stash creation URL");
+  await field.press("ArrowDown");
+  await url.hover();
+  await expect(url).toHaveAttribute("aria-selected", "true");
+  await expect(options.first()).toHaveAttribute("aria-selected", "false");
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(field).toHaveValue("{{stash.url}}");
+  await expect(list).toBeHidden();
+  await field.fill("");
+  await field.pressSequentially("{{STASH.N");
   await expect(options).toHaveCount(2);
   await field.press("ArrowDown");
   await field.press("Enter");
@@ -503,4 +515,27 @@ test("undo asks before replacing a recaptured field referenced by Notes", async 
   await expect(warning).toBeHidden();
   const after = await fixture.send({ type: "stash-read" });
   expect(after.state.stashes[0].pairs[0].seq).toBe(2);
+});
+
+test("Notes accepts the hovered capture after keyboard selection", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  await fixture.capture("source.ip");
+  await fixture.capture("host.name");
+  const page = await fixture.open(900);
+  const field = page.locator("#notebook");
+  const list = page.locator("#note-matches");
+  await field.pressSequentially("{{");
+  await field.press("ArrowDown");
+  const second = list.getByRole("option", { name: /2\. host\.name/ });
+  await second.hover();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("{{");
+  await expect(list.getByRole("option", { selected: true })).toHaveCount(1);
+  await expect(second).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(field).toHaveValue("{{host.name#2}}");
+  await expect(field).toBeFocused();
+  await expect(list).toBeHidden();
 });

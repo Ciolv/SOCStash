@@ -13,35 +13,38 @@ export async function expectBesideCaret(
   await expect(field).toBeFocused();
   await expect(list).toBeVisible();
   const wrapped = mode !== "single";
-  const line = await field.evaluate((input: HTMLTextAreaElement, wrapped) => {
-    const rect = input.getBoundingClientRect();
-    const css = getComputedStyle(input);
-    const height = parseFloat(css.lineHeight);
-    const top = rect.top + input.clientTop;
-    const bottom =
-      top +
-      (wrapped
-        ? input.scrollHeight - input.scrollTop - parseFloat(css.paddingBottom)
-        : parseFloat(css.paddingTop) + height);
-    const canvas = document.createElement("canvas").getContext("2d")!;
-    canvas.font = css.fontSize + " " + css.fontFamily;
-    return {
-      top: bottom - height,
-      bottom,
-      left:
-        rect.left +
-        input.clientLeft +
-        parseFloat(css.paddingLeft) +
-        canvas.measureText(input.value.slice(0, input.selectionStart)).width,
-      scroll: input.scrollTop,
-      width: innerWidth,
-      height: innerHeight,
-    };
-  }, wrapped);
-  if (wrapped) expect(line.scroll).toBeGreaterThan(0);
+  const measureLine = () =>
+    field.evaluate((input: HTMLTextAreaElement, wrapped) => {
+      const rect = input.getBoundingClientRect();
+      const css = getComputedStyle(input);
+      const height = parseFloat(css.lineHeight);
+      const top = rect.top + input.clientTop;
+      const bottom =
+        top +
+        (wrapped
+          ? input.scrollHeight - input.scrollTop - parseFloat(css.paddingBottom)
+          : parseFloat(css.paddingTop) + height);
+      const canvas = document.createElement("canvas").getContext("2d")!;
+      canvas.font = css.fontSize + " " + css.fontFamily;
+      return {
+        top: bottom - height,
+        bottom,
+        left:
+          rect.left +
+          input.clientLeft +
+          parseFloat(css.paddingLeft) +
+          canvas.measureText(input.value.slice(0, input.selectionStart)).width,
+        scroll: input.scrollTop,
+        width: document.documentElement.clientWidth,
+        height: document.documentElement.clientHeight,
+      };
+    }, wrapped);
   await expect
     .poll(
       async () => {
+        // The editor can move while the sidebar finishes laying out.
+        const line = await measureLine();
+        if (wrapped && line.scroll <= 0) return false;
         const box = await list.boundingBox();
         if (
           !box ||
