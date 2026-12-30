@@ -6,7 +6,8 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "socstash@ciolv",
-      "strict_min_version": "153.8.0"
+      "strict_min_version": "153.8.0",
+      "data_collection_permissions": { "required": ["none"] }
     }
   },
   "permissions": [

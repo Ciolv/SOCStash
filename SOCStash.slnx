@@ -10,9 +10,13 @@ SPDX-License-Identifier: CC0-1.0
     <Project Path="src/SOCStash.Core/SOCStash.Core.csproj" />
     <Project Path="src/SOCStash.Browser.Firefox/SOCStash.Browser.Firefox.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/SOCStash.Package/SOCStash.Package.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SOCStash.Architecture.Tests/SOCStash.Architecture.Tests.csproj" />
     <Project Path="tests/SOCStash.Core.Tests/SOCStash.Core.Tests.csproj" />
+    <Project Path="tests/SOCStash.Package.Tests/SOCStash.Package.Tests.csproj" />
     <Project Path="tests/SOCStash.Sidebar.Tests/SOCStash.Sidebar.Tests.csproj" />
   </Folder>
 </Solution>

@@ -15,7 +15,8 @@ Firefox blocks extensions on restricted pages such as the Firefox Add-ons site.
 
 Use a dedicated Firefox 153.8.0 or later test profile and
 [load a temporary build](../how-to-guides/run-browser-tests.md#build-a-firefox-package).
-A restart removes the temporary extension.
+Look for **SOCStash Development** in the Firefox Extensions menu. Its stashes are separate from
+the regular SOCStash installation. Firefox removes the temporary extension on restart.
 
 **One stash is active across all windows in this profile.** Switching tabs leaves the destination unchanged.
 If you already have stashes, [check the active one](../explanation/stashes.md) before saving a value.
