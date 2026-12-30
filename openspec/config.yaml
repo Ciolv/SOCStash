@@ -24,7 +24,7 @@ skillsScope: project
 #       - Break tasks into chunks of max 2 hours
 rules:
   proposal:
-    - Check [requirement coverage](docs/reference/requirement-coverage.md).
+    - Check [implementation status](docs/reference/requirements.md#implementation-status).
     - Verify relevant gaps against [requirements](docs/reference/requirements.md), specs and evidence.
     - Distinguish delivered behavior from proposed work.
     - create a new feature branch with the proposal
@@ -53,4 +53,4 @@ operations:
   archive:
     guidance:
       - Always sync.
-      - Review and update [requirement coverage](docs/reference/requirement-coverage.md).
+      - Update affected spec links and status in [requirements](docs/reference/requirements.md#implementation-status).

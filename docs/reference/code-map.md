@@ -8,13 +8,12 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ### Find the contract
 
-Start with one requirement or capability. [Requirements](requirements.md) describe intended behaviour,
-[coverage](requirement-coverage.md) records delivered clauses and [specs](../../openspec/specs/) give scenarios.
-For a preferences transfer change, find the heading and evidence from the repository root.
+Find an ID in the [implementation status table](requirements.md#implementation-status).
+Follow its requirement and OpenSpec links, then locate the owner and regression tests below.
+For example, check preferences transfer from the repository root.
 
 ```shell
-rg -n '^#+ PREF-01' docs/reference/requirements.md
-rg -n 'PREF-01' docs/reference/requirement-coverage.md
+rg -n 'PREF-01' docs/reference/requirements.md
 openspec show sidebar-preferences --type spec
 ```
 

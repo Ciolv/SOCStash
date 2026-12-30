@@ -45,11 +45,11 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - [Repository quality checks](reference/quality-checks.md)
 - [Code map](reference/code-map.md) and [tech stack](reference/tech-stack-reference.md)
 - [UI patterns and shared controls](reference/ui-patterns.md)
-- [Requirements](reference/requirements.md) and [requirement coverage](reference/requirement-coverage.md)
+- [Requirements, implementation status and OpenSpec links](reference/requirements.md)
 - [Analysis templates and bookmarks](reference/outcome-workflows.md)
 - [Capture statistics](reference/capture-statistics.md)
 
 ### Project explanation
 
 - [Architecture](explanation/architecture.md) and [decision records](../adr/README.md)
-- [Vision and mission](explanation/vision-and-mission.md)
+- [Vision and mission](explanation/vision-and-mission.md) and [roadmap](../ROADMAP.md)

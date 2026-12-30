@@ -4,40 +4,143 @@ SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-## Implementation groups
+# Requirements
 
-| Prefix  | Group                            | Original items      | Release |
-| ------- | -------------------------------- | ------------------- | ------- |
-| `CAP`   | Core capture and storage         | 1–7                 | MVP     |
-| `STASH` | Stash lifecycle                  | 8–15                | MVP     |
-| `USE`   | Consuming captured data          | 16–17               | MVP     |
-| `GRP`   | Stash grouping                   | 18–22               | MVP     |
-| `TPL`   | Query templates                  | 23–25               | MVP     |
-| `LANG`  | Language pools                   | 26–29               | MVP     |
-| `PREF`  | Complete preferences transfer    | derived             | MVP     |
-| `BIND`  | Browser specific implementation  | derived off of 1-29 | MVP     |
-| `WF`    | Workflow aids                    | 30–34               | v1.1    |
-| `STAT`  | Statistics                       | 35–40               | v1.2    |
-| `SYNC`  | Sync                             | 41–43               | v1.4    |
-| `APP`   | Standalone app                   | 44–46               | v1.5    |
-| `LLM`   | LLM integration                  | 47–50               | v1.6    |
-| `COMP`  | LLM companion                    | 51–53               | v1.7    |
-| `PLAT`  | Platform and SIEM integration    | 54–56               | v1.8    |
-| `XC`    | Cross-cutting requirements (new) | -                   | all     |
+## Implementation status
 
-| Prefix      | Item                                               | Release                             |
-| ----------- | -------------------------------------------------- | ----------------------------------- |
-| `PLAT-01`   | Adapter contract & output-format registry          | MVP                                 |
-| `PLAT-02`   | Elastic / Kibana - reference adapter               | MVP                                 |
-| `PLAT-03…n` | Splunk, Microsoft Sentinel & Microsoft Defender, … | after each feature is Kibana-proven |
-| `PLAT-nn`   | Conformance suite for adapters                     | with `PLAT-01`                      |
+Select an ID for the requirement or a scenario link for its OpenSpec contract.
+[The code map](code-map.md) lists owners and regression tests. The [roadmap](../../ROADMAP.md) lists proposals.
 
-## Requirements specification (working draft)
+- **Implemented** means the current build supports the requirement in the documented scope.
+- **Partial** means only part of the requirement has been implemented or verified.
+  For example, capture assistance can show a group alias without its pattern (GRP-03 §3).
+  Remaining checks include native permission prompts, editor teardown, multi-window delivery and macOS copy.
+  See [Firefox checks](../how-to-guides/check-firefox-integration.md) for the manual procedure.
 
-Status: `CAP-01` – `CAP-07`, `STASH-01` – `STASH-10`, `GRP-01` – `GRP-04`, `USE-01` – `USE-03`,
-`TPL-01` – `TPL-03`, `LANG-01` – `LANG-04`, `BIND-01` – `BIND-03` and `PLAT-01` – `PLAT-02` specified,
-replacing wish-list items 1–29. `WF` and `STAT` specify items 30–35 and 37–40.
-`PREF-01` defines a combined file using the existing transfer formats.
+| Requirement | Scope                   | Status      | OpenSpec scenarios                |
+| ----------- | ----------------------- | ----------- | --------------------------------- |
+| [CAP-01]    | Site activation         | Partial     | [Sites]                           |
+| [CAP-02]    | Manual selection        | Implemented | [Selection]                       |
+| [CAP-03]    | Field detection         | Partial     | [Detection], [Assistance]         |
+| [CAP-04]    | Click capture           | Partial     | [Detection], [Feedback]           |
+| [CAP-05]    | Value fidelity          | Implemented | [Selection], [Detection]          |
+| [SUB-01]    | Sub-stashes             | Implemented | [Sections]                        |
+| [CAP-06]    | Field editing           | Partial     | [Editing]                         |
+| [CAP-07]    | Delete, clear and undo  | Implemented | [Removal], [Feedback]             |
+| [STASH-01]  | Stash list              | Implemented | [Stashes], [Groups]               |
+| [STASH-02]  | Investigation isolation | Implemented | [Stashes]                         |
+| [STASH-03]  | Active stash            | Implemented | [Stashes], [Selection]            |
+| [STASH-04]  | Stash creation          | Implemented | [Stashes]                         |
+| [STASH-05]  | Keyboard shortcut       | Implemented | [Stashes]                         |
+| [STASH-06]  | Stash names             | Implemented | [Stashes]                         |
+| [STASH-07]  | Expiry                  | Implemented | [Stashes]                         |
+| [STASH-08]  | Pinning                 | Implemented | [Stashes]                         |
+| [STASH-09]  | Stash deletion          | Implemented | [Stashes]                         |
+| [STASH-10]  | Creation URL            | Implemented | [Stashes]                         |
+| [GRP-01]    | Resume offers           | Partial     | [Resume]                          |
+| [GRP-02]    | URL patterns            | Implemented | [Groups], [Sites]                 |
+| [GRP-03]    | Group aliases and files | Partial     | [Groups], [Assistance]            |
+| [GRP-04]    | Group layouts           | Partial     | [Groups], [Sidebar]               |
+| [USE-01]    | Sidebar                 | Partial     | [Sidebar], [Stashes]              |
+| [USE-02]    | Copy a field or pair    | Partial     | [Copy]                            |
+| [USE-03]    | Copy all                | Implemented | [Copy]                            |
+| [TPL-01]    | Query templates         | Implemented | [Queries], [Adapters]             |
+| [TPL-02]    | Language filtering      | Implemented | [Queries], [Languages]            |
+| [TPL-03]    | Query transfer          | Implemented | [Queries]                         |
+| [LANG-01]   | Language pools          | Implemented | [Languages]                       |
+| [LANG-02]   | Pool defaults           | Implemented | [Languages]                       |
+| [LANG-03]   | Group assignments       | Implemented | [Languages], [Groups]             |
+| [LANG-04]   | Stash overrides         | Implemented | [Languages], [Queries]            |
+| [PREF-01]   | Preferences transfer    | Implemented | [Settings], [Transfer]            |
+| [BIND-01]   | Firefox site access     | Partial     | [Sites]                           |
+| [BIND-02]   | Firefox sidebar         | Partial     | [Stashes], [Copy]                 |
+| [BIND-03]   | Firefox tab events      | Partial     | [Resume], [Stashes]               |
+| [PLAT-01]   | Output registry         | Implemented | [Adapters], [Detection]           |
+| [PLAT-02]   | Elastic and Kibana      | Implemented | [Adapters], [Detection], [Resume] |
+| [WF-01]     | Investigation notes     | Implemented | [Notes]                           |
+| [WF-02]     | Analysis templates      | Implemented | [Reports], [Groups]               |
+| [WF-03]     | Analysis transfer       | Implemented | [Reports]                         |
+| [WF-04]     | Bookmarks               | Implemented | [Reports]                         |
+| [WF-05]     | Bookmark naming         | Implemented | [Reports]                         |
+| [STAT-01]   | Local history           | Implemented | [Assistance]                      |
+| [STAT-02]   | Field highlighting      | Implemented | [Assistance]                      |
+| [STAT-03]   | Query suggestions       | Implemented | [Assistance], [Queries]           |
+| [STAT-04]   | Alert attribution       | Implemented | [Assistance], [Sections]          |
+| [STAT-05]   | Automatic capture       | Implemented | [Assistance], [Detection]         |
+| [STAT-06]   | Statistics transfer     | Implemented | [Transfer], [Settings]            |
+
+[CAP-01]: #cap-01-activation-on-configured-sites
+[CAP-02]: #cap-02-selection-capture-with-field-name-prompt
+[CAP-03]: #cap-03-field-detection-and-highlighting
+[CAP-04]: #cap-04-click-capture-of-a-detected-key-value-pair
+[CAP-05]: #cap-05-accumulation-and-non-interpretation
+[SUB-01]: #sub-01-organize-fields-in-sub-stashes
+[CAP-06]: #cap-06-edit-a-key-or-value
+[CAP-07]: #cap-07-delete-pairs-clear-a-stash-and-deletion-toasts
+[STASH-01]: #stash-01-multiple-stashes-visible-at-once
+[STASH-02]: #stash-02-parallel-investigations-are-isolated
+[STASH-03]: #stash-03-selecting-the-active-stash
+[STASH-04]: #stash-04-creating-a-stash
+[STASH-05]: #stash-05-keyboard-shortcut-for-a-new-stash
+[STASH-06]: #stash-06-naming-a-stash
+[STASH-07]: #stash-07-automatic-removal-of-temporary-stashes
+[STASH-08]: #stash-08-pinning-a-stash
+[STASH-09]: #stash-09-deleting-a-stash
+[STASH-10]: #stash-10-creation-url-as-a-stash-property
+[GRP-01]: #grp-01-offer-to-resume-a-stash-on-return-to-its-site
+[GRP-02]: #grp-02-grouping-stashes-by-url-pattern
+[GRP-03]: #grp-03-group-aliases
+[GRP-04]: #grp-04-group-display-modes
+[USE-01]: #use-01-stash-view-in-the-browser-sidebar
+[USE-02]: #use-02-click-to-copy-a-key-value-pair
+[USE-03]: #use-03-copy-every-pair-of-a-stash
+[TPL-01]: #tpl-01-create-save-and-copy-query-templates
+[TPL-02]: #tpl-02-filter-templates-by-the-active-stashs-group-language-pool
+[TPL-03]: #tpl-03-import-and-export-query-templates
+[LANG-01]: #lang-01-manage-language-pools-and-select-an-active-stash-language
+[LANG-02]: #lang-02-set-the-default-language-of-a-pool
+[LANG-03]: #lang-03-assign-a-language-pool-to-a-url-group
+[LANG-04]: #lang-04-inherit-and-override-a-stashs-query-language
+[PREF-01]: #pref-01-import-and-export-all-preferences
+[BIND-01]: #bind-01-firefox-binding
+[BIND-02]: #bind-02-firefox-sidebar-and-clipboard-binding
+[BIND-03]: #bind-03-firefox-tab-observation-binding
+[PLAT-01]: #plat-01-adapter-contract-and-output-format-registry
+[PLAT-02]: #plat-02-elastic-and-kibana-reference-adapter
+[WF-01]: #wf-01-keep-investigation-notes
+[WF-02]: outcome-workflows.md#wf-02-analysis-templates
+[WF-03]: outcome-workflows.md#wf-03-transfer-of-analysis-templates
+[WF-04]: outcome-workflows.md#wf-04-per-stash-bookmarks
+[WF-05]: outcome-workflows.md#wf-05-optional-name-prompt
+[STAT-01]: capture-statistics.md#stat-01-group-usage-history
+[STAT-02]: capture-statistics.md#stat-02-highlight-frequently-captured-fields
+[STAT-03]: capture-statistics.md#stat-03-suggest-query-templates
+[STAT-04]: capture-statistics.md#stat-04-attribute-captured-evidence-to-verified-alerts
+[STAT-05]: capture-statistics.md#stat-05-capture-visible-fields-automatically
+[STAT-06]: capture-statistics.md#stat-06-transfer-statistics
+
+[Sites]: ../../openspec/specs/firefox-site-activation/spec.md
+[Selection]: ../../openspec/specs/selection-capture/spec.md
+[Detection]: ../../openspec/specs/detected-pair-capture/spec.md
+[Stashes]: ../../openspec/specs/analyst-stashes/spec.md
+[Sections]: ../../openspec/specs/sub-stashes/spec.md
+[Editing]: ../../openspec/specs/pair-editing/spec.md
+[Removal]: ../../openspec/specs/pair-removal/spec.md
+[Feedback]: ../../openspec/specs/toast-feedback/spec.md
+[Groups]: ../../openspec/specs/stash-groups/spec.md
+[Resume]: ../../openspec/specs/stash-resume/spec.md
+[Sidebar]: ../../openspec/specs/sidebar-rendering/spec.md
+[Copy]: ../../openspec/specs/pair-copy/spec.md
+[Queries]: ../../openspec/specs/query-templates/spec.md
+[Languages]: ../../openspec/specs/language-pools/spec.md
+[Settings]: ../../openspec/specs/sidebar-preferences/spec.md
+[Adapters]: ../../openspec/specs/query-adapters/spec.md
+[Notes]: ../../openspec/specs/stash-notebook/spec.md
+[Reports]: ../../openspec/specs/outcome-workflows/spec.md
+[Assistance]: ../../openspec/specs/capture-insights/spec.md
+[Transfer]: ../../openspec/specs/statistics-transfer/spec.md
+
+## Requirement definitions
 
 ### Conventions
 
@@ -98,7 +201,7 @@ language (`LANG-04`) are derived, not stored on the stash.
 
 ### CAP-01: Activation on configured sites
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** - · **Trace:** item 1
+**MoSCoW:** Must · **Depends on:** - · **Trace:** item 1
 
 > _Original:_ "Plugin is active only on user configurable websites/domains."
 
@@ -182,7 +285,7 @@ content access. Rebuilding registrations at startup removes stale access.
 
 ### CAP-02: Selection capture with field-name prompt
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `CAP-01`, `STASH-01`, `STASH-03` ·
+**MoSCoW:** Must · **Depends on:** `CAP-01`, `STASH-01`, `STASH-03` ·
 **Trace:** item 2
 
 > _Original:_ "Capture information by holding a modifier key (e.g. ALT) and selecting any text on a
@@ -199,7 +302,7 @@ content access. Rebuilding registrations at startup removes stale access.
 3. **Value fidelity.** The stored value MUST be the complete content the user visually selected, in
    reading order, with no visible part omitted. _How that content is obtained - in particular for
    selections intersecting rendered form controls or widgets - is an implementation decision and is
-   deliberately not specified here_ (Open point 2).
+   deliberately not specified here_.
 4. **Normalisation.** The value MUST be normalised by trimming leading and trailing whitespace only.
    Internal whitespace, tabs, and newlines MUST be preserved verbatim; no collapsing MUST occur. A
    value empty after trimming MUST abort without prompting and without storing.
@@ -216,7 +319,7 @@ content access. Rebuilding registrations at startup removes stale access.
 9. **Ordering.** Each pair MUST receive the next `seq` and the last `position` (`CAP-07 §5`).
 10. **Metadata.** `captureTimestamp`, `sourceUrl`, `pageTitle`, `captureMethod = "selection"`, and
     `declaredType` where the source exposes one (`CAP-05 §5`).
-11. **Field name suggestions (v1.2).** After trusted, nonblank input, offer up to ten distinct keys starting
+11. **Field name suggestions.** After trusted, nonblank input, offer up to ten distinct keys starting
     with that text, ignoring case. Search retained stashes in the active stash's configured URL group only
     when the current authorized page belongs to that same group. Suggestions MUST exclude stored values and
     remain private from page scripts. Hide stale results when the group changes and recheck before insertion.
@@ -248,12 +351,10 @@ trustworthy without review.
 
 **Exact duplicate.** Reuse the pair in the same stash, just as a click does.
 
-**Open points**
+**Selection notes**
 
-1. **Selections intersecting form controls.** The requirement does not yet state whether the current
-   value of a form control counts as part of "the content the user selected". **Problem, not
-   solution:** the user sees the value and intends to capture it; whether the browser exposes it as
-   selected text is an implementation matter. _Suggested: yes, it counts as selected content._
+1. **Selections intersecting form controls.** Use selected live text in supported controls.
+   See [selection capture](../../openspec/specs/selection-capture/spec.md).
 2. **Multi-line values.** Trim-only normalisation preserves newlines from block elements, which
    conflicts with single-line paste into a query field. Resolution belongs to `USE-01` / `PLAT-01`.
 3. **Selection over a candidate.** A selection lying exactly on a `CAP-03` candidate uses this path
@@ -261,7 +362,7 @@ trustworthy without review.
 
 ### CAP-03: Field detection and highlighting
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `CAP-01`, read-only constraint · **Trace:**
+**MoSCoW:** Must · **Depends on:** `CAP-01`, read-only constraint · **Trace:**
 item 3
 
 > _Original:_ "When ALT is pressed, highlight potential selection candidates (Discover, alert table
@@ -343,19 +444,19 @@ Manual selection, detection and click capture (`CAP-02` through `CAP-04`) MUST i
 open shadow roots in the authorized top-level document. Traversal MUST be read-only and share the
 document scan limits. Frames, closed shadow roots and opaque widgets are outside MVP scope.
 
-**Open points**
+**Detection notes**
 
 1. **Ambiguous association.** Two labels resolving to one value (or the reverse) → candidate
    discarded, no intermediary UI.
 2. **Navigation suppression.** Suppressing link navigation on modifier+click. _Suggested: allowed -
    no page state changes._
-3. **Column-header keys.** In table layouts where the key is a header cell rather than a label
-   element. _Suggested: not in heuristics; site profiles handle it._
-4. **Frequent-field highlight.** See `STAT-02` (v1.2) for overlay and chooser behavior.
+3. **Column-header keys.** Recognize unambiguous table headers and supported result grids.
+   See [detected pairs](../../openspec/specs/detected-pair-capture/spec.md).
+4. **Frequent-field highlight.** See `STAT-02` for overlay and chooser behavior.
 
 ### CAP-04: Click capture of a detected key-value pair
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `CAP-01`, `CAP-03`, `STASH-03` ·
+**MoSCoW:** Must · **Depends on:** `CAP-01`, `CAP-03`, `STASH-03` ·
 **Trace:** item 4
 
 > _Original:_ "Clicking a highlighted field stores the key-value pair in the stash table
@@ -414,11 +515,11 @@ Click capture follows the top-level document and open shadow root scope in `CAP-
 
 **Open points**
 
-1. **Ambiguous association.** Discard, no UI (`CAP-03` open point 1).
+1. **Ambiguous association.** Discard, no UI (`CAP-03` detection note 1).
 
 ### CAP-05: Accumulation and non-interpretation
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `CAP-02`, `CAP-03`, `CAP-04` · **Trace:**
+**MoSCoW:** Must · **Depends on:** `CAP-02`, `CAP-03`, `CAP-04` · **Trace:**
 item 5
 
 > _Original:_ "Store multiple variable values during analysis for an alert, usable later in queries."
@@ -476,6 +577,8 @@ without inventing it.
 
 ### SUB-01: Organize fields in sub-stashes
 
+**Trace:** derived.
+
 1. **Ownership.** The parent stash MUST persist its ordered sections, identities, names, expansion state,
    field memberships and capture sources together. Sections MUST NOT nest or expire separately. They share
    the stash's Notes, templates, bookmarks and numbering. The switcher lists only parents.
@@ -519,7 +622,7 @@ without inventing it.
 
 ### CAP-06: Edit a key or value
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `CAP-02`, `CAP-04`, `STASH-03` · **Trace:**
+**MoSCoW:** Must · **Depends on:** `CAP-02`, `CAP-04`, `STASH-03` · **Trace:**
 item 6
 
 > _Original:_ "Double-click on the key or value to edit either the key or the value"
@@ -606,11 +709,11 @@ correcting a dozen fields bearable without leaving the keyboard.
 
 1. **Undo of an edit.** No undo is specified for edits, unlike deletion (`CAP-07`). _Suggested: none
    in MVP - re-editing is the correction path._
-2. **Edit history.** Moved to **Future backlog**; not specified in this session.
+2. **Edit history.** See the [roadmap](../../ROADMAP.md).
 
 ### CAP-07: Delete pairs, clear a stash, and deletion toasts
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-03` · **Trace:** item 7
+**MoSCoW:** Must · **Depends on:** `STASH-03` · **Trace:** item 7
 
 > _Original:_ "Data can be removed from the stash. Possible for each key-value pair individually, or
 > a full clear of all stash values."
@@ -698,8 +801,7 @@ gap-free after deletions while preserving the history needed to restore a deleti
    equals `seq` order, so `position` is currently derivable from `seq`. Whether it is stored or
    computed is an implementation decision; the requirement only fixes the displayed numbering.
 2. **Statistics impact.** Under `STAT-01`, deletion does not decrement local capture counts.
-3. **Clear-all scope.** Whether the confirmation offers "keep pinned pairs" - _suggested: no;
-   whole-stash clear means exactly that._
+3. **Clear-all scope.** Pinning protects a stash from expiry. Clearing removes all its pairs.
 4. **Keyboard deletion.** `Del` on a focused pair - keyboard-only operation requirement; _suggested:
    yes, same toast._
 5. **Expanded view height.** Whether the expanded toast list is capped and scrolls internally, or
@@ -707,7 +809,7 @@ gap-free after deletions while preserving the history needed to restore a deleti
 
 ### STASH-01: Multiple stashes visible at once
 
-**Release:** MVP · **MoSCoW:** Must · **Trace:** item 8
+**MoSCoW:** Must · **Trace:** item 8
 
 > _Original:_ "Multiple stashes can be created and are visible at once."
 
@@ -747,7 +849,7 @@ drifting down the list.
 
 ### STASH-02: Parallel investigations are isolated
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-01`, `STASH-03` · **Trace:** item 9
+**MoSCoW:** Must · **Depends on:** `STASH-01`, `STASH-03` · **Trace:** item 9
 
 > _Original:_ "Store information in temporary stashes so multiple alerts can be analysed in parallel
 > (e.g. a higher-priority alert arrives) without losing context."
@@ -784,7 +886,7 @@ cross-contamination is that a capture has exactly one possible destination.
 
 ### STASH-03: Selecting the active stash
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-01` · **Trace:** item 10
+**MoSCoW:** Must · **Depends on:** `STASH-01` · **Trace:** item 10
 
 > _Original:_ "The active stash can be manually selected and newly captured data is added to the
 > active stash."
@@ -823,7 +925,7 @@ one answer.
 
 ### STASH-04: Creating a stash
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-01`, `STASH-03` · **Trace:** item 11
+**MoSCoW:** Must · **Depends on:** `STASH-01`, `STASH-03` · **Trace:** item 11
 
 > _Original:_ "Creating a new stash makes it the active stash."
 
@@ -868,7 +970,7 @@ to preserve.
 
 ### STASH-05: Keyboard shortcut for a new stash
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-04` · **Trace:** item 12
+**MoSCoW:** Must · **Depends on:** `STASH-04` · **Trace:** item 12
 
 > _Original:_ "A keyboard shortcut is present to create a new stash."
 
@@ -919,7 +1021,7 @@ attention stays on the page content.
 
 ### STASH-06: Naming a stash
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-01` · **Trace:** item 13
+**MoSCoW:** Must · **Depends on:** `STASH-01` · **Trace:** item 13
 
 > _Original:_ "Each stash can be named, but the user is not forced to do so, and are not asked for a
 > name during its creation."
@@ -971,7 +1073,7 @@ stable derived label keeps unnamed stashes distinguishable without inventing ide
 
 ### STASH-07: Automatic removal of temporary stashes
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-02`, `STASH-08` · **Trace:** item 14
+**MoSCoW:** Must · **Depends on:** `STASH-02`, `STASH-08` · **Trace:** item 14
 
 > _Original:_ "Temporary stashes are removed automatically after a configurable time period (3 hours
 > as default)."
@@ -1037,7 +1139,7 @@ itself. Silently, because a stash that has been idle for hours is one the user h
 
 ### STASH-08: Pinning a stash
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-01`, `STASH-07` · **Trace:** item 15
+**MoSCoW:** Must · **Depends on:** `STASH-01`, `STASH-07` · **Trace:** item 15
 
 > _Original:_ "Option to pin a stash, so it is not removed automatically."
 
@@ -1072,7 +1174,7 @@ write-protect users do not expect.
 
 ### STASH-09: Deleting a stash
 
-**Release:** MVP · **MoSCoW:** Should · **Depends on:** `STASH-01` · **Trace:** derived - not in the
+**MoSCoW:** Should · **Depends on:** `STASH-01` · **Trace:** derived - not in the
 original wish list
 
 > _Derived:_ the wish list specifies clearing a stash's contents (`CAP-07`) and automatic removal
@@ -1103,7 +1205,7 @@ out its expiry, and pinning would make it effectively permanent.
 
 ### STASH-10: Creation URL as a stash property
 
-**Release:** MVP · **MoSCoW:** Should · **Depends on:** `STASH-04`, `CAP-01` · **Trace:** item 18
+**MoSCoW:** Should · **Depends on:** `STASH-04`, `CAP-01` · **Trace:** item 18
 
 > _Original:_ "Stash creation saves the URL on which the stash was created as a visible, clickable
 > stash property."
@@ -1212,7 +1314,7 @@ Query and fragment defaults below have one exception for Kibana case links under
 
 ### GRP-01: Offer to resume a stash on return to its site
 
-**Release:** MVP · **MoSCoW:** Should · **Depends on:** `STASH-10`, `STASH-03`, `STASH-07` ·
+**MoSCoW:** Should · **Depends on:** `STASH-10`, `STASH-03`, `STASH-07` ·
 **Trace:** item 19
 
 > _Original:_ "Re-opening a page / switching to a tab that is a known stash creation URL asks the
@@ -1296,7 +1398,7 @@ around without permanently silencing a site they are still working in.
 
 ### GRP-02: Grouping stashes by URL pattern
 
-**Release:** MVP · **MoSCoW:** Should · **Depends on:** `STASH-10`, `STASH-01` · **Trace:** item 20
+**MoSCoW:** Should · **Depends on:** `STASH-10`, `STASH-01` · **Trace:** item 20
 (partial - see §7 and the trace note)
 
 > _Original:_ "Stashes are grouped based on website domains."
@@ -1394,7 +1496,7 @@ decision in the user's hands means the extension never guesses which sites belon
 
 ### GRP-03: Group aliases
 
-**Release:** MVP · **MoSCoW:** Should · **Depends on:** `GRP-02` · **Trace:** item 21
+**MoSCoW:** Should · **Depends on:** `GRP-02` · **Trace:** item 21
 
 > _Original:_ "Aliases for domains can be configured, so that group names show that alias instead of
 > the domain."
@@ -1456,7 +1558,7 @@ second identity for the data.
 
 ### GRP-04: Group display modes
 
-**Release:** MVP · **MoSCoW:** Should · **Depends on:** `GRP-02`, `USE-01` · **Trace:** item 22
+**MoSCoW:** Should · **Depends on:** `GRP-02`, `USE-01` · **Trace:** item 22
 
 > _Original:_ "Group visibility can be configured to show all grouped stashes at once, in a vertically
 > scrollable order, or to have vertical, or horizontal group tabs."
@@ -1538,7 +1640,7 @@ is the only thing that edits - keeps the common gesture instant.
 
 ### USE-01: Stash view in the browser sidebar
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `CAP-07`, `STASH-01`, `STASH-03` ·
+**MoSCoW:** Must · **Depends on:** `CAP-07`, `STASH-01`, `STASH-03` ·
 **Trace:** item 16
 
 > _Original:_ "View the stash in the Browser sidebar / side panel."
@@ -1620,22 +1722,13 @@ unconfigured sites while the view still works everywhere.
 | Off-screen rendering          | bounded to one screen beyond the fold                | Keeps large stashes interactive                             |
 | Empty stash                   | explicit message                                     | An empty box reads as a bug                                 |
 
-**Open points**
-
-1. **Where settings live.** Whether allowlist management (`CAP-01 §8`) and group management
-   (`GRP-02 §8`, `GRP-03`) are sections of the view or a separate settings page reached from it -
-   _suggested: separate page, linked from the view; the sidebar is too narrow for a pattern editor._
-2. **Popup as well?** Whether a toolbar popup exists in addition to the sidebar - _suggested: no in
-   MVP; one surface, so "where do I look" has one answer._
-3. **Active stash across windows.** §8 fixes one global active stash. Whether a second window should
-   be able to hold a different active stash - _suggested: no; `STASH-03 §1` stays literal._
-4. **Pair layout at minimum width.** Whether key and value stack vertically below some width
-   threshold, or stay on one line with truncation - _suggested: one line with ellipsis; stacking
-   doubles row height for every pair._
+See [sidebar preferences](../../openspec/specs/sidebar-preferences/spec.md) for access to settings,
+[site activation](../../openspec/specs/firefox-site-activation/spec.md) for the toolbar popup and
+[sidebar rendering](../../openspec/specs/sidebar-rendering/spec.md) for the narrow layout.
 
 ### USE-02: Click to copy a key-value pair
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `USE-01`, `CAP-05`, `CAP-06` · **Trace:**
+**MoSCoW:** Must · **Depends on:** `USE-01`, `CAP-05`, `CAP-06` · **Trace:**
 item 17
 
 > _Original:_ "Click on the key or value to copy the key-value pair."
@@ -1699,9 +1792,9 @@ Deferring dispatch gives a second press time to cancel the copy while keeping th
 1. **Paste-into-field shortcut.** Whether a focused edit field offers a copy-paste pair action -
    _suggested: no; the platform clipboard already covers it._
 
-### USE-03: Copy every pair of a stash _(proposed, derived)_
+### USE-03: Copy every pair of a stash
 
-**Release:** MVP · **MoSCoW:** Should · **Depends on:** `USE-02`, `STASH-01` · **Trace:** derived -
+**MoSCoW:** Should · **Depends on:** `USE-02`, `STASH-01` · **Trace:** derived -
 not in the original wish list
 
 > _Derived:_ item 17 copies one pair per click. A stash is the unit the user works with, so copying
@@ -1736,7 +1829,7 @@ exists to remove.
 
 ### TPL-01: Create, save, and copy query templates
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `CAP-05`, `CAP-06`, `STASH-03`, `STASH-07`,
+**MoSCoW:** Must · **Depends on:** `CAP-05`, `CAP-06`, `STASH-03`, `STASH-07`,
 `USE-01`, `PLAT-01` · **Trace:** item 23
 
 > _Original:_ "Create and save query templates, with available stash values filled in automatically."
@@ -1868,7 +1961,7 @@ the same key in one query, without silently guessing which value belongs where.
 
 ### TPL-02: Filter templates by the active stash's group language pool
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `TPL-01`, `STASH-03`, `GRP-02`, `LANG-01`,
+**MoSCoW:** Must · **Depends on:** `TPL-01`, `STASH-03`, `GRP-02`, `LANG-01`,
 `LANG-03` · **Trace:** item 24 (revised)
 
 > _Original:_ "Define which URL Groups a query template is visible for."
@@ -1925,7 +2018,7 @@ unrelated query languages. With no pool configured, analysts can use their full 
 
 ### TPL-03: Import and export query templates
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `TPL-01`, `PLAT-01` · **Trace:** item 25
+**MoSCoW:** Must · **Depends on:** `TPL-01`, `PLAT-01` · **Trace:** item 25
 
 > _Original:_ "Import / export query templates."
 
@@ -2025,7 +2118,7 @@ data. Reviewing conflicts before committing protects existing templates from acc
 
 ### LANG-01: Manage language pools and select an active stash language
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `PLAT-01`, `STASH-03`, `GRP-02` ·
+**MoSCoW:** Must · **Depends on:** `PLAT-01`, `STASH-03`, `GRP-02` ·
 **Trace:** item 26
 
 > _Original:_ "Selectable query language. Language pools can be created for the technologies / SIEMs
@@ -2103,7 +2196,7 @@ assignments when a pool becomes empty avoids turning a deliberate restriction in
 
 ### LANG-02: Set the default language of a pool
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `LANG-01` · **Trace:** item 27
+**MoSCoW:** Must · **Depends on:** `LANG-01` · **Trace:** item 27
 
 > _Original:_ "Each language pool has a default language."
 
@@ -2160,7 +2253,7 @@ does not choose on the analyst's behalf when a previously saved default disappea
 
 ### LANG-03: Assign a language pool to a URL group
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `GRP-02`, `GRP-03`, `LANG-01`, `LANG-02` ·
+**MoSCoW:** Must · **Depends on:** `GRP-02`, `GRP-03`, `LANG-01`, `LANG-02` ·
 **Trace:** item 28
 
 > _Original:_ "A language pool can be assigned to a URL Group."
@@ -2256,7 +2349,7 @@ pool update by ID from a same-name collision and show which groups would be affe
 
 ### LANG-04: Inherit and override a stash's query language
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-03`, `LANG-01`, `LANG-02`, `LANG-03`,
+**MoSCoW:** Must · **Depends on:** `STASH-03`, `LANG-01`, `LANG-02`, `LANG-03`,
 `TPL-01` · **Trace:** item 29
 
 > _Original:_ "Default query language for a stash is then inherited by from the language pool
@@ -2324,7 +2417,7 @@ choice survives pool-default changes without affecting which templates the analy
 
 ### PREF-01: Import and export all preferences
 
-**Release:** MVP · **MoSCoW:** Should · **Depends on:** `CAP-01`, `GRP-03`, `LANG-03`, `TPL-03`
+**MoSCoW:** Should · **Depends on:** `CAP-01`, `GRP-03`, `LANG-03`, `TPL-03`
 
 > An analyst can transfer their complete configuration and saved template library between
 > Firefox profiles in one file, while keeping investigations and browser permissions local.
@@ -2417,7 +2510,7 @@ In **Preferences → Appearance**, analysts can choose `top-left`, `top-right`, 
 
 ### BIND-01: Firefox binding
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `CAP-01` · **Trace:** item 1b
+**MoSCoW:** Must · **Depends on:** `CAP-01` · **Trace:** item 1b
 
 > _Binding, not a requirement of its own._ This block is vendor-specific by design and is the only
 > place in the document that may name extension APIs, manifest keys, or browser behaviour. It exists
@@ -2488,7 +2581,7 @@ URL even while the background processes a navigation event.
 
 ### BIND-02: Firefox sidebar and clipboard binding
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `USE-01`, `USE-02` · **Trace:** derived -
+**MoSCoW:** Must · **Depends on:** `USE-01`, `USE-02` · **Trace:** derived -
 binding for `USE-01`, `USE-02`
 
 > _Binding, not a requirement of its own._ Vendor-specific by design; this is the only place that may
@@ -2547,7 +2640,7 @@ off by default on install - forces a decision that would otherwise be discovered
 
 ### BIND-03: Firefox tab observation binding
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `STASH-10`, `GRP-01`, `GRP-04` · **Trace:**
+**MoSCoW:** Must · **Depends on:** `STASH-10`, `GRP-01`, `GRP-04` · **Trace:**
 derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 
 > _Binding, not a requirement of its own._ Vendor-specific by design and the only place that may name
@@ -2602,7 +2695,7 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 
 ### PLAT-01: Adapter contract and output-format registry
 
-**Release:** MVP · **MoSCoW:** Must · **Trace:** derived from `LANG-01` and `TPL-01`
+**MoSCoW:** Must · **Trace:** derived from `LANG-01` and `TPL-01`
 
 1. **Registration.** Each built-in output adapter MUST supply a nonblank case-sensitive ID,
    a nonblank display label and a whole-value formatter for each language. The registry MUST
@@ -2617,7 +2710,7 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 
 ### PLAT-02: Elastic and Kibana reference adapter
 
-**Release:** MVP · **MoSCoW:** Must · **Depends on:** `PLAT-01`, `CAP-03`, `CAP-04` · **Trace:** item 3 and `TPL-01`
+**MoSCoW:** Must · **Depends on:** `PLAT-01`, `CAP-03`, `CAP-04` · **Trace:** item 3 and `TPL-01`
 
 1. **Formats.** Kibana Query Language (`kql`), Lucene (`lucene`) and ES|QL (`esql`) MUST render one
    literal per value. Except for the typed forms in §7, render a double-quoted string.
@@ -2663,7 +2756,7 @@ derived - binding for `STASH-10`, `GRP-01`, `GRP-04`
 
 ### WF-01: Keep investigation notes
 
-**Release:** v1.1 · **MoSCoW:** Must · **Depends on:** `CAP-07`, `STASH-07` · **Trace:** item 30
+**MoSCoW:** Must · **Depends on:** `CAP-07`, `STASH-07` · **Trace:** item 30
 
 **Statement**
 
@@ -2716,56 +2809,3 @@ These companion documents are normative parts of this specification.
 
 - [Analysis templates and bookmarks](outcome-workflows.md) defines `WF-02` through `WF-05` (items 31–34).
 - [Capture statistics](capture-statistics.md) defines `STAT-01` through `STAT-06` (items 35–40).
-
-### Future backlog
-
-Vague, deliberately unspecified items for later elaboration. Not part of any release.
-
-- **Edit history** - edit mode should be expanded by a history that stores the last N saved values for
-  the field. The user should be able to view and restore these values.
-
-## Wishlist
-
-_Hint: Below is post-MVP._
-
-### Synchronisation and telemetry
-
- 41. Enable synchronisation with a defined server, to sync URL groups, query language pools, query templates,
-    and analysis outcome templates with a backend. (Must be account based).
- 42. Configuration option to anonymously send used query templates with alert names and base URL to a backend
-    (to identify the need for alert-specific dashboards in the SIEM) after stash deletion.
-    (Not immediately, but at a defined frequency / time, so that they cannot be tracked back to an individual)
- 43. Configuration option to anonymously send local usage statistics to the defined sync backend
-    to sync between browsers and enable future enrichment analysis by the secondary audience.
-
-### Standalone application (secondary audience)
-
- 44. Standalone companion app that provides a UI for the secondary audience (e.g. SOC engineers)
-    to view collected query statistics.
- 45. Standalone UI shows most often used queries, their frequency and associated alert/rule types.
- 46. Standalone UI allows viewing these statistics for URL Groups, base URLs / domains.
-
-### LLM integration
-
- 47. Suggest analysis outcome description based on notes + stash items via LLM on a button click.
- 48. Configuration option for the LLM provider (Ollama, Anthropic, OpenAI)
- 49. Add support for Apple foundation models as LLM provider
- 50. Ask an LLM in natural language for a query, based on clipped event fields with template values
-   (not the actually stored values).
-
-### LLM companion
-
-Goal:
-
-- Enable the secondary audience to create pre-defined queries / perform alert enrichment in the SIEM.
-- Save LLM tokens by reducing the generation of often used queries through automated enrichment.
-
- 51. Standalone app to be consumed as tool for LLMs.
- 52. Gather statistics on queries performed (not only template queries) by rule / alert.
- 53. MCP support
-
-### Platform and SIEM support
-
- 54. Chromium support with all features that already exist.
- 55. Splunk support.
- 56. Microsoft Defender and Sentinel support.

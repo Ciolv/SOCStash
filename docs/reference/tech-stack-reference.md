@@ -12,17 +12,17 @@ For the reasoning behind these choices, see [Architecture](../explanation/archit
 
 ### Runtime and language
 
-| Component  | Version | Notes                                            |
-| ---------- | ------- | ------------------------------------------------ |
-| .NET SDK   | 11.x    | Build and test toolchain                         |
-| C#         | 15      |                                                  |
-| TypeScript | (tbd.)  | Browser and DOM adapters; compiled to JavaScript |
+| Component  | Version  | Notes                                |
+| ---------- | -------- | ----------------------------------- -|
+| .NET SDK   | 11.0.1xx | See [global.json](../../global.json) |
+| C#         | 15       | Application and UI                   |
+| TypeScript | 5.9.3    | Browser and DOM adapters             |
 
 ### Client
 
 | Component                       | Version          | Notes                                |
 | ------------------------------- | ---------------- | ------------------------------------ |
-| Blazor WebAssembly (standalone) | (tbd.)           | UI rendered in the extension sidebar |
+| Blazor WebAssembly (standalone) | 11.0.0           | UI rendered in the extension sidebar |
 | Browser extension platform      | Manifest V3      | Native `browser.*` API with Promises |
 | Browser                         | Firefox 153.8.0  | ESR release; minimum supported       |
 | UI styling                      | Hand-written CSS | Shared Razor controls in Common      |
@@ -54,8 +54,8 @@ the workspace and discards any unpublished stage.
 
 | Component   | Version | Notes                             |
 | ----------- | ------- | --------------------------------- |
-| xUnit v3    | (tbd.)  | Unit and application tests        |
-| bUnit       | (tbd.)  | Blazor component tests            |
+| xUnit v3    | 3.2.2   | Unit and application tests        |
+| bUnit       | 2.15.2  | Blazor component tests            |
 | Vitest      | 5.1.2   | TypeScript adapter unit tests     |
 | Playwright  | 1.65.2  | Browser workflow tests            |
 | ArchUnitNET | 0.13.5  | Architecture dependency tests     |
@@ -71,12 +71,15 @@ See [Run browser tests](../how-to-guides/run-browser-tests.md) for setup and com
 
 ### Target systems
 
-| System           | Capture views              | Template output     |
-| ---------------- | -------------------------- | ------------------- |
-| Elastic / Kibana | Discover, Alerts, Timeline | KQL, Lucene, ES\|QL |
+The [manifest](../../src/SOCStash.Browser.Firefox/wwwroot/manifest.json) targets desktop Firefox.
+[Field detection](../../openspec/specs/detected-pair-capture/spec.md) recognizes supported layouts in
+Kibana Discover, Alerts, Timeline and Security Cases. The [Firefox workflows][fixtures] use synthetic data.
+For an unfamiliar layout, [capture a selection](../tutorials/first-investigation.md#save-a-field).
 
-See [verification scope](requirement-coverage.md#query-output-adapters) for the layouts and test evidence.
-Template formatting works locally and does not require an Elastic connection.
+[Query adapters](../../openspec/specs/query-adapters/spec.md) format KQL, Lucene and ES|QL literals locally.
+SOCStash does not execute the query or check it against an index mapping.
+
+[fixtures]: ../../tests/playwright/workflows/kibana-persistence.spec.ts
 
 ### Dependencies policy
 

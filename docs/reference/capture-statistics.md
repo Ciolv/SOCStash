@@ -10,7 +10,7 @@ These rules cover items 35–40. Use the existing URL groups, capture permission
 
 ## STAT-01: Group usage history
 
-**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `GRP-02`, `CAP-05`, `TPL-01` ·
+**MoSCoW:** Must · **Depends on:** `GRP-02`, `CAP-05`, `TPL-01` ·
 **Trace:** items 35, 37, 39
 
 **Statement**
@@ -35,7 +35,7 @@ for recommendations without retaining copies of investigation values.
 
 ## STAT-02: Highlight frequently captured fields
 
-**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `STAT-01`, `CAP-03` ·
+**MoSCoW:** Must · **Depends on:** `STAT-01`, `CAP-03` ·
 **Trace:** item 35
 
 **Statement**
@@ -53,7 +53,7 @@ A second visual cue and text in the chooser keep the distinction accessible.
 
 ## STAT-03: Suggest query templates
 
-**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `STAT-01`, `TPL-02`, `LANG-04` ·
+**MoSCoW:** Must · **Depends on:** `STAT-01`, `TPL-02`, `LANG-04` ·
 **Trace:** item 37
 
 **Statement**
@@ -71,7 +71,7 @@ templates with similar coverage. Local IDs keep that history through renames.
 
 ## STAT-04: Attribute captured evidence to verified alerts
 
-**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `CAP-01`, `CAP-03`, `STAT-01` ·
+**MoSCoW:** Must · **Depends on:** `CAP-01`, `CAP-03`, `STAT-01` ·
 **Trace:** items 38, 39
 
 **Statement**
@@ -100,7 +100,7 @@ An analyst can rename a section without changing the source attribution.
 
 ## STAT-05: Capture visible fields automatically
 
-**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `STAT-02`, `STAT-04`, `GRP-01`, `CAP-07` ·
+**MoSCoW:** Must · **Depends on:** `STAT-02`, `STAT-04`, `GRP-01`, `CAP-07` ·
 **Trace:** item 40
 
 **Statement**
@@ -126,7 +126,7 @@ combinations protects manual corrections while allowing new evidence under the s
 
 ## STAT-06: Transfer statistics
 
-**Release:** v1.2 · **MoSCoW:** Must · **Depends on:** `STAT-01`, `STAT-03`, `PREF-01` ·
+**MoSCoW:** Must · **Depends on:** `STAT-01`, `STAT-03`, `PREF-01` ·
 **Trace:** item 36
 
 **Statement**

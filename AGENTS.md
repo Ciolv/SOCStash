@@ -10,6 +10,9 @@ SPDX-License-Identifier: CC-BY-SA-4.0
   and the applicable workflow in `.agents/skills/`. Clarify unresolved requirements before assuming.
 - Propose new features in OpenSpec first. Follow approved `tasks.md`, align specs with code, validate OpenSpec
   and run project tests. Archive only with explicit approval.
+- Check the [requirements map](docs/reference/requirements.md#implementation-status) before proposing changes.
+  When syncing specs, update the affected IDs, scenario links and implementation status in the same change.
+  Keep one concise row per ID. Record detailed verification in tests and the PR.
 - Consult the [vision](docs/explanation/vision-and-mission.md) and [stack](docs/reference/tech-stack-reference.md).
   Follow Diátaxis in `docs/`. Record architecture decisions in `adr/`.
 - Update affected guides in the same change as user-visible behaviour or developer commands.

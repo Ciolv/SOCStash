@@ -10,7 +10,7 @@ These requirements cover workflow items 31–34. They extend the notebook, TPL-0
 
 ## WF-02 Analysis templates
 
-**Release:** v1.1 · **MoSCoW:** Must · **Depends on:** WF-01, GRP-01, TPL-01, CAP-07 · **Trace:** item 31
+**MoSCoW:** Must · **Depends on:** WF-01, GRP-01, TPL-01, CAP-07 · **Trace:** item 31
 
 **Statement**
 
@@ -63,7 +63,7 @@ A report can reuse evidence without silently choosing the wrong repeated value.
 
 ## WF-03 Transfer of analysis templates
 
-**Release:** v1.1 · **MoSCoW:** Must · **Depends on:** WF-02, PREF-01, TPL-03 · **Trace:** item 32
+**MoSCoW:** Must · **Depends on:** WF-02, PREF-01, TPL-03 · **Trace:** item 32
 
 **Statement**
 
@@ -82,7 +82,7 @@ Review protects existing sources and keeps restricted reports scoped across prof
 
 ## WF-04 Per-stash bookmarks
 
-**Release:** v1.1 · **MoSCoW:** Must · **Depends on:** STASH-03, STASH-10, CAP-01 · **Trace:** item 33
+**MoSCoW:** Must · **Depends on:** STASH-03, STASH-10, CAP-01 · **Trace:** item 33
 
 **Statement**
 
@@ -101,7 +101,7 @@ Links stay with the investigation without changing capture access.
 
 ## WF-05 Optional name prompt
 
-**Release:** v1.1 · **MoSCoW:** Must · **Depends on:** WF-04, PREF-01 · **Trace:** item 34
+**MoSCoW:** Must · **Depends on:** WF-04, PREF-01 · **Trace:** item 34
 
 **Statement**
 
