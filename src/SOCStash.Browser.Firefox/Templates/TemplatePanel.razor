@@ -41,8 +41,7 @@
                 }
             }
         </div>
-        <div class="template-settings">
-            <h2>@L("tplTitle")</h2>
+        <PreferenceSection Page="PreferenceNavigation.Templates" Class="template-settings">
             <TransferNotice Id="template-result" Success="_settingsSuccess" />
             @if (_review is null && !string.IsNullOrEmpty(_settingsError))
             {
@@ -183,7 +182,7 @@
                     </ImportReview>
                 }
             </fieldset>
-        </div>
+        </PreferenceSection>
     }
     else if (_error is not null)
     {

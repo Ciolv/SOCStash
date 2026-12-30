@@ -98,6 +98,11 @@ test("bookmark and report workflows persist in the active stash without enabling
   const links = page.locator(".bookmark-panel");
   await expect(links.getByText("Current tab")).toBeEnabled();
   await links.locator("summary").press("Enter");
+  await expect(links).toHaveCSS("border-top-style", "none");
+  await expect(links.locator("fieldset")).toHaveCSS(
+    "border-top-style",
+    "solid",
+  );
   await links.getByText("Current tab").click();
   const name = links.getByLabel("Name (optional)");
   await expect(name).toHaveValue("Incident timeline");

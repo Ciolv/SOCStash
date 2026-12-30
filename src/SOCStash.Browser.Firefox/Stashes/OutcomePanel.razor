@@ -3,10 +3,14 @@
 @using SOCStash.Core.Templates
 @inherits WorkflowPanel
 
-<section class="outcome-panel @(Management ? "template-settings" : "workspace-only")" aria-labelledby="analysis-title">
-    <div class="@(Management ? null : "template-heading")">
-        <h2 id="analysis-title">@T("outcomeTitle")</h2>
-    </div>
+<section class="outcome-panel @(Management ? "preference-card template-settings" : "workspace-only")"
+         aria-labelledby="@(Management ? "preference-title" : "analysis-title")">
+    @if (!Management)
+    {
+        <div class="template-heading">
+            <h2 id="analysis-title">@T("outcomeTitle")</h2>
+        </div>
+    }
     @if (_review is null && Error is not null)
     {
         <SettingsError Heading="@T("settingsError")" Message="@Error" />

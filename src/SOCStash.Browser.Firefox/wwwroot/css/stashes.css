@@ -11,6 +11,15 @@
   grid-column: 1 / -1;
 }
 
+/* Only expanded content has a paper surface. Keep disclosure controls on the workspace. */
+#note-body, .bookmark-panel > fieldset {
+  margin: 0.25rem 0 0;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--radius);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
 .stash-panel .stash-header {
   gap: 0.125rem;
   flex-wrap: wrap;
@@ -190,8 +199,7 @@
 
 /* Respond to space left after the preference navigation column. */
 :is(.pool-settings, .group-settings) { container: records / inline-size; }
-:is(.pool-settings, .group-settings) > h2 { margin: 0; }
-:is(.pool-settings, .group-settings) > fieldset { gap: 0.625rem; padding-block-end: 0; }
+:is(.pool-settings, .group-settings) > fieldset { gap: 0.625rem; padding-block: 0; }
 .settings-record { gap: 0.625rem; }
 .settings-record > strong { align-self: center; font-size: 0.9375rem; }
 .record-details {
@@ -267,7 +275,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-.capture-dashboard > h2 { margin: 0; }
 .capture-dashboard > details {
   margin-block-start: 0.5rem;
   padding-block-start: 0.5rem;
@@ -280,7 +287,7 @@
   grid-template-columns: minmax(0, 1fr);
   margin: 0;
   border: none;
-  padding: 0.75rem 0 0;
+  padding: 0;
 }
 .capture-dashboard small { font-size: 0.82rem; color: var(--quiet); }
 .capture-dashboard .name-list {

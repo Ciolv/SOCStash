@@ -171,6 +171,13 @@ test("Notes keeps header actions beside the disclosure and fits short workspaces
       .evaluateAll((buttons) =>
         buttons.map((button) => button.getBoundingClientRect().toJSON()),
       );
+    const body = await notes.locator("#note-body").boundingBox();
+    expect(toggle.bottom).toBeLessThanOrEqual(body!.y);
+    await expect(notes).toHaveCSS("border-top-style", "none");
+    await expect(notes.locator("#note-body")).toHaveCSS(
+      "border-top-style",
+      "solid",
+    );
     expect(toggle.right).toBeLessThanOrEqual(eye.left);
     expect(eye.right).toBeLessThanOrEqual(clipboard.left);
     expect(Math.abs(toggle.y - eye.y)).toBeLessThan(2);

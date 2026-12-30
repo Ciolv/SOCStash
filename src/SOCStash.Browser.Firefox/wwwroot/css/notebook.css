@@ -7,11 +7,8 @@
 }
 
 .notebook-panel {
+  margin-block-start: 0.6rem;
   container: notes / inline-size;
-  padding: 0.35rem 0.55rem;
-  border-radius: var(--radius);
-  background: var(--paper);
-  border: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 
@@ -25,6 +22,7 @@
 }
 
 .activation .note-toggle {
+  font-size: 0.9rem;
   flex: 1;
   min-inline-size: 0;
   padding-inline: 0;

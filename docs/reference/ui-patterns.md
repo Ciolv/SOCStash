@@ -12,6 +12,7 @@ The [code map](code-map.md) lists feature owners. [Requirements](requirements.md
 
 | Analyst action                                  | Shared controls                            |
 | ----------------------------------------------- | ------------------------------------------ |
+| [Add a preference page](#add-a-preference-page) | `PreferenceLayout`, `PreferenceSection`    |
 | [Open an action menu](#open-an-action-menu)     | `ActionMenu`, `MenuAction`                 |
 | [Name a section](#name-a-section)               | `EvidenceDialog`                           |
 | [Confirm removal](#confirm-removal)             | `DeleteConfirmation`, `DeleteActions`      |
@@ -47,6 +48,24 @@ The [code map](code-map.md) lists feature owners. [Requirements](requirements.md
   for a headed form alert. Keep popup results beside the action that produced them.
   Startup and failure views need the system font and focusable, localized recovery actions.
   See [settings errors][settings-test] and [popup tests][popup-test].
+
+## Add a preference page
+
+Register the localized page in [PreferenceNavigation](../../src/SOCStash.Browser.Common/PreferenceNavigation.cs)
+and include it in `Pages`. [Home][home] supplies navigation and labels to
+[PreferenceLayout](../../src/SOCStash.Browser.Common/PreferenceLayout.razor), which renders the back controls,
+menu and selected title. Wrap the controls in
+[PreferenceSection](../../src/SOCStash.Browser.Common/PreferenceSection.razor) using the same page registration.
+For example, [GroupSettings](../../src/SOCStash.Browser.Firefox/Stashes/GroupSettings.razor) uses
+`Page="PreferenceNavigation.Groups"` for Stash groups. The section keeps inactive drafts mounted and hidden.
+
+[OutcomePanel](../../src/SOCStash.Browser.Firefox/Stashes/OutcomePanel.razor) serves both the workspace and
+Preferences. When selected for management, its existing section uses the shared `preference-card` style and
+references `preference-title` directly so the template library stays in the same section.
+
+Keep the section title above the paper surface. In the workspace, Notes and Bookmarks keep their disclosure
+controls visible when collapsed. Place item names, field labels and related actions inside the expanded card.
+Compare page positions in [preference workflows](../../tests/playwright/workflows/preferences.spec.ts).
 
 ## Open an action menu
 

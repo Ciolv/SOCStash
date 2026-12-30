@@ -33,8 +33,9 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Firefox `scripts/activation/instrumentation.ts` renders website notifications even with the sidebar closed.
   Use `SettingsError` for headed alerts.
   See `pair-removal.spec.ts`, `detected-capture.spec.ts` and `settings-errors.spec.ts`.
-- **Preferences and themes.** Common `PreferenceNavigation.cs` defines pages and shortcuts. `ThemeOption.cs`
-  and `ToastCorner.cs` supply options to Firefox `Pages/Home.razor`. Home uses Common `ActionMenu` and
+- **Preferences and themes.** Common `PreferenceNavigation.cs` defines pages and shortcuts.
+  `PreferenceLayout` owns navigation and the page heading. `PreferenceSection` wraps each page's controls.
+  `ThemeOption.cs` and `ToastCorner.cs` supply options to Firefox `Pages/Home.razor`. Home uses Common `ActionMenu` and
   `MenuAction` for application shortcuts. Reuse `scripts/activation/theme.ts` for
   persistence and Firefox appearance updates. Keep the saved choice separate from the effective theme.
   Localize labels in `wwwroot/_locales/en/messages.json`. See `preferences.spec.ts` and `popup.spec.ts`.

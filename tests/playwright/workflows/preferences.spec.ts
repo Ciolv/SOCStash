@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expect, test } from "@playwright/test";
+import { sidebarFixture } from "./sidebar-fixture";
 import { openSidebar } from "./stash-sidebar";
 
 test("the application menu renders an icon from the bundled Lucide sprite", async ({
@@ -197,4 +198,42 @@ test("System follows Firefox before the OS and keeps the saved selection", async
   await expect(root).toHaveCSS("background-color", "rgb(16, 26, 23)");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveCSS("background-color", "rgb(243, 247, 245)");
+});
+
+test("preference pages share a stationary header and card origin", async ({
+  context,
+}) => {
+  const fixture = await sidebarFixture(context);
+  const page = await fixture.open(919);
+  await page.setViewportSize({ width: 1182, height: 919 });
+  await page.locator("#application-menu").click();
+  await page.locator("#preferences-open").click();
+  const back = page.locator("#workspace-back");
+  const navigation = page.locator(".preference-nav");
+  const title = page.locator("#preference-title");
+  const card = page.locator(".preference-card:visible");
+  const origin = async () =>
+    page
+      .locator(
+        "#workspace-back, .preference-nav, #preference-title, .preference-card:visible",
+      )
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const { x, y } = element.getBoundingClientRect();
+          return { x, y };
+        }),
+      );
+  await expect(back).toHaveCSS("align-items", "center");
+  const initial = await origin();
+  for (const entry of await navigation.locator("[data-destination]").all()) {
+    await entry.click();
+    await expect(entry).toHaveAttribute("aria-current", "page");
+    await expect(title).toHaveText(await entry.innerText());
+    await expect(card).toHaveCount(1);
+    expect(await origin()).toEqual(initial);
+    const heading = await title.boundingBox();
+    const panel = await card.boundingBox();
+    expect(heading!.x).toEqual(panel!.x);
+    expect(heading!.y + heading!.height).toBeLessThanOrEqual(panel!.y);
+  }
 });
