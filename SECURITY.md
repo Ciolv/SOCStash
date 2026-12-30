@@ -11,10 +11,13 @@ If you believe you have found a security vulnerability in this project, I encour
 
 ### Scope
 
-SOCStash's core promise is that alert contents never leave the user's device.
-Vulnerabilities that violate this confinement guarantee, like data exfiltration paths, unauthorized access to stored
-stashes, injection into SIEM pages, or unsafe handling of captured data, are of particular concern
-and will be prioritized.
+SOCStash stores investigations locally. See [Privacy and data handling](PRIVACY.md) for what it stores,
+when it reads page content and how clipboard, URL and export actions work.
+I prioritize reports of unexpected data transmission, unauthorized access to stashes, capture outside
+authorized pages, injection into SIEM pages or unsafe handling of captured data.
+
+Please reproduce problems with synthetic data where possible. Remove credentials, customer information and
+internal URLs from attachments, including screenshots and browser traces.
 
 ### Contact
 

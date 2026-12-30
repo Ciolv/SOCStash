@@ -39,7 +39,7 @@ completes just the placeholder, giving `host: {{source.ip}}`. Copy still uses on
 
 Type `{{` where a value belongs. Choose a field name or a special placeholder, even in an empty stash.
 For example, `case: {{stash.name}}` uses the current stash name when you copy the query.
-The [analysis template placeholders](../reference/outcome-workflows.md#wf-02-analysis-templates)
+The [analysis template placeholders](../reference/requirements.md#wf-02-analysis-templates)
 also work here. Review any template that includes `{{notes}}` before copying sensitive information.
 
 ![Query source showing a known field and descriptions of live placeholders](../images/user/query-placeholders.png)

@@ -62,7 +62,7 @@ internal static class Examples
                 [outside](docs/outside.md)
                 [live][target] ![view](docs/images/ui/demo.png)
                 [absent](missing.md) [wrong](#lost) ![image](docs/absent.png)
-                CAP-01 CAP-99
+                CAP-01 WF-02 STAT-06 CAP-99
                 ```
                 [sample](ignored.md) CAP-98
                 ```
@@ -77,8 +77,17 @@ internal static class Examples
                 [guide]: reference/code-map.md
                 [unused]: unused.md
                 """,
-            ["docs/reference/requirements.md"] = "## CAP-01: Capture\n[Home](../index.md)",
+            ["docs/reference/requirements.md"] = """
+                # Requirements
+                ## Definitions
+                ### CAP-01: Capture
+                ### WF-02: Analysis templates
+                ### STAT-06: Transfer statistics
+                ### WF-02: Duplicate
+                [Home](../index.md)
+                """,
             ["docs/reference/code-map.md"] = """
+                ## STAT-99: Outside the catalogue
                 `App.cs` and `Removed.cs`
                 [Requirements](requirements.md#cap-01-capture)
                 """,
@@ -103,16 +112,21 @@ internal static class Examples
         var errors = new Documentation(files.Keys, key => files[key]).Check();
         string[] failures = [
             "missing.md", "#lost", "absent.png", "CAP-99", "Removed.cs", "unlicensed.png",
+            "unknown requirement STAT-99", "duplicate requirement WF-02",
             "docs/reference/a.md:1: unreachable", "docs/reference/b.md:1: unreachable",
             "docs/image.md:1: unreachable", "docs/alt.md:1: unreachable", "docs/example.md:1: unreachable",
             "docs/unused.md:1: unreachable", "docs/outside.md:1: unreachable"
         ];
-        if (errors.Count == failures.Length && failures.All(expected => errors.Any(e => e.Contains(expected))))
+        files.Remove("docs/reference/requirements.md");
+        var missing = new Documentation(files.Keys, key => files[key]).Check();
+        if (errors.Count == failures.Length && failures.All(expected => errors.Any(e => e.Contains(expected)))
+            && missing.Contains("docs/reference/requirements.md:1: missing requirements catalogue"))
         {
             Console.WriteLine("Documentation examples passed.");
             return 0;
         }
         foreach (var error in errors) Console.Error.WriteLine(error);
+        foreach (var error in missing) Console.Error.WriteLine(error);
         return 1;
     }
 }
@@ -151,18 +165,16 @@ internal sealed class Documentation
 
     internal HashSet<string> Check()
     {
-        foreach (var (path, page) in _pages)
-        {
-            if (path is not ("docs/reference/requirements.md" or "docs/reference/outcome-workflows.md"
-                or "docs/reference/capture-statistics.md")) continue;
+        const string catalogue = "docs/reference/requirements.md";
+        if (!_pages.TryGetValue(catalogue, out var definitions))
+            return [$"{catalogue}:1: missing requirements catalogue"];
 
-            foreach (var heading in page.Descendants<HeadingBlock>())
-            {
-                var text = heading.Inline?.FirstChild?.ToString() ?? "";
-                var match = Requirement.Match(text);
-                if (match.Success && match.Index == 0 && !_requirements.Add(match.Value))
-                    _errors.Add($"{path}:{heading.Line + 1}: duplicate requirement {match.Value}");
-            }
+        foreach (var heading in definitions.Descendants<HeadingBlock>())
+        {
+            var text = heading.Inline?.FirstChild?.ToString() ?? "";
+            var match = Requirement.Match(text);
+            if (match.Success && match.Index == 0 && !_requirements.Add(match.Value))
+                _errors.Add($"{catalogue}:{heading.Line + 1}: duplicate requirement {match.Value}");
         }
 
         foreach (var (path, page) in _pages)
