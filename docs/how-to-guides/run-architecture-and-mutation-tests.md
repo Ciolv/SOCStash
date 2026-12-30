@@ -24,6 +24,7 @@ without depending directly on Firefox, WebAssembly hosting or JavaScript interop
 Slice rules enforce the [Core dependency order](../explanation/architecture.md#project-boundaries).
 Assembly reference checks also catch new SOCStash host and ASP.NET Core dependencies outside
 the assemblies loaded into ArchUnitNET.
+See [Core boundary checks](../reference/core-checks.md) for banned host APIs, transaction ownership and local time.
 
 ArchUnitNET checks dependencies in compiled .NET assemblies and does not inspect TypeScript
 adapters or their JavaScript output. A passing test does not rule out an unused project or

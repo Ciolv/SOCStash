@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using SOCStash.Browser.Common;
 using SOCStash.Browser.Firefox.Stashes;
 using SOCStash.Core.Stashes;
@@ -11,6 +12,27 @@ namespace SOCStash.Sidebar.Tests;
 
 public sealed class NotebookPanelTests : BunitContext
 {
+    private sealed class LocalClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch;
+        public override TimeZoneInfo LocalTimeZone { get; } =
+            TimeZoneInfo.CreateCustomTimeZone("Fixture", TimeSpan.FromHours(-4), "Fixture", "Fixture");
+    }
+
+    public NotebookPanelTests() => Services.AddSingleton<TimeProvider>(new LocalClock());
+
+    [Fact]
+    public async Task PreviewUsesTheHostClockAndItsLocalOffset()
+    {
+        var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, [])
+        {
+            Notes = Notebook.Parse("{{date}} / {{datetime}}", [])
+        };
+        var panel = await OpenAsync(stash, (_, _) => Task.FromResult(true));
+        panel.Find("button[aria-label='notePreview']").Click();
+        Assert.Equal("1969-12-31 / 1969-12-31T20:00:00-04:00", panel.Find(".markdown-preview").TextContent.Trim());
+    }
+
     [Fact]
     public void MarkdownEncodesUntrustedSourcesAndNeverLoadsResources()
     {
@@ -88,9 +110,9 @@ public sealed class NotebookPanelTests : BunitContext
         await panel.InvokeAsync(() => panel.Instance.CompleteNote(input, input.Length, null,
             option.Macro, option.SectionId));
         Assert.Equal("{{substash.name}}", saved!.Source);
-        Assert.Equal("VPN", saved.Resolve(stash, "Case"));
+        Assert.Equal("VPN", saved.Resolve(stash, "Case", DateTimeOffset.UnixEpoch));
         await panel.InvokeAsync(() => panel.Instance.Input("See {{substash.name}}", 4, false));
-        Assert.Equal("See VPN", saved.Resolve(stash, "Case"));
+        Assert.Equal("See VPN", saved.Resolve(stash, "Case", DateTimeOffset.UnixEpoch));
     }
 
     [Fact]

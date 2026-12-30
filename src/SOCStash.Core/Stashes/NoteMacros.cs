@@ -21,9 +21,6 @@ public static class NoteMacros
     public static bool IsKnown(string key) =>
         key is StashName or StashUrl or AlertName or Bookmarks or Date or LocalDateTime or SectionNames;
 
-    public static string? Resolve(string key, Stash stash, string activeName) =>
-        Resolve(key, stash, activeName, DateTimeOffset.Now);
-
     public static string? Resolve(string key, Stash stash, string activeName, DateTimeOffset now) => key switch
     {
         StashName => activeName,

@@ -8,6 +8,7 @@ using ArchUnitNET.xUnitV3;
 using SOCStash.Browser.Common;
 using SOCStash.Browser.Firefox.Pages;
 using SOCStash.Browser.Firefox.Stashes;
+using SOCStash.Core.Workspace;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using Assembly = System.Reflection.Assembly;
 
@@ -94,6 +95,36 @@ public class DependencyTests
     public void InvestigationPanelsComposeSharedControls(System.Type caller, System.Type control) =>
         Types().That().Are(caller).Should().DependOnAny(control)
             .Because("editors, file transfer and clipboard recovery share controls").Check(Application);
+
+    [Theory]
+    [InlineData(CoreAssembly)]
+    [InlineData(CommonAssembly)]
+    [InlineData(FirefoxAssembly)]
+    public void EachNamespaceBelongsToItsOwnProject(string project) =>
+        Types().That().ResideInNamespaceOrBelow(project).Should().ResideInAssembly(Assembly.Load(project).FullName!)
+            .Because("a type must stay in the assembly that owns its namespace").Check(Application);
+
+    [Fact]
+    public void OnlyTheStashAdapterMayDispatchTransactions()
+    {
+        var transaction = Types().That().Are(typeof(StashTransaction)).As("the workspace transaction");
+        var otherTypes = Types().That().AreNot(typeof(StashDispatch))
+            .And().AreNot(TypesIn(CoreAssembly)).As("browser types outside StashDispatch");
+        Forbid(otherTypes, transaction, "the sidebar and background must use the same command adapter");
+    }
+
+    [Fact]
+    public void OnlyStashTransactionsMayRecordInsights()
+    {
+        var recorder = Assembly.Load(CoreAssembly).GetType("SOCStash.Core.Workspace.InsightTransaction", true)!;
+        var insights = Types().That().Are(recorder).As("the insight recorder");
+        var others = Types().That().Are(TypesIn(CoreAssembly))
+            .And().AreNot(typeof(StashTransaction)).And().AreNot(recorder)
+            .As("Core outside stash and insight transactions");
+        Types().That().Are(insights).Should().NotBePublic()
+            .Because("insights are committed with stash changes").Check(Application);
+        Forbid(others, insights, "only the workspace transaction coordinates recording");
+    }
 
     [Fact]
     public void EveryCoreTypeBelongsToAKnownSlice()

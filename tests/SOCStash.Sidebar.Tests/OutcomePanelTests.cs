@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using SOCStash.Browser.Firefox.Stashes;
 using SOCStash.Core.Stashes;
@@ -12,6 +13,8 @@ namespace SOCStash.Sidebar.Tests;
 
 public sealed class OutcomePanelTests : BunitContext
 {
+    public OutcomePanelTests() => Services.AddSingleton(TimeProvider.System);
+
     private static readonly Stash Active = new(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, [])
     {
         Notes = Notebook.Literal("Existing")
