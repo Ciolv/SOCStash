@@ -13,7 +13,7 @@ on your path. The file-based checker restores pinned Markdig and Tomlyn packages
 dotnet run --file scripts/CheckDocumentation.cs
 ```
 
-The [checker](../../scripts/CheckDocumentation.cs) exits unsuccessfully for broken references and prints the
+The [checker](../../scripts/CheckDocumentation.cs) fails for broken references or unreachable pages and prints the
 source path and line for each. Correct those references first. When they pass, it runs
 `openspec validate --all --strict` and returns that command's result.
 
@@ -24,6 +24,10 @@ source path and line for each. Correct those references first. When they pass, i
 - Local links, images and reference definitions must point to an existing file or directory with matching case.
   Markdown fragments use Markdig's GitHub heading identifiers. Use Markdown links for files and headings.
   The checker skips external URLs, raw HTML and code examples inside fenced blocks.
+- Readers must be able to reach every Markdown page in `docs/` from the [documentation index](../index.md)
+  by following Markdown links within `docs/`. Link a new page from a related guide that readers can already reach.
+  Inline links and reference links both work. Directory links, images, unused reference definitions and links
+  from outside `docs/` do not count. A group of pages that link only to each other fails the check.
 - Inline code filenames in the [code map](code-map.md) must match a source or test path or suffix.
   Qualify ambiguous names with their directory. The generated allowlist validator is exempt.
 - Requirement references such as CAP-07 must match heading identifiers in [requirements](requirements.md),
@@ -37,6 +41,7 @@ source path and line for each. Correct those references first. When they pass, i
 
 Run the following command to exercise the parser in memory. Examples include missing links, headings,
 images, source files, requirement IDs and screenshot licence coverage alongside valid references.
+Navigation examples cover indirect links, isolated cycles and pages mentioned only in code or image links.
 
 ```shell
 dotnet run --file scripts/CheckDocumentation.cs -- --self-test
