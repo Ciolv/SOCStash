@@ -46,8 +46,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 - [Code map](reference/code-map.md) and [tech stack](reference/tech-stack-reference.md)
 - [UI patterns and shared controls](reference/ui-patterns.md)
 - [Requirements, implementation status and OpenSpec links](reference/requirements.md)
-- [Analysis templates and bookmarks](reference/outcome-workflows.md)
-- [Capture statistics](reference/capture-statistics.md)
+  - [Analysis templates and bookmarks](reference/requirements.md#wf-02-analysis-templates)
+  - [Capture statistics](reference/requirements.md#stat-01-group-usage-history)
 
 ### Project explanation
 

@@ -51,10 +51,12 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   `Stashes/InvestigationPanel.razor` coordinates saves. `Stashes/NotebookPanel.razor`
   and `scripts/stashes/notebook.ts` handle the editor. Common `MarkdownPreview.razor` renders encoded text.
   See `NotebookTests.cs`, `NotebookPanelTests.cs` and `notebook.spec.ts`.
-- **[Analysis templates and bookmarks](outcome-workflows.md).** Core `Templates/OutcomeTemplate.cs` binds reports.
+- **[Analysis templates and bookmarks](requirements.md#wf-02-analysis-templates).**
+  Core `Templates/OutcomeTemplate.cs` binds reports.
   `Stashes/Bookmark.cs` validates ordered links. Firefox `Stashes/OutcomePanel.razor`,
   `Stashes/BookmarkPanel.razor` and `scripts/templates/outcomes.ts` own editing and transfer.
-  See [Use analysis templates](../how-to-guides/write-an-outcome.md) and `outcomes.spec.ts`.
+  See [Use analysis templates](../how-to-guides/write-an-outcome.md), `OutcomeTemplateTests.cs`,
+  `BookmarkTests.cs`, `OutcomePanelTests.cs`, `outcomes.spec.ts` and `preferences-transfer.spec.ts`.
 - **Default analysis templates.** Firefox `Stashes/GroupSettings.razor` edits the reference.
   `scripts/stashes/store.ts` supplies the matching group to Core `Workspace/GroupDefault.cs`.
   Firefox `Stashes/StashPanel.Url.cs` coordinates URL edits. `Stashes/InvestigationPanel.razor` and
@@ -69,7 +71,8 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   serves both template editors and the bookmark form. Notes also uses `ManualCopy`.
   See `TemplateDiscoveryTests.cs`,
   `TemplatePanelTests.cs`, `OutcomePanelTests.cs`, `templates.spec.ts` and `outcomes.spec.ts`.
-- **[Capture statistics](capture-statistics.md).** Core `Workspace/InsightTransaction.cs` counts events.
+- **[Capture statistics](requirements.md#stat-01-group-usage-history).**
+  Core `Workspace/InsightTransaction.cs` counts events.
   Firefox `scripts/capture/insights.ts` observes fields and `Stashes/CaptureDashboard.razor` manages settings.
   Common `NameListEditor.razor` serves the dashboard. Core `Stashes/AlertCapture.cs` derives captured rule names.
   See [Configure capture assistance](../how-to-guides/configure-capture-assistance.md),
