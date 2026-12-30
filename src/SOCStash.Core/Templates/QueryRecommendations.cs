@@ -33,7 +33,8 @@ public static class QueryRecommendations
         double Fill(TemplateBody body)
         {
             if (body.Parse() is not { } parsed) return 0;
-            var fields = parsed.Select(item => item.Key).OfType<string>().Distinct().ToArray();
+            var fields = parsed.Where(item => item.Key is not null && !TemplateBody.IsSpecial(item.Source, item.Key))
+                .Select(item => item.Key!).Distinct().ToArray();
             return fields.Length == 0 ? 1 : (double)fields.Count(keys.Contains) / fields.Length;
         }
     }

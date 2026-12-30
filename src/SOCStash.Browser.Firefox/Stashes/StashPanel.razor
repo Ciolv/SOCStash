@@ -230,7 +230,8 @@
         @if (FindStash(state.ActiveId) is { } languageTarget)
         {
             var language = Settings.ActiveLanguage;
-            <SOCStash.Browser.Firefox.Templates.TemplatePanel Active="languageTarget" Language="language"
+            <SOCStash.Browser.Firefox.Templates.TemplatePanel Active="languageTarget"
+                    ActiveName="@DisplayLabel(languageTarget)" Language="language"
                     Insights="_state?.Insights" GroupId="@Settings.ActiveGroup" KeySuggestions="Settings.KeySuggestions"
                     ReadLanguage="Settings.ReadLanguageAsync" OpenSettings="OpenTemplates">
                 <LanguageSelector>

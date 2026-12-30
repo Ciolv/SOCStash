@@ -53,7 +53,7 @@ public sealed record OutcomeTemplate(string Name, string Body, string[] Groups) 
         foreach (var (source, key) in parts)
         {
             var quoted = source.StartsWith("{{\"", StringComparison.Ordinal);
-            if (key is null || (!quoted && (key == "notes" || NoteMacros.IsKnown(key))))
+            if (key is null || TemplateBody.IsSpecial(source, key))
             {
                 choices.Add(new(source, key, []));
                 continue;

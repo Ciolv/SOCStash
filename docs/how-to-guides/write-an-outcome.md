@@ -40,7 +40,13 @@ the link immediately. New links display their URL until you rename them. Existin
    {{bookmarks}}
    ```
 
-3. Open **Special placeholders** to see how to include notes, stash details, alerts, bookmarks or the current time.
+3. Type `{{` to see field names from retained stashes and local capture statistics in the active URL group.
+   An ungrouped stash suggests only its own fields. Special placeholders are available even before capture.
+   Use **Up** or **Down** and **Enter**, or click a match. **Escape** dismisses the list. **Ctrl+Z** undoes
+   an insertion. Open **Special placeholders** for a full list of descriptions.
+
+   ![Markdown source with field and live placeholder suggestions](../images/user/analysis-completion.png)
+
 4. Under **Available to**, keep **All groups** or choose **Selected URL groups**.
    Use **Add URL group** for each group that should offer this template. Choose **Save template**.
 
@@ -105,8 +111,8 @@ the original section through renames and reordering. `{{alert.name}}` lists orig
 captured alerts.
 
 The [special placeholders](write-investigation-notes.md#include-current-stash-details) for stash details,
-bookmarks and local time also work directly in Notes. Type `{{` in Notes to choose one. Only analysis templates
-can include the notebook itself through `{{notes}}`. Review the copied text before sharing sensitive incident data.
+bookmarks and local time also work directly in Notes. Type `{{` in Notes to choose one. Analysis and query templates
+can include the notebook itself through `{{notes}}`. Review copied text before sharing sensitive incident data.
 
 ## Move templates to another profile
 

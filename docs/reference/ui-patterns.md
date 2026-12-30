@@ -160,7 +160,12 @@ See [template workflows][templates-test] and [bookmark workflows][outcome-test].
 
 ## Suggest values at the caret
 
-Notes and Query source share [attachCompletion](../../src/SOCStash.Browser.Firefox/scripts/completion.ts).
+Notes, Markdown source and Query source share
+[CompletionList](../../src/SOCStash.Browser.Common/CompletionList.razor) and
+[attachCompletion](../../src/SOCStash.Browser.Firefox/scripts/completion.ts).
+Set `aria-autocomplete="list"` and reference the list ID with `aria-controls`.
+Both template panels use [attachChoices](../../src/SOCStash.Browser.Firefox/scripts/templates/choices.ts)
+for native undo and [Core edits](../../src/SOCStash.Core/Templates/TemplateCompletion.cs) for insertion ranges.
 Use the action menu surface for the list and keep focus in the editor. Mouse movement and arrow keys
 update the same highlighted option. Enter accepts it. With no highlight, Enter keeps its editing behaviour.
 Show placeholder descriptions in supporting text and keep long keys readable when the sidebar narrows.

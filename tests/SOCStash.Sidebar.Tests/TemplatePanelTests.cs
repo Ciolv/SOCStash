@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using SOCStash.Browser.Firefox.Templates;
 using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
@@ -224,6 +225,7 @@ public sealed class TemplatePanelTests : BunitContext
 
     private void Setup(params QueryTemplate[] items)
     {
+        Services.AddSingleton(TimeProvider.System);
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
         JSInterop.SetupModule("./js/templates/editor.js").SetupVoid("setupEditor", _ => true).SetVoidResult();
         var module = JSInterop.SetupModule("./js/templates/library.js");

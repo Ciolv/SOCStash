@@ -53,14 +53,15 @@ Use only sample data. The demo has no Elastic connection or query engine.
 
 - Capture `event.id`, `delta` and `ok` in the open alert. Use the
   [three template examples](check-firefox-integration.md#check-typed-kibana-templates) starting at step 2.
-  Compare the copied text in a scratch note. Try typing `sou` for field suggestions.
+  Compare the copied text in a scratch note. In **Query source**, type `sou` for a field comparison.
+  Type `{{` to [choose a placeholder](use-query-templates.md#insert-a-placeholder) such as `{{stash.name}}`.
   Use a [language pool](use-stash-workspace.md#choose-a-query-language) to change the group's default language.
 - Try [Host and IP](use-query-templates.md#save-a-query) with both host names available.
   Choose a value when prompted. Check the query before using it.
 - [Bookmark](write-an-outcome.md#keep-useful-links) both detail links and reorder them.
   In [Notes](write-investigation-notes.md), type `{{` to insert a field. Edit its captured value and
-  check the preview. Save a separate analysis template containing `{{notes}}` and `{{bookmarks}}`,
-  then copy the report.
+  check the preview. In a separate [analysis template](write-an-outcome.md#create-an-analysis-template),
+  type `{{` to choose `{{notes}}` and `{{bookmarks}}`. Save the template and copy the report.
 - Open **Discover** and **Timeline**. Keep the header and value visible while capturing.
   On **Alerts**, open a detail before using **Alt+Shift+N** to associate a stash with that alert.
 

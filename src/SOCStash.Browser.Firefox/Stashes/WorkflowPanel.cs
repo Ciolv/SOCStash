@@ -27,7 +27,7 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
         args.Length == 0 ? Labels.GetValueOrDefault(key, key) :
         string.Format(CultureInfo.CurrentCulture, Labels.GetValueOrDefault(key, key), args);
     protected IJSObjectReference Module { get; private set; } = null!;
-    private DotNetObjectReference<WorkflowPanel>? _reference;
+    protected DotNetObjectReference<WorkflowPanel>? Reference { get; private set; }
     private int _listener;
 
     protected override async Task OnInitializedAsync()
@@ -36,8 +36,8 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
         {
             Module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/templates/outcomes.js");
             Labels = await Module.InvokeAsync<Dictionary<string, string>>("translate", (object)Keys);
-            _reference = DotNetObjectReference.Create(this);
-            _listener = await Module.InvokeAsync<int>("observeOutcomes", _reference);
+            Reference = DotNetObjectReference.Create(this);
+            _listener = await Module.InvokeAsync<int>("observeOutcomes", Reference);
             Saved = await Module.InvokeAsync<Library>("savedOutcomes");
             Busy = false;
             await OutcomesLoaded.InvokeAsync(Saved);
@@ -93,7 +93,7 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         GC.SuppressFinalize(this);
-        _reference?.Dispose();
+        Reference?.Dispose();
         if (Module is null) return;
         try
         {
@@ -106,7 +106,7 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
     private static readonly string[] Keys = """
         outcomeTitle outcomeSearch outcomeBody outcomeHint outcomeGlobal outcomeFields
         outcomeScope outcomeAddGroup outcomeNoGroups outcomeRemoveGroup
-        analysisNotes tplPick subCase subUngrouped
+        tplChoices tplPick subCase subUngrouped
         tplMore tplNew tplLibrarySearch tplNoResults tplResults tplSelectAll
         outcomeGroups outcomeEmpty outcomeFile outcomeSyntax outcomeIssue
         outcomeMissing outcomeBlank outcomeInsert outcomeChoose outcomeAppend
@@ -122,5 +122,5 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
         tplCopy tplBodyError tplImported tplStale tplWriteError tplReadError tplChanged tplCopied tplRejected
         tplExportError tplSuccess sitesDownload prefCounts prefReview settingsError tplRemoved tplLibrary
         """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-        .Concat(NoteFields.All.Select(field => field.Label)).ToArray();
+        .Concat(NoteFields.Tokens.Select(field => field.Label)).ToArray();
 }

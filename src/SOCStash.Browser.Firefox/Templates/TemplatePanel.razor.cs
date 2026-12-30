@@ -6,6 +6,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using SOCStash.Browser.Common;
+using SOCStash.Browser.Firefox.Stashes;
 using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
 using SOCStash.Core.Templates;
@@ -17,6 +18,8 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     [Parameter, EditorRequired] public Stash Active { get; set; } = default!;
     [Parameter, EditorRequired] public LanguageContext Language { get; set; } = default!;
     [Parameter, EditorRequired] public Func<Task<LanguageContext>> ReadLanguage { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = null!;
+    [Parameter] public string ActiveName { get; set; } = "";
     [Parameter] public CaptureInsights? Insights { get; set; }
     [Parameter] public string? GroupId { get; set; }
     [Parameter] public string[] KeySuggestions { get; set; } = [];
@@ -32,6 +35,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
     private static IReadOnlyDictionary<string, string> Languages => LanguageRegistry.Labels;
     private static readonly string[] TextKeys =
     [
+        .. NoteFields.Tokens.Select(field => field.Label),
         "tplTitle", "tplEmpty", "tplEmptyPool", "tplNoMatch", "tplSettings", "tplLibrary", "tplEdit", "tplDelete",
         "tplNew", "tplName", "tplLanguage", "tplChoose", "tplBody", "tplHint", "tplChoices", "tplSave",
         "tplCancel", "tplVersions", "tplConfigured", "tplRemoveVersion", "tplVersionsRemoved",
@@ -255,7 +259,7 @@ public sealed partial class TemplatePanel : IAsyncDisposable
                 return;
             }
             CancelPicker();
-            var (text, missing) = request.Body.Resolve(request.Parts);
+            var (text, missing) = request.Body.Resolve(request.Parts, Active, ActiveName, Clock.GetLocalNow());
             if (string.IsNullOrWhiteSpace(text)) _error = L("tplBlank");
             else await WriteAsync(request, text, missing);
         }

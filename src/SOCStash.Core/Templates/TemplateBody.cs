@@ -11,6 +11,11 @@ namespace SOCStash.Core.Templates;
 
 public sealed record TemplateBody(string LanguageId, string Body)
 {
+    internal static IReadOnlyList<string> Specials { get; } = ["notes", .. NoteMacros.Keys];
+
+    internal static bool IsSpecial(string source, string key) =>
+        !source.StartsWith("{{\"", StringComparison.Ordinal) && Specials.Contains(key);
+
     internal static bool WithinSizeLimit(string source) =>
         source.Length <= 65536 && Encoding.UTF8.GetByteCount(source) <= 65536;
 
@@ -25,16 +30,26 @@ public sealed record TemplateBody(string LanguageId, string Body)
     {
         var values = pairs.OrderByDescending(pair => pair.Seq).ToLookup(pair => pair.Key, StringComparer.Ordinal);
         return (Parse() ?? throw new FormatException()).Select(part =>
-            new QueryPart(part.Source, part.Key, part.Key is null ? [] : [.. values[part.Key]])).ToArray();
+            new QueryPart(part.Source, part.Key, part.Key is null || IsSpecial(part.Source, part.Key)
+                ? [] : [.. values[part.Key]])).ToArray();
     }
 
-    public (string Text, string[] Missing) Resolve(QueryPart[] parts)
+    public (string Text, string[] Missing) Resolve(QueryPart[] parts, Stash stash,
+        string activeName, DateTimeOffset now)
     {
         var output = new StringBuilder();
         var missing = new HashSet<string>(StringComparer.Ordinal);
         foreach (var part in parts)
         {
             if (part.Key is null) output.Append(part.Source.Replace("\\{{", "{{", StringComparison.Ordinal));
+            else if (IsSpecial(part.Source, part.Key))
+            {
+                var value = part.Key == "notes"
+                    ? stash.Notes is null ? "" : stash.Notes.Resolve(stash, activeName, now)
+                    : NoteMacros.Resolve(part.Key, stash, activeName, now);
+                if (value is null) missing.Add(part.Key);
+                else output.Append(LanguageRegistry.Format(LanguageId, value));
+            }
             else if (part.Matches.Length == 0) missing.Add(part.Key);
             else
             {

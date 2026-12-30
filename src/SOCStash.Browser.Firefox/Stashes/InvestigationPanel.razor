@@ -3,7 +3,7 @@
 
 @using SOCStash.Core.Stashes
 
-<OutcomePanel Active="Active" ActiveName="@ActiveName"
+<OutcomePanel KeySuggestions="Settings.KeySuggestions" Active="Active" ActiveName="@ActiveName"
               Groups="@Settings.Groups.Where(g => g.Pattern.Length > 0).ToArray()"
               GroupPattern="@(Settings.Groups.FirstOrDefault(g => g.Id == Settings.ActiveGroup)?.Pattern)"
               SaveNotes="SaveNotesAsync" OutcomesLoaded="Settings.LoadOutcomes" />

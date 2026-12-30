@@ -17,9 +17,10 @@ public static class NoteMacros
     public const string Date = "date";
     public const string LocalDateTime = "datetime";
 
-    // {{notes}} expands only when binding an analysis template, never inside Notes itself.
-    public static bool IsKnown(string key) =>
-        key is StashName or StashUrl or AlertName or Bookmarks or Date or LocalDateTime or SectionNames;
+    public static IReadOnlyList<string> Keys { get; } =
+        [StashName, StashUrl, AlertName, Bookmarks, Date, LocalDateTime, SectionNames];
+
+    public static bool IsKnown(string key) => Keys.Contains(key);
 
     public static string? Resolve(string key, Stash stash, string activeName, DateTimeOffset now) => key switch
     {

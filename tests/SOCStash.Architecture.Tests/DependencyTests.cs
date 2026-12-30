@@ -95,6 +95,9 @@ public class DependencyTests
     [InlineData(typeof(OutcomePanel), typeof(NoteInsertion))]
     [InlineData(typeof(InvestigationPanel), typeof(NoteInsertion))]
     [InlineData(typeof(NoteInsertion), typeof(DeleteConfirmation))]
+    [InlineData(typeof(QueryEditor), typeof(CompletionList))]
+    [InlineData(typeof(OutcomePanel), typeof(CompletionList))]
+    [InlineData(typeof(NotebookPanel), typeof(CompletionList))]
     [InlineData(typeof(NotebookPanel), typeof(ManualCopy))]
     public void InvestigationPanelsComposeSharedControls(System.Type caller, System.Type control) =>
         Types().That().Are(caller).Should().DependOnAny(control)
