@@ -7,15 +7,15 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 # SOCStash roadmap
 
 See the [requirements map](docs/reference/requirements.md#implementation-status) for current features and gaps.
-The version labels below record the original planning sequence only. No wishlist item has a scheduled release.
+No wishlist item has a scheduled release.
 
-## Original milestones
+## Original scope
 
 - **MVP** covered capture and storage (1–7), stash lifecycle (8–15), reuse of captured data (16–17),
   grouping (18–22), query templates (23–25) and language pools (26–29). It also included preferences transfer,
   browser bindings, the adapter contract and the Elastic reference adapter.
-- **v1.1** grouped workflow aids (30–34). **v1.2** grouped local statistics and capture assistance (35–40).
-- Cross-cutting requirements (`XC`) applied across all milestones.
+- The next priorities were workflow aids (30–34), then local statistics and capture assistance (35–40).
+- Cross-cutting requirements (`XC`) applied throughout.
 
 ## Future backlog
 
@@ -33,7 +33,7 @@ Before proposing any transfer, define the fields, destination, consent, access c
 Review local and external model providers separately.
 See [future integrations](docs/explanation/architecture.md#future-integrations).
 
-### Synchronization and telemetry (SYNC v1.4)
+### Synchronization and telemetry (SYNC)
 
 41. Require an account to synchronize URL groups, query language pools, query templates and analysis outcome
     templates with a configured server.
@@ -43,13 +43,13 @@ See [future integrations](docs/explanation/architecture.md#future-integrations).
 43. Offer a separate option to send local usage statistics to the configured sync backend. This would support
     synchronization across browsers and help SOC engineers analyze opportunities for enrichment.
 
-### Standalone application (APP v1.5)
+### Standalone application (APP)
 
 44. Give SOC engineers a standalone companion application for viewing collected query statistics.
 45. Show the most frequently used queries, how often analysts use them and the associated alert or rule types.
 46. Let engineers view those statistics by URL group, base URL or domain.
 
-### LLM integration (LLM v1.6)
+### LLM integration (LLM)
 
 47. Let an analyst click a button to request a draft investigation outcome from a language model using notes
     and stash items.
@@ -58,7 +58,7 @@ See [future integrations](docs/explanation/architecture.md#future-integrations).
 50. Let an analyst request a query in natural language using captured event fields. Supply template placeholders
     in place of the stored field values.
 
-### LLM companion (COMP v1.7)
+### LLM companion (COMP)
 
 Help SOC engineers prepare reusable SIEM queries and automate alert enrichment. Reusing frequent queries
 could reduce how often a model generates them and how many tokens it consumes.
@@ -67,7 +67,7 @@ could reduce how often a model generates them and how many tokens it consumes.
 52. Collect statistics by rule or alert for queries actually run, including those created without templates.
 53. Support the Model Context Protocol (MCP).
 
-### Platform and SIEM support (PLAT v1.8)
+### Platform and SIEM support (PLAT)
 
 54. Bring all existing SOCStash features to Chromium.
 55. Support Splunk.
