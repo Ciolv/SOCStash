@@ -17,6 +17,7 @@ public sealed partial class StashPanelTests
             new("a", "lab.test", "Lab", null, [First.Id], DefaultTemplate: " report ")
         ], "all", "a", "a", "");
         var module = SetUpModule();
+        module.SetupVoid("focusGroup", _ => true).SetVoidResult();
         module.Setup<StashPanel.Snapshot>("read").SetResult(new(new StashState(First.Id, [First]), false,
             GroupView: groups));
         return Render<StashPanel>();
@@ -35,14 +36,18 @@ public sealed partial class StashPanelTests
         ], true)));
         IEnumerable<string?> Choices() => panel.FindAll("#group-template option").Select(o => o.GetAttribute("value"));
 
+        Assert.Empty(Choices());
+        panel.Find("#new-group").Click();
         Assert.Equal(["", "All"], Choices());
+        panel.Find(".group-settings form button[type=button]").Click();
+        Assert.Empty(Choices());
         panel.Find(".group-settings .group-definition button").Click();
         Assert.Equal(["", "All", "Report"], Choices());
         panel.Find("#group-template").Change("");
         panel.Find("#group-pattern").Input("other.test");
         Assert.Equal(["", "All", "Other"], Choices());
         panel.Find(".group-settings form button[type=button]").Click();
-        Assert.Equal(["", "All"], Choices());
+        Assert.Empty(Choices());
         Assert.Empty(JSInterop.Invocations["changeGroup"]);
         panel.Find(".group-settings .group-definition button").Click();
         await panel.InvokeAsync(() => settings.LoadOutcomes(new(2, [], true)));

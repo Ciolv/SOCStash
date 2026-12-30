@@ -67,7 +67,7 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Common `TemplateSearch`, `TemplateCopy`, `TemplateChoices` and `ManualCopy` serve both panels.
   `TemplateLibrary` manages selection and editing actions. Both libraries use `JsonTransferActions`
   and the strict `readTemplates` reader in Firefox `scripts/templates/library.ts`. Common `EditorActions`
-  serves both template editors and the bookmark form. Notes also uses `ManualCopy`.
+  serves the template, stash group and bookmark forms. Notes also uses `ManualCopy`.
   See `TemplateDiscoveryTests.cs`,
   `TemplatePanelTests.cs`, `OutcomePanelTests.cs`, `templates.spec.ts` and `outcomes.spec.ts`.
 - **[Capture statistics](capture-statistics.md).** Core `Workspace/InsightTransaction.cs` counts events.

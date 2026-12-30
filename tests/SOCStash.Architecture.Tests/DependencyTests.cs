@@ -89,6 +89,7 @@ public class DependencyTests
     [InlineData(typeof(Browser.Firefox.Templates.TemplatePanel), typeof(EditorActions))]
     [InlineData(typeof(OutcomePanel), typeof(EditorActions))]
     [InlineData(typeof(BookmarkPanel), typeof(EditorActions))]
+    [InlineData(typeof(GroupSettings), typeof(EditorActions))]
     [InlineData(typeof(Browser.Firefox.Templates.TemplatePanel), typeof(ManualCopy))]
     [InlineData(typeof(OutcomePanel), typeof(ManualCopy))]
     [InlineData(typeof(OutcomePanel), typeof(NoteInsertion))]

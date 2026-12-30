@@ -59,6 +59,10 @@ menu and selected title. Wrap the controls in
 For example, [GroupSettings](../../src/SOCStash.Browser.Firefox/Stashes/GroupSettings.razor) uses
 `Page="PreferenceNavigation.Groups"` for Stash groups. The section keeps inactive drafts mounted and hidden.
 
+For a separate list and editor, follow [GroupSettings][groups]. Add group and Edit group replace the records
+with a form and focus the pattern field. Reuse [EditorActions][editor-actions] for Save and Cancel.
+Return focus to the originating button when the list reappears. Keep the form open after a failed save.
+
 [OutcomePanel](../../src/SOCStash.Browser.Firefox/Stashes/OutcomePanel.razor) serves both the workspace and
 Preferences. When selected for management, its existing section uses the shared `preference-card` style and
 references `preference-title` directly so the template library stays in the same section.

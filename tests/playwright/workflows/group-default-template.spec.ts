@@ -72,6 +72,33 @@ async function setup(context: BrowserContext, configured = false) {
   return { ...fixture, id: state.activeId };
 }
 
+test("a conflicting group stays editable until cancellation", async ({
+  context,
+}) => {
+  const fixture = await setup(context, true);
+  const page = await fixture.open();
+  await preferences(page, "groups");
+  const add = page.getByRole("button", { name: "Add group", exact: true });
+  const host = page.locator("#group-pattern");
+  await add.click();
+  await host.fill(pattern);
+  await host.press("Enter");
+  const error = page.getByText(/This pattern already belongs to/);
+  await expect(error).toBeVisible();
+  await expect(host).toHaveValue(pattern);
+  await page
+    .locator(".group-settings form")
+    .getByRole("button", { name: "Cancel" })
+    .press("Enter");
+  await expect(add).toBeFocused();
+  await expect(error).toBeHidden();
+  await expect(page.locator(".group-settings .group-definition")).toHaveCount(
+    1,
+  );
+  await add.click();
+  await expect(host).toHaveValue("");
+});
+
 test("a group offers only eligible defaults and initializes Notes once on creation", async ({
   context,
 }) => {
@@ -79,11 +106,16 @@ test("a group offers only eligible defaults and initializes Notes once on creati
   const fixture = await setup(context);
   const page = await fixture.open(830);
   await preferences(page, "groups");
+  const add = page.getByRole("button", { name: "Add group", exact: true });
+  const host = page.locator("#group-pattern");
+  await expect(host).toHaveCount(0);
+  await add.press("Enter");
+  await expect(host).toBeFocused();
   const selector = page.getByLabel("Default analysis template", {
     exact: true,
   });
   await expect(selector).toHaveValue("");
-  await page.locator("#group-pattern").fill(pattern);
+  await host.fill(pattern);
   await page.locator("#group-alias").fill("Operations");
   await expect(selector.locator("option")).toHaveText([
     "None",
@@ -91,17 +123,19 @@ test("a group offers only eligible defaults and initializes Notes once on creati
     template.name,
   ]);
   await selector.selectOption(template.name);
-  await page
-    .getByRole("button", { name: "Add group", exact: true })
-    .press("Enter");
+  await page.getByRole("button", { name: "Save group" }).press("Enter");
+  await expect(add).toBeFocused();
   const edit = page.getByRole("button", { name: "Edit group" });
   await edit.click();
+  await expect(host).toBeFocused();
+  await expect(host).toHaveValue(pattern);
   await expect(selector).toHaveValue(template.name);
   await selector.selectOption("");
   await page
     .locator(".group-settings form")
     .getByRole("button", { name: "Cancel" })
     .click();
+  await expect(edit).toBeFocused();
   await edit.click();
   await expect(selector).toHaveValue(template.name);
   await page.close();

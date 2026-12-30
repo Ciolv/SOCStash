@@ -46,6 +46,7 @@ public partial class StashPanel
         internal string Selected = "";
         internal string ActiveGroup = "";
         internal string Marker = "";
+        internal bool EditingGroup { get; private set; }
         internal string GroupId = "";
         internal string Pattern = "";
         internal string Alias = "";
@@ -105,7 +106,26 @@ public partial class StashPanel
         internal string? AvailableTemplate(string name, string pattern) =>
             _defaults.FirstOrDefault(item => item.HasName(name) && item.Eligible(pattern.Trim()))?.Name;
 
-        internal void EditGroup(Group? group = null, bool inline = false)
+        internal void EditGroup(Group? group, bool inline = false)
+        {
+            SetDraft(group);
+            Inline = inline ? group?.Id : null;
+            EditingGroup = !inline;
+            GroupFocus = inline ? "group-inline" : "group-pattern";
+            panel.StateHasChanged();
+        }
+
+        internal void CloseGroupEditor()
+        {
+            if (EditingGroup) GroupFocus = GroupId.Length == 0 ? "new-group" : "edit-group-" + GroupId;
+            if (Inline is not null) GroupFocus = "group-" + Inline;
+            Inline = null;
+            EditingGroup = false;
+            SetDraft(null);
+            if (!SavingGroup) panel.StateHasChanged();
+        }
+
+        private void SetDraft(Group? group)
         {
             RemovingGroup = null;
             GroupId = group?.Id ?? "";
@@ -113,9 +133,7 @@ public partial class StashPanel
             Alias = group?.Alias ?? "";
             PoolId = group?.PoolId ?? "";
             DefaultTemplate = group?.DefaultTemplate ?? "";
-            Inline = inline ? group?.Id : null;
             GroupError = null;
-            if (inline) GroupFocus = "group-inline";
         }
 
         private async Task<T> GroupCallAsync<T>(string method, params object?[] parameters)
@@ -175,8 +193,7 @@ public partial class StashPanel
             }
             if (action is "save" or "remove" or "create")
             {
-                if (Inline is not null) GroupFocus = "group-" + Inline;
-                EditGroup();
+                CloseGroupEditor();
                 Preview = null;
                 Chosen.Clear();
             }
@@ -229,7 +246,7 @@ public partial class StashPanel
             if (Review?.Notices is { Length: > 0 } notices) PoolNotices = notices;
             Review = null;
             Preview = null;
-            EditGroup();
+            CloseGroupEditor();
             await panel.RefreshStashes();
             GroupSuccess = new(panel.Label("groupImported"));
         });
@@ -269,11 +286,7 @@ public partial class StashPanel
         internal async Task AliasKeyAsync(KeyboardEventArgs args)
         {
             if (args.Key == "Enter") await ChangeGroupAsync("save", GroupId);
-            if (args.Key == "Escape")
-            {
-                GroupFocus = "group-" + Inline;
-                EditGroup();
-            }
+            if (args.Key == "Escape") CloseGroupEditor();
         }
     }
 }

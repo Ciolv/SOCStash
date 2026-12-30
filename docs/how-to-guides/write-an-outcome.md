@@ -56,8 +56,9 @@ the link immediately. New links display their URL until you rename them. Existin
    ## Findings
    ```
 
-2. Open **Application menu → Preferences → Stash groups**. Choose **Edit group** or enter a new URL pattern.
-3. Under **Default analysis template**, choose **Incident review**. Select **Save group** or **Add group**.
+2. Open **Application menu → Preferences → Stash groups**. Choose **Edit group**, or choose **Add group**
+   and enter a host or URL pattern.
+3. Under **Default analysis template**, choose **Incident review**. Select **Save group**.
    To stop prefilling Notes, choose **None** and save.
 
 ![Operations group with Incident review selected as its default analysis template](../images/user/group-default.png)

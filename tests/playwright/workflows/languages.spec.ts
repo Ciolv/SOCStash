@@ -96,10 +96,11 @@ test("pool assignment, overrides, reset and deletion survive sidebar reads", asy
   await page.getByRole("button", { name: "Save pool" }).click();
   await expect(selector).toBeEnabled();
   await preferences(page, "groups");
+  await page.getByRole("button", { name: "Add group", exact: true }).click();
   await page.locator("#group-pattern").fill("alpha.example");
   await page.locator("#group-alias").fill("Operations");
   await page.locator("#group-pool").selectOption({ label: "Elastic" });
-  await page.getByRole("button", { name: "Add group", exact: true }).click();
+  await page.getByRole("button", { name: "Save group" }).click();
   await page.setViewportSize({ width: 196, height: 700 });
   const groups = page.locator(".group-settings");
   const group = groups.locator(".group-definition");

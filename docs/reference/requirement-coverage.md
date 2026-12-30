@@ -509,6 +509,8 @@ verified with an unsigned Linux package. The general pair editor teardown gap re
 The [host preview tests](../../tests/vitest/group-preview.test.ts) compare GRP-02 §15 counts with saved membership.
 The [Firefox preview](../../tests/playwright/workflows/group-preview.spec.ts) checks overlapping selections,
 keyboard focus and explicit confirmation.
+The [group editor workflow](../../tests/playwright/workflows/group-default-template.spec.ts) checks that Add and
+Edit open the form, a conflict keeps the draft open, and saving or cancelling restores keyboard focus.
 
 | Requirement | Clauses | Status      | Coverage                                                                  |
 | ----------- | ------- | ----------- | ------------------------------------------------------------------------- |
