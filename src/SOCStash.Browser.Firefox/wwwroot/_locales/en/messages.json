@@ -1,4 +1,10 @@
 {
+  "notFoundHeading": {
+    "message": "Not Found"
+  },
+  "notFoundDescription": {
+    "message": "Sorry, the content you are looking for does not exist."
+  },
   "toastDismiss": {
     "message": "Dismiss notification"
   },
