@@ -30,9 +30,9 @@ source path and line for each. Correct those references first. When they pass, i
   from outside `docs/` do not count. A group of pages that link only to each other fails the check.
 - Inline code filenames in the [code map](code-map.md) must match a source or test path or suffix.
   Qualify ambiguous names with their directory. The generated allowlist validator is exempt.
-- Requirement references such as CAP-07 must match heading identifiers in [requirements](requirements.md),
-  [workflow requirements](outcome-workflows.md) or [statistics](capture-statistics.md). A future range
-  ending in an ellipsis and `n` is a planning placeholder.
+- Define each requirement ID once at the start of a heading in [requirements](requirements.md).
+  The checker rejects missing catalogues, duplicate IDs and references to unknown IDs.
+  A future range ending in an ellipsis and `n` is a planning placeholder.
 - PNG screenshots belong in one category below `docs/images/`. The checker verifies the shared annotation
   in [REUSE.toml](../../REUSE.toml) and the [licence text](../../LICENSES/CC-BY-SA-4.0.txt). Run the repository
   REUSE hook for full licence validation.
