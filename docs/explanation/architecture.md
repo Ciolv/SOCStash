@@ -17,8 +17,8 @@ The [architecture decision records](../../adr/README.md) explain the choices and
 
 ### Goals and constraints
 
-- **Keep investigations on-device.** Captured values and stash contents stay local. The extension
-  does not send them to a remote service.
+- **Keep investigations on-device.** Store stashes in the Firefox profile. Explain the boundaries of
+  local storage, clipboard use, navigation and file transfers in [Privacy and data handling](../../PRIVACY.md).
 - **Share the C# application across hosts.** Keep product rules out of browser scripts and UI
   components. Write DOM and browser API integration in TypeScript where needed and compile it
   to JavaScript for the browser.
@@ -183,9 +183,9 @@ completion. The host can then report success and notify open views. A closed vie
 state when reopened.
 
 IndexedDB stores stashes and the authoritative active-stash pointer together so operations can
-update them in a single transaction. `storage.local` holds user settings only. Group membership
-and effective stash language are derived, not alternate sources of truth. Use transactional current
-state, not a replay log of raw captures that could outlive expiry or deletion. See
+update them in a single transaction. `storage.local` holds settings, analysis templates and pointers to
+published data. Group membership and effective stash language are derived. Use transactional
+state to avoid replay logs of raw captures that could outlive expiry or deletion. See
 [ADR 0003](../../adr/0003-store-active-stash-with-stashes.md).
 
 ### Verification and open risks
@@ -205,21 +205,13 @@ CI does not depend on that profile. Native interactions that Playwright cannot d
 manually or with separate Firefox tooling. See
 [ADR 0005](../../adr/0005-separate-workflow-and-firefox-binding-tests.md).
 
-Three early experiments test the assumptions behind this design:
+Check document authorization against [ADR 0006](../../adr/0006-check-document-urls.md).
+On a configured host with permission, the isolated checker can compare URLs on other paths and ports.
+Only matching routes receive field detection, prompts and capture. Verify both departure and re-entry
+when a page updates its address without a full reload.
 
-1. **Exact document matching:** show that a page covered by a broad grant but rejected by the
-   allowlist never runs extension code. Reconcile `CAP-01` and `BIND-01` if the current
-   registration approach cannot meet this guarantee.
-2. **Background hosting and durability:** capture with the sidebar closed, interrupt and restart
-   the background, and verify that committed captures survive and the active pointer still
-   resolves to a stash.
-3. **Local Firefox test profile:** verify that Playwright can reopen the profile with the current
-   extension build, and establish which native Firefox interactions it can automate.
-
-The first end-to-end slice is **enable a fixture site → capture selected text → switch stashes →
-restore from storage**. It does not depend on `PLAT-01` or a KQL formatter. As click capture and
-the wider sidebar are implemented, verify the `CAP-03` 50 ms scan budget and `USE-01` behavior at
-1,000 pairs separately.
+Test interrupted background writes and recovery of the active stash separately from browser rendering.
+Measure the `CAP-03` scan budget of 50 ms and `USE-01` behaviour at 1,000 pairs independently.
 
 ### Future integrations
 

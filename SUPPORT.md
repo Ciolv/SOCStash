@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## No Service Level Agreement (SLA)
 
-This project is provided **"as is"** and **"as available"**. I do not offer a any Service Level Agreements (SLA).
+This project is provided **"as is"** and **"as available"**. I do not offer a service level agreement.
 
 ## No Guaranteed Response Times
 
@@ -18,7 +18,14 @@ I do not guarantee any specific response time for support requests.
 
 ## How to Submit Requests
 
-If you encounter an issue or have a question, you may submit an issue right here within the repository.
+Open a repository issue for a question or bug report. Include your Firefox and SOCStash versions,
+steps to reproduce the issue with synthetic data, what you expected and what happened.
+
+Issues and attachments may be public. Remove customer names, tenant IDs, internal URLs, hostnames,
+captured values and notes. Browser traces can contain entire page snapshots. Avoid attaching real traces,
+settings exports or statistics files. Check screenshots for sensitive details before posting.
+
+If the problem could expose data or bypass permissions, report it privately via [SECURITY.md](SECURITY.md).
 
 **Please note:** I expect all interactions in this project to follow the [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md)
 
