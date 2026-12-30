@@ -68,7 +68,7 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Common `TemplateSearch`, `TemplateCopy`, `TemplateChoices` and `ManualCopy` serve both panels.
   `TemplateLibrary` manages selection and editing actions. Both libraries use `JsonTransferActions`
   and the strict `readTemplates` reader in Firefox `scripts/templates/library.ts`. Common `EditorActions`
-  serves both template editors and the bookmark form. Notes also uses `ManualCopy`.
+  serves the template, stash group and bookmark forms. Notes also uses `ManualCopy`.
   See `TemplateDiscoveryTests.cs`,
   `TemplatePanelTests.cs`, `OutcomePanelTests.cs`, `templates.spec.ts` and `outcomes.spec.ts`.
 - **[Capture statistics](requirements.md#stat-01-group-usage-history).**
@@ -126,6 +126,9 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   `Templates/TemplateBody.cs` passes the selected category to the formatter for each occurrence.
   `Languages/Elastic/ElasticOutput.cs` owns the `kql`, `lucene` and `esql` literal rules.
   See `QueryAdapterTests.cs` for conformance and `DependencyTests.cs` for provider boundaries.
+- **Group editor.** Firefox `Stashes/GroupSettings.razor` switches between the list and editor.
+  `Stashes/StashPanel.Groups.cs` resets draft fields and suggested hosts. See `GroupDefaultSettingsTests.cs`,
+  `group-default-template.spec.ts` and `group-preview.spec.ts`.
 - **URL group membership.** Firefox `scripts/activation/plan.ts` expands patterns and matches document URLs.
   Core `Stashes/GroupPrecedence.cs` orders the expanded patterns. Firefox `scripts/stashes/group-matching.ts` uses that
   order for membership and previews. `Stashes/StashDispatch.cs` exposes the same rule to the sidebar and background.

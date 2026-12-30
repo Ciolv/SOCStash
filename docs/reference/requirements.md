@@ -38,7 +38,7 @@ Select an ID for the requirement or a scenario link for its OpenSpec contract.
 | [STASH-09]  | Stash deletion          | Implemented | [Stashes]                         |
 | [STASH-10]  | Creation URL            | Implemented | [Stashes]                         |
 | [GRP-01]    | Resume offers           | Partial     | [Resume]                          |
-| [GRP-02]    | URL patterns            | Implemented | [Groups], [Sites]                 |
+| [GRP-02]    | URL patterns and editor | Implemented | [Groups], [Sites], [Settings]     |
 | [GRP-03]    | Group aliases and files | Partial     | [Groups], [Assistance]            |
 | [GRP-04]    | Group layouts           | Partial     | [Groups], [Sidebar]               |
 | [USE-01]    | Sidebar                 | Partial     | [Sidebar], [Stashes]              |
@@ -1439,8 +1439,12 @@ around without permanently silencing a site they are still working in.
    including on first use. Groups MUST come into existence only through an explicit action in settings
    (§8), and that action MUST NOT be taken on the user's behalf. Removing a pattern MUST NOT
    auto-create a replacement; the affected stashes fall to §6.
-8. **Group lifecycle.** A group MUST be creatable in settings from a pattern, and MUST be removable
-   there. Removing a group MUST delete only its pattern, alias, and pool assignment (`LANG-03`).
+8. **Group lifecycle.** Settings MUST allow creating, editing and removing groups.
+   The [group editor](../../openspec/specs/stash-groups/spec.md#requirement-open-the-group-editor-on-demand)
+   MUST open only on **Add group** or **Edit group**, with focus on the pattern. Add starts a blank draft.
+   Edit loads the saved group. A failed save MUST keep the draft open for correction. Cancel MUST discard
+   the draft. Cancel and successful submission MUST restore the list and focus the originating control.
+   Removing a group MUST delete only its pattern, alias, and pool assignment (`LANG-03`).
    It MUST NOT delete its pool or delete, merge, or modify any stash, and those stashes MUST
    re-home per §3–§6. A group MUST NOT exist without a pattern, except the §6 group.
 9. **Existence.** A group MUST be rendered if and only if at least one stash belongs to it, and MUST
@@ -1460,8 +1464,11 @@ around without permanently silencing a site they are still working in.
     unchanged).
 14. **Grouping is a view.** Grouping MUST NOT create a second identity for a stash: `stashId` remains
     identity, `position` remains per stash, and the only capture target remains the active stash.
-15. **Bootstrap from existing stashes** _(MoSCoW: Could)_. Settings MUST offer a user-initiated action
-    that proposes one pattern per distinct host among existing stashes' `creationUrl` values. It MUST
+15. **Bootstrap from existing stashes** _(MoSCoW: Could)_.
+    [Host suggestions](../../openspec/specs/stash-groups/spec.md#requirement-suggest-groups-when-adding-a-group)
+    MUST be available only after **Add group** and MUST work without entering a manual pattern.
+    Cancel MUST clear the preview and all selected hosts. The user-initiated action MUST propose one
+    pattern per distinct host among existing stashes' `creationUrl` values. It MUST
     show a preview naming each proposed pattern and the number of stashes it would capture, MUST let
     the user select which to create, MUST validate each per §4, and MUST create nothing until the
     user confirms.

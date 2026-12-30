@@ -844,7 +844,7 @@
         if (_module is not { } module) return;
         try
         {
-            if (Settings.GroupFocus is { } focus)
+            if (!Settings.SavingGroup && Settings.GroupFocus is { } focus)
             {
                 Settings.GroupFocus = null;
                 await module.InvokeVoidAsync("focusGroup", focus, false);

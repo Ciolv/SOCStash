@@ -42,9 +42,28 @@ test("overlapping suggestions update before confirmation", async ({ page }) => {
   }, messages);
   await openStashSidebar(page);
   await preferences(page, "groups");
-  await page.getByText("Suggest groups from saved URLs").click();
+  const groups = page.locator(".group-settings");
+  const add = groups.getByRole("button", { name: "Add group", exact: true });
+  const suggest = groups.getByRole("button", {
+    name: "Suggest groups from saved URLs",
+  });
+  const create = groups.getByRole("button", { name: "Create selected groups" });
+  await expect(suggest).toHaveCount(0);
+  await add.press("Enter");
+  await suggest.press("Enter");
   const parent = page.getByRole("checkbox", { name: /^example\.org/ });
   const child = page.getByRole("checkbox", { name: /^x\.example\.org/ });
+  await parent.check();
+  await groups.getByRole("button", { name: "Cancel" }).press("Enter");
+  await expect(add).toBeFocused();
+  await expect(suggest).toHaveCount(0);
+  await expect(groups.locator(".group-definition")).toHaveCount(0);
+  await add.click();
+  await expect(parent).toHaveCount(0);
+  await expect(create).toHaveCount(0);
+  await suggest.click();
+  await expect(parent).not.toBeChecked();
+  await expect(create).toBeDisabled();
   await parent.check();
   await expect(parent).toHaveAccessibleName("example.org (2)");
   await child.press("Space");
@@ -55,6 +74,12 @@ test("overlapping suggestions update before confirmation", async ({ page }) => {
   await child.check();
   await expect(parent).toHaveAccessibleName("example.org (1)");
   await expect(page.locator(".group-tabs button")).toHaveCount(1);
-  await page.getByText("Create selected groups").click();
+  await create.click();
+  await expect(add).toBeFocused();
+  await expect(suggest).toHaveCount(0);
   await expect(page.locator(".group-tabs button")).toHaveCount(2);
+  await groups.getByRole("button", { name: "Edit group" }).first().click();
+  await expect(groups.locator("#group-pattern")).toBeFocused();
+  await expect(suggest).toHaveCount(0);
+  await expect(create).toHaveCount(0);
 });

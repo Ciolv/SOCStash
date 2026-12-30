@@ -223,7 +223,7 @@
   font-weight: 600;
   border-radius: 1rem;
 }
-#new-pool, .group-suggest { justify-self: start; }
+#new-pool, #new-group, .group-suggest { justify-self: start; }
 :is(.group-settings, .pool-settings) form {
   border-block-start: 1px solid var(--line);
   padding-block-start: 0.875rem;

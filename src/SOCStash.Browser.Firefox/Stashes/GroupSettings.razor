@@ -126,43 +126,7 @@
             <option value="vertical-tabs">@Label("groupVertical")</option>
             <option value="all">@Label("groupAll")</option>
         </select>
-        @foreach (var entry in Settings.Groups.Where(g => g.Pattern.Length > 0))
-        {
-            <div class="group-definition settings-record" @key="entry.Id">
-                @if (entry.Alias is not null)
-                {
-                    <strong>@entry.Alias</strong>
-                }
-                <dl class="record-details">
-                    <dt>@Label("groupPattern")</dt>
-                    <dd><bdi dir="ltr">@entry.Pattern</bdi></dd>
-                    <dt>@Label("poolAssignment")</dt>
-                    <dd>@(Settings.Pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</dd>
-                    @if (entry.DefaultTemplate is { } name)
-                    {
-                        <dt>@Label("groupDefaultTemplate")</dt>
-                        <dd>@(Settings.AvailableTemplate(name, entry.Pattern) ?? Unavailable(name))</dd>
-                    }
-                </dl>
-                <div class="site-actions">
-                    <button type="button" @onclick="() => Settings.EditGroup(entry)">
-                        <Icon Name="pencil" /> @Label("groupEdit")
-                    </button>
-                    <button type="button" class="danger" @onclick="() => Settings.RemovingGroup = entry">
-                        <Icon Name="trash" /> @Label("groupRemove")
-                    </button>
-                </div>
-                @if (Settings.RemovingGroup is { } pending && pending.Id == entry.Id &&
-                     pending.Pattern == entry.Pattern && pending.Alias == entry.Alias)
-                {
-                    <DeleteConfirmation Prompt="@Label("removeGroupPrompt")" Target="@Settings.GroupDescription(entry)"
-                                        CancelLabel="@Label("stashCancel")" ActionLabel="@Label("groupRemove")"
-                                        Busy="Settings.SavingGroup" Cancel="() => Settings.RemovingGroup = null"
-                                        Confirm="() => Settings.RemoveGroupAsync(entry)" />
-                }
-            </div>
-        }
-        @if (Settings.Inline is null)
+        @if (Settings.EditingGroup)
         {
             var selected = Settings.AvailableTemplate(Settings.DefaultTemplate, Settings.Pattern);
             var missing = selected is null && Settings.DefaultTemplate.Length > 0;
@@ -202,52 +166,93 @@
                     }
                     @Label("groupTemplateHint")
                 </span>
-                <div class="site-actions">
-                    <button type="submit" class="primary">
-                        <Icon Name='@(Settings.GroupId == "" ? "plus" : "check")' />
-                        @Label(Settings.GroupId == "" ? "groupAdd" : "groupSave")
-                    </button>
-                    <button type="button" @onclick="() => Settings.EditGroup()">@Label("stashCancel")</button>
-                </div>
+                <EditorActions SaveLabel="@Label("groupSave")" CancelLabel="@Label("stashCancel")"
+                               Cancel="Settings.CloseGroupEditor" />
             </form>
+            @if (Settings.GroupId.Length == 0)
+            {
+                <button type="button" class="group-suggest" @onclick="() => Settings.PreviewAsync()">
+                    <Icon Name="sparkles" /> @Label("groupPreview")
+                </button>
+                @if (Settings.Preview is not null)
+                {
+                    @if (Settings.Preview.Length == 0)
+                    {
+                        <p>@Label("groupNoHosts")</p>
+                    }
+                    @foreach (var item in Settings.Preview)
+                    {
+                        <label>
+                            <input type="checkbox" checked="@Settings.Chosen.Contains(item.Pattern)"
+                                   @onchange="() => Settings.PreviewAsync(item.Pattern)" />
+                            <span aria-live="polite">@item.Pattern (@item.Count)</span>
+                        </label>
+                    }
+                    <button type="button" class="primary" disabled="@(Settings.Chosen.Count == 0)"
+                            @onclick='() => Settings.ChangeGroupAsync("create", "")'>
+                        <Icon Name="plus" /> @Label("groupConfirm")
+                    </button>
+                }
+            }
         }
-        <button type="button" class="group-suggest" @onclick="() => Settings.PreviewAsync()">
-            <Icon Name="sparkles" /> @Label("groupPreview")
-        </button>
-        @if (Settings.Preview is not null)
+        else
         {
-            @if (Settings.Preview.Length == 0)
-            {
-                <p>@Label("groupNoHosts")</p>
-            }
-            @foreach (var item in Settings.Preview)
-            {
-                <label>
-                    <input type="checkbox" checked="@Settings.Chosen.Contains(item.Pattern)"
-                           @onchange="() => Settings.PreviewAsync(item.Pattern)" />
-                    <span aria-live="polite">@item.Pattern (@item.Count)</span>
-                </label>
-            }
-            <button type="button" class="primary" disabled="@(Settings.SavingGroup || Settings.Chosen.Count == 0)"
-                    @onclick='() => Settings.ChangeGroupAsync("create", "")'>
-                <Icon Name="plus" /> @Label("groupConfirm")
+            <button id="new-group" type="button" class="primary" @onclick="() => Settings.EditGroup(null)">
+                <Icon Name="plus" /> @Label("groupAdd")
             </button>
+            @foreach (var entry in Settings.Groups.Where(g => g.Pattern.Length > 0))
+            {
+                <div class="group-definition settings-record" @key="entry.Id">
+                    @if (entry.Alias is not null)
+                    {
+                        <strong>@entry.Alias</strong>
+                    }
+                    <dl class="record-details">
+                        <dt>@Label("groupPattern")</dt>
+                        <dd><bdi dir="ltr">@entry.Pattern</bdi></dd>
+                        <dt>@Label("poolAssignment")</dt>
+                        <dd>@(Settings.Pools.FirstOrDefault(p => p.Id == entry.PoolId)?.Name ?? Label("poolNone"))</dd>
+                        @if (entry.DefaultTemplate is { } name)
+                        {
+                            <dt>@Label("groupDefaultTemplate")</dt>
+                            <dd>@(Settings.AvailableTemplate(name, entry.Pattern) ?? Unavailable(name))</dd>
+                        }
+                    </dl>
+                    <div class="site-actions">
+                        <button id="edit-group-@entry.Id" type="button" @onclick="() => Settings.EditGroup(entry)">
+                            <Icon Name="pencil" /> @Label("groupEdit")
+                        </button>
+                        <button type="button" class="danger" @onclick="() => Settings.RemovingGroup = entry">
+                            <Icon Name="trash" /> @Label("groupRemove")
+                        </button>
+                    </div>
+                    @if (Settings.RemovingGroup is { } pending && pending.Id == entry.Id &&
+                         pending.Pattern == entry.Pattern && pending.Alias == entry.Alias)
+                    {
+                        <DeleteConfirmation Prompt="@Label("removeGroupPrompt")"
+                                            Target="@Settings.GroupDescription(entry)"
+                                            CancelLabel="@Label("stashCancel")" ActionLabel="@Label("groupRemove")"
+                                            Busy="Settings.SavingGroup" Cancel="() => Settings.RemovingGroup = null"
+                                            Confirm="() => Settings.RemoveGroupAsync(entry)" />
+                    }
+                </div>
+            }
+            <JsonTransferActions InputId="group-file" ImportLabel="@Label("groupImport")"
+                                 ExportLabel="@Label("groupExport")"
+                                 Import="Settings.ReviewAsync" Export="Settings.ExportGroupsAsync" />
+            @if (Settings.Review is { } review)
+            {
+                <ImportReview InputId="group-file"
+                              Labels="Labels" Busy="Settings.SavingGroup" Ready="review.Complete"
+                              ApplyLabel="@Label("groupApply")" Confirm="Settings.ImportAsync"
+                              Error="@Settings.GroupError" Cancel="() => Settings.Review = null">
+                    <GroupImportReview Labels="Labels" Patterns="review.Patterns" Rows="review.Rows"
+                                       Notices="review.Notices"
+                                       Decide="choice => Settings.DecideAsync(choice.Id, choice.Value)" />
+                </ImportReview>
+            }
         }
-        <JsonTransferActions InputId="group-file" ImportLabel="@Label("groupImport")"
-                             ExportLabel="@Label("groupExport")"
-                             Import="Settings.ReviewAsync" Export="Settings.ExportGroupsAsync" />
         <TransferNotice Success="Settings.GroupSuccess" />
-        @if (Settings.Review is { } review)
-        {
-            <ImportReview InputId="group-file"
-                          Labels="Labels" Busy="Settings.SavingGroup" Ready="review.Complete"
-                          ApplyLabel="@Label("groupApply")" Confirm="Settings.ImportAsync"
-                          Error="@Settings.GroupError" Cancel="() => Settings.Review = null">
-                <GroupImportReview Labels="Labels" Patterns="review.Patterns" Rows="review.Rows"
-                                   Notices="review.Notices"
-                                   Decide="choice => Settings.DecideAsync(choice.Id, choice.Value)" />
-            </ImportReview>
-        }
     </fieldset>
 </PreferenceSection>
 @if (Settings.Alias.Trim().Length > 0 &&

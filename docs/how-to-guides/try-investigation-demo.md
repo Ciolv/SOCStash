@@ -31,8 +31,9 @@ Use only sample data. The demo has no Elastic connection or query engine.
 
 1. [Create an analysis template](write-an-outcome.md#start-notes-with-a-group-template) named
    `Incident review` with the heading `# Triage {{date}}`.
-   Add a [stash group](use-stash-workspace.md#group-stashes-by-url) for `http://127.0.0.1:8080/app/*`.
-   Choose **Incident review** as its default analysis template.
+   In [Stash groups](use-stash-workspace.md#group-stashes-by-url), choose **Add group** and enter
+   `http://127.0.0.1:8080/app/*`. Choose **Incident review** as its default analysis template and
+   select **Save group**.
 2. Open **Sign-in spike**. Press **Alt+Shift+N** and check the stash name and Notes heading.
    One stash is active across all windows. Check the destination before each capture.
 3. Choose **Open web-01**. Capture `user.name`, `host.name` and `source.ip`.

@@ -61,6 +61,7 @@ test("preview, select, rename and restore groups without changing the active sta
   }, messages);
   await openStashSidebar(page);
   await preferences(page, "groups");
+  await page.getByRole("button", { name: "Add group", exact: true }).click();
   await page.getByText("Suggest groups from saved URLs").click();
   await expect(page.locator(".group-tabs button")).toHaveCount(1);
   for (const box of await page
