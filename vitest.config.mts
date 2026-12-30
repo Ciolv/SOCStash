@@ -18,6 +18,7 @@ export default defineConfig({
       transform(source, id) {
         const file = id.split("?")[0];
         if (scriptPattern.test(file)) return transpileForCoverage(source, file);
+        return undefined;
       },
     },
   ],

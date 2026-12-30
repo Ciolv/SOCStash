@@ -218,7 +218,7 @@ test("rejects stale library writes and refreshes an open conflict", async ({
         const { exchange } = await import("/js/templates/library.js");
         const result = await exchange({
           revision,
-          items: [{ name: "Endpoint", languageId: "kql", body }],
+          items: [{ name: "Endpoint", bodies: [{ languageId: "kql", body }] }],
         });
         if (result.saved) {
           const channel = new BroadcastChannel("socstash-query-templates");
@@ -271,8 +271,14 @@ test("template choices and recovery remain legible on a narrow dark sidebar", as
     const result = await exchange({
       revision: 0,
       items: [
-        { name: "Network", languageId: "kql", body: "source:{{ip}}" },
-        { name: "Legacy query", languageId: "retired", body: "old" },
+        {
+          name: "Network",
+          bodies: [{ languageId: "kql", body: "source:{{ip}}" }],
+        },
+        {
+          name: "Legacy query",
+          bodies: [{ languageId: "retired", body: "old" }],
+        },
       ],
     });
     new BroadcastChannel("socstash-query-templates").postMessage(

@@ -16,7 +16,7 @@
   function resolveAssociations<T>(
     associations: Association<T>[],
   ): Association<T>[] {
-    const best = new Map<T, Association<T>[]>();
+    const best = new Map<T, [Association<T>, ...Association<T>[]]>();
     for (const association of associations) {
       const current = best.get(association.value);
       if (!current || association.priority < current[0].priority) {
@@ -93,8 +93,7 @@
     let clip: Clip | null = current
       ? cache.get(current)!
       : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-    for (let i = path.length - 1; i >= 0; i--) {
-      const parent = path[i];
+    for (const parent of path.reverse()) {
       if (clip) {
         const style = getComputedStyle(parent);
         if (!rendered(style)) clip = null;
@@ -305,7 +304,7 @@
     if (!root.URL) return [];
     const current = new URL(root.URL);
     const path = current.pathname.replace(/\/$/u, "");
-    const prefix = (rule: Profile) => rule.url.split("*", 1)[0].length;
+    const prefix = (rule: Profile) => rule.url.split("*", 1)[0]?.length ?? 0;
     const specificity = (rule: Profile) => rule.url.replaceAll("*", "").length;
     return rules
       .filter((rule) => {
@@ -321,7 +320,7 @@
             return false;
         } else if (rule.url.startsWith("/")) {
           if (!path.endsWith(rule.url)) return false;
-        } else if (!matchesUrl(rule.url, root.URL.split("#", 1)[0]))
+        } else if (!matchesUrl(rule.url, root.URL.split("#", 1)[0] ?? root.URL))
           return false;
         try {
           for (const selector of [
@@ -452,6 +451,7 @@
     const icon = icons[0];
     if (
       icons.length !== 1 ||
+      !icon ||
       icon.closest(boundary) !== container ||
       !visible(icon, scan)
     )
@@ -463,7 +463,7 @@
       name === "Unknown field" ||
       name === "Info" ||
       titles.length !== 1 ||
-      titles[0].textContent.trim() !== name
+      titles[0]?.textContent.trim() !== name
     )
       return;
     return name;
@@ -570,10 +570,11 @@
       const nodes = dialog?.querySelectorAll<HTMLElement>(selector);
       if (
         nodes?.length === 1 &&
-        nodes[0].closest('[role="dialog"]') === dialog &&
+        nodes[0]?.closest('[role="dialog"]') === dialog &&
         visible(nodes[0], scan, true)
       )
         return nodes[0];
+      return undefined;
     }
     const time = header(
       '[data-test-subj="securitySolutionFlyoutHeaderTimestamp"]',
@@ -696,7 +697,7 @@
     return (
       !links.length ||
       (links.length === 1 &&
-        links[0].innerText.trim() === cell.innerText.trim())
+        links[0]?.innerText.trim() === cell.innerText.trim())
     );
   }
 
@@ -812,7 +813,7 @@
           const label = nearbyLabel(element);
           if (label instanceof HTMLElement)
             relations.push({ label, value: element, priority: 3 });
-        } else if (ids.length === 1) {
+        } else if (ids.length === 1 && ids[0]) {
           const label = tree.getElementById(ids[0]);
           // An accessible name can describe an entire menu or panel, not one field.
           if (

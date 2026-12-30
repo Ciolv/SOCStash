@@ -48,7 +48,8 @@ export type State = {
   groupRevision?: number;
 };
 export const settingsKey = "socstashSettings";
-const modes = ["horizontal-tabs", "vertical-tabs", "all"];
+const defaultMode = "horizontal-tabs";
+const modes = [defaultMode, "vertical-tabs", "all"];
 const fallback = "ungrouped";
 
 function orderedEntries(groups: Group[], order = orderPatterns) {
@@ -56,10 +57,11 @@ function orderedEntries(groups: Group[], order = orderPatterns) {
     expand(group.pattern).map((pattern) => ({ pattern, group })),
   );
   if (groups.length < 2) return entries;
-  return Array.from(
-    order(entries.map((entry) => entry.pattern)),
-    (index) => entries[index],
-  );
+  return Array.from(order(entries.map((entry) => entry.pattern)), (index) => {
+    const entry = entries[index];
+    if (!entry) throw new RangeError("Invalid group order index");
+    return entry;
+  });
 }
 
 export function matcher(groups: Group[], order = orderPatterns) {
@@ -108,7 +110,7 @@ export function saveGroup(
 ) {
   const entries = expand(pattern);
   const prior = groups.find((g) => g.id === id);
-  if (!entries.length || (id && !prior)) throw new Invalid("groupInvalid");
+  if (!entries[0] || (id && !prior)) throw new Invalid("groupInvalid");
   if (/[\r\n\u2028\u2029]/.test(alias) || Array.from(alias.trim()).length > 64)
     throw new Invalid("groupAliasInvalid");
   const conflict = groups.find(
@@ -124,6 +126,7 @@ export function saveGroup(
   };
   if (prior) groups[groups.indexOf(prior)] = saved;
   else groups.push(saved);
+  return saved;
 }
 
 export function suggestions(
@@ -218,7 +221,7 @@ export async function readSettings(): Promise<Settings> {
     (data?.[settingsKey] as Settings | undefined) ?? {
       version: 1,
       groups: [],
-      mode: modes[0],
+      mode: defaultMode,
       selected: "",
     }
   );
@@ -440,15 +443,15 @@ function validateGroups(groups: Group[] | undefined) {
       throw new SettingsError(path + "/pattern");
     if (group.alias !== undefined && typeof group.alias !== "string")
       throw new SettingsError(path + "/alias");
+    let saved: Group;
     try {
-      saveGroup(checked, "", group.pattern, group.alias ?? "");
+      saved = saveGroup(checked, "", group.pattern, group.alias ?? "");
     } catch (error) {
       if (!(error instanceof Invalid)) throw error;
       throw new SettingsError(
         path + (error.key === "groupAliasInvalid" ? "/alias" : "/pattern"),
       );
     }
-    const saved = checked[checked.length - 1];
     saved.id = group.id;
     if (group.poolId !== undefined)
       saved.poolId = typeof group.poolId === "string" ? group.poolId : "";

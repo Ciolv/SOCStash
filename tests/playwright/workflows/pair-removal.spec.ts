@@ -676,8 +676,9 @@ test("remote whole-stash deletion removes only stale controls from a narrow side
 
   // Release the real pointer-copy callback only after the remote removal has rendered.
   await observer.evaluate(() => {
-    const schedule = window.setTimeout.bind(window);
-    window.setTimeout = (callback, delay, ...args) => {
+    const view: Window = window;
+    const schedule = view.setTimeout.bind(view);
+    view.setTimeout = (callback, delay, ...args) => {
       if (delay === 500 && typeof callback === "function") {
         Object.assign(window, { pendingPairCopy: () => callback(...args) });
         return 0;

@@ -76,6 +76,8 @@ function editor(shortcut: ReturnType<typeof createStashShortcut>) {
   let disconnect = () => {};
   const postMessage = vi.fn();
   shortcut.connectEditor({
+    name: "editor",
+    disconnect: () => disconnect(),
     postMessage,
     onMessage: {
       addListener: (listener) => {
@@ -87,7 +89,7 @@ function editor(shortcut: ReturnType<typeof createStashShortcut>) {
         disconnect = listener;
       },
     },
-  } as Port);
+  });
   receive({ type: "shortcut-editor-state", editing: true });
   return { postMessage, receive, disconnect: () => disconnect() };
 }

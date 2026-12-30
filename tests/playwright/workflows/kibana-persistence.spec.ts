@@ -289,18 +289,30 @@ test("Kibana captures persist across navigation and supply typed values to all t
       items: [
         {
           name: "KQL case",
-          languageId: "kql",
-          body: "event.id:{{event.id}} and delta:{{delta}} and ok:{{ok}}",
+          bodies: [
+            {
+              languageId: "kql",
+              body: "event.id:{{event.id}} and delta:{{delta}} and ok:{{ok}}",
+            },
+          ],
         },
         {
           name: "Lucene case",
-          languageId: "lucene",
-          body: "event.id:{{event.id}} AND delta:{{delta}} AND ok:{{ok}}",
+          bodies: [
+            {
+              languageId: "lucene",
+              body: "event.id:{{event.id}} AND delta:{{delta}} AND ok:{{ok}}",
+            },
+          ],
         },
         {
           name: "ES|QL case",
-          languageId: "esql",
-          body: "FROM logs-* | WHERE event.id == {{event.id}} AND delta == {{delta}} AND ok == {{ok}}",
+          bodies: [
+            {
+              languageId: "esql",
+              body: "FROM logs-* | WHERE event.id == {{event.id}} AND delta == {{delta}} AND ok == {{ok}}",
+            },
+          ],
         },
       ],
     });

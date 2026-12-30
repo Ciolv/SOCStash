@@ -17,7 +17,7 @@ export function sanitizeStashUrl(raw: string): SanitizedUrl | null {
   const authority = /^[\u0000-\u0020]*https?:[/\\]*([^/\\?#]*)/i.exec(
     projected,
   );
-  if (!authority) return null;
+  if (!authority?.[1]) return null;
   const at = authority[1].lastIndexOf("@");
   if (at < 0)
     return parsed.username || parsed.password
@@ -28,7 +28,7 @@ export function sanitizeStashUrl(raw: string): SanitizedUrl | null {
   const rawIndex = (index: number) => {
     let count = 0;
     for (let offset = 0; offset < raw.length; offset++) {
-      if (/[\t\r\n]/.test(raw[offset])) continue;
+      if (/[\t\r\n]/.test(raw.charAt(offset))) continue;
       if (count++ === index) return offset;
     }
     return raw.length;

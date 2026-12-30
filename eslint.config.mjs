@@ -18,4 +18,17 @@ export default defineConfig([
     ],
     extends: [js.configs.recommended, tseslint.configs.recommended],
   },
+  {
+    files: ["src/SOCStash.Browser.Firefox/scripts/**/*.ts"],
+    languageOptions: {
+      parserOptions: {
+        project: "./src/SOCStash.Browser.Firefox/tsconfig.json",
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": "error",
+    },
+  },
 ]);

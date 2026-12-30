@@ -46,6 +46,7 @@ async function openPopup(
               }
               if (message.type === "toolbar-inspect") return entries;
               document.body.dataset.intent = JSON.stringify(message);
+              return undefined;
             },
           },
           sidebarAction: {

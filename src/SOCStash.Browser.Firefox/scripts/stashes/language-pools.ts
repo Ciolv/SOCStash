@@ -68,7 +68,7 @@ export function cleanPools(saved: Pool[], registered: string[]) {
     let defaultId = pool.defaultId;
     let key = "poolRemoved";
     if (defaultId && removed.includes(defaultId)) {
-      defaultId = members.length === 1 ? members[0] : null;
+      defaultId = members.length === 1 ? (members[0] ?? null) : null;
       key = defaultId ? "poolReplaced" : "poolCleared";
     }
     notices.push({
@@ -97,7 +97,8 @@ export function editPools(
 ) {
   const pools = [...(settings.pools ?? [])];
   const index = pools.findIndex((p) => p.id === original?.id);
-  if (original && (index < 0 || !samePool(pools[index], original)))
+  const current = pools[index];
+  if (original && (!current || !samePool(current, original)))
     throw new BadPool();
   if (next) {
     if (
@@ -137,11 +138,11 @@ export function mergePools(
   const additions: Pool[] = [];
   for (const item of incoming) {
     const index = saved.findIndex((p) => p.id === item.id);
-    if (index < 0) {
+    const existing = saved[index];
+    if (!existing) {
       additions.push(item);
       continue;
     }
-    const existing = saved[index];
     const collision = byName(saved, item);
     if (collision && collision.id !== existing.id) {
       rows.push({

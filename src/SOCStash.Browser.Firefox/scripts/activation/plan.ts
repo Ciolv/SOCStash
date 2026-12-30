@@ -12,6 +12,7 @@ export function parsePattern(value: string) {
     );
   if (!match) return undefined;
   const [, scheme, wildcard = "", host, path] = match;
+  if (!scheme || !host || !path) return undefined;
   const protocol = scheme.toLowerCase();
   if (wildcard && host.startsWith("*")) return undefined;
   try {
@@ -51,7 +52,8 @@ export function patternForUrl(url: string | undefined) {
 }
 
 function siteOf(pattern: string) {
-  const [, scheme, host] = /^(https?):\/\/([^/]+)/.exec(pattern) ?? [];
+  const [, scheme = "", host = ""] =
+    /^(https?):\/\/([^/]+)/.exec(pattern) ?? [];
   return { scheme, host };
 }
 
@@ -87,8 +89,8 @@ export function expand(value: string) {
 function matchesPath(pattern: string, value: string) {
   const segments = pattern.split("*");
   if (segments.length === 1) return pattern === value;
-  const first = segments[0];
-  const last = segments[segments.length - 1];
+  const first = segments[0] ?? "";
+  const last = segments.at(-1) ?? "";
   if (!value.startsWith(first) || !value.endsWith(last)) return false;
   let offset = first.length;
   for (const segment of segments.slice(1, -1)) {
@@ -118,7 +120,7 @@ export function matchesDocument(pattern: string, url: string) {
     )
       return false;
     // URL.search drops an empty query delimiter. Preserve it when comparing literal paths.
-    const query = site.href.split("#", 1)[0].indexOf("?");
+    const query = site.href.split("#", 1)[0]?.indexOf("?") ?? -1;
     return matchesPath(
       path,
       site.pathname +

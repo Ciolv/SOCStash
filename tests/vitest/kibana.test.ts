@@ -512,6 +512,7 @@ it.each([attachments, casePath, "/s/demo/app/security/alerts"])(
     const field = document.querySelector(
       '[data-test-subj="event-field-user.name"]',
     );
+    expect.assert(field);
     expect(detector.selectionInfo(field, "ali").source).toEqual(expected);
     expect(
       detector.selectionInfo(field.closest("table"), "mixed"),

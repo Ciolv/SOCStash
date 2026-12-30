@@ -167,7 +167,7 @@ export function observeFieldActions(
           items[
             (index + (key === "ArrowDown" ? 1 : -1) + items.length) %
               items.length
-          ].focus();
+          ]?.focus();
         }
         return;
       }

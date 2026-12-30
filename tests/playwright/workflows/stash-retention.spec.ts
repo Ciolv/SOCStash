@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import type { StashRequest } from "/js/stashes/store.js";
 import { preferences, expectModal } from "./preferences";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./coverage-fixture";
@@ -58,7 +59,12 @@ async function installBrowserFixture(
             removeListener: (listen: (message: { type: string }) => void) =>
               listeners.delete(listen),
           },
-          async sendMessage(command: { type: string; minutes?: number }) {
+          async sendMessage(
+            command:
+              | StashRequest
+              | { type: "activation-list" }
+              | { type: "stash-retention"; minutes: number },
+          ) {
             if (command.type === "activation-list") return [];
             const handler = await retention;
             return command.type === "stash-retention"
