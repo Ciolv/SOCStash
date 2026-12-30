@@ -121,13 +121,15 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
 - **URL group membership.** Firefox `scripts/activation/plan.ts` expands patterns and matches document URLs.
   Core `Stashes/GroupPrecedence.cs` orders the expanded patterns. Firefox `scripts/stashes/groups.ts` uses that
   order for membership and previews. `Stashes/StashDispatch.cs` exposes the same rule to the sidebar and background.
+  `scripts/stashes/group-follow.ts` combines membership with the language view and persists the sidebar selection.
   See `GroupPrecedenceTests.cs`, `groups.spec.ts`, `group-preview.test.ts` and `stash-transactions.spec.ts`.
 - **Language choices.** Core `Languages/LanguageContext.cs` derives choices per pool and for unassigned stashes.
   Firefox `scripts/stashes/resolution.ts` calls Core from Blazor. `scripts/stashes/language-settings.ts` uses
   the result for edits, automatic clears and preference reviews. See `LanguageTests.cs`, `language-transfer.test.ts`,
   `languages.spec.ts` and `preferences-transfer.spec.ts`.
 - **Languages and templates.** Start in Core `Languages/LanguageContext.cs` for eligibility and
-  `Templates/QueryTemplate.cs` for choosing a language body. `Templates/QuerySyntax.cs` reuses
+  `Templates/QueryTemplate.cs` for choosing a language body. Firefox `scripts/templates/library-store.ts` owns
+  query template storage and change notifications. `Templates/QuerySyntax.cs` reuses
   `TemplateBody` placeholder boundaries for the local check in `Languages/Elastic`.
   Firefox `Templates/TemplatePanel.razor` hosts `SOCStash.Browser.Common/QueryEditor.razor`.
   Firefox `scripts/templates/editor.ts` aligns the highlights to the native textarea and

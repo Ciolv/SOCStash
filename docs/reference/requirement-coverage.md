@@ -39,6 +39,8 @@ and [Firefox ESR verification][activation-evidence]. No requirement below is ful
 | [BIND-02][bind-02] | §1–3, §5–6         | Partial         | Native sidebar and persisted state for included actions  |
 | [USE-01][use-01]   | §1–14              | Partial         | Minimal stash view, with the limitations described below |
 
+The [extension checks](extension-checks.md) verify the BIND-01 manifest and optional host grants at source level.
+
 The [activation tests](../../tests/vitest/activation-plan.test.ts) and [group tests](../../tests/vitest/groups.test.ts)
 verify that CAP-01 §3–5 and GRP-02 §1 enforce explicit ports on whole-host wildcards.
 
