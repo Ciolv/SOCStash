@@ -76,3 +76,43 @@ Stashes SHALL support named, manually ordered HTTP(S) links under WF-04 and WF-0
 - **THEN** the choice SHALL persist across open views and apply to new bookmarks on returning to the workspace
 - **AND** the workspace SHALL retain bookmark actions and omit the global preference
 - **AND** turning the prompt off SHALL leave existing names and later renaming available
+
+### Requirement: Initialize Notes from a group default
+
+The extension SHALL apply the winning GRP-02 group's eligible default on creation and when editing a URL
+moves a stash into that group. It SHALL preserve WF-02 notebook bindings and recheck eligibility
+at insertion even if the stash already contains evidence.
+
+#### Scenario: Create a stash with a matching URL
+
+- **WHEN** a new stash matches several groups
+- **THEN** it starts with the winning group's default in Notes even if the sidebar was closed
+- **AND** if that group lacks a usable default the notebook stays empty
+
+#### Scenario: Start before capture
+
+- **WHEN** a default includes live metadata and `{{notes}}`
+- **THEN** preserve live references and expand the notebook once
+
+#### Scenario: Recheck a changed definition
+
+- **WHEN** a saved template now requires captured evidence
+- **THEN** skip automatic insertion and leave manual WF-02 insertion available
+
+#### Scenario: Newly matching URL with empty Notes
+
+- **WHEN** an analyst sets a stash URL that enters a group with a default and Notes are empty
+- **THEN** insert the prepared template without an overwrite prompt
+
+#### Scenario: Newly matching URL with existing findings
+
+- **WHEN** a URL edit enters a group with a default and Notes contain findings
+- **THEN** offer the same overwrite, append and cancel choices as Insert to notes before changing Notes
+- **AND** overwrite replaces Notes and append keeps existing bindings and adds a blank line before the draft
+- **AND** cancellation preserves the findings and keeps the new URL
+- **AND** a stale decision cannot overwrite later edits or another stash
+
+#### Scenario: Avoid repeated insertion
+
+- **WHEN** a stash is reselected, its URL changes within one group, or the library or settings change
+- **THEN** neither insert a default nor prompt to change existing Notes

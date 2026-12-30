@@ -31,6 +31,11 @@
           "id": { "type": "string", "pattern": "^[a-zA-Z0-9-]+$", "not": { "const": "ungrouped" } },
           "pattern": { "type": "string", "minLength": 1 },
           "alias": { "type": "string" },
+          "defaultTemplate": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(?=.*\\S)[^\\r\\n\\v\\f\\u0085\\u2028\\u2029]+$"
+          },
           "poolId": { "type": "string", "minLength": 1 }
         }
       }

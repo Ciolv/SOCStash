@@ -13,21 +13,13 @@ export {
   restoreTemplateFocus,
 } from "./library.js";
 
-export const outcomeKey = "outcomeLibrary";
-export type Outcome = { name: string; body: string; groups: string[] };
-export type Outcomes = {
-  revision: number;
-  items: Outcome[];
-  prompt: boolean;
-};
-
-export async function savedOutcomes(): Promise<Outcomes> {
-  const saved =
-    typeof browser === "undefined"
-      ? undefined
-      : (await browser.storage?.local?.get(outcomeKey))?.[outcomeKey];
-  return (saved as Outcomes) ?? { revision: 0, items: [], prompt: true };
-}
+import { outcomeKey, savedOutcomes, type Outcome } from "./library-store.js";
+export {
+  outcomeKey,
+  savedOutcomes,
+  type Outcome,
+  type Outcomes,
+} from "./library-store.js";
 
 export function changeOutcomes(
   revision: number,

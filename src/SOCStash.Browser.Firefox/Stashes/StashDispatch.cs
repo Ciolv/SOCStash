@@ -22,6 +22,9 @@ public static partial class StashDispatch
     [JSInvokable, JSExport]
     public static int[] OrderPatterns(string[] patterns) => GroupPrecedence.Order(patterns);
 
+    [JSExport]
+    public static string NormalizeUrl(string url) => StashCommands.NormalizeUrl(url)!;
+
     [JSInvokable]
     public static PoolChoices[] LanguageChoices(LanguagePool[] pools) => LanguageContext.ChoiceTable(pools);
 

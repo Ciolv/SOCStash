@@ -15,6 +15,10 @@
                 </span>
             </div>
             @if (pattern.Pool is not null) { <p>@T("poolAssignment") · @pattern.Pool</p> }
+            @if (pattern.DefaultTemplate is not null)
+            {
+                <p>@T("groupDefaultTemplate") · @pattern.DefaultTemplate</p>
+            }
             @if (pattern.Missing) { <p class="warning">@T("poolSkipped")</p> }
         </article>
     }
@@ -89,7 +93,8 @@
         "vertical-tabs" => "groupVertical",
         _ => "groupHorizontal"
     };
-    public sealed record PatternRow(string Pattern, bool Unchanged, string? Pool, bool Missing);
+    public sealed record PatternRow(string Pattern, bool Unchanged, string? Pool, bool Missing,
+        string? DefaultTemplate = null);
     [Parameter, EditorRequired] public PatternRow[] Patterns { get; set; } = [];
     [Parameter, EditorRequired] public PoolRow[] Rows { get; set; } = [];
     [Parameter, EditorRequired] public PoolNotice[] Notices { get; set; } = [];

@@ -8,13 +8,14 @@ using Microsoft.JSInterop;
 using SOCStash.Browser.Common;
 using SOCStash.Core.Languages;
 using SOCStash.Core.Stashes;
+using SOCStash.Core.Templates;
 
 namespace SOCStash.Browser.Firefox.Stashes;
 
 public partial class StashPanel
 {
     public sealed record Group(string Id, string Pattern, string Label, string? Alias, Guid[] Members,
-        string? PoolId = null);
+        string? PoolId = null, string? DefaultTemplate = null);
     public sealed record GroupView(Group[] Groups, string Mode, string Selected, string Active, string Marker,
         LanguagePool[]? Pools = null, PoolNotice[]? Notices = null, bool Failed = false)
     {
@@ -48,6 +49,9 @@ public partial class StashPanel
         internal string GroupId = "";
         internal string Pattern = "";
         internal string Alias = "";
+        internal string DefaultTemplate = "";
+        internal WorkflowPanel.Library Library { get; private set; } = new(-1, [], true);
+        private OutcomeTemplate[] _defaults = [];
         internal string? Inline;
         internal string? GroupError;
         internal bool WorkspaceGroupAction;
@@ -87,6 +91,20 @@ public partial class StashPanel
             return ChangeGroupAsync("remove", group.Id);
         }
 
+        internal IEnumerable<OutcomeTemplate> DefaultChoices => _defaults.Where(item => item.Eligible(Pattern.Trim()));
+
+        public void LoadOutcomes(WorkflowPanel.Library library)
+        {
+            if (library.Revision <= Library.Revision) return;
+            Library = library;
+            _defaults = [.. TemplateDiscovery.ByName(library.Items.Where(item => item.HasNoRequiredFields()))];
+            CheckDefault();
+            panel.StateHasChanged();
+        }
+
+        internal string? AvailableTemplate(string name, string pattern) =>
+            _defaults.FirstOrDefault(item => item.HasName(name) && item.Eligible(pattern.Trim()))?.Name;
+
         internal void EditGroup(Group? group = null, bool inline = false)
         {
             RemovingGroup = null;
@@ -94,6 +112,7 @@ public partial class StashPanel
             Pattern = group?.Pattern ?? "";
             Alias = group?.Alias ?? "";
             PoolId = group?.PoolId ?? "";
+            DefaultTemplate = group?.DefaultTemplate ?? "";
             Inline = inline ? group?.Id : null;
             GroupError = null;
             if (inline) GroupFocus = "group-inline";
@@ -146,6 +165,7 @@ public partial class StashPanel
                 alias = Alias,
                 patterns = Chosen.ToArray(),
                 poolId = PoolId,
+                defaultTemplate = Inline is null ? DefaultTemplate : null,
                 marker = Marker
             });
             if (failure is not null)

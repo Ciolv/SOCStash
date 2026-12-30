@@ -89,8 +89,10 @@ public sealed class StashCommands(TimeProvider clock)
         return (created, created.Stashes[^1], false);
     }
 
+    public static string? NormalizeUrl(string? url) => KibanaCase.Normalize(url);
+
     private static bool Owns(Stash stash, string? url) =>
-        url is not null && KibanaCase.Normalize(stash.CreationUrl) == url;
+        url is not null && NormalizeUrl(stash.CreationUrl) == url;
 
     private StashState CreateNew(StashState? state, string? url)
     {
@@ -112,7 +114,7 @@ public sealed class StashCommands(TimeProvider clock)
         if (stash.CreationUrl != expectedUrl || stash.CreationUrlSource != expectedSource)
             return new(state, StashUrlStatus.Conflict);
 
-        url = KibanaCase.Normalize(url);
+        url = NormalizeUrl(url);
         var owner = state.Stashes.FirstOrDefault(item => item.Id != id && Owns(item, url));
         if (owner is not null) return new(state, StashUrlStatus.Owned, owner);
 

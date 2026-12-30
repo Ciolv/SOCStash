@@ -981,6 +981,18 @@ export async function updateInsights(insight: unknown, id?: string) {
     throw new Error("Insight change rejected.");
 }
 
+export function insertDefault(
+  insertion: import("./store.js").DefaultInsertion,
+  append: boolean,
+) {
+  return browser.runtime.sendMessage({
+    type: "stash-note",
+    id: insertion.id,
+    insertion,
+    append,
+  });
+}
+
 export function saveNotes(id: string, noteVersion: number, notes: unknown) {
   return browser.runtime.sendMessage({
     type: "stash-note",

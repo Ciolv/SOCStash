@@ -4,20 +4,35 @@
 @using SOCStash.Core.Stashes
 
 <OutcomePanel Active="Active" ActiveName="@ActiveName"
-              Groups="@Groups.Where(g => g.Pattern.Length > 0).ToArray()"
-              GroupPattern="@(Groups.FirstOrDefault(g => g.Id == GroupId)?.Pattern)"
-              SaveNotes="SaveNotesAsync" />
+              Groups="@Settings.Groups.Where(g => g.Pattern.Length > 0).ToArray()"
+              GroupPattern="@(Settings.Groups.FirstOrDefault(g => g.Id == Settings.ActiveGroup)?.Pattern)"
+              SaveNotes="SaveNotesAsync" OutcomesLoaded="Settings.LoadOutcomes" />
 <NotebookPanel Active="Active" ActiveName="@ActiveName" Label="Label" Module="Module" SaveNotes="SaveNotesAsync" />
 <BookmarkPanel Active="Active" SaveBookmarks="SaveBookmarksAsync" />
 
+@if (Settings.Insertion is { } insertion && Settings.Target is { } target)
+{
+    <NoteInsertion Target="@target" Label="Label" Cancel="() => Settings.Insertion = null"
+                   Confirm="append => InsertDefaultAsync(insertion, append)"
+                   ReturnFocus="@(insertion.Id == Active.Id ? $"actions-{insertion.Id}" : "stash-switcher")" />
+}
+
 @code {
+    [CascadingParameter] private ToastCenter? Toasts { get; set; }
     [Parameter, EditorRequired] public Stash Active { get; set; } = null!;
     [Parameter, EditorRequired] public string ActiveName { get; set; } = "";
     [Parameter, EditorRequired] public Func<string, string> Label { get; set; } = null!;
     [Parameter, EditorRequired] public IJSObjectReference Module { get; set; } = null!;
-    [Parameter, EditorRequired] public StashPanel.Group[] Groups { get; set; } = [];
-    [Parameter, EditorRequired] public string GroupId { get; set; } = "";
+    [Parameter, EditorRequired] public StashPanel.GroupSession Settings { get; set; } = null!;
     [Parameter, EditorRequired] public EventCallback Refreshed { get; set; }
+
+    private async Task InsertDefaultAsync(SOCStash.Core.Workspace.DefaultInsertion insertion, bool append)
+    {
+        if (Settings.Insertion != insertion) return;
+        Settings.Insertion = null;
+        if (await SaveInvestigationAsync("insertDefault", insertion, append)) Toasts?.Show(Label("outcomeInserted"));
+        else Toasts?.Show(Label("tplChanged"), failed: true);
+    }
 
     private Task<bool> SaveNotesAsync(Stash expected, Notebook note) =>
         SaveInvestigationAsync("saveNotes", expected.Id.ToString(), expected.NoteVersion, note);

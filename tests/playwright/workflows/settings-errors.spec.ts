@@ -82,6 +82,7 @@ test("settings review distinguishes unsupported versions and invalid fields", as
         pattern: "one.test",
         alias: "Operations",
         poolId: "elastic",
+        defaultTemplate: "Incident review",
       },
     ],
     pools: [
@@ -101,6 +102,9 @@ test("settings review distinguishes unsupported versions and invalid fields", as
     "Groups using Elastic will be imported without these unavailable languages: retired.",
   );
   await expect(preview).toContainText("Operations (one.test)");
+  await expect(preview).toContainText(
+    "Default analysis template · Incident review",
+  );
   await expect(preview.getByText("Add pool")).toBeVisible();
   expect(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
@@ -123,4 +127,17 @@ test("settings review distinguishes unsupported versions and invalid fields", as
       { id: "elastic", name: "Elastic", members: ["kql"], defaultId: "kql" },
     ],
   });
+  await groups.getByRole("button", { name: "Edit group" }).click();
+  const choice = groups.locator("#group-template");
+  await expect(choice.locator("option:checked")).toHaveText(
+    "Incident review (unavailable)",
+  );
+  await expect(choice).toHaveAccessibleDescription(
+    /Incident review \(unavailable\)/,
+  );
+  await choice.selectOption("");
+  await groups.getByRole("button", { name: "Save group" }).click();
+  await expect(groups.locator(".group-definition")).not.toContainText(
+    "Incident review",
+  );
 });

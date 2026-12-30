@@ -7,13 +7,14 @@ import {
   type RecoveryStorage,
 } from "./editor-recovery.js";
 import type { Port } from "../activation/firefox.js";
-import type { StashRequest, UrlEdit } from "./store.js";
+import type { DefaultInsertion, StashRequest, UrlEdit } from "./store.js";
 import { sanitizeStashUrl, type SanitizedUrl } from "./url.js";
 
 export const urlEditorPort = "stash-url-editor";
 
 export type UrlEditOutcome = {
   status?: string;
+  insertion?: DefaultInsertion | null;
   stashNumber?: number;
   stashName?: string | null;
   removedCredentials?: boolean;
@@ -50,7 +51,7 @@ export function createUrlSessions(
       const checked = sanitizeStashUrl(draft.url);
       if (!checked || checked.removedCredentials) return { status: "Invalid" };
       try {
-        const { status, stashName, stashNumber } = await commit({
+        const { status, stashName, stashNumber, insertion } = await commit({
           type: "stash-url-edit",
           id: target.id,
           urlEdit: { ...target.expected, url: checked.url },
@@ -59,6 +60,7 @@ export function createUrlSessions(
           status,
           stashName,
           stashNumber,
+          insertion,
           removedCredentials: draft.removedCredentials,
         };
       } catch {
@@ -97,7 +99,11 @@ export function createUrlSessions(
       const inFlight = pending;
       close(windowId, async () => {
         const result = await (inFlight ?? save());
-        if (result.status !== "Saved" || result.removedCredentials)
+        if (
+          result.status !== "Saved" ||
+          result.removedCredentials ||
+          result.insertion
+        )
           return result;
         return undefined;
       });

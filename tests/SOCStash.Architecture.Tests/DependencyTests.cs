@@ -91,6 +91,9 @@ public class DependencyTests
     [InlineData(typeof(BookmarkPanel), typeof(EditorActions))]
     [InlineData(typeof(Browser.Firefox.Templates.TemplatePanel), typeof(ManualCopy))]
     [InlineData(typeof(OutcomePanel), typeof(ManualCopy))]
+    [InlineData(typeof(OutcomePanel), typeof(NoteInsertion))]
+    [InlineData(typeof(InvestigationPanel), typeof(NoteInsertion))]
+    [InlineData(typeof(NoteInsertion), typeof(DeleteConfirmation))]
     [InlineData(typeof(NotebookPanel), typeof(ManualCopy))]
     public void InvestigationPanelsComposeSharedControls(System.Type caller, System.Type control) =>
         Types().That().Are(caller).Should().DependOnAny(control)

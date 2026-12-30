@@ -298,17 +298,18 @@ public partial class OutcomePanel
 
     private async Task Apply(Pending pending, bool? append)
     {
-        var (draft, problem) = pending.Plan.Bind();
+        var (draft, problem) = pending.Plan.Bind(append is true);
         if (draft is null) { Error = T("outcomeIssue", problem!); return; }
         if (!pending.Inserting)
         {
             await Copy(pending.Template, draft);
             return;
         }
-        if (Active.Notes is { Source.Length: > 0 } notes)
+        if (append is null && Active.Notes is { Source.Length: > 0 })
         {
-            if (append is null) { _insert = pending; _focusInsertion = true; return; }
-            if (append is true) draft = notes.Append(Notebook.Literal("\n\n")).Append(draft);
+            _insert = pending;
+            _focusInsertion = true;
+            return;
         }
         if (await SaveNotes(Active, draft)) Toasts?.Show(T("outcomeInserted"));
         else Error = T("tplChanged");

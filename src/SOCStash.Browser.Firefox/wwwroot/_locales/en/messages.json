@@ -584,6 +584,18 @@
   "groupAlias": {
     "message": "Alias (optional)"
   },
+  "groupDefaultTemplate": {
+    "message": "Default analysis template"
+  },
+  "groupNoTemplate": {
+    "message": "None"
+  },
+  "groupTemplateUnavailable": {
+    "message": "(unavailable)"
+  },
+  "groupTemplateHint": {
+    "message": "Only templates available to this group that need no captured fields are listed."
+  },
   "groupAdd": {
     "message": "Add group"
   },

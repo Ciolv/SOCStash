@@ -105,14 +105,8 @@
     }
     else if (_insert is { } pending)
     {
-        <DeleteConfirmation id="insert-dialog" Symbol="pencil"
-                            Prompt="@T("outcomeChoose")" Target="@pending.Template.Name"
-                            ActionLabel="@T("outcomeOverwrite")" CancelLabel="@T("tplCancel")" Busy="Busy"
-                            Cancel="CancelInsertion" Error="@Error" Confirm="() => Confirm(pending, false)">
-            <button type="button" disabled="@Busy" @onclick="() => Confirm(pending, true)">
-                @T("outcomeAppend")
-            </button>
-        </DeleteConfirmation>
+        <NoteInsertion Target="@pending.Template.Name" Label="key => T(key)" Busy="Busy" Error="@Error"
+                       Cancel="CancelInsertion" Confirm="append => Confirm(pending, append)" />
     }
     else
     {

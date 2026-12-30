@@ -83,7 +83,8 @@
 }
 .resume-settings .site-pattern svg { color: var(--brand); }
 :is(.resume-settings, .stash-retention) label[for] { font-weight: 600; }
-#site-query-hint, #pool-empty { color: var(--quiet); font-size: 0.8125rem; }
+#site-query-hint, #pool-empty, #group-template-hint { color: var(--quiet); font-size: 0.8125rem; }
+#group-template-hint bdi { display: block; overflow-wrap: anywhere; }
 .shortcut-offer {
   padding: 0.75rem;
   border: 1px solid var(--line);

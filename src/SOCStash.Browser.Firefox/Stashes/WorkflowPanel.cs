@@ -14,6 +14,7 @@ namespace SOCStash.Browser.Firefox.Stashes;
 public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
 {
     [Parameter, EditorRequired] public Stash Active { get; set; } = null!;
+    [Parameter] public EventCallback<Library> OutcomesLoaded { get; set; }
     [Inject] private IJSRuntime Js { get; set; } = null!;
     [CascadingParameter] protected ToastCenter? Toasts { get; set; }
 
@@ -39,6 +40,7 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
             _listener = await Module.InvokeAsync<int>("observeOutcomes", _reference);
             Saved = await Module.InvokeAsync<Library>("savedOutcomes");
             Busy = false;
+            await OutcomesLoaded.InvokeAsync(Saved);
         }
         catch (JSException) { Error = T("tplReadError"); }
     }
@@ -55,6 +57,7 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
             {
                 Saved = latest;
                 LibraryChanged();
+                await OutcomesLoaded.InvokeAsync(Saved);
             }
             StateHasChanged();
         }
@@ -73,6 +76,7 @@ public abstract class WorkflowPanel : ComponentBase, IAsyncDisposable
             return false;
         }
         Saved = next;
+        await OutcomesLoaded.InvokeAsync(Saved);
         return true;
     }
 

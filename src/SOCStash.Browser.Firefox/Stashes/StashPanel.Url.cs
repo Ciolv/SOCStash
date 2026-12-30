@@ -5,6 +5,7 @@
 using System.Text.Json;
 using Microsoft.JSInterop;
 using SOCStash.Core.Stashes;
+using SOCStash.Core.Workspace;
 
 namespace SOCStash.Browser.Firefox.Stashes;
 
@@ -88,8 +89,37 @@ public partial class StashPanel
     private void RecoverUrl(UrlOutcome? recovery)
     {
         if (recovery is null) return;
+        Settings.OfferDefault(recovery);
         if (recovery.Status != "Saved") Toasts.Show(Label("stashUrlReverted") + " " + UrlError(recovery), failed: true);
         else if (recovery.RemovedCredentials) UrlNotice(Label("stashUrlCredentials"));
+    }
+
+    public sealed partial class GroupSession
+    {
+        internal DefaultInsertion? Insertion { get; set; }
+        internal string? Target => Insertion is { } pending && panel.FindStash(pending.Id) is { } owner
+            ? $"{panel.DisplayLabel(owner)} · {pending.Name}" : null;
+
+        internal void OfferDefault(UrlOutcome result)
+        {
+            if (result.Insertion is not { } insertion) return;
+            panel._menuOwner = null;
+            Insertion = insertion;
+            CheckDefault();
+        }
+
+        internal void CheckDefault()
+        {
+            if (Insertion is not { } pending) return;
+            if (panel._state?.ActiveId == pending.ActiveId && panel.FindStash(pending.Id) is { } target &&
+                target.CreationUrl == pending.Url && target.NoteVersion == pending.NoteVersion &&
+                target.EvidenceRevision == pending.EvidenceRevision && Library.Revision <= pending.Revision &&
+                Groups.Any(group => group.Pattern == pending.Pattern && group.Members.Contains(pending.Id) &&
+                    (Library.Revision < pending.Revision ||
+                        AvailableTemplate(group.DefaultTemplate ?? "", group.Pattern) == pending.Name))) return;
+            Insertion = null;
+            panel.Toasts.Show(panel.Label("tplChanged"), failed: true);
+        }
     }
 
     private async Task BeginUrlEditAsync(Guid id)
@@ -161,6 +191,7 @@ public partial class StashPanel
             {
                 CloseUrlEditor(draft, restoreFocus);
                 await RefreshStashes();
+                Settings.OfferDefault(result);
                 if (result.Status == "Missing") _error = UrlError(result);
                 if (result.RemovedCredentials) UrlNotice(Label("stashUrlCredentials"));
             }
@@ -224,6 +255,7 @@ public partial class StashPanel
             if (result.Status != "Saved") _error = UrlError(result);
             await RefreshStashes();
             if (result.RemovedCredentials) UrlNotice(Label("stashUrlCredentials"));
+            Settings.OfferDefault(result);
             if (action == "clearStashUrl" && result.Status == "Saved") _focusTarget = UrlControlId(id);
         }
         catch (JSException)
@@ -273,5 +305,8 @@ public partial class StashPanel
     private sealed record UrlExpected(string? ExpectedUrl, string? ExpectedSource, string? Url = null);
 
     public sealed record UrlOutcome(
-        string? Status, int? StashNumber = null, string? StashName = null, bool RemovedCredentials = false);
+        string? Status, int? StashNumber = null, string? StashName = null, bool RemovedCredentials = false)
+    {
+        public DefaultInsertion? Insertion { get; init; }
+    }
 }

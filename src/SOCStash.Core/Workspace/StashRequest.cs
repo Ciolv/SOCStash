@@ -31,7 +31,10 @@ public sealed record StashRequest(
     Notebook? Notes = null,
     long? NoteVersion = null,
     string? TabTitle = null,
-    SectionEdit? Section = null);
+    SectionEdit? Section = null,
+    GroupDefault? GroupDefault = null,
+    DefaultInsertion? Insertion = null,
+    bool Append = false);
 
 public sealed record ResumeOffer(Guid Id, int Number, string? Name, int Count, DateTimeOffset Activity, string Key);
 
@@ -47,4 +50,5 @@ public sealed record StashReply(
     DateTimeOffset? NextExpiry = null,
     string? CreationUrl = null,
     ResumeOffer? Offer = null,
-    CapturePlan? Plan = null);
+    CapturePlan? Plan = null,
+    DefaultInsertion? Insertion = null);

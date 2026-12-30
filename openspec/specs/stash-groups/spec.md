@@ -87,7 +87,8 @@ identify the failing location when available.
 #### Scenario: Transfer only group data
 
 - **WHEN** an analyst exports groups
-- **THEN** include group IDs, patterns, aliases, optional pool references and only referenced pools
+- **THEN** include group IDs, patterns, aliases, optional pool and default template references
+- **AND** include only referenced pools and no analysis template bodies
 - **AND** import only this data even from older settings exports, preserving unrelated preferences
 
 #### Scenario: Invalid settings
@@ -100,6 +101,12 @@ identify the failing location when available.
 
 - **WHEN** the settings version exceeds the supported version
 - **THEN** the sidebar explains that a newer version created the file and no settings are applied
+
+#### Scenario: Transfer a group with a default
+
+- **WHEN** a new group is imported with a default analysis template name
+- **THEN** the saved reference is resolved against the eligible local library
+- **AND** a group with no reference has no default
 
 ### Requirement: Identify each stash in the switcher
 
@@ -130,3 +137,28 @@ import impact lists and group diagnostics under GRP-03 §2–5.
 
 - **WHEN** the affected groups share a label
 - **THEN** each pattern is included once beside its alias
+
+### Requirement: Optional default analysis template
+
+Group settings SHALL allow zero or one default analysis template per configured URL group.
+Eligible choices SHALL follow WF-02 scope for the group pattern and work without captured fields.
+Unassigned SHALL have no default.
+
+#### Scenario: Choose a template before capturing findings
+
+- **WHEN** an analyst opens the default selector
+- **THEN** allow Markdown, live metadata, dates and `{{notes}}`
+- **AND** exclude templates requiring captured fields, including quoted keys and indexed occurrences
+
+#### Scenario: Configure a group
+
+- **WHEN** an analyst creates or edits a group
+- **THEN** the form offers no default, eligible global templates and templates scoped to that pattern
+- **AND** a new group starts without a default
+- **AND** selecting or clearing a default takes effect only after a successful group save
+
+#### Scenario: Unavailable default
+
+- **WHEN** the saved name no longer identifies an eligible template
+- **THEN** the group editor indicates that the reference is unavailable and allows clearing or replacing it
+- **AND** the group behaves as if no default were configured

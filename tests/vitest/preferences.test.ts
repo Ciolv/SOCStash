@@ -165,8 +165,17 @@ it("keeps bookmark naming preferences and group restrictions in complete exports
     valid({ ...doc, templates: [{ ...template, notes: "private" }] }),
   ).toBe(false);
   const parsed = parsePreferences(
-    JSON.stringify({ ...file, outcomes: doc, bookmarkPrompt: false }),
+    JSON.stringify({
+      ...file,
+      settings: {
+        ...settings,
+        groups: [{ id: "lab", pattern: "lab.test", defaultTemplate: "Report" }],
+      },
+      outcomes: doc,
+      bookmarkPrompt: false,
+    }),
   );
+  expect(parsed.settings.groups[0].defaultTemplate).toBe("Report");
   expect(parsed.prompt).toBe(false);
   expect(JSON.parse(parsed.outcomes!)).toEqual(doc);
 });
