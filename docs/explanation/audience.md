@@ -6,15 +6,21 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 ## Audience
 
-**SOC analysts** use SOCStash in Firefox to collect evidence while investigating alerts.
-When an urgent alert interrupts their work, they can switch stashes and return to the saved fields,
-notes and links later. [Check the active stash](stashes.md) before capturing, especially when working
-across several windows.
+The primary target group are **SOC analysts**, who handle high volumes of alerts across SIEM platforms.
+Their defining pain: constant, urgent interruptions force them to switch between alerts mid-analysis,
+and every switch risks losing gathered context, leading to repeated information-gathering, slower resolution,
+and inconsistent analysis notes. They work primarily in the browser, value speed and reliability.
+Since the data they handle is customer-critical, they (and their employers) require strict data confinement. A
+nything they adopt must keep alert contents locally.
 
-**SOC engineers** can help analysts prepare query templates and identify fields worth highlighting.
-An analyst can review [local usage counts](../how-to-guides/configure-capture-assistance.md#review-or-clear-counts)
-to spot repetitive searches. Engineers have no automatic access to an analyst's history.
+Secondary audiences for later stages are **SOC engineers** that improve the SOC environment through dashboard creation,
+and automated enrichment. Aggregated usage insights (query patterns without values) give them evidence for which
+investigations occur repeatedly, informing dashboard and playbook improvements.
 
-**SOC leads** evaluating the extension should review [data handling and permissions](../../PRIVACY.md)
-against their organization's rules for browser storage, clipboard use and file transfers.
-Even a statistics file without captured values can reveal alert names and internal terminology.
+The tertiary audience are **SOC managers and leads**. They neither capture values nor build dashboards. For them,
+SOCStash's value is twofold: analyst efficiency (less time lost to interrupted,
+repeated information-gathering across alerts, and more consistent analysis notes, improving quality)
+and future cost avoidance, as the companion app surfaces which queries are generated over and over again,
+that SOC engineers can implement as pre-built enrichment, cutting token spend and manual steps.
+Adoption also hinges on trust: because SOCStash keeps alert contents on-device, the tertiary audience's data-confinement
+requirements are met by design, not by policy.
