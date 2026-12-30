@@ -37,11 +37,14 @@ public sealed partial class StashPanelTests
         IEnumerable<string?> Choices() => panel.FindAll("#group-template option").Select(o => o.GetAttribute("value"));
 
         Assert.Empty(Choices());
+        Assert.Empty(panel.FindAll(".group-suggest"));
         panel.Find("#new-group").Click();
+        Assert.Single(panel.FindAll(".group-suggest"));
         Assert.Equal(["", "All"], Choices());
         panel.Find(".group-settings form button[type=button]").Click();
         Assert.Empty(Choices());
         panel.Find(".group-settings .group-definition button").Click();
+        Assert.Empty(panel.FindAll(".group-suggest"));
         Assert.Equal(["", "All", "Report"], Choices());
         panel.Find("#group-template").Change("");
         panel.Find("#group-pattern").Input("other.test");

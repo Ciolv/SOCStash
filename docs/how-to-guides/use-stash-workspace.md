@@ -116,8 +116,12 @@ return to the list without saving.
 
 ![Stash groups with Add group above the saved Operations group](../images/user/stash-groups.png)
 
-To create several groups at once, choose **Suggest groups from saved URLs**, check the hosts
-and select **Create selected groups**.
+To create several groups at once, choose **Add group** and leave the manual fields blank.
+Choose **Suggest groups from saved URLs** below the form. Check the hosts, review their stash counts
+and select **Create selected groups**. **Cancel** clears the preview without creating groups.
+
+![Saved hosts with stash counts and a button to create selected groups](../images/user/group-suggestions.png)
+
 Each stash appears in the most specific matching group. Removing a group keeps its stashes.
 To prefill Notes for new investigations, choose a
 [default analysis template](write-an-outcome.md#start-notes-with-a-group-template) when adding or editing a group.

@@ -169,6 +169,31 @@
                 <EditorActions SaveLabel="@Label("groupSave")" CancelLabel="@Label("stashCancel")"
                                Cancel="Settings.CloseGroupEditor" />
             </form>
+            @if (Settings.GroupId.Length == 0)
+            {
+                <button type="button" class="group-suggest" @onclick="() => Settings.PreviewAsync()">
+                    <Icon Name="sparkles" /> @Label("groupPreview")
+                </button>
+                @if (Settings.Preview is not null)
+                {
+                    @if (Settings.Preview.Length == 0)
+                    {
+                        <p>@Label("groupNoHosts")</p>
+                    }
+                    @foreach (var item in Settings.Preview)
+                    {
+                        <label>
+                            <input type="checkbox" checked="@Settings.Chosen.Contains(item.Pattern)"
+                                   @onchange="() => Settings.PreviewAsync(item.Pattern)" />
+                            <span aria-live="polite">@item.Pattern (@item.Count)</span>
+                        </label>
+                    }
+                    <button type="button" class="primary" disabled="@(Settings.Chosen.Count == 0)"
+                            @onclick='() => Settings.ChangeGroupAsync("create", "")'>
+                        <Icon Name="plus" /> @Label("groupConfirm")
+                    </button>
+                }
+            }
         }
         else
         {
@@ -211,28 +236,6 @@
                                             Confirm="() => Settings.RemoveGroupAsync(entry)" />
                     }
                 </div>
-            }
-            <button type="button" class="group-suggest" @onclick="() => Settings.PreviewAsync()">
-                <Icon Name="sparkles" /> @Label("groupPreview")
-            </button>
-            @if (Settings.Preview is not null)
-            {
-                @if (Settings.Preview.Length == 0)
-                {
-                    <p>@Label("groupNoHosts")</p>
-                }
-                @foreach (var item in Settings.Preview)
-                {
-                    <label>
-                        <input type="checkbox" checked="@Settings.Chosen.Contains(item.Pattern)"
-                               @onchange="() => Settings.PreviewAsync(item.Pattern)" />
-                        <span aria-live="polite">@item.Pattern (@item.Count)</span>
-                    </label>
-                }
-                <button type="button" class="primary" disabled="@(Settings.SavingGroup || Settings.Chosen.Count == 0)"
-                        @onclick='() => Settings.ChangeGroupAsync("create", "")'>
-                    <Icon Name="plus" /> @Label("groupConfirm")
-                </button>
             }
             <JsonTransferActions InputId="group-file" ImportLabel="@Label("groupImport")"
                                  ExportLabel="@Label("groupExport")"

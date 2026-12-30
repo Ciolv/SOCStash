@@ -128,6 +128,8 @@ public partial class StashPanel
         private void SetDraft(Group? group)
         {
             RemovingGroup = null;
+            Preview = null;
+            Chosen.Clear();
             GroupId = group?.Id ?? "";
             Pattern = group?.Pattern ?? "";
             Alias = group?.Alias ?? "";
@@ -191,12 +193,7 @@ public partial class StashPanel
                 GroupError = panel.Format(failure.Key, failure.Conflict);
                 return;
             }
-            if (action is "save" or "remove" or "create")
-            {
-                CloseGroupEditor();
-                Preview = null;
-                Chosen.Clear();
-            }
+            if (action is "save" or "remove" or "create") CloseGroupEditor();
             await panel.RefreshStashes();
         }, workspace: action == "select" || Inline is not null);
 
@@ -245,7 +242,6 @@ public partial class StashPanel
             }
             if (Review?.Notices is { Length: > 0 } notices) PoolNotices = notices;
             Review = null;
-            Preview = null;
             CloseGroupEditor();
             await panel.RefreshStashes();
             GroupSuccess = new(panel.Label("groupImported"));
