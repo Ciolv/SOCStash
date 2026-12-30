@@ -11,7 +11,8 @@
             }</pre>
         <textarea id="@Id" rows="6" spellcheck="false" aria-describedby="@DescriptionId"
                   aria-autocomplete="list" aria-controls="@(Id + "-matches")"
-                  @bind:get="Value" @bind:set="ValueChanged.InvokeAsync" @bind:event="oninput"></textarea>
+                  @bind="_source" @bind:event="oninput"
+                  @bind:after="() => ValueChanged.InvokeAsync(_source)"></textarea>
     </div>
     <div hidden popover="manual" id="@(Id + "-matches")" role="listbox"
          aria-label="@ChoicesLabel" class="completion-list query-matches"></div>
@@ -26,4 +27,9 @@
     [Parameter, EditorRequired] public string Value { get; set; } = "";
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
     [Parameter, EditorRequired] public QueryToken[] Tokens { get; set; } = [];
+
+    // Keep the input render in sync until the parent supplies the new tokens.
+    // Writing the previous value back would clear Firefox's native undo history.
+    private string _source = "";
+    protected override void OnParametersSet() => _source = Value;
 }

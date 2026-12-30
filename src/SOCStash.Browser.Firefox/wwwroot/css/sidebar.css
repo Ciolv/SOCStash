@@ -17,7 +17,6 @@
   --on-destructive: white;
   --backdrop: rgb(0 0 0 / 40%);
   --menu-shadow: rgb(0 0 0 / 15%);
-  --completion-shadow: rgb(0 0 0 / 18%);
   --resume-shadow: rgb(0 0 0 / 8%);
   --query-field: light-dark(#135791, #94ccff);
   --query-keyword: light-dark(#7d349d, #e2adff);

@@ -81,7 +81,14 @@ test("complete query fields from related stashes with explicit undoable choices"
   await expect(list).toBeHidden();
   await expect(source).toHaveValue("source.ip");
   await source.pressSequentially(" : {{sou");
-  await list.getByRole("option").click();
+  await list.getByRole("option").hover();
+  await expect(source).toBeFocused();
+  await expect(source).toHaveValue("source.ip : {{sou");
+  await page.keyboard.press("Enter");
+  await expect(source).toHaveValue("source.ip : {{source.ip}}");
+  await source.press("Control+z");
+  await expect(source).toHaveValue("source.ip : {{sou");
+  await source.press("Control+y");
   await expect(source).toHaveValue("source.ip : {{source.ip}}");
   await language.selectOption("esql");
   await source.pressSequentially("FROM logs-* | WHERE sou");

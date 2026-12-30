@@ -106,7 +106,7 @@ public sealed class NotebookPanelTests : BunitContext
         const string input = "{{sub";
         await panel.InvokeAsync(() => panel.Instance.Input(input, input.Length, false));
         var option = Assert.Single(panel.Instance.SuggestNotes(input, input.Length), c => c.SectionId == section.Id);
-        Assert.Contains("VPN", option.Label, StringComparison.Ordinal);
+        Assert.Equal("VPN", option.Description);
         await panel.InvokeAsync(() => panel.Instance.CompleteNote(input, input.Length, null,
             option.Macro, option.SectionId));
         Assert.Equal("{{substash.name}}", saved!.Source);
@@ -143,9 +143,8 @@ public sealed class NotebookPanelTests : BunitContext
         var panel = await OpenAsync(stash, (_, _) => Task.FromResult(true));
         await panel.InvokeAsync(() => panel.Instance.Input("{{STASH.N", 9, false));
         var choices = panel.Instance.SuggestNotes("{{STASH.N", 9);
-        Assert.Equal(["1. stash.name = web", "{{stash.name}} · analysisName",
-            "{{substash.names}} · analysisSections"],
-            choices.Select(c => c.Label));
+        Assert.Equal(["1. stash.name = web", "{{stash.name}}", "{{substash.names}}"], choices.Select(c => c.Label));
+        Assert.Equal([null, "analysisName", "analysisSections"], choices.Select(c => c.Description));
         await panel.InvokeAsync(() => panel.Instance.CompleteNote("{{STASH.N", 9, null, "date"));
         Assert.Equal("{{STASH.N", panel.Find("textarea").GetAttribute("value"));
         await panel.InvokeAsync(() => panel.Instance.CompleteNote("{{STASH.N", 9, 7));

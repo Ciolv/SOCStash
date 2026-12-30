@@ -25,7 +25,7 @@ Type `sou` in **Query source** to find fields such as `source.ip` from stashes i
 For an ungrouped stash, suggestions come only from that stash. You can also type a field name in full.
 
 Matches appear beside the caret, above the line if space below is limited.
-Click a field, or press **Up** or **Down** to highlight one and **Enter** to insert it.
+Hover over a field or use **Up** and **Down** to highlight it. Press **Enter** to insert it, or click the field.
 Press **Escape** to keep typing without inserting a suggestion. Use **Ctrl+Z** to undo an insertion.
 
 ![The query editor suggests source.ip beside the typed prefix sou](../images/user/query-completion.png)

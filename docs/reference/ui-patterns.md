@@ -147,6 +147,15 @@ See [template workflows][templates-test] and [bookmark workflows][outcome-test].
 
 ![Search field above a frequently used query template](../images/user/templates.png)
 
+## Suggest values at the caret
+
+Notes and Query source share [attachCompletion](../../src/SOCStash.Browser.Firefox/scripts/completion.ts).
+Use the action menu surface for the list and keep focus in the editor. Mouse movement and arrow keys
+update the same highlighted option. Enter accepts it. With no highlight, Enter keeps its editing behaviour.
+Show placeholder descriptions in supporting text and keep long keys readable when the sidebar narrows.
+See the [Notes](../../tests/playwright/workflows/notebook.spec.ts) and
+[query completion](../../tests/playwright/workflows/query-completion.spec.ts) workflows.
+
 ## Resolve a placeholder
 
 Use [TemplateChoices][picker] for ambiguous values in [queries][query] and [analysis templates][analysis].
