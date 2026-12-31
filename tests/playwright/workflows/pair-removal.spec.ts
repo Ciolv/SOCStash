@@ -515,7 +515,12 @@ test("keyboard delete, reordered undo and recapture replacement persist across n
   await confirm.getByRole("button", { name: "Clear all pairs" }).press("Enter");
   await expect(primary.locator(".stash-empty")).toBeVisible();
   await expect(observing.locator(".stash-empty")).toBeVisible();
-  await expect(primary.locator(".undo-toast")).toHaveCount(0);
+  // Recapturing "two" can leave a Move to… action in the same toast stack.
+  await expect(
+    primary
+      .locator(".undo-toast")
+      .getByRole("button", { name: "Undo", exact: true }),
+  ).toHaveCount(0);
   const { state: cleared } = await fixture.send({ type: "stash-read" });
   expect(cleared.stashes[0]).toMatchObject({
     id: state.activeId,
