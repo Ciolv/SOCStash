@@ -7,10 +7,10 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { git } from "./quality-git.mjs";
+import { git } from "../../scripts/quality-git.mjs";
 
 const check = (env) =>
-  spawnSync(process.execPath, [join(import.meta.dirname, "quality-base.mjs")], {
+  spawnSync(process.execPath, ["scripts/quality-base.mjs"], {
     env: { ...process.env, SOCSTASH_BASE: "HEAD", ...env },
     encoding: "utf8",
   });
@@ -29,7 +29,7 @@ test("reject a tracked suite missing from the working tree without PATH", (t) =>
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const result = spawnSync(
     process.execPath,
-    [join(import.meta.dirname, "check-quality.mjs"), "css"],
+    [join(import.meta.dirname, "../../scripts/check-quality.mjs"), "css"],
     {
       cwd,
       env: {
@@ -60,3 +60,47 @@ test("do not fall back to PATH for an invalid explicit Git location", () => {
     assert.match(result.stderr, /SOCSTASH_GIT/);
   }
 });
+
+const npm = [process.execPath, "npm-cli.js"];
+const docs = ["dotnet", "run", "--file", "scripts/CheckDocumentation.cs"];
+const commands = {
+  setup: [
+    [...npm, "ci", "--ignore-scripts", "--prefix", "tools/duplication"],
+    [...npm, "ci", "--ignore-scripts", "--prefix", "tools/css"],
+  ],
+  css: [[...npm, "--prefix", "tools/css", "run", "check"]],
+  unit: [[...npm, "run", "test:unit"]],
+  contracts: [
+    [...npm, "run", "test:unit", "--", "tests/vitest/contracts"],
+    ["dotnet", "test", "--project", "tests/SOCStash.Sidebar.Tests"],
+  ],
+  docs: [[...docs, "--", "--self-test"], docs],
+};
+
+for (const [suite, expected] of Object.entries(commands)) {
+  test(`quality runner selects the expected commands for ${suite}`, () => {
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        "./tests/quality/record-commands.mjs",
+        "scripts/check-quality.mjs",
+        suite,
+      ],
+      {
+        env: {
+          ...process.env,
+          SOCSTASH_BASE: "HEAD",
+          npm_execpath: "npm-cli.js",
+        },
+        encoding: "utf8",
+      },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const calls = result.stdout
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(calls, expected);
+  });
+}

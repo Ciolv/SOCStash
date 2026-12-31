@@ -55,6 +55,8 @@ npm run test:browser -- pair-editing.spec.ts pair-removal.spec.ts notebook.spec.
 
 The [Build and test workflow](../../.github/workflows/build.yml) starts three independent jobs on pushes to
 `main` and pull requests. After `npm ci --ignore-scripts`, choose the checks that match the failing job.
+CI invokes the same local CLI as `npm run playwright` directly with `node node_modules/@playwright/test/cli.js`.
+On Ubuntu it adds `--with-deps` to install Firefox system libraries.
 
 - **Repository quality checks** runs `npm run check:setup` and then `npm run check:all` with the local OpenSpec CLI.
   Use the [quality checks reference](../reference/quality-checks.md) to rerun the failing suite in isolation.
@@ -93,9 +95,10 @@ After installing the dependencies and Playwright Firefox as above, run
 npm run test:coverage:all
 ```
 
-This command runs Vitest and the rendered Firefox capture and IndexedDB workflows. It writes
-combined TypeScript coverage to `coverage/lcov.info`, which the analysis step imports into SonarQube alongside
-the .NET coverage reports. The instrumented scripts live under `.playwright/coverage-scripts/`
+This command runs Vitest, the rendered Firefox capture and IndexedDB workflows, and the Node quality script tests.
+It combines the extension's TypeScript coverage and the quality scripts' JavaScript coverage in
+`coverage/lcov.info`. SonarQube imports this file alongside the .NET coverage reports.
+The instrumented scripts live under `.playwright/coverage-scripts/`
 and are never packaged. Use `npm run test:coverage` for Vitest-only coverage.
 
 ## Build a Firefox package

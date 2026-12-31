@@ -20,11 +20,14 @@ The Firefox package and analyst workflows remain unchanged.
 
 - Pin OpenSpec in the development dependencies so the root lockfile also records transitive packages.
   Install locked dependencies with lifecycle scripts disabled, including both isolated tool directories.
-- Use the installed Playwright CLI for the explicit Firefox download. A missing CLI should fail the step
+- Invoke the installed Playwright CLI directly with Node to install Firefox. A missing CLI should fail the step
   without asking npm to resolve a replacement.
 - Share Git selection between the merge base and tracked-file checks. Use known system locations or
   an explicit absolute path supplied by the runner or contributor. Keep arguments separate from the
   executable and reject an invalid override without falling back to the npm search path.
+- Collect Node test coverage for the quality scripts separately from Firefox instrumentation. Combine their
+  LCOV records before the existing Windows path normalization and SonarQube import.
+- Keep C# files on LF when checking out on Windows so the formatter sees the endings required by EditorConfig.
 
 ## Risks and trade-offs
 

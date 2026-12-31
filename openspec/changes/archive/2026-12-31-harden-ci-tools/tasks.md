@@ -16,3 +16,4 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 - [x] 2.1 Check the workflow and exercise the changed tools locally. Record platform and hosted analysis gaps.
 - [x] 2.2 Verify the tooling change has no product spec deltas and validate OpenSpec.
+- [x] 2.3 Verify Node coverage for the quality scripts and their LCOV source paths in the analysis step.

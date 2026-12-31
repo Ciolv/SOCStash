@@ -35,7 +35,7 @@ Marketplace permissions. Restricting actions to the repository owner blocks the 
 
 | npm run              | Scope                                                                                |
 | -------------------- | ------------------------------------------------------------------------------------ |
-| `check:git`          | Git executable selection tests                                                       |
+| `check:git`          | Git selection and quality command tests                                              |
 | `check:static`       | Prettier, TypeScript lint, CSS, duplication and .NET formatting                      |
 | `check:architecture` | Architecture project including Razor rules                                           |
 | `check:contracts`    | Vitest contracts and .NET Sidebar tests                                              |

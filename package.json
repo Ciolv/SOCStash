@@ -28,7 +28,7 @@
     "check:net-format": "dotnet format SOCStash.slnx --verify-no-changes",
     "check:static": "npm run check:ts && npm run check:css && npm run check:duplication && npm run check:net-format",
     "check:css": "node scripts/check-quality.mjs css",
-    "check:git": "node --test scripts/quality-git.test.mjs",
+    "check:git": "node --test tests/quality/quality-git.test.mjs",
     "check:duplication": "node --test tools/duplication/check.test.mjs && node tools/duplication/check.mjs",
     "check:architecture": "dotnet test --project tests/SOCStash.Architecture.Tests",
     "check:contracts": "node scripts/check-quality.mjs contracts",

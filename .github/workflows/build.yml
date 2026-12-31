@@ -56,7 +56,7 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Install Playwright Firefox
         id: firefox
-        run: npm run playwright -- install --with-deps firefox
+        run: node node_modules/@playwright/test/cli.js install --with-deps firefox
       - name: Test the packaged Firefox extension
         run: npm run test:firefox:extension
       - name: Run Firefox workflows
@@ -96,12 +96,12 @@ jobs:
       - name: Install TypeScript tooling
         run: npm ci --ignore-scripts
       - name: Install Playwright Firefox
-        run: npm run playwright -- install firefox
+        run: node node_modules/@playwright/test/cli.js install firefox
       - name: Verify C# formatting
         run: |
           dotnet restore SOCStash.slnx
           dotnet format SOCStash.slnx --no-restore --verify-no-changes
-      - name: Collect combined TypeScript coverage
+      - name: Collect Firefox and quality script coverage
         run: npm run test:coverage:all
       - name: Normalize LCOV source paths
         shell: pwsh
