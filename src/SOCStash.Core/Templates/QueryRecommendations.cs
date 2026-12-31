@@ -23,19 +23,20 @@ public static class QueryRecommendations
                 return (source, available: bodies.Length > 0, preferred, fill);
             })
             .Where(item => item.available)
-            .OrderByDescending(item => item.fill == 1)
+            .OrderByDescending(item => item.fill.Complete)
             .ThenByDescending(item => item.preferred is not null)
             .ThenByDescending(item => usage.GetValueOrDefault(item.source.LocalId))
-            .ThenByDescending(item => item.fill)
+            .ThenByDescending(item => item.fill.Fraction)
             .ThenBy(item => item.source.Name, StringComparer.OrdinalIgnoreCase)
             .Take(3).Select(item => item.source)];
 
-        double Fill(TemplateBody body)
+        (bool Complete, double Fraction) Fill(TemplateBody body)
         {
-            if (body.Parse() is not { } parsed) return 0;
+            if (body.Parse() is not { } parsed) return (false, 0);
             var fields = parsed.Where(item => item.Key is not null && !TemplateBody.IsSpecial(item.Source, item.Key))
                 .Select(item => item.Key!).Distinct().ToArray();
-            return fields.Length == 0 ? 1 : (double)fields.Count(keys.Contains) / fields.Length;
+            var matched = fields.Count(keys.Contains);
+            return (matched == fields.Length, fields.Length == 0 ? 1 : (double)matched / fields.Length);
         }
     }
 }

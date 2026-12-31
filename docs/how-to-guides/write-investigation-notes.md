@@ -39,7 +39,8 @@ row wins. Use the picker to select another row. Use **Undo edit** to keep the li
 **Redo edit** to restore the reference. The edit history lasts only while Notes stays open.
 
 The preview supports headings, emphasis, lists and code. HTML stays text. Previewing a report
-does not fetch linked content. Copied Markdown contains values exactly as captured.
+does not fetch linked content. On unusually long lines, the preview may show Markdown symbols
+as plain text if formatting takes too long. Copied Markdown contains values exactly as captured.
 
 ## Include current stash details
 

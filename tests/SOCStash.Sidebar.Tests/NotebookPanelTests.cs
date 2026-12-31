@@ -48,6 +48,21 @@ public sealed class NotebookPanelTests : BunitContext
     }
 
     [Fact]
+    public void LongUnmatchedMarkdownStaysInertAndLaterLinesStillRender()
+    {
+        var digits = new string('9', 100_000);
+        var unmatched = digits + ".<img src=x> `" + new string('*', 100_000) + "<script>x</script>";
+        var preview = Render<MarkdownPreview>(p => p.Add(c => c.Source,
+            unmatched + "\n12. **safe** and *visible* with `code`\n- next"));
+        Assert.Equal(unmatched, preview.Find("p").TextContent);
+        Assert.Empty(preview.FindAll("img,script"));
+        Assert.Equal("safe", preview.Find("ol strong").TextContent);
+        Assert.Equal("visible", preview.Find("ol em").TextContent);
+        Assert.Equal("code", preview.Find("ol code").TextContent);
+        Assert.Equal("next", preview.Find("ul li").TextContent);
+    }
+
+    [Fact]
     public async Task ExpandedNotesExposeIndependentHeaderActionsAndCollapseWithoutLosingText()
     {
         var stash = new Stash(Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch, []) { Notes = Notebook.Literal("text") };

@@ -108,8 +108,10 @@ With the sample fields and the original KQL version, expect `host.name: "web-01"
 
 Search by name for up to ten matches. Search ignores case and lists exact matches first, then names that
 start with your search text, then other matches. Clear the search for up to three suggestions.
-In a URL group, SOCStash considers available field values, the preferred language and
-[local usage history](configure-capture-assistance.md#review-or-clear-counts).
+In a URL group, templates with all required fields available come first. Repeating a field counts once.
+SOCStash checks the preferred language version when present. Otherwise it uses the best eligible version.
+Ties favor the preferred language, then [local copy counts](configure-capture-assistance.md#review-or-clear-counts),
+the fraction of fields available and finally the template name.
 Outside a group the list uses successful copies in this sidebar session.
 If a [language pool](use-stash-workspace.md#choose-a-query-language) hides a template,
 **Manage query templates** still shows the full library.
