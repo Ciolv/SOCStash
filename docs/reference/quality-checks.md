@@ -25,6 +25,12 @@ The Node quality checks use Git from `/usr/bin`, `/usr/local/bin`, `/opt/homebre
 `C:\Program Files\Git\cmd`. For another installation, set `SOCSTASH_GIT` to the absolute path of a
 trusted Git executable. Include the drive letter on Windows.
 
+## GitHub Actions permissions
+
+In **Settings → Actions → General**, allow actions created by GitHub and require full commit SHA pins.
+The [workflow](../../.github/workflows/build.yml) uses only GitHub-owned actions. It needs no additional
+Marketplace permissions. Restricting actions to the repository owner blocks the workflow before any jobs start.
+
 ## Commands
 
 | npm run              | Scope                                                                                |
