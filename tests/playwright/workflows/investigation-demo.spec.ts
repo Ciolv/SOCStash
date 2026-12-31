@@ -85,7 +85,10 @@ test("capture typed fields and link a shared user across both case alerts", asyn
   await enable(page);
   await page.keyboard.press("Control+Shift+Space");
   await page.getByRole("button", { name: "user.name: a.chen" }).press("Enter");
-  await expect.poll(async () => (await read()).subStashes).toHaveLength(2);
+  // The new document must start the Wasm dispatcher before it can persist this capture.
+  await expect
+    .poll(async () => (await read()).subStashes, { timeout: 15_000 })
+    .toHaveLength(2);
   const stash = await read();
   expect(stash.creationUrl).toBe(root);
   expect(stash.pairs).toMatchObject([

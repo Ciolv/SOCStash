@@ -6,6 +6,7 @@ import { expectModal } from "./preferences";
 import { controlOffset, expectBesideCaret } from "./completion";
 import { expect, test } from "@playwright/test";
 import { observeClipboard, sidebarFixture } from "./sidebar-fixture";
+import { openStashSidebar } from "./stash-sidebar";
 
 test("notebook binds picker, typed values and undo to original sequences across deletion and restart", async ({
   context,
@@ -86,7 +87,7 @@ test("notebook binds picker, typed values and undo to original sequences across 
       "# Triage\nHost server-02 contacted server-03 during triage.\nSource: server-02 **isolated** <img>",
     );
   await expect(notes.getByRole("status")).toHaveText("Saved");
-  await page.reload();
+  await openStashSidebar(page, "reload");
   await expect(field).toBeVisible();
   await expect(field).toHaveValue(
     typed + "during triage.\nSource: {{host.name#2}} **isolated** <img>",
@@ -407,7 +408,7 @@ test("Notes suggests live placeholders without captures and distinguishes same-n
     id: state.activeId,
     rename: { expectedName: null, name: "Case 734" },
   });
-  await page.reload();
+  await openStashSidebar(page, "reload");
   await expect(field).toHaveValue(source);
   await notes.getByRole("button", { name: "Preview" }).click();
   const result = "Case 734 / fixture-value / Case 734";

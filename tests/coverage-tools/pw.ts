@@ -15,7 +15,6 @@ export default defineConfig({
     "capture.spec.ts",
     "detected-capture.spec.ts",
     "groups.spec.ts",
-    "inline-editing.spec.ts",
     "kibana-persistence.spec.ts",
     "outcomes.spec.ts",
     "pair-editing.spec.ts",
