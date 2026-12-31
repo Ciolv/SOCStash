@@ -2,7 +2,8 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 
-# Keep Prettier inputs on LF even when Git is configured for CRLF checkouts.
+# Keep C# and Prettier inputs on LF even when Git is configured for CRLF checkouts.
+*.cs text eol=lf
 *.json text eol=lf
 *.mjs text eol=lf
 *.mts text eol=lf
