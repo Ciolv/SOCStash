@@ -6,11 +6,13 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Documentation checks
 
-From the repository root, use Git, the SDK selected by [global.json](../../global.json) and the OpenSpec CLI
-on your path. The file-based checker restores pinned Markdig and Tomlyn packages on the first run.
+Use Git, Node 24 and the SDK selected by [global.json](../../global.json).
+Run from the repository root. The first command installs the repository's OpenSpec CLI.
+The file-based checker restores pinned Markdig and Tomlyn packages on the first run.
 
 ```shell
-dotnet run --file scripts/CheckDocumentation.cs
+npm ci --ignore-scripts
+npm run check:docs
 ```
 
 The [checker](../../scripts/CheckDocumentation.cs) fails for broken references or unreachable pages and prints the

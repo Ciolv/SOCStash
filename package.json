@@ -11,6 +11,7 @@
     "prettier": "prettier --no-error-on-unmatched-pattern eslint.config.mjs package.json tsconfig.tests.json src/SOCStash.Browser.Firefox/tsconfig.json \"src/SOCStash.Browser.Firefox/scripts/**/*.ts\" \"playwright*.config.ts\" vitest.config.mts \"tests/{playwright,vitest}/**/*.ts\"",
     "check:types": "node scripts/build-allowlist.mjs && tsc --noEmit -p src/SOCStash.Browser.Firefox && tsc -p tsconfig.tests.json",
     "lint": "npm run check:types && eslint \"src/SOCStash.Browser.Firefox/scripts/**/*.ts\" \"playwright*.config.ts\" vitest.config.mts \"tests/{playwright,vitest}/**/*.ts\" --no-error-on-unmatched-pattern --max-warnings 0",
+    "playwright": "node node_modules/@playwright/test/cli.js",
     "test:browser": "npm run build:firefox:scripts && playwright test",
     "package:firefox": "dotnet run --project tools/SOCStash.Package -- --target firefox",
     "test:firefox:extension": "npm run package:firefox && playwright test -c playwright.firefox.config.ts package.spec",
@@ -27,16 +28,18 @@
     "check:net-format": "dotnet format SOCStash.slnx --verify-no-changes",
     "check:static": "npm run check:ts && npm run check:css && npm run check:duplication && npm run check:net-format",
     "check:css": "node scripts/check-quality.mjs css",
+    "check:git": "node --test scripts/quality-git.test.mjs",
     "check:duplication": "node --test tools/duplication/check.test.mjs && node tools/duplication/check.mjs",
     "check:architecture": "dotnet test --project tests/SOCStash.Architecture.Tests",
     "check:contracts": "node scripts/check-quality.mjs contracts",
     "check:specs": "openspec validate --all --strict",
     "check:docs": "node scripts/check-quality.mjs docs",
     "check:tests": "node scripts/check-quality.mjs unit && dotnet test --solution SOCStash.slnx",
-    "check:all": "npm run check:static && npm run check:docs && npm run check:tests"
+    "check:all": "npm run check:git && npm run check:static && npm run check:docs && npm run check:tests"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@fission-ai/openspec": "2.5.0",
     "@playwright/test": "1.65.2",
     "@types/node": "24.19.5",
     "@vitest/coverage-istanbul": "5.1.2",
