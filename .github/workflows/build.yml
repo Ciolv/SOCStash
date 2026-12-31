@@ -154,9 +154,9 @@ jobs:
       - name: Check architecture on uninstrumented assemblies
         run: >-
           dotnet test --project tests/SOCStash.Architecture.Tests/SOCStash.Architecture.Tests.csproj --no-build
-      - name: Run Core and Sidebar tests with coverage
+      - name: Run Core, Sidebar and Package tests with coverage
         run: |
-          foreach ($project in @("SOCStash.Core.Tests", "SOCStash.Sidebar.Tests")) {
+          foreach ($project in @("SOCStash.Core.Tests", "SOCStash.Sidebar.Tests", "SOCStash.Package.Tests")) {
             dotnet test --project "tests/$project/$project.csproj" --no-build --results-directory TestResults `
               --coverage --coverage-output-format xml --coverage-output "$project.coverage.xml"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

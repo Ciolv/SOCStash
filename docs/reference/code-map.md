@@ -39,11 +39,13 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   persistence and Firefox appearance updates. Keep the saved choice separate from the effective theme.
   Localize labels in `wwwroot/_locales/en/messages.json`. See `preferences.spec.ts` and `popup.spec.ts`.
 - **Import and export.** Common `JsonTransferActions` and the import review components handle shared UI.
-  Firefox `PreferenceTransfer.razor` coordinates full preferences. See `preferences-transfer.spec.ts`.
+  Firefox `PreferenceTransfer.razor` coordinates full preferences.
+  See `PreferenceTransferTests.cs` and `preferences-transfer.spec.ts`.
 - **Statistics transfer.** Core `Workspace/StatisticsDocument.cs` validates counts and maps identities.
   Common `StatisticsReview.razor` serves Firefox `Stashes/StatisticsTransfer.razor` and `PreferenceTransfer.razor`.
   Firefox `scripts/stashes/statistics.ts`, `store.ts` and `preferences.ts` coordinate reviewed writes.
-  See `StatisticsDocumentTests.cs`, `preferences.test.ts`, `statistics.spec.ts` and `stash-transactions.spec.ts`.
+  See `StatisticsDocumentTests.cs`, `StatisticsTransferTests.cs`, `preferences.test.ts`, `statistics.spec.ts`
+  and `stash-transactions.spec.ts`.
 - **[Notes](../how-to-guides/write-investigation-notes.md).** Core `Stashes/Notebook.cs` binds by sequence.
   `Notebook.Conversion.cs` matches literal values. `Stashes/NoteMacros.cs` defines the live placeholders shared
   with analysis templates. `Workspace/StashTransaction.cs` checks versions before writes and removals.
@@ -102,7 +104,8 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
 - **Resume offers.** Core `Stashes/StashResume.cs` resolves a unique match. `Stashes/KibanaAlert.cs`
   distinguishes alert links. `Stashes/KibanaCase.cs` supplies the case root for resume and
   `StashCommands` creation and edits. Firefox `scripts/stashes/resume.ts` uses the Core key for temporary
-  suppression. See `StashResumeTests.cs`, `stash-resume.test.ts` and `stash-resume.spec.ts`.
+  suppression. See `StashResumeTests.cs`, `ResumeSettingsTests.cs`, `stash-resume.test.ts` and
+  `stash-resume.spec.ts`.
 - **Inline field editing.** Firefox `Stashes/StashPanel.razor` renders the editor and its sizing text.
   `wwwroot/css/fields.css` preserves the stored field layout. See `StashPanelTests.cs`,
   `inline-editing.spec.ts` and `pair-editing.spec.ts`.

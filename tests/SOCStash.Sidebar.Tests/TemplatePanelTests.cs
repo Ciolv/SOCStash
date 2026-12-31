@@ -223,18 +223,102 @@ public sealed class TemplatePanelTests : BunitContext
         Assert.Equal(Active.Id, saved.Arguments[1]);
     }
 
-    private void Setup(params QueryTemplate[] items)
+    [Fact]
+    public void FilteredExportKeepsHiddenSelectionsButExcludesUncheckedQueries()
+    {
+        var hidden = new QueryTemplate("Web", "lucene", "host:*");
+        var module = Setup(Host, hidden);
+        var export = module.Setup<bool>("exportFile", _ => true).SetResult(true);
+        var panel = Manage();
+        panel.Find(".template-selection input").Change(true);
+        panel.Find(".template-settings input[type=search]").Input("Host");
+        Assert.Single(panel.FindAll(".template-entry"));
+        panel.Find(".template-entry input").Change(false);
+        panel.Find(".file-actions button").Click();
+
+        var args = Assert.Single(export.Invocations).Arguments;
+        var file = TemplateDocument.Read(Assert.IsType<string>(args[0]), LanguageRegistry.Labels.Keys);
+        Assert.Equal(hidden.Name, Assert.Single(file.Items).Name);
+        Assert.True(hidden.SameBodies(file.Items[0]));
+        Assert.Equal(false, args[1]);
+        panel.Find(".template-selection input").Change(false);
+        Assert.True(panel.Find(".file-actions button").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void FailedBackupBlocksDeletionOfUnsupportedVersionsUntilExplicitRetry()
+    {
+        var mixed = new QueryTemplate("Mixed", [new("former", "obsolete"), new("kql", "keep")]);
+        var old = new QueryTemplate("Old", "former", "old");
+        var kept = new QueryTemplate("Mixed", "kql", "keep");
+        var module = Setup(mixed, old, Host);
+        var export = module.Setup<bool>("exportFile", _ => true).SetResult(false);
+        var save = module.Setup<TemplatePanel.Exchange>("exchange", call => call.Arguments.Count == 1);
+        save.SetResult(new(true, new(2, [kept, Host])));
+        var panel = Manage();
+        panel.FindAll("button").Single(button => button.TextContent.Contains("tplReviewDelete",
+            StringComparison.Ordinal)).Click();
+        panel.FindAll("dialog button").Single(button => button.TextContent.Trim() == "tplExportDelete").Click();
+
+        Assert.Contains("tplExportError", panel.Find("dialog").TextContent, StringComparison.Ordinal);
+        Assert.Empty(save.Invocations);
+        var backup = Assert.Single(export.Invocations).Arguments;
+        Assert.Equal(TemplateDocument.Export([mixed, old]), backup[0]);
+        Assert.Equal(true, backup[1]);
+        panel.FindAll("dialog button").Single(button => button.TextContent.Trim() == "tplDeleteOnly").Click();
+
+        var next = Assert.IsType<TemplatePanel.Library>(Assert.Single(save.Invocations).Arguments[0]);
+        Assert.Equal(1, next.Revision);
+        Assert.Equal(["Mixed", "Host"], next.Items.Select(item => item.Name));
+        Assert.True(kept.SameBodies(next.Items[0]));
+        Assert.Equal(Host, next.Items[1]);
+        Assert.Empty(panel.FindAll("dialog"));
+    }
+
+    [Fact]
+    public void ReviewedImportPreservesBothQueriesWhenAConflictIsRenamed()
+    {
+        var incoming = new QueryTemplate("Host", "lucene", "ip:*");
+        var module = Setup(Host);
+        module.Setup<string?>("readTemplates", _ => true).SetResult("\uFEFF" + TemplateDocument.Export([incoming]));
+        var save = module.Setup<TemplatePanel.Exchange>("exchange", call => call.Arguments.Count == 1);
+        save.SetResult(new(true, new(2, [Host, incoming.Renamed("Other")])));
+        var panel = Manage();
+        panel.Find("#query-file").Change("queries.json");
+
+        Assert.Empty(save.Invocations);
+        Assert.True(panel.Find("dialog .primary").HasAttribute("disabled"));
+        panel.Find("dialog select").Change("Rename");
+        panel.Find("dialog input").Input("Other");
+        panel.Find("dialog .primary").Click();
+
+        var next = Assert.IsType<TemplatePanel.Library>(Assert.Single(save.Invocations).Arguments[0]);
+        Assert.Equal(["Host", "Other"], next.Items.Select(item => item.Name));
+        Assert.Equal(Host, next.Items[0]);
+        Assert.True(incoming.SameBodies(next.Items[1]));
+        Assert.Empty(panel.FindAll("dialog"));
+        Assert.Single(panel.FindAll("[data-edit-template=Other]"));
+    }
+
+    private IRenderedComponent<TemplatePanel> Manage() => Render<TemplatePanel>(builder =>
+        builder.Add(p => p.Active, Active).Add(p => p.Language, Pool)
+            .Add(p => p.ReadLanguage, () => Task.FromResult(Pool)));
+
+    private BunitJSModuleInterop Setup(params QueryTemplate[] items)
     {
         Services.AddSingleton(TimeProvider.System);
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
         JSInterop.SetupModule("./js/templates/editor.js").SetupVoid("setupEditor", _ => true).SetVoidResult();
         var module = JSInterop.SetupModule("./js/templates/library.js");
-        module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult([]);
+        string[] labels = ["settingsError", "tplCancel", "prefReview"];
+        module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult(labels.ToDictionary(key => key));
+        module.SetupVoid("setIndeterminate", _ => true).SetVoidResult();
         module.SetupVoid("observe", _ => true).SetVoidResult();
         module.SetupVoid("writePairText", _ => true).SetVoidResult();
         module.SetupVoid("updateInsights", _ => true).SetVoidResult();
         module.SetupVoid("modal", _ => true).SetVoidResult();
         module.SetupVoid("unobserve").SetVoidResult();
         module.Setup<TemplatePanel.Exchange>("exchange").SetResult(new(false, new(1, items)));
+        return module;
     }
 }

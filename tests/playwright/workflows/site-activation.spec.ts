@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Ciolv <Ciolv@proton.me>
 // SPDX-License-Identifier: EUPL-1.2
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./coverage-fixture";
 import { openSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json";
 

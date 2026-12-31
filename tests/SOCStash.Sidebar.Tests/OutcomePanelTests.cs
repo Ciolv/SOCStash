@@ -5,6 +5,7 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
+using SOCStash.Browser.Common;
 using SOCStash.Browser.Firefox.Stashes;
 using SOCStash.Core.Stashes;
 using SOCStash.Core.Templates;
@@ -214,6 +215,146 @@ public sealed class OutcomePanelTests : BunitContext
         Assert.Equal(1, writes);
     }
 
+    [Fact]
+    public async Task ReplacingAReportInAnotherViewInvalidatesPendingFieldChoices()
+    {
+        var module = SetupInterop();
+        var library = module.Setup<WorkflowPanel.Library>("savedOutcomes");
+        library.SetResult(new(1, [new("Summary", "{{_version}}", [])], true));
+        var panel = Render<OutcomePanel>(builder => builder.Add(p => p.Active, Versions)
+            .Add(p => p.Groups, []).Add(p => p.ActiveName, "A")
+            .Add(p => p.SaveNotes, (_, _) => throw new InvalidOperationException()));
+        panel.Find(".template-copy").Click();
+        panel.Find("dialog select").Change("10");
+        library.SetResult(new(2, [new("Summary", "Replacement", [])], true));
+        await panel.Instance.ReloadOutcomes();
+        Assert.Empty(panel.FindAll("dialog"));
+        Assert.Contains("tplChanged", panel.Markup, StringComparison.Ordinal);
+        Assert.Empty(JSInterop.Invocations["writePairText"]);
+    }
+
+    private IRenderedComponent<OutcomePanel> Manage() =>
+        Render<OutcomePanel>(builder => builder.AddCascadingValue(PreferenceNavigation.Outcomes)
+            .Add(p => p.Active, Active).Add(p => p.ActiveName, "A")
+            .Add(p => p.Groups, [new("example", "example.test", "example.test", "Cases", [])])
+            .Add(p => p.SaveNotes, (_, _) => throw new InvalidOperationException()));
+
+    [Fact]
+    public void ScopedDraftSurvivesWriteFailureAndRetriesWithTheReviewedGroup()
+    {
+        var existing = new OutcomeTemplate("Other", "Keep", []);
+        var module = Setup(existing);
+        var save = module.Setup<WorkflowPanel.Library?>("changeOutcomes", _ => true);
+        save.SetException(new JSException("Storage unavailable"));
+        var panel = Manage();
+        panel.Find("fieldset > button.primary").Click();
+        panel.Find("form input").Input("  Summary  ");
+        panel.Find("#analysis-source").Input("Case {{stash.name}}");
+        panel.Find("form select").Change("selected");
+        panel.Find("form").Submit();
+        Assert.Contains("outcomeLimit", panel.Markup, StringComparison.Ordinal);
+        Assert.Empty(save.Invocations);
+        panel.FindAll("form select")[1].Change("example.test");
+        panel.Find(".analysis-group button").Click();
+        Assert.Empty(panel.FindAll(".analysis-group"));
+        panel.FindAll("form select")[1].Change("example.test");
+        panel.Find("form").Submit();
+        Assert.Contains("tplWriteError", panel.Markup, StringComparison.Ordinal);
+        Assert.Contains("Cases", panel.Find(".analysis-group").TextContent, StringComparison.Ordinal);
+
+        var stored = new OutcomeTemplate("Summary", "Case {{stash.name}}", ["example.test"]);
+        save.SetResult(new(2, [existing, stored], true));
+        panel.Find("form").Submit();
+        Assert.Equal(2, save.Invocations.Count);
+        var args = save.Invocations.Last().Arguments;
+        Assert.Equal(1, args[0]);
+        Assert.Null(args[2]);
+        var items = Assert.IsType<OutcomeTemplate[]>(args[1]);
+        Assert.Equal(existing, items[0]);
+        Assert.Equal(stored.Name, items[1].Name);
+        Assert.True(stored.SameBodies(items[1]));
+        Assert.Empty(panel.FindAll("form"));
+        Assert.Single(panel.FindAll("[data-edit-template=Summary]"));
+    }
+
+    [Fact]
+    public void ChangedLibraryRequiresASecondImportReviewBeforeReplacingAnotherViewsReport()
+    {
+        var module = SetupInterop();
+        var library = module.Setup<WorkflowPanel.Library>("savedOutcomes");
+        library.SetResult(new(1, [], true));
+        var incoming = new OutcomeTemplate("Triage", "Incoming", []);
+        module.Setup<string?>("readTemplates", _ => true).SetResult(OutcomeDocument.Export([incoming]));
+        var save = module.Setup<WorkflowPanel.Library?>("changeOutcomes", _ => true);
+        save.SetResult(null);
+        var panel = Manage();
+        panel.Find("#outcome-file").Change("report.json");
+        Assert.Empty(panel.FindAll("dialog select"));
+        var concurrent = new OutcomeTemplate("Triage", "Other view", []);
+        library.SetResult(new(2, [concurrent], true));
+        panel.Find("dialog .primary").Click();
+
+        Assert.Equal(1, Assert.Single(save.Invocations).Arguments[0]);
+        Assert.Contains("tplStale", panel.Find("dialog").TextContent, StringComparison.Ordinal);
+        Assert.True(panel.Find("dialog .primary").HasAttribute("disabled"));
+        Assert.Equal(["Other view", "Incoming"], panel.FindAll("dialog pre").Select(p => p.TextContent));
+        panel.Find("dialog select").Change("Rename");
+        panel.Find("dialog input").Input("Copy");
+        save.SetResult(new(3, [concurrent, incoming.Renamed("Copy")], true));
+        panel.Find("dialog .primary").Click();
+
+        var args = save.Invocations.Last().Arguments;
+        Assert.Equal(2, args[0]);
+        var items = Assert.IsType<OutcomeTemplate[]>(args[1]);
+        Assert.Equal(["Triage", "Copy"], items.Select(item => item.Name));
+        Assert.Equal(["Other view", "Incoming"], items.Select(item => item.Body));
+        Assert.Empty(panel.FindAll("dialog"));
+    }
+
+    [Fact]
+    public void SelectedExportDoesNotIncludeOtherReportsAndDeletionRequiresConfirmation()
+    {
+        var keep = new OutcomeTemplate("Alpha", "Private", []);
+        var selected = new OutcomeTemplate("Beta", "Shared", ["former.test"]);
+        var module = Setup(keep, selected);
+        var export = module.SetupVoid("exportFile", _ => true).SetVoidResult();
+        var save = module.Setup<WorkflowPanel.Library?>("changeOutcomes", _ => true);
+        save.SetResult(new(2, [keep], true));
+        var panel = Manage();
+        panel.Find(".template-selection input").Change(true);
+        panel.Find(".template-entry input").Change(false);
+        panel.Find(".file-actions button").Click();
+
+        var args = Assert.Single(export.Invocations).Arguments;
+        Assert.Equal("socstash-outcome-templates-v1.json", args[2]);
+        var document = OutcomeDocument.Read(Assert.IsType<string>(args[0]));
+        Assert.True(selected.SameBodies(Assert.Single(document!.Templates)));
+        panel.Find("[aria-label='tplDelete Beta']").Click();
+        panel.Find("dialog [data-dismiss]").Click();
+        Assert.Empty(save.Invocations);
+        panel.Find("[aria-label='tplDelete Beta']").Click();
+        panel.Find("dialog .destructive-action").Click();
+        var writes = Assert.IsType<OutcomeTemplate[]>(Assert.Single(save.Invocations).Arguments[1]);
+        Assert.Equal(keep, Assert.Single(writes));
+        Assert.True(panel.Find(".file-actions button").HasAttribute("disabled"));
+        Assert.Empty(panel.FindAll("[data-edit-template=Beta]"));
+    }
+
+    [Theory]
+    [InlineData("{}", "outcomeFile")]
+    [InlineData("""{"documentType":"socstash-outcome-templates","schemaVersion":2}""", "tplNewer")]
+    public void InvalidReportImportLeavesLibraryUnchanged(string text, string expected)
+    {
+        var module = Setup(new OutcomeTemplate("Original", "Keep", []));
+        module.Setup<string?>("readTemplates", _ => true).SetResult(text);
+        var panel = Manage();
+        panel.Find("#outcome-file").Change("reports.json");
+        Assert.Contains(expected, panel.Find("[role=alert]").TextContent, StringComparison.Ordinal);
+        Assert.Empty(panel.FindAll("dialog"));
+        Assert.Single(panel.FindAll("[data-edit-template=Original]"));
+        Assert.Empty(JSInterop.Invocations["changeOutcomes"]);
+    }
+
     private BunitJSModuleInterop Setup(params OutcomeTemplate[] items)
     {
         var module = SetupInterop();
@@ -225,7 +366,10 @@ public sealed class OutcomePanelTests : BunitContext
     {
         JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true).SetVoidResult();
         var module = JSInterop.SetupModule("./js/templates/outcomes.js");
-        module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult([]);
+        string[] labels = ["settingsError", "tplCancel", "prefReview"];
+        module.Setup<Dictionary<string, string>>("translate", _ => true).SetResult(labels.ToDictionary(key => key));
+        module.SetupVoid("restoreTemplateFocus", _ => true).SetVoidResult();
+        module.SetupVoid("setIndeterminate", _ => true).SetVoidResult();
         module.Setup<int>("observeOutcomes", _ => true).SetResult(1);
         module.SetupVoid("attachChoices", _ => true).SetVoidResult();
         module.SetupVoid("modal", _ => true).SetVoidResult();

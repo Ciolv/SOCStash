@@ -14,6 +14,16 @@ export default defineConfig({
   testMatch: [
     "capture.spec.ts",
     "detected-capture.spec.ts",
+    "groups.spec.ts",
+    "inline-editing.spec.ts",
+    "kibana-persistence.spec.ts",
+    "outcomes.spec.ts",
+    "pair-editing.spec.ts",
+    "popup.spec.ts",
+    "preferences-transfer.spec.ts",
+    "site-activation.spec.ts",
     "stash-transactions.spec.ts",
+    "sub-stashes.spec.ts",
+    "templates.spec.ts",
   ],
 });

@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
-import { expect, test, type Locator } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+import { expect, test } from "./coverage-fixture";
 import { sidebarFixture, sidebarWidth } from "./sidebar-fixture";
 
 const timestamp = "Dec 24, 2026 @ 17:41:18.386";
