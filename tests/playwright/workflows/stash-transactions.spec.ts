@@ -2,14 +2,26 @@
 //
 // SPDX-License-Identifier: EUPL-1.2
 
+import type { Page } from "@playwright/test";
 import type { FixtureStore } from "./sidebar-fixture";
 import type { FirefoxApi } from "/js/activation/firefox.js";
 import { expect, test } from "./coverage-fixture";
 
+// A same-origin page provides IndexedDB without starting the sidebar during coverage collection.
+async function openTransactionFixture(page: Page) {
+  await page.route("**/stash-transaction-fixture", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Transaction fixture</title>",
+    }),
+  );
+  await page.goto("/stash-transaction-fixture");
+}
+
 test("stash transactions serialize stale edits and abort failed writes", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openTransactionFixture(page);
   const result = await page.evaluate(async () => {
     const { transact } = await import("/js/stashes/store.js");
     const request = indexedDB.open(
@@ -75,13 +87,7 @@ test("stash transactions serialize stale edits and abort failed writes", async (
 test("removal commits the deleted snapshot and confirmed clear rechecks and rolls back", async ({
   page,
 }) => {
-  await page.route("**/stash-transaction-fixture", (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: "<title>Transaction fixture</title>",
-    }),
-  );
-  await page.goto("/stash-transaction-fixture");
+  await openTransactionFixture(page);
   const result = await page.evaluate(async () => {
     Reflect.set(globalThis, "browser", {
       runtime: {

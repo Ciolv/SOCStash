@@ -6,24 +6,36 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Repository quality checks
 
-Use a full Git checkout with the SDK from [global.json](../../global.json), Node 24, npm and OpenSpec 2.4.1 on
-your path. Run these commands at the repository root. Repeat setup after changing lockfiles.
+Use a full Git checkout with the SDK from [global.json](../../global.json), Node 24 and npm.
+Run these commands at the repository root. Repeat setup after changing lockfiles.
 
 ```shell
-npm ci
+npm ci --ignore-scripts
 npm run check:setup
 npm run check:all
 ```
 
-Setup installs the isolated tool packages required by the Git hooks and CI. The quality job runs independently
+The root lockfile pins OpenSpec and Playwright. Setup installs the isolated CSS and duplication tools.
+Both installation steps skip package lifecycle scripts. The quality job runs independently
 of SonarQube. It stops on the first failure. The [Firefox workflows job](../how-to-guides/run-browser-tests.md)
 runs the packaged extension check and fixture suite separately from the quality job.
 Use the [native integration guide](../how-to-guides/check-firefox-integration.md) for manual checks.
+
+The Node quality checks use Git from `/usr/bin`, `/usr/local/bin`, `/opt/homebrew/bin` or
+`C:\Program Files\Git\cmd`. For another installation, set `SOCSTASH_GIT` to the absolute path of a
+trusted Git executable. Include the drive letter on Windows.
+
+## GitHub Actions permissions
+
+In **Settings → Actions → General**, allow actions created by GitHub and require full commit SHA pins.
+The [workflow](../../.github/workflows/build.yml) uses only GitHub-owned actions. It needs no additional
+Marketplace permissions. Restricting actions to the repository owner blocks the workflow before any jobs start.
 
 ## Commands
 
 | npm run              | Scope                                                                                |
 | -------------------- | ------------------------------------------------------------------------------------ |
+| `check:git`          | Git selection and quality command tests                                              |
 | `check:static`       | Prettier, TypeScript lint, CSS, duplication and .NET formatting                      |
 | `check:architecture` | Architecture project including Razor rules                                           |
 | `check:contracts`    | Vitest contracts and .NET Sidebar tests                                              |

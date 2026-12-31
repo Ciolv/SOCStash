@@ -10,7 +10,7 @@ Use the repository's Node.js version. The tools have their own lockfile and stay
 From the checkout root, install once and rerun the check after changing CSS or an HTML entry point.
 
 ```sh
-npm ci --prefix tools/css
+npm ci --ignore-scripts --prefix tools/css
 npm --prefix tools/css run check
 ```
 

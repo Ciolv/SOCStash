@@ -11,8 +11,8 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 From the repository root, with the [build prerequisites](../tutorials/build-and-run.md) installed, run
 
 ```shell
-npm ci
-npx playwright install firefox
+npm ci --ignore-scripts
+npm run playwright -- install firefox
 npm run test:browser
 ```
 
@@ -54,9 +54,11 @@ npm run test:browser -- pair-editing.spec.ts pair-removal.spec.ts notebook.spec.
 ## Identify the failing CI job
 
 The [Build and test workflow](../../.github/workflows/build.yml) starts three independent jobs on pushes to
-`main` and pull requests. After `npm ci`, choose the checks that match the failing job.
+`main` and pull requests. After `npm ci --ignore-scripts`, choose the checks that match the failing job.
+CI invokes the same local CLI as `npm run playwright` directly with `node node_modules/@playwright/test/cli.js`.
+On Ubuntu it adds `--with-deps` to install Firefox system libraries.
 
-- **Repository quality checks** runs `npm run check:setup` and then `npm run check:all` with OpenSpec installed.
+- **Repository quality checks** runs `npm run check:setup` and then `npm run check:all` with the local OpenSpec CLI.
   Use the [quality checks reference](../reference/quality-checks.md) to rerun the failing suite in isolation.
 - **Firefox workflows** runs [the packaged extension check](#test-the-current-package) and then the full
   fixture suite. After Firefox is installed, a package failure still allows the fixture suite to run.
@@ -77,7 +79,7 @@ For a package failure, inspect **Test the packaged Firefox extension** in the jo
 artifact from the GitHub Actions run within seven days.
 Look for `error-context.md` and `trace.zip` in the failing test's directory.
 [Inspect the trace](trace-a-sidebar-test.md) locally with
-`npx playwright show-trace path/to/trace.zip`.
+`npm run playwright -- show-trace path/to/trace.zip`.
 
 To reproduce the CI run locally with a single worker, run
 `npm run test:browser -- --workers=1 --trace retain-on-failure`. Results are under `.playwright/results/workflows/`.
@@ -93,15 +95,16 @@ After installing the dependencies and Playwright Firefox as above, run
 npm run test:coverage:all
 ```
 
-This command runs Vitest and the rendered Firefox capture and IndexedDB workflows. It writes
-combined TypeScript coverage to `coverage/lcov.info`, which the analysis step imports into SonarQube alongside
-the .NET coverage reports. The instrumented scripts live under `.playwright/coverage-scripts/`
+This command runs Vitest, the rendered Firefox capture and IndexedDB workflows, and the Node quality script tests.
+It combines the extension's TypeScript coverage and the quality scripts' JavaScript coverage in
+`coverage/lcov.info`. SonarQube imports this file alongside the .NET coverage reports.
+The instrumented scripts live under `.playwright/coverage-scripts/`
 and are never packaged. Use `npm run test:coverage` for Vitest-only coverage.
 
 ## Build a Firefox package
 
 Use Node.js 24 LTS and the .NET SDK specified in [global.json](../../global.json).
-Run `npm ci` once from the repository root and again after dependency changes. Then run
+Run `npm ci --ignore-scripts` once from the repository root and again after dependency changes. Then run
 
 ```shell
 npm run package:firefox
@@ -137,10 +140,10 @@ Try [capturing a field](../tutorials/first-investigation.md) or
 
 ## Test the current package
 
-After `npm ci`, run
+After `npm ci --ignore-scripts`, run
 
 ```shell
-npx playwright install firefox
+npm run playwright -- install firefox
 npm run test:firefox:extension
 ```
 

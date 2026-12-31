@@ -114,7 +114,7 @@ After cloning the repository, run `dotnet tool restore` and install the hooks wi
 The hooks then run automatically on every commit.
 CI expects a passing pre-commit run, so commits failing the checks will not be accepted.
 
-With Node.js 24 LTS, run `npm ci` and `npm run check:setup` from the repository root before your first
+With Node.js 24 LTS, run `npm ci --ignore-scripts` and `npm run check:setup` from the repository root before your first
 commit and after changing lockfiles. See [repository quality checks](docs/reference/quality-checks.md)
 for prerequisites and commands to reproduce CI failures.
 
@@ -132,5 +132,5 @@ Run `dotnet tool restore` again after changes to `dotnet-tools.json`.
 See [Run architecture and mutation tests](docs/how-to-guides/run-architecture-and-mutation-tests.md)
 for architecture checks in the normal test suite and optional, on-demand mutation testing.
 
-Run TypeScript unit tests with `npm run test:unit` after `npm ci`. Add `*.test.ts` files under
+Run TypeScript unit tests with `npm run test:unit` after `npm ci --ignore-scripts`. Add `*.test.ts` files under
 `tests/vitest/`. These tests run in Node.js and do not require Firefox.

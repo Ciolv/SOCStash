@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # TypeScript checks
 
-Run `npm ci` after changing branches or dependency versions. From the repository root, run
+Run `npm ci --ignore-scripts` after changing branches or dependency versions. From the repository root, run
 `npm run check:types` for compiler diagnostics or `npm run lint` for the compiler and ESLint.
 The lint command also runs in pre-commit and CI. Neither compiler pass emits JavaScript.
 Both commands refresh the generated allowlist used by the browser scripts.

@@ -30,9 +30,8 @@ jobs:
           cache: npm
       - name: Install quality tools
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run check:setup
-          npm install --global @fission-ai/openspec@2.4.1
       - name: Run repository quality checks
         env:
           SOCSTASH_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -54,10 +53,10 @@ jobs:
           node-version: "24"
           cache: npm
       - name: Install TypeScript tooling
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Install Playwright Firefox
         id: firefox
-        run: npx playwright install --with-deps firefox
+        run: node node_modules/@playwright/test/cli.js install --with-deps firefox
       - name: Test the packaged Firefox extension
         run: npm run test:firefox:extension
       - name: Run Firefox workflows
@@ -95,14 +94,14 @@ jobs:
           node-version: "24"
           cache: npm
       - name: Install TypeScript tooling
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Install Playwright Firefox
-        run: npx playwright install firefox
+        run: node node_modules/@playwright/test/cli.js install firefox
       - name: Verify C# formatting
         run: |
           dotnet restore SOCStash.slnx
           dotnet format SOCStash.slnx --no-restore --verify-no-changes
-      - name: Collect combined TypeScript coverage
+      - name: Collect Firefox and quality script coverage
         run: npm run test:coverage:all
       - name: Normalize LCOV source paths
         shell: pwsh

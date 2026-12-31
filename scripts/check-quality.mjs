@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Ciolv
 // SPDX-License-Identifier: EUPL-1.2
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { git } from "./quality-git.mjs";
 import { commit } from "./quality-base.mjs";
 
 function run(command, ...args) {
@@ -18,13 +19,7 @@ function npm(...args) {
 function available(path) {
   if (existsSync(path)) return true;
   for (const ref of ["HEAD", commit]) {
-    const tracked = execFileSync("git", [
-      "ls-tree",
-      "--name-only",
-      ref,
-      "--",
-      path,
-    ]);
+    const tracked = git("ls-tree", "--name-only", ref, "--", path);
     if (tracked.length)
       throw new Error(`Required suite missing: ${path} (tracked in ${ref}).`);
   }
@@ -34,8 +29,9 @@ function available(path) {
 
 switch (process.argv[2]) {
   case "setup":
-    npm("ci", "--prefix", "tools/duplication");
-    if (available("tools/css/package.json")) npm("ci", "--prefix", "tools/css");
+    npm("ci", "--ignore-scripts", "--prefix", "tools/duplication");
+    if (available("tools/css/package.json"))
+      npm("ci", "--ignore-scripts", "--prefix", "tools/css");
     break;
   case "css":
     if (available("tools/css/package.json"))

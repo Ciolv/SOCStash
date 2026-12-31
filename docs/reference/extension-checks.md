@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Firefox extension checks
 
-After `npm ci`, run the extension checks from the repository root with
+After `npm ci --ignore-scripts`, run the extension checks from the repository root with
 
 ```shell
 npm run test:unit -- tests/vitest/contracts/extension

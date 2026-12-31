@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: CC0-1.0
 
 import assert from "node:assert/strict";
-import { glob, readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { appendFile, glob, readFile } from "node:fs/promises";
 import { createCoverageMap } from "@vitest/istanbul-lib-coverage";
 import { createAsync, createContext } from "@vitest/istanbul-lib-report";
 import { createSourceMapStore } from "@vitest/istanbul-lib-source-maps";
@@ -67,3 +68,21 @@ for (const format of ["lcovonly", "text-summary"]) {
   const report = await createAsync(format, { projectRoot: process.cwd() });
   report.execute(context);
 }
+
+// Node collects the CLI subprocesses too. These sources are disjoint from the TypeScript report.
+const quality = execFileSync(
+  process.execPath,
+  [
+    "--experimental-test-coverage",
+    "--test-reporter=lcov",
+    "--test-coverage-include=scripts/*.mjs",
+    "--test",
+    "tests/quality/quality-git.test.mjs",
+  ],
+  { encoding: "utf8" },
+).replaceAll("\\", "/");
+for (const name of ["quality-git", "quality-base", "check-quality"]) {
+  const file = `scripts/${name}.mjs`;
+  assert(quality.includes(`SF:${file}`), `Missing Node coverage for ${file}`);
+}
+await appendFile(`${reportDir}/lcov.info`, quality);

@@ -14,9 +14,9 @@ Use a POSIX shell in the repository root, Node.js 24 LTS and the .NET 11.0.1xx S
 [global.json](../../global.json). Install dependencies and the Firefox build that matches Playwright.
 
 ```shell
-npm ci
+npm ci --ignore-scripts
 npm run check:setup
-npx playwright install firefox
+npm run playwright -- install firefox
 npm run build:firefox:scripts
 dotnet build SOCStash.slnx
 dotnet test --solution SOCStash.slnx --no-build
@@ -33,7 +33,7 @@ Leave port 5255 free. Playwright starts and stops the Blazor host and records ea
 export PLAYWRIGHT_HTML_OPEN=never
 export PLAYWRIGHT_HTML_OUTPUT_DIR=.playwright/report
 npm run test:browser -- preferences.spec.ts --trace on --reporter=html
-npx playwright show-report .playwright/report
+npm run playwright -- show-report .playwright/report
 ```
 
 ![Playwright lists passing tests for icons, keyboard navigation, layout and theme](../images/developer/report.png)
