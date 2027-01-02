@@ -64,7 +64,7 @@ On Ubuntu it adds `--with-deps` to install Firefox system libraries.
   fixture suite. After Firefox is installed, a package failure still allows the fixture suite to run.
   Both steps must pass. The signed restart check stays local.
 - **Build and analyze** collects [combined coverage](#collect-firefox-workflow-coverage), runs
-  `dotnet build --no-incremental` and checks architecture before collecting XML coverage for Core and Sidebar.
+  `dotnet build --no-incremental` and checks architecture before collecting XML coverage for Core, Sidebar and Package.
   Run architecture tests without coverage so ArchUnitNET sees only the types in the original assemblies.
   The coverage tool adds a tracker type that fails the Core slice check.
   Run `dotnet test --solution SOCStash.slnx --no-build` to reproduce those tests without collecting coverage.
@@ -95,8 +95,15 @@ After installing the dependencies and Playwright Firefox as above, run
 npm run test:coverage:all
 ```
 
-This command runs Vitest, the rendered Firefox capture and IndexedDB workflows, and the Node quality script tests.
-It combines the extension's TypeScript coverage and the quality scripts' JavaScript coverage in
+This command runs Vitest, [selected Firefox workflows](../../tests/coverage-tools/pw.ts) and Node quality script tests.
+The Firefox selection covers capture and persistence, editing and organizing fields, site access, preferences,
+query templates, bookmarks and reports. The full Firefox suite still runs separately against the normal build.
+
+The [fixture](../../tests/playwright/workflows/coverage-fixture.ts) collects counters from the current document
+in each open page, including sidebars and their background adapters. A closed or replaced document no longer
+contributes hits. Each passing workflow must report production coverage.
+
+The merge combines the extension's TypeScript coverage and the quality scripts' JavaScript coverage in
 `coverage/lcov.info`. SonarQube imports this file alongside the .NET coverage reports.
 The instrumented scripts live under `.playwright/coverage-scripts/`
 and are never packaged. Use `npm run test:coverage` for Vitest-only coverage.

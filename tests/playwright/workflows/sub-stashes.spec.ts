@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expectModal } from "./preferences";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./coverage-fixture";
 import {
   observeClipboard,
   sidebarFixture,

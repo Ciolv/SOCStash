@@ -371,7 +371,15 @@ test("only captured case alert details contribute verified rules and automatic f
   const scanned = () =>
     page.evaluate(() => Reflect.get(globalThis, "scannedFields"));
   await refresh(false);
-  await expect.poll(scanned).toContain("Uncaptured rule");
+  await expect
+    .poll(async () => {
+      const fields = await scanned();
+      // A cold scan can exhaust the field detector's budget. Request another
+      // normal scan only after it completed without observing any fields.
+      if (fields?.length === 0) await refresh(false);
+      return fields;
+    })
+    .toContain("Uncaptured rule");
   const gridOnly = (await read()).stashes[0];
   expect(gridOnly.pairs).toEqual([]);
   expect(gridOnly.signals?.alerts ?? []).toEqual([]);

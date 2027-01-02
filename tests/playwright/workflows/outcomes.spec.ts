@@ -272,6 +272,8 @@ test("bookmark and report workflows persist in the active stash without enabling
   await expectModal(reports.locator("#insert-dialog"));
   await reports.getByText("Overwrite").click();
   await expect.poll(async () => (await read()).notes?.source).toMatch(/^## /);
+  // Wait for focus restoration after the write so it cannot dismiss the menu.
+  await expect(search).toBeFocused();
   await page.locator("#application-menu").click();
   await page.locator("#manage-outcomes").click();
   await expect(page.locator("main")).toHaveAttribute("data-view", "outcomes");

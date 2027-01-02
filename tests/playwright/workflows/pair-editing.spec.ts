@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { expectModal } from "./preferences";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./coverage-fixture";
 import { openStashSidebar } from "./stash-sidebar";
 import messages from "../../../src/SOCStash.Browser.Firefox/wwwroot/_locales/en/messages.json" with { type: "json" };
 

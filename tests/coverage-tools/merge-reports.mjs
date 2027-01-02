@@ -8,6 +8,7 @@ import { appendFile, glob, readFile } from "node:fs/promises";
 import { createCoverageMap } from "@vitest/istanbul-lib-coverage";
 import { createAsync, createContext } from "@vitest/istanbul-lib-report";
 import { createSourceMapStore } from "@vitest/istanbul-lib-source-maps";
+import { addHits } from "./coverage-hits.mjs";
 import { scriptPattern } from "./coverage-transpile.mjs";
 
 const reportDir = "coverage";
@@ -16,24 +17,6 @@ const readCoverage = async (path) => JSON.parse(await readFile(path, "utf8"));
 const vitest = createCoverageMap(
   await readCoverage(`${reportDir}/coverage-final.json`),
 );
-function addHits(target, source) {
-  for (const key of ["statementMap", "branchMap", "fnMap"]) {
-    // Implicit else locations can have undefined fields omitted by JSON.
-    const serializable = (value) => JSON.parse(JSON.stringify(value));
-    assert.deepEqual(
-      serializable(source[key]),
-      serializable(target[key]),
-      `Incompatible ${key}: ${target.path}`,
-    );
-  }
-  for (const key of ["s", "f"]) {
-    for (const [id, hits] of Object.entries(source[key]))
-      target[key][id] += hits;
-  }
-  for (const [id, hits] of Object.entries(source.b)) {
-    for (const [index, count] of hits.entries()) target.b[id][index] += count;
-  }
-}
 
 const browserFiles = new Map();
 for await (const path of glob(`${results}/**/browser-coverage.json`)) {
@@ -60,7 +43,7 @@ for (const path of vitest.files()) {
 for (const path of mappedBrowser.files()) {
   const unit = unitFiles.get(path.replaceAll("\\", "/"));
   assert(unit, `Firefox source has no matching Vitest coverage map: ${path}`);
-  addHits(unit, mappedBrowser.fileCoverageFor(path));
+  addHits(unit, mappedBrowser.fileCoverageFor(path), { mapped: true });
 }
 
 const context = createContext({ dir: reportDir, coverageMap: vitest });
