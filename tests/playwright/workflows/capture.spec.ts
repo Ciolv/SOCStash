@@ -56,6 +56,10 @@ async function prepare(page: Page, inspectPrompt = true) {
             }
             fixture.count += 1;
             fixture.request = request;
+            if (request.type === "stash-append" && fixture.holdAppend) {
+              fixture.appends++;
+              return new Promise(() => undefined);
+            }
             return fixture.status === "Fail"
               ? Promise.reject(new Error("No response"))
               : Promise.resolve({
@@ -537,34 +541,41 @@ for (const reason of ["revocation", "interaction", "timeout"]) {
   });
 }
 
-test("a reconnect never restores or replays an in-flight save", async ({
-  page,
-}) => {
-  await prepare(page);
-  await page.evaluate(() => {
-    Reflect.get(globalThis, "browser").runtime.sendMessage = () => {
-      Reflect.get(globalThis, "captureFixture").count++;
-      return new Promise(() => undefined);
-    };
+for (const timing of ["immediate", "after suggestions"]) {
+  test(`a reconnect never restores or replays an in-flight save (${timing})`, async ({
+    page,
+  }) => {
+    await prepare(page);
+    await page.evaluate(() => {
+      const fixture = Reflect.get(globalThis, "captureFixture");
+      fixture.holdAppend = true;
+      fixture.appends = 0;
+    });
+    const appends = () =>
+      page.evaluate(() => Reflect.get(globalThis, "captureFixture").appends);
+    await selectText(page);
+    await page.keyboard.press("Control+Shift+x");
+    const input = page.getByRole("combobox", { name: "Field name" });
+    await input.fill("Source");
+    if (timing === "after suggestions") {
+      const prefixes = () =>
+        page.evaluate(() => Reflect.get(globalThis, "captureFixture").prefixes);
+      await expect.poll(prefixes).toContain("Source");
+    }
+    await input.press("Enter");
+    await expect(input).not.toBeEditable();
+    await expect(page.getByRole("form")).toHaveAttribute("aria-busy", "true");
+    await expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    expect(await appends()).toBe(1);
+    await page.evaluate(() => {
+      const fixture = Reflect.get(globalThis, "captureFixture");
+      fixture.disconnect();
+      fixture.notify({ type: "capture-ready", url: location.href });
+    });
+    await expect(input).toHaveCount(0);
+    expect(await appends()).toBe(1);
   });
-  await selectText(page);
-  await page.keyboard.press("Control+Shift+x");
-  const input = page.getByRole("combobox", { name: "Field name" });
-  await input.fill("Source");
-  await input.press("Enter");
-  await expect(input).not.toBeEditable();
-  await expect(page.getByRole("form")).toHaveAttribute("aria-busy", "true");
-  await expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
-  await page.evaluate(() => {
-    const fixture = Reflect.get(globalThis, "captureFixture");
-    fixture.disconnect();
-    fixture.notify({ type: "capture-ready", url: location.href });
-  });
-  await expect(input).toHaveCount(0);
-  expect(
-    await page.evaluate(() => Reflect.get(globalThis, "captureFixture").count),
-  ).toBe(1);
-});
+}
 
 test("nested open shadow fields preserve focus, selected text and type", async ({
   page,
