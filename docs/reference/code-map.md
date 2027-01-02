@@ -50,6 +50,7 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   Firefox `Stashes/NoteFields.cs` maps placeholders to localized descriptions and display order.
   `Stashes/InvestigationPanel.razor` coordinates saves. `Stashes/NotebookPanel.razor`
   and `scripts/stashes/notebook.ts` handle the editor. Common `MarkdownPreview.razor` renders encoded text.
+  Its nonbacktracking patterns leave unmatched text visible on timeout.
   See `NotebookTests.cs`, `NotebookPanelTests.cs` and `notebook.spec.ts`.
 - **[Analysis templates and bookmarks](requirements.md#wf-02-analysis-templates).**
   Core `Templates/OutcomeTemplate.cs` binds reports.
@@ -64,7 +65,8 @@ or [Firefox](../../src/SOCStash.Browser.Firefox/). Search [tests](../../tests/) 
   See `GroupDefaultTests.cs`, `GroupDefaultSettingsTests.cs` and `group-default-template.spec.ts`.
 - **Shared template controls and rules.** Core `Templates/TemplateName.cs` validates names in both libraries.
   `TemplateDiscovery.cs` filters names and ranks eligible matches. `QueryRecommendations.cs` handles empty
-  searches for grouped queries.
+  searches for grouped queries. It checks completeness by counting distinct fields.
+  See `QueryTemplateTests.cs` and `CaptureInsightsTests.cs`.
   Common `TemplateSearch`, `TemplateCopy`, `TemplateChoices` and `ManualCopy` serve both panels.
   `TemplateLibrary` manages selection and editing actions. Both libraries use `JsonTransferActions`
   and the strict `readTemplates` reader in Firefox `scripts/templates/library.ts`. Common `EditorActions`

@@ -27,11 +27,11 @@
         {
             <h5>@Inline(line[4..])</h5>
         }
-        else if (Item.IsMatch(line))
+        else if (Find(Item, line).Success)
         {
             var numbered = char.IsAsciiDigit(line[0]);
             int start = i;
-            while (i + 1 < lines.Length && Item.IsMatch(lines[i + 1]) &&
+            while (i + 1 < lines.Length && Find(Item, lines[i + 1]).Success &&
                    char.IsAsciiDigit(lines[i + 1][0]) == numbered) i++;
             if (numbered)
             {
@@ -52,20 +52,36 @@
 @code {
     [Parameter] public string Source { get; set; } = "";
 
-    private static readonly Regex Item = new(@"^(?:[*-]|[0-9]+\.) ");
-    private static readonly Regex Style = new(@"`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*");
+    private static readonly TimeSpan MatchLimit = TimeSpan.FromMilliseconds(100);
+    private static readonly Regex Item = new(@"^(?:[*-]|[0-9]+\.) ",
+        RegexOptions.NonBacktracking, MatchLimit);
+    private static readonly Regex Style = new(@"`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*",
+        RegexOptions.NonBacktracking, MatchLimit);
+
+    private static Match Find(Regex pattern, string text, int start = 0)
+    {
+        try
+        {
+            return pattern.Match(text, start);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            // Leave the remaining text unformatted so Razor still renders the evidence.
+            return Match.Empty;
+        }
+    }
 
     private static RenderFragment Items(string[] lines) => @<text>
         @foreach (var line in lines)
         {
-            <li>@Inline(line[Item.Match(line).Length..])</li>
+            <li>@Inline(line[Find(Item, line).Length..])</li>
         }
     </text>;
 
     // All interpolated content goes through Razor text encoding. No arbitrary HTML or URL handling.
     private static RenderFragment Inline(string text) => @<text>
         @{ int offset = 0; }
-        @foreach (Match match in Style.Matches(text))
+        @while (Find(Style, text, offset) is { Success: true } match)
         {
             <text>@text[offset..match.Index]</text>
             if (match.Value[0] == '`')

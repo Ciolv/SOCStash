@@ -39,6 +39,28 @@ public sealed class QueryTemplateTests
         Assert.Equal([live, field], matches);
     }
 
+    [Fact]
+    public void RankingUsesThePreferredBodyOrBestEligibleFallback()
+    {
+        var stash = Empty with { Pairs = [Pair("host", "web", 1), Pair("ip", "192.0.2.1", 2)] };
+        QueryTemplate fallback = new("Z", [new("lucene", "{{missing}}"), new("esql", "{{host}}")]);
+        QueryTemplate preferred = new("A", [new("kql", "{{host}} {{missing}}"), new("lucene", "*")]);
+        QueryTemplate partial = new("B", "kql", "{{host}} {{ip}} {{other}}");
+        QueryTemplate repeated = new("C", "kql", "{{ip}} {{ip}} {{ip}} {{missing}}");
+        var matches = QueryRecommendations.Suggest([preferred, partial, repeated, fallback],
+            new("kql", null), stash, null, "logs");
+        Assert.Equal([fallback, partial, preferred], matches);
+    }
+
+    [Fact]
+    public void MalformedBodyIsIncompleteAndAConstantNeedsNoFields()
+    {
+        QueryTemplate malformed = new("A", "kql", "{{}}");
+        QueryTemplate constant = new("Z", "lucene", "host:*");
+        var matches = QueryRecommendations.Suggest([malformed, constant], new("kql", null), Empty, null, "logs");
+        Assert.Equal([constant, malformed], matches);
+    }
+
     [Theory]
     [InlineData("{{}}")]
     [InlineData("{{a}b}}")]
